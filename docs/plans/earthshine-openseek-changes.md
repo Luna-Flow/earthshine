@@ -1,0 +1,254 @@
+# What changes in OpenSeek
+
+Date: 2026-12-05. Status: survey. Nothing here is implemented. This page lists
+what earthshine keeps, changes and adds in the OpenSeek code it was imported
+from (upstream commit `8711c35`), measured against
+[earthshine-architecture.md](earthshine-architecture.md). File references are
+to this repository and were read on the date above; line numbers drift.
+
+## Decisions taken with this survey
+
+- **The desktop backend is the host.** One engine process per session, as
+  OpenSeek already starts one per conversation. The scheduler, the
+  per-endpoint limiters, the machine ledger and the jobs live in the host.
+- **Running commands is brokered.** `mbtx` scripts keep the wasm sandbox, but
+  their policy grants no direct process spawn. A command reaches the machine
+  only through the host's `run`, which a session can call directly or from a
+  script. `run` is authorized for every call (see
+  [Running commands](#running-commands)).
+- **Process groups and `SIGSTOP` come from a native stub** in our own package,
+  offered to `moonbitlang/async` upstream once stable.
+- **Rendering for S4 reuses the desktop app's CDP screenshots.**
+- **Cloud, relay and sign-in code is switched off by a build flag** and kept.
+
+## Keep
+
+- The session log: append-only JSONL with a header, file locks, a check for
+  stale snapshots, repair of a torn last line, `fdatasync`
+  (`agent_session/store/store.mbt:310-463`, `:879-968`).
+- `reasoning_content` stored verbatim and sent back with assistant messages
+  (`agent_session/types.mbt:155-166`, `deepseek/json_encode.mbt:66-104`).
+- The steer queue, drained only at step boundaries, and `wait_for_user_input`
+  (`agent_runtime/runtime.mbt:149-235`, `agent/turn_loop.mbt:489`).
+- Turn-loop discipline: append before sending, every tool call closed by a
+  result, sealing under `protect_from_cancel`.
+- `AgentToolDefinition`, `ToolAction`, `Control`, `Tools`,
+  `execute_tool_call` (`agent_tool/agent_tool.mbt`); images in tool results
+  and the `image` tool.
+- The capture tool for reports (`agent_kind/capture.mbt`), without its length
+  limits.
+- Child-session naming and claims (`agent_subrun/runner.mbt:239-345`), atomic
+  `report.json`, the inbox file format and locking as the transport for
+  envelopes, the worktree and subtask machinery.
+- The approval channel (`agent_runtime/approval.mbt`), `@permission.authorize`,
+  read-only `mbtx` and the macOS sandbox profile.
+- The command vocabulary in `agent_tool/mbtx/wasm_policy.mbt`, which becomes
+  the list `run` authorizes against.
+- MCP, connectors, skills, `atomic_file`.
+- Desktop: the Rabbita model, update and view; the typed command catalog
+  (`desktop/commands/`); both bridge transports; the cancel path; the delete
+  pre-check that states the cost before the dialog; rename in place; the
+  token structure palette, `light-dark()`, semantic tokens.
+
+## Change
+
+### Life and death of a session
+
+- Every escaped error seals the turn as `Failed`
+  (`agent/turn_loop.mbt:311-346`). Exhausted retries, transport errors, a
+  balance error and a crash must put the session to sleep instead.
+- Errors lose their type: streams flatten them to strings
+  (`deepseek/client/diagnostics.mbt:84-128`, `client.mbt:376-395`). Sleep needs
+  the status kept.
+- 402 is not retried and not distinguished from other 4xx
+  (`deepseek/client/client.mbt:228-230`, `:289-296`). `Retry-After` is never
+  read.
+- `MaxStepsExhausted` ends the turn and replays as a failure
+  (`agent/turn_loop.mbt:304-310`, `agent_session/projection.mbt:34-35`). It
+  becomes sleep at the step budget.
+- There is no resume in the middle of a turn: each turn starts with a new user
+  item (`agent/agent.mbt:269-270`), and a dead process leaves synthetic "the
+  previous agent process exited" tool results
+  (`agent_session/projection.mbt:90-102`). Waking needs its own protocol.
+- Cancel is a single operation that also disarms auto-continue
+  (`internal/openseek/serve/loop.mbt:722-737`). Earthshine needs "stop the
+  action" and "put to sleep" as two operations.
+- Steers that arrive while idle are dropped or appended at once
+  (`internal/openseek/serve/loop.mbt:485-521`). The sleep record replaces this.
+- Goal auto-continue (20 turns, `internal/openseek/serve/state.mbt:38`) is
+  replaced by waking.
+
+### Compaction
+
+- Compaction calls a separate summariser that replaces the system prompt and
+  writes a handoff (`agent_session/compact/compact.mbt:8-130`,
+  `agent/auto_compact.mbt:117-143`). It is replaced by the session's own index.
+  The `Summary` event and its projection can stay, with content the session
+  wrote.
+- A turn that reaches the context ceiling ends as `ContextYield`
+  (`agent/auto_compact.mbt:156-212`): an infrastructure reason ending a turn.
+  It becomes the "context filling" event.
+- The summary reaches the model with the user role
+  (`agent_session/projection.mbt:147-192`).
+
+### Subagents
+
+- A 429, a transport error or the step ceiling ends a subagent for good
+  (`agent_subagent/launcher.mbt:508-535`, `internal/openseek/run/turn.mbt:176-190`).
+- Every start is a new session that cannot resume
+  (`internal/openseek/run/run.mbt:353-398`); a finished child refuses messages
+  (`agent_subagent/launcher.mbt:621`).
+- Stopping a script, `job_stop` and the parent's shutdown kill children
+  (`agent_subagent/launcher.mbt:699-707`, `agent_tool/subagent/program.mbt:96-115`,
+  `agent/tool_definition.mbt:195`). Only a person may delete one.
+- Reports are rejected for length: explore answers at 8,000 characters
+  (`agent_explore/types.mbt:14`), worker summaries at 4,000
+  (`agent_worker/types.mbt:14-18`). A report the parent rejects is not stored
+  (`agent_subagent/launcher.mbt:518`).
+- Evidence exists only at the final report; `record` is new.
+- `max_steps` is clamped silently to the kind's ceiling
+  (`agent_tool/subagent/subagent.mbt:158-162`); ceilings are 300 for explore
+  and worker, 120 for review. There is no task contract and no approval for a
+  new budget.
+- Three outcome vocabularies (`protocol/subagent.mbt:43-58`, worker
+  `done|partial|failed`, `agent_subrun/runner.mbt:7-23`) become `delivered`,
+  `partial`, `needs_rescope` and `declined`.
+- Messages are pushed into the child's turn, only from the launcher and only to
+  explore (`agent_subrun/inbox/inbox.mbt:191-200`,
+  `internal/openseek/run/kinds.mbt:41-43`). They become envelopes.
+- A full launcher returns `Busy` (`agent_subagent/launcher.mbt:240`) instead of
+  queueing; the script quota of 128 counts lifetime starts.
+
+### Running commands
+
+- There is no shell tool. Commands run only inside `mbtx` scripts, spawned by
+  `moonrun` under the vocabulary in `wasm_policy.mbt`, and the host never sees
+  them (`agent_tool/mbtx/mbtx.mbt:96-121`, `:825-836`).
+- The wasm policy binds the script and stops at the process boundary: an
+  admitted program writes wherever it likes, as the comment in
+  `wasm_policy.mbt` says. Only read-only roles add a `sandbox-exec` profile.
+- The process library cannot create process groups, signal a group, or send
+  `SIGSTOP`/`SIGCONT`; cancel kills one pid
+  (`agent_tool/shell_exec/execution.mbt:50-55`, `:328-333`).
+- Time limits kill: 10 s moves a run to the background, 300 s cancels a
+  foreground run, and background jobs are reaped at 30 minutes
+  (`agent_tool/mbtx/mbtx.mbt:5,13`, `agent_tool/bgjobs/bgjobs.mbt:49`). An
+  overrun should call the session back instead.
+- Jobs belong to the engine's task group and die with it
+  (`agent_tool/bgjobs/bgjobs.mbt:230-247`). They move to the host.
+- An approved escalation runs a script with no policy at all, so it could
+  spawn anything (`agent_tool/mbtx/mbtx.mbt:478`, `:819-828`). Escalation
+  should widen files and network only; spawning still goes through `run`.
+- Nothing removes a tool by profile, so nothing yet guarantees that the rights
+  tools are always present (`agent_tool/agent_tool.mbt:285-320`).
+
+**`run` is authorized for every call.** The host checks, in order:
+
+1. who is calling: the session identity the engine was given, never a name
+   the caller supplies;
+2. the command, as an argument vector with no shell string, against the
+   vocabulary, including its argument forms;
+3. the session's scope: its working tree for writes, its network policy, a
+   read-only role admitting only read-only commands;
+4. the class: an exclusive run needs a person's approval each time.
+
+A command outside the vocabulary or the scope is asked of the person through
+the approval channel, once, and never run silently. A refusal names the
+nearest command that is allowed.
+
+### Long text
+
+Several limits cut or refuse text today. Each becomes a file with a reading
+guide (see [Long text](earthshine-architecture.md#long-text)).
+
+- Tool results are clamped at 60,000 characters with a marker, and the rest is
+  gone (`agent/turn_loop.mbt:1149-1171`).
+- Reports are refused over 8,000 characters (explore) and 4,000 (worker), and
+  inbox messages over 8,000 (`agent_subrun/inbox/inbox.mbt:31`).
+- Script replies are capped at 64K characters
+  (`agent_tool/ptc/server.mbt:26`).
+- Two places already do it right and are the pattern to follow: command
+  output keeps a 12,000-character preview with a spill file
+  (`agent_tool/shell_exec/sink.mbt`), and `job_output` shows a window that
+  names what was left out and points to the full `report.json`
+  (`agent_tool/job_output/job_output.mbt:176-211`).
+
+### Desktop
+
+- The session list has no idle, asleep, left or deleted state; completed,
+  failed and stopped are "unseen" marks
+  (`desktop/frontend/sidebar/conversation/conversation.mbt:78-117`).
+- Archive removes the worktree and makes the chat read-only
+  (`desktop/frontend/archive.mbt:220-281`). Archive should only hide.
+- Delete takes every sub-run with it (`desktop/frontend/archive.mbt:118-142`)
+  and has no step for telling the session first.
+- The engine idle reaper stops an engine after twelve hours without saying so
+  (`desktop/backend/engine/idle.mbt`). For an idle session this is not sleep;
+  it should still be visible.
+- No priorities, no machine reserve, no approval to wake a subagent; `max_steps`
+  is one global setting (`desktop/frontend/model.mbt:145`).
+- Figures to remove: duration and tokens in
+  `desktop/frontend/transcript/component/run_status.mbt:56-80`, the FPS
+  overlay, "step N" in the subrun lanes.
+- Style: about 170 colour literals outside the token files (most in
+  `file_panel.css`, `viewer_theme.css`, `office_viewer.css`, the crash page and
+  the sign-in page); shadows, heavy borders and radii; uppercase kicker labels
+  such as `.page-eyebrow` (`desktop/styles/pages.css:57`); sans fonts only; no
+  tokens for the night palette; the product name is still MoonBit365.
+
+## Add
+
+- `luna_tool/` with the session, lagrange, regolith and task tools, including
+  `run`.
+- The host scheduler: classes of jobs, process groups through the native stub,
+  pausing, callbacks on overrun, the machine ledger, the person's reserve.
+- Sleep, the sleep record and waking, in the engine and the host.
+- Envelopes over the inbox transport.
+- The session's own context index in place of the summariser.
+- A script prelude for `mbtx` (see below).
+- Long text as files with a mechanical reading guide, in both directions.
+
+## What the tool calls of 2026-12-04 show
+
+The session that started this plan made 713 tool calls across 39 sessions;
+129 failed.
+
+| Tool | Calls | Failed |
+| --- | --- | --- |
+| `mbtx` with inline source | 327 | 88 |
+| `mbtx` with `@builtin/read.mbtx` | 172 | 7 |
+| `submit_answer` | 16 | 9 |
+| `multi_edit` | 32 | 8 |
+| `subagent` | 37 | 6 |
+
+- **A one-line command needs a typed program.** 79 scripts failed to build.
+  The causes were language drift (`try?` removed, 16; error and async effects
+  missing from signatures, 22; values not ignored, 9) and guessed library APIs
+  (`JsonValue`, `@fs` names, `FileKind` constructors, `@env.current_dir`
+  returning `String?`, `Cmd::to_string`, a missing `@utf8` import). A script
+  that only wanted three `git` commands failed on `cmd.to_string()`.
+- **The vocabulary refused common commands** eight times: `rg`, `ls`, `wc`,
+  `diff`, and `git -C`, whose form the vocabulary leaves out on purpose.
+- **A trap in the process API:** reading stderr that was not collected aborts
+  with `unreachable` and no readable message.
+- **Contract rejections:** reports over 8,000 characters (9), saves refused in
+  read-only mode (5), missing `subagent` arguments (4), a full launcher (2).
+- Most failures were fixed on the next call (52 of 68 chains), but each cost a
+  step.
+
+The fixes:
+
+1. `run` can be called directly for a single command, with no program to
+   build. This loses no isolation: child processes were never inside the wasm
+   sandbox, and `run` applies the same vocabulary plus the host's own sandbox.
+2. A prelude for scripts imports the common packages and wraps the common
+   needs in stable functions: read a file as text, run a command with its
+   output collected, read and write JSON.
+3. Build errors carry the fix: a removed form is answered with its
+   replacement, an unknown name with the closest signature from the `.mbti`
+   files.
+4. The vocabulary admits the common read-only commands (`rg`, `ls`, `wc`,
+   `diff`, `head`), and a refusal names what to use instead, such as `cwd` in
+   place of `git -C`.
+5. Reports are never rejected for length, the exploration lab is writable, a
+   full launcher queues, and an argument error shows a correct call.
