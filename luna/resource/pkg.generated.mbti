@@ -1,0 +1,229 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/luna/resource"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/openseek/luna/vocab",
+}
+
+// Values
+pub fn admit(Int32, Double, Int32, Int32) -> Admission
+
+pub fn authorize(@vocab.Actor, Array[String], Scope, Vocabulary) -> Authorization
+
+pub fn decide(RetryParams, @vocab.EndpointId, Int32, Int32, @vocab.Span?, Double) -> RetryDecision
+
+pub fn to_sleep(Array[Claimant], Int32) -> Array[@vocab.SessionId]
+
+pub fn wake_order(Array[Sleeper], Int32) -> Array[@vocab.SessionId]
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ResourceError {
+  TooWide(job~ : @vocab.JobId, resource~ : String, asked~ : Int32, available~ : Int32)
+  DuplicateJob(job~ : @vocab.JobId)
+  UnknownJob(job~ : @vocab.JobId)
+  NotRunning(job~ : @vocab.JobId)
+}
+pub impl @vocab.Explain for ResourceError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Action {
+  Start(job~ : @vocab.JobId, jobs_flag~ : Int32?)
+  Pause(job~ : @vocab.JobId)
+  Resume(job~ : @vocab.JobId)
+  CallBack(job~ : @vocab.JobId, ran~ : @vocab.Span, expected~ : @vocab.Span)
+  End(job~ : @vocab.JobId, ran~ : @vocab.Span, expected~ : @vocab.Span)
+  Unfittable(job~ : @vocab.JobId, asked~ : Int32, usable~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Admission {
+  Admit
+  Wait(constraint~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AskReason {
+  OutsideVocabulary(program~ : String, nearest~ : String?)
+  ReadOnlyScope(program~ : String)
+  WritesOutsideScope(path~ : String)
+  NeedsNetwork
+  Exclusive
+}
+pub fn AskReason::question(Self) -> String
+pub impl @vocab.Explain for AskReason
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Authorization {
+  Allowed(spec~ : CommandSpec)
+  AskPerson(reason~ : AskReason)
+  Refused(RunRefusal)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Claimant {
+  id : @vocab.SessionId
+  priority : @vocab.Priority
+  admitted : @vocab.Instant
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CommandSpec {
+  program : String
+  subcommands : Array[String]
+  writes : Bool
+  network : Bool
+  class : JobClass?
+  width : Int32?
+  estimate : @vocab.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JobClass {
+  Immediate
+  Parallel(width~ : Int32)
+  Exclusive(approved_by~ : @vocab.PersonId)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobRequest {
+  id : @vocab.JobId
+  session : @vocab.SessionId
+  priority : @vocab.Priority
+  class : JobClass
+  mem_mb : Int32
+  estimate : @vocab.Span
+  arrived : @vocab.Instant
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JobState {
+  Queued
+  Running(started~ : @vocab.Instant, elapsed~ : @vocab.Span)
+  Paused(elapsed~ : @vocab.Span)
+}
+
+pub struct Jobs {
+  // private fields
+}
+pub fn Jobs::finish(Self, @vocab.JobId, @vocab.Instant) -> Unit raise ResourceError
+pub fn Jobs::new(Machine) -> Self
+pub fn Jobs::state(Self, @vocab.JobId) -> JobState?
+pub fn Jobs::step(Self, Machine, Measured, (@vocab.SessionId) -> Bool, @vocab.Instant) -> Array[Action]
+pub fn Jobs::submit(Self, JobRequest) -> Unit raise ResourceError
+
+pub struct Ledger {
+  // private fields
+}
+pub fn Ledger::new() -> Self
+pub fn Ledger::record(Self, @vocab.SessionId, Use) -> Unit
+pub fn Ledger::view(Self, @vocab.SessionId, Int32, Measured) -> View
+
+pub struct Limiter {
+  mut limit : Int32
+  mut in_flight : Int32
+  mut streak : Int32
+  params : LimiterParams
+}
+pub fn Limiter::free_slots(Self) -> Int32
+pub fn Limiter::new(LimiterParams) -> Self
+pub fn Limiter::release(Self, Response) -> Unit
+pub fn Limiter::try_acquire(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LimiterParams {
+  start : Int32
+  ceiling : Int32
+  increase_after : Int32
+}
+pub fn LimiterParams::default(Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Machine {
+  cores : Int32
+  mem_mb : Int32
+  reserve_cores : Int32
+  reserve_mem_mb : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Measured {
+  free_cores : Double
+  free_mem_mb : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Response {
+  Ok
+  TooMany
+  Other
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RetryDecision {
+  RetryAfter(@vocab.Span)
+  Sleep(@vocab.SleepCause)
+  NotRetryable(status~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RetryParams {
+  attempts : Int32
+  base : @vocab.Span
+  cap : @vocab.Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RunRefusal {
+  NotASession(actor~ : @vocab.Actor)
+  Empty
+}
+pub impl @vocab.Explain for RunRefusal
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Scope {
+  worktree : String
+  network : Bool
+  read_only : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Sleeper {
+  id : @vocab.SessionId
+  priority : @vocab.Priority
+  slept : @vocab.Instant
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Totals {
+  steps : Int32
+  core_ms : Int64
+  mem_mb_ms : Int64
+  disk_bytes : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Use {
+  ModelCall(steps~ : Int32)
+  Job(cores~ : Int32, mem_mb~ : Int32, ran~ : @vocab.Span)
+  Disk(bytes~ : Int64)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct View {
+  own : Totals
+  free_slots : Int32
+  free_cores : Double
+  free_mem_mb : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Vocabulary {
+  commands : Array[CommandSpec]
+}
+
+// Type aliases
+
+// Traits

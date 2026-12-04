@@ -1,0 +1,71 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/luna/longtext"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/openseek/luna/vocab",
+}
+
+// Values
+pub fn[S : Sink] give(S, Room, String, TextKind, String) -> Given raise LongTextError
+
+pub fn guide(TextKind, String) -> ReadingGuide
+
+pub fn[S : Sink] hand_over(S, Room, String, String, String?) -> Handover raise LongTextError
+
+pub fn read_range(String, Int32, Int32) -> String raise LongTextError
+
+pub fn render_guide(ReadingGuide, String) -> String
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror LongTextError {
+  SummaryMissing(name~ : String, chars~ : Int32, room~ : Int32)
+  RangeOutOfBounds(from_line~ : Int32, count~ : Int32, lines~ : Int32)
+  SinkFailed(name~ : String, detail~ : String)
+}
+pub impl @vocab.Explain for LongTextError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Given {
+  Inline(text~ : String)
+  Spilled(head~ : String, path~ : String, guide~ : ReadingGuide)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Handover {
+  Inline(text~ : String)
+  File(path~ : String, summary~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReadingGuide {
+  chars : Int32
+  lines : Int32
+  outline : Array[(Int32, String, Int32)]
+  first : Array[String]
+  last : Array[String]
+  errors : Array[(Int32, String)]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Room {
+  inline_chars : Int32
+}
+pub fn Room::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TextKind {
+  Prose
+  Log
+  Prompt
+  PersonWords
+}
+
+// Type aliases
+
+// Traits
+pub(open) trait Sink {
+  fn write(Self, String, String) -> String raise LongTextError
+}

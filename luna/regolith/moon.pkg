@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/openseek/luna/vocab",
+  "moonbitlang/core/hashset",
+  "moonbitlang/core/math",
+}
+
+supported_targets = "+native+wasm"
