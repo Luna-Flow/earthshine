@@ -153,9 +153,17 @@ pub(all) struct StopRule {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Stranded {
+  task : @vocab.TaskId
+  waits_on : Array[@vocab.TaskId]
+}
+pub fn Stranded::question(Self) -> (String, Array[String])
+
+#derive(Eq, @debug.Debug)
 pub(all) enum TaskEvent {
   Created(id~ : @vocab.TaskId, node~ : Node, contract~ : Contract?, at~ : @vocab.Instant)
   Depends(task~ : @vocab.TaskId, on~ : @vocab.TaskId)
+  Undepends(task~ : @vocab.TaskId, on~ : @vocab.TaskId, by~ : @vocab.Actor)
   Leased(task~ : @vocab.TaskId, session~ : @vocab.SessionId, gen~ : Int32)
   Recorded(task~ : @vocab.TaskId, gen~ : Int32, evidence~ : String, at~ : @vocab.Instant)
   Reported(task~ : @vocab.TaskId, gen~ : Int32, report~ : Report)
@@ -184,6 +192,7 @@ pub fn TaskGraph::replay(Array[TaskEvent]) -> Self raise TaskError
 pub fn TaskGraph::report(Self, @vocab.TaskId) -> Report?
 pub fn TaskGraph::started(Self) -> Int32
 pub fn TaskGraph::status(Self, @vocab.TaskId) -> Status?
+pub fn TaskGraph::stranded(Self) -> Array[Stranded]
 
 // Type aliases
 

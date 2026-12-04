@@ -14,7 +14,7 @@ pub fn consolidate(Store, @vocab.SessionId) -> Array[Lesson]
 
 pub fn datamark(String) -> String
 
-pub fn depth(Array[Signal], ((Need, Valence)) -> Int32, String?, RarityParams) -> Depth
+pub fn depth(Array[Signal], (EpisodeKind) -> Int32, String?, RarityParams) -> Depth
 
 pub fn due(Store, Happening, owner? : @vocab.SessionId) -> Array[@vocab.MemoryId]
 
@@ -71,6 +71,12 @@ pub(all) enum Depth {
 pub(all) struct Entry {
   words : String
   range : SeqRange
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum EpisodeKind {
+  Touched(Need, Valence)
+  Spoke
 }
 
 #derive(Eq, Hash, @debug.Debug)

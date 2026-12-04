@@ -666,3 +666,29 @@ test "stored history cannot be edited through arrays" {
   g.apply(Decided(id={ value: "pr", }, decision=Adopted(by=Person(pid("p")))))
   assert_eq(g.dependencies(tid("c")), [tid("a")])
 }
+
+///|
+test "a task waiting on a withdrawn one is stranded until someone decides" {
+  let g = @task.TaskGraph::new()
+  work(g, "a")
+  work(g, "b")
+  g.apply(Depends(task=tid("b"), on=tid("a")))
+  assert_eq(g.stranded(), [])
+  g.apply(Withdrawn(task=tid("a"), by=Person(pid("p"))))
+  // it neither goes ahead nor disappears by itself
+  assert_true(!g.ready().contains(tid("b")))
+  let s = g.stranded()
+  assert_eq(s, [{ task: tid("b"), waits_on: [tid("a")], }])
+  let (q, options) = s[0].question()
+  assert_true(q.contains("withdrawn"))
+  assert_eq(options.length(), 3)
+  // the framework cannot release it
+  assert_true(
+    refused(() => g.apply(Undepends(task=tid("b"), on=tid("a"), by=Scheduler)))
+    is Some(NotAllowed(..)),
+  )
+  // a person releases it
+  g.apply(Undepends(task=tid("b"), on=tid("a"), by=Person(pid("p"))))
+  assert_eq(g.stranded(), [])
+  assert_true(g.ready().contains(tid("b")))
+}

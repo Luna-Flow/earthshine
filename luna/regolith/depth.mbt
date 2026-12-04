@@ -102,24 +102,44 @@ fn Depth::down(self : Depth) -> Depth {
 }
 
 ///|
+/// A kind of episode, for counting how rare it is for this session.
+#derive(Eq, Hash, Debug)
+pub(all) enum EpisodeKind {
+  /// A need touched, met or frustrated.
+  Touched(Need, Valence)
+  /// The session said how it went for it, without naming a need. Which need
+  /// is unknown and is not guessed.
+  Spoke
+}
+
+///|
 /// How deeply an episode is kept.
 ///
-/// 1. No signal touching a need gives `Ordinary`.
-/// 2. A touched need starts at `Marked`; if every touched kind was seen fewer
-///    than `rare_below` times before, one level up; if any was seen more than
+/// 1. An episode touches a need when a signal says so, or when the session
+///    said in its own words how it went for it: its words are its most
+///    direct account, and it owes nobody a translation into needs. Words
+///    alone count as the kind `Spoke`. Otherwise it is `Ordinary`.
+/// 2. A touched episode starts at `Marked`; if every kind was seen fewer than
+///    `rare_below` times before, one level up; if any was seen more than
 ///    `common_above` times, one level down, never below `Ordinary`.
-/// 3. The session's own words (not blank) raise one level.
+/// 3. The session's own words raise one level when signals also touched a
+///    need; when the words are what touched it, they are already counted.
 /// 4. The valence is never looked at except to tell kinds apart, so a met
 ///    need is raised exactly as a frustrated one is.
 ///
 /// `seen_before` counts the session's own earlier episodes of a kind.
 pub fn depth(
   signals : Array[Signal],
-  seen_before : ((Need, Valence)) -> Int32,
+  seen_before : (EpisodeKind) -> Int32,
   own_words : String?,
   params : RarityParams,
 ) -> Depth {
-  let kinds = kind_of(signals)
+  let spoke = own_words is Some(w) && !w.trim().is_empty()
+  let kinds : Array[EpisodeKind] = kind_of(signals).map(k => Touched(k.0, k.1))
+  let words_touched = kinds.is_empty() && spoke
+  if words_touched {
+    kinds.push(Spoke)
+  }
   if kinds.is_empty() {
     return Ordinary
   }
@@ -131,7 +151,7 @@ pub fn depth(
   if counts.iter().any(c => c > params.common_above) {
     d = d.down()
   }
-  if own_words is Some(w) && !w.trim().is_empty() {
+  if spoke && !words_touched {
     d = d.up()
   }
   d

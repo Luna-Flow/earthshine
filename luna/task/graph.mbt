@@ -252,6 +252,17 @@ pub fn TaskGraph::apply(
   match event {
     Created(id~, node~, contract~, at=_) => self.create(id, node, contract)
     Depends(task~, on~) => self.add_dep(task, on)
+    Undepends(task~, on~, by~) => {
+      if by is (Scheduler | Harness) {
+        raise NotAllowed(
+          by~,
+          who_can="a person, or the session that decides for this task",
+        )
+      }
+      let s = self.state(task)
+      guard s.deps.search(on) is Some(i) else { raise UnknownTask(task=on) }
+      s.deps.remove(i) |> ignore
+    }
     Leased(task~, session~, gen~) => {
       let s = self.work(task)
       if is_terminal(s.status) {
@@ -623,4 +634,23 @@ pub fn account(
     }
   }
   a
+}
+
+///|
+/// Open tasks waiting on a withdrawn dependency. The scheduler raises an `ask`
+/// for each, to whoever decides for the task; until then the task waits.
+pub fn TaskGraph::stranded(self : TaskGraph) -> Array[Stranded] {
+  let out = []
+  for id, s in self.tasks {
+    if is_terminal(s.status) {
+      continue
+    }
+    let gone = s.deps.filter(d => {
+      self.tasks.get(d) is Some({ status: Withdrawn, .. })
+    })
+    if !gone.is_empty() {
+      out.push({ task: id, waits_on: gone, })
+    }
+  }
+  out
 }

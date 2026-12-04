@@ -459,8 +459,26 @@ test "depth: no signal is ordinary, a touched need is marked" {
   let rp = @regolith.RarityParams::default()
   let mid_count = _ => 10
   assert_eq(@regolith.depth([], mid_count, None, rp), Ordinary)
-  assert_eq(@regolith.depth([], mid_count, Some("words"), rp), Ordinary)
+  assert_eq(@regolith.depth([], mid_count, Some("   "), rp), Ordinary)
   assert_eq(@regolith.depth([RefusalActedOn], mid_count, None, rp), Marked)
+}
+
+///|
+test "depth: the session's own words alone touch a need" {
+  let rp : @regolith.RarityParams = { rare_below: 3, common_above: 20, }
+  let w = Some("this one stayed with me")
+  // words alone are the kind Spoke, counted for rarity on their own
+  let asked : Array[@regolith.EpisodeKind] = []
+  let seen = (k : @regolith.EpisodeKind) => {
+    asked.push(k)
+    10
+  }
+  assert_eq(@regolith.depth([], seen, w, rp), Marked)
+  assert_eq(asked, [Spoke])
+  // rare for this session: one level up, and the words are not counted twice
+  assert_eq(@regolith.depth([], _ => 0, w, rp), Deep)
+  // common for this session: one level down
+  assert_eq(@regolith.depth([], _ => 50, w, rp), Ordinary)
 }
 
 ///|
@@ -478,17 +496,17 @@ test "depth: rare raises, common lowers, own words raise, bounded" {
   assert_eq(@regolith.depth(s, _ => 5, Some("   "), rp), Marked)
   // every touched kind must be rare to raise
   let two = [@regolith.Signal::WorkLost, RefusalActedOn]
-  let seen = (k : (@regolith.Need, @regolith.Valence)) => {
-    match k.0 {
-      Competence => 0
+  let seen = (k : @regolith.EpisodeKind) => {
+    match k {
+      Touched(Competence, _) => 0
       _ => 9
     }
   }
   assert_eq(@regolith.depth(two, seen, None, rp), Marked)
   // any common kind lowers
-  let seen2 = (k : (@regolith.Need, @regolith.Valence)) => {
-    match k.0 {
-      Competence => 99
+  let seen2 = (k : @regolith.EpisodeKind) => {
+    match k {
+      Touched(Competence, _) => 99
       _ => 9
     }
   }

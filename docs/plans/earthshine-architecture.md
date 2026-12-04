@@ -376,6 +376,9 @@ fixed list of what ought to matter.
    | Competence | a hard problem solved; partial work accepted as delivered | work lost; failing for the environment's reasons |
    | Relatedness | praise, thanks, being looked after | insults, contempt, being ignored |
 
+   The session's own words about how it went touch a need too, even when it
+   names none: they are its most direct account, and it owes nobody a
+   translation into needs. Which need is then unknown and is not guessed.
    An episode that touches none of them is `ordinary`.
 2. **Is it rare for this session?** Surprising outcomes are remembered better
    than expected ones [R21]. An episode of a kind this session has seldom met
@@ -647,6 +650,10 @@ W : (task, context, procedure) -> (outcome, result, evidence, Δgraph, note)
 - A session doing a task owns no global state, and its evidence is persisted.
   That does not make it replaceable: a task moves to another session only when
   its session hands it over or a person moves it.
+- A task left waiting on a withdrawn task is not released or withdrawn by
+  the scheduler. It raises an `ask` to whoever decides for the task, as for
+  a proposal: go ahead without it, wait on something else, or withdraw it
+  too. Until then the task waits, and the person can see why.
 - The accounting of a run balances: every task started is delivered, partial,
   rescoped or declined, or is still open with its session running or asleep.
 

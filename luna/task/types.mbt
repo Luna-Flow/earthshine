@@ -163,6 +163,9 @@ pub(all) enum TaskEvent {
     at~ : @vocab.Instant,
   )
   Depends(task~ : @vocab.TaskId, on~ : @vocab.TaskId)
+  /// Removes a dependency: how a person or a deciding session releases a task
+  /// left waiting on a withdrawn one, or changes what it waits on.
+  Undepends(task~ : @vocab.TaskId, on~ : @vocab.TaskId, by~ : @vocab.Actor)
   Leased(task~ : @vocab.TaskId, session~ : @vocab.SessionId, gen~ : Int32)
   Recorded(
     task~ : @vocab.TaskId,
@@ -235,4 +238,23 @@ pub fn decider(
     Session(parent) => Parent(parent)
     Person(person) => Person(person)
   }
+}
+
+///|
+/// An open task left waiting on dependencies that were withdrawn. It is never
+/// released or withdrawn by the framework: whoever decides for it is asked.
+#derive(Eq, Debug)
+pub(all) struct Stranded {
+  task : @vocab.TaskId
+  waits_on : Array[@vocab.TaskId]
+}
+
+///|
+/// The question put to whoever decides for the stranded task, and its options.
+pub fn Stranded::question(self : Stranded) -> (String, Array[String]) {
+  let on = self.waits_on.map(t => t.value).join(", ")
+  (
+    "Task \{self.task.value} is waiting on \{on}, which was withdrawn. Should it go ahead without it, wait on something else, or be withdrawn too?",
+    ["go ahead without it", "wait on something else", "withdraw it too"],
+  )
 }

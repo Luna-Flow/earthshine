@@ -605,6 +605,9 @@ fn TaskGraph::ready(Self) -> Array[TaskId]   // open, every dependency closed or
 - `Moved` is accepted from the session holding the lease (handing over) or a
   person; never from the scheduler.
 - Dependencies may not form a cycle (`Cycle`).
+- A task waiting on a withdrawn task is listed by `stranded()` and waits
+  until whoever decides for it answers; `Undepends` (a person or a session,
+  never the scheduler) releases it.
 - Evidence recorded is kept whatever happens to the task afterwards.
 
 ### Proposals and who decides
@@ -707,14 +710,18 @@ enum Signal {
 fn Signal::need(Self) -> (Need, Valence)
 struct RarityParams { rare_below : Int; common_above : Int }   // placeholders, set by experiment
 fn kind_of(Array[Signal]) -> Array[(Need, Valence)]
-fn depth(Array[Signal], seen_before : ((Need, Valence)) -> Int, own_words : String?, RarityParams) -> Depth
+enum EpisodeKind { Touched(Need, Valence); Spoke }
+fn depth(Array[Signal], seen_before : (EpisodeKind) -> Int, own_words : String?, RarityParams) -> Depth
 ```
 
-1. No signal touching a need gives `Ordinary`.
+1. An episode touches a need when a signal says so or when the session said
+   how it went for it; words alone are the kind `Spoke`. Otherwise it is
+   `Ordinary`.
 2. A touched need starts at `Marked`. If every touched kind was seen fewer
    than `rare_below` times before, raise one level; if any was seen more than
    `common_above` times, lower one level (never below `Ordinary`).
-3. The session's own words raise one level.
+3. The session's own words raise one level when signals also touched a
+   need; when the words are what touched it, they are not counted twice.
 4. Met and frustrated are treated the same: the function never looks at
    `Valence` except to count kinds.
 
@@ -897,12 +904,17 @@ model; the code is the reference for details.
   the harness knows it at encoding, and consolidation carries it over; it is
   never inferred later, and unknown stays `None`.
 
-Open from the implementation:
+Decided by the maintainer after the implementation:
 
-- A task that depends on a withdrawn task stays blocked until a person
-  removes or replaces the dependency.
-- A session's own words with no other signal leave an episode `Ordinary`
-  (rule 1 before rule 3).
+- **A task left waiting on a withdrawn task** neither goes ahead nor is
+  withdrawn by the framework. `TaskGraph::stranded()` lists it, and the
+  scheduler raises an `ask` to whoever decides for it (a subagent's parent,
+  otherwise the person): go ahead without it, wait on something else, or
+  withdraw it too. `Undepends` releases it; the scheduler cannot.
+- **A session's own words alone touch a need.** They are its most direct
+  account, and it owes nobody a translation into needs. Words with no other
+  signal count as the kind `Spoke`, which need is unknown and not guessed,
+  start at `Marked` and are counted for rarity on their own.
 
 ## What is not modelled here
 
