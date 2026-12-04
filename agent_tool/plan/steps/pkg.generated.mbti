@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/plan/steps"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const MAX_STEPS : Int32 = 20
+
+pub const MAX_TITLE_CHARS : Int32 = 120
+
+pub fn decode(@json.Json) -> PlanInput raise
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub struct PlanInput {
+  steps : Array[PlanStep]
+}
+
+#derive(Eq, @debug.Debug)
+pub enum PlanStatus {
+  Pending
+  InProgress
+  Completed
+}
+pub fn PlanStatus::label(Self) -> String
+
+#derive(@debug.Debug)
+pub struct PlanStep {
+  title : String
+  status : PlanStatus
+}
+
+// Type aliases
+
+// Traits

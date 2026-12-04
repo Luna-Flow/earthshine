@@ -1,0 +1,442 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/composer"
+
+import {
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/dom",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek_protocol",
+  "openseek_desktop/frontend/cloud_client",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/image_input",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/frontend/mention_context",
+  "openseek_desktop/frontend/pathx",
+  "openseek_desktop/frontend/question_card",
+  "openseek_desktop/frontend/skills",
+  "openseek_desktop/frontend/subrun",
+  "openseek_desktop/frontend/transcript",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn component(@rabbita.Val[@i18n.Locale], @rabbita.Val[Input], @cmd.Emit[Action]) -> (@rabbita.Val[@html.Html], @cmd.Emit[QuoteReply], @cmd.Emit[CommandResult])
+
+pub fn dirty_paths_preview(Array[String], Int32) -> String
+
+pub fn focus_message_end() -> @cmd.Cmd
+
+pub fn is_submit_shortcut(@dom.KeyboardEvent) -> Bool
+
+pub async fn stage_attachments(@interop.ChannelId, String, String, String, Array[@mention_context.MentionRef]) -> Unit
+
+pub fn worktree_archive_dialog(locale? : @i18n.Locale, id~ : String, WorktreeArchiveDialog?) -> @html.Html
+
+// Errors
+
+// Types and methods
+pub(all) enum Action {
+  DraftSubmitted(identity~ : Identity, draft~ : Draft)
+  DraftAttachmentsSubmitted(identity~ : Identity, draft~ : Draft, attachments~ : Array[@protocol.AttachmentSource])
+  FollowupSubmitted(identity~ : Identity, draft~ : Draft, choice~ : FollowupChoice, attachments~ : Array[@protocol.AttachmentSource])
+  DraftPresenceChanged(identity~ : Identity, present~ : Bool, cleared_source~ : Draft?)
+  ReviewContextChanged(identity~ : Identity, selections~ : Array[@mention_context.ReviewChanges])
+  ReviewChangesRemoved(identity~ : Identity, selections~ : Array[@mention_context.ReviewChanges])
+  ReviewChangesOpened(identity~ : Identity, selection~ : @mention_context.ReviewChanges)
+  RootMentionRemoved(identity~ : Identity, mention~ : Mention)
+  FeedbackSignIn(identity~ : Identity, draft~ : String, held~ : String?)
+  FeedbackSubmitted(identity~ : Identity, request~ : String, message~ : String)
+  SlashCommand(identity~ : Identity, command~ : String)
+  ShellCommandSubmitted(identity~ : Identity, command~ : String)
+  CommandResultRecovered(identity~ : Identity)
+  CommandResultSubmitted(identity~ : Identity, id~ : String, text~ : String, choice~ : FollowupChoice?)
+  ShellTerminalRequested(identity~ : Identity, index~ : Int32)
+  MentionOpened(identity~ : Identity, mention~ : Mention)
+  GoalEditStarted(identity~ : Identity)
+  GoalCancelled(identity~ : Identity)
+  GoalCleared(identity~ : Identity)
+  GoalSubmitted(identity~ : Identity, draft~ : String, prompt_present~ : Bool)
+  StopRequested(identity~ : Identity)
+  ContextContinueRequested(identity~ : Identity)
+  FileIndexEnsured(identity~ : Identity)
+  ModelMenuToggled(identity~ : Identity)
+  ReasoningMenuToggled(identity~ : Identity)
+  SelectMenuDismissed(identity~ : Identity)
+  ModelSelected(identity~ : Identity, value~ : String, draft~ : Draft)
+  ReasoningSelected(identity~ : Identity, value~ : String)
+  ApprovalAnswered(identity~ : Identity, allow~ : Bool)
+  CodexRequestToggled(identity~ : Identity, request_key~ : String)
+  CodexRequestAnswerChanged(identity~ : Identity, request_key~ : String, question_id~ : String, answer~ : String)
+  CodexQuestionChanged(identity~ : Identity, request_key~ : String, action~ : @question_card.Action)
+  CodexRequestResponded(identity~ : Identity, request_key~ : String, decision~ : @json.Json)
+  PermissionMenuToggled(identity~ : Identity)
+  PermissionMenuDismissed(identity~ : Identity)
+  PermissionSelected(identity~ : Identity, mode~ : @protocol.CodexPermissionMode)
+  GitDetailsToggled(identity~ : Identity)
+  WorktreeModeToggled(identity~ : Identity)
+  ApprovalMenuToggled(identity~ : Identity)
+  ApprovalSelected(identity~ : Identity, mode~ : @protocol.OpenSeekApproval)
+  ApiSetupRequested(identity~ : Identity)
+  MoonBit365PrivacySettingsRequested(identity~ : Identity)
+  MoonBit365PrivacyDismissed(identity~ : Identity)
+  QueuedInputEditRequested(identity~ : Identity, id~ : String)
+  QueuedInputSteerRequested(identity~ : Identity, id~ : String)
+  QueuedInputDeleteRequested(identity~ : Identity, id~ : String)
+  WorktreePlacementRetried(identity~ : Identity)
+  MissingWorktreeRebuildRequested(identity~ : Identity)
+  MissingWorktreeArchiveRequested(identity~ : Identity)
+}
+pub fn Action::identity(Self) -> Identity
+
+#derive(Eq)
+pub(all) struct ApprovalNotice {
+  tool_name : String
+  detail : String
+  target_label : String?
+  body : String?
+  answered : Bool
+}
+
+#derive(Eq)
+pub(all) struct ApprovalSelect {
+  mode : @protocol.OpenSeekApproval
+  open : Bool
+  enabled : Bool
+}
+
+#derive(Eq)
+pub(all) enum AttachmentFailure {
+  Cloud(@cloud_client.Failure)
+  Bridge(@interop.BridgeProblem)
+  Image(@image_input.Failure)
+  WorkspaceRequired
+  ImagesUnsupported
+}
+
+#derive(Eq)
+pub(all) struct CodexRequestInput {
+  questions : Array[@question_card.Question]
+  question_draft : @question_card.Model
+  connected : Bool
+  request_key : String
+  expanded : Bool
+  method_ : String
+  params : @json.Json
+  answers : Map[String, String]
+}
+
+pub(all) enum CommandResult {
+  FeedbackSettled(Identity, String, Result[Unit, FeedbackFailure])
+  RestoreFeedback(Input, String, String?)
+  FeedbackAccountUpdated(signed_in~ : Bool, changed~ : Bool)
+  Ready(Input, String, String)
+  Restore(Input, String)
+  Settled(@interop.ConversationIdentity, String, Bool)
+}
+
+#derive(Eq)
+pub(all) enum ContextComponent {
+  ConnectionBanner(device_name~ : String?)
+  SubrunDock(lanes~ : Array[@subrun.Lane])
+  ApiSetupNotice(text~ : String)
+  BalanceNotice(text~ : String, button~ : String)
+  MoonBit365PrivacyNotice
+  ApprovalRequest(ApprovalNotice)
+  CodexRequests(requests~ : Array[CodexRequestInput])
+  PendingSteerPanel(items~ : Array[PendingSteerInput])
+  ShellCommandsRunning(commands~ : Array[String])
+  QueuedInputPanel(items~ : Array[QueuedInput], enabled~ : Bool)
+  CompactionNotice(queued~ : Bool)
+  ContextYieldNotice(continue_available~ : Bool)
+  WorktreePlacementNotice
+  MissingWorktreeNoticeComponent(MissingWorktreeNotice)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Draft {
+  task : String
+  mentions : Array[Mention]
+  images : Array[Image]
+}
+pub fn Draft::from_content(@deepseek.Content) -> Self?
+pub fn Draft::is_blank(Self) -> Bool
+pub fn Draft::is_empty(Self) -> Bool
+pub fn Draft::prompt(Self) -> String
+pub fn Draft::user_item(Self) -> @transcript.ItemKind
+pub fn Draft::with_artifact_snapshot(Self, @mention_context.ArtifactSnapshot) -> Self
+pub fn Draft::with_mention(Self, Mention) -> Self
+pub fn Draft::with_office_selection(Self, String?) -> Self
+pub fn Draft::with_review_changes(Self, @mention_context.ReviewChanges, adding~ : Bool) -> Self
+pub fn Draft::with_semantic_selection(Self, @mention_context.SemanticSearchReference?) -> Self
+pub fn Draft::without_mention(Self, Int32) -> Self
+
+#derive(Eq)
+pub(all) enum EntryChange {
+  Retire(@interop.ConversationIdentity)
+  Move(from~ : @interop.ConversationIdentity, to~ : @interop.ConversationIdentity)
+}
+pub fn EntryChange::retires(Self, @interop.ConversationIdentity) -> Bool
+
+#derive(Eq)
+pub(all) enum FeedbackFailure {
+  SignInRequired
+  Diagnostic(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FileIndex {
+  FileIndexEmpty(epoch~ : Int32)
+  FileIndexLoading(epoch~ : Int32)
+  FileIndexReady(epoch~ : Int32, truncated~ : Bool)
+  FileIndexFailed(epoch~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FollowupChoice {
+  SteerNow
+  QueueNext
+}
+
+#derive(Eq)
+type GitChanges
+pub fn GitChanges::GitChanges(added~ : Int32, removed~ : Int32, files~ : Int32, partial~ : Bool, base? : String) -> Self
+
+#derive(Eq)
+type GitChecks
+pub fn GitChecks::GitChecks(passed~ : Int32, failed~ : Int32, pending~ : Int32) -> Self
+pub fn GitChecks::summary(locale? : @i18n.Locale, Self) -> String
+pub fn GitChecks::tone(Self) -> String
+
+#derive(Eq)
+pub(all) struct GitControl {
+  presentation : GitPresentation
+  open : Bool
+}
+
+#derive(Eq)
+type GitPresentation
+pub fn GitPresentation::GitPresentation(branch~ : String, changes? : GitChanges, pull_request? : GitPullRequest, compare_url? : String, missing_pull_request? : String) -> Self
+pub fn GitPresentation::tone(Self) -> String
+
+#derive(Eq)
+type GitPullRequest
+pub fn GitPullRequest::GitPullRequest(number~ : Int32, title~ : String, state~ : String, draft~ : Bool, url~ : String, checks? : GitChecks) -> Self
+pub fn GitPullRequest::label(Self) -> String
+
+#derive(Eq)
+pub(all) struct GoalInput {
+  draft : String?
+  standing : @transcript.GoalStanding?
+  pending : GoalPending?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GoalPending {
+  GoalSetting(String)
+  GoalClearing
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Identity {
+  owner : @interop.ConversationIdentity
+  archive_generation : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Image {
+  name : String
+  url : String
+}
+
+#derive(Eq)
+pub(all) struct Input {
+  identity : Identity
+  draft : Draft
+  goal : GoalInput
+  turn_id : String?
+  prediction_source : Int32?
+  prediction : @openseek_protocol.PredictionRecord?
+  slash_commands : Array[SlashCommand]
+  shell_available : Bool
+  history : Array[String]
+  root : @common.Uri?
+  cloud_access : @cloud_client.Access?
+  staged_attachments : Array[@protocol.AttachmentSource]
+  installed_skills : Array[@skills.InstalledItem]
+  context_generation : Int32
+  submission_sequence : Int32
+  entry_changes : Array[EntryChange]
+  file_candidates : Array[@pathx.Relative]
+  open_files : Array[@pathx.Relative]
+  active_file : @pathx.Relative?
+  file_index : FileIndex
+  presentation : Presentation
+}
+pub fn Input::quote_target(Self) -> Identity?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Mention {
+  ref_ : @mention_context.MentionRef
+  range : @common.Range?
+}
+pub fn Mention::editor_annotation(String, @common.Range, String, String, side? : @mention_context.AnnotationSide) -> Self
+
+#derive(Eq)
+pub(all) struct MissingWorktreeNotice {
+  name : String
+  conversation_noun : String
+}
+
+#derive(Eq)
+pub(all) struct ModelGroup {
+  label : String
+  options : Array[ModelOption]
+}
+
+#derive(Eq)
+pub(all) struct ModelOption {
+  value : String
+  label : String
+}
+
+#derive(Eq)
+pub(all) struct ModelSelect {
+  id : String
+  groups : Array[ModelGroup]
+  selected : String
+  disabled : Bool
+  open : Bool
+  title : String
+}
+
+#derive(Eq)
+pub(all) struct PendingSteerInput {
+  id : String
+  content : String
+}
+
+#derive(Eq)
+pub(all) struct PermissionControl {
+  mode : @protocol.CodexPermissionMode
+  open : Bool
+  enabled : Bool
+}
+
+#derive(Eq)
+pub(all) struct Presentation {
+  context : Array[ContextComponent]
+  status : Array[StatusComponent]
+  placeholder : String
+  disabled : Bool
+  primary_action : PrimaryAction
+  images_enabled : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PrimaryAction {
+  Send(available~ : Bool)
+  SaveQueuedInput(available~ : Bool)
+  Running(steer_available~ : Bool, can_stop~ : Bool, submit~ : RunningSubmit, queue_available~ : Bool)
+}
+
+#derive(Eq)
+pub(all) struct QueuedInput {
+  id : String
+  content : String
+  state : QueuedInputState
+}
+
+#derive(Eq)
+pub(all) enum QueuedInputState {
+  Queueing
+  Queued(editing~ : Bool, interactive~ : Bool, steer_available~ : Bool)
+}
+
+pub(all) struct QuoteReply {
+  identity : Identity
+  content : ReplyContent
+  images : Array[Image]
+  send : Bool
+  accepted : @cmd.Cmd
+  declined : @cmd.Cmd
+}
+
+#derive(Eq)
+pub(all) struct ReasoningSelect {
+  id : String
+  options : Array[ModelOption]
+  selected : String
+  disabled : Bool
+  open : Bool
+  title : String
+}
+
+pub(all) enum ReplyContent {
+  Text(quote~ : String?, comment~ : String)
+  OfficeSelection(String)
+  Annotation(Mention)
+  ReviewChanges(@mention_context.ReviewChanges, adding~ : Bool)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RunningSubmit {
+  Steer
+  Queue
+  SaveQueue
+}
+
+#derive(Eq)
+pub(all) struct ShellCommand {
+  id : String
+  command : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SlashCommand {
+  label : String
+  detail : String
+  command : String
+  prompt : String?
+}
+
+#derive(Eq)
+pub(all) enum StatusComponent {
+  ModelStatus(ModelSelect)
+  ReasoningStatus(ReasoningSelect)
+  PermissionStatus(PermissionControl)
+  GitStatus(GitControl)
+  WorktreeStatus(WorktreeControl)
+  ApprovalStatus(ApprovalSelect)
+}
+
+pub(all) struct WorktreeArchiveDialog {
+  refusal : @protocol.ArchiveNeedsForceReply
+  conversation_noun : String
+  cancel : @cmd.Cmd
+  confirm : @cmd.Cmd
+}
+pub fn WorktreeArchiveDialog::message(locale? : @i18n.Locale, Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WorktreeChoice {
+  LocalCheckout
+  FreshWorktree
+  BoundWorktree(String)
+}
+pub fn WorktreeChoice::toggled(Self) -> Self
+pub fn WorktreeChoice::wants_fresh(Self) -> Bool
+
+#derive(Eq)
+pub(all) struct WorktreeControl {
+  choice : WorktreeChoice
+  enabled : Bool
+}
+
+// Type aliases
+
+// Traits

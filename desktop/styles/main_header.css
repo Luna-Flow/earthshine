@@ -1,0 +1,230 @@
+
+
+main {
+  /* Capture the shell edge before the transcript resets shell animation tokens. */
+  --conversation-left: var(--sidebar-column-width);
+  --conversation-padding-inline: var(--space-7);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* Allow wide transcript content to scroll instead of widening the main track. */
+  grid-template-columns: minmax(0, 1fr);
+  /* Descendants use the live main-pane height to keep the composer inside the
+     conversation row while the terminal is resized. */
+  container-type: size;
+  container-name: main-pane;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-bg-canvas);
+}
+
+/* Prefer the window center; clamp to the column's available space so neither
+   the sidebar nor the editor/overview can cover it. Percentages resolve against
+   each parent's content box, including its live right-panel reservation. */
+@media (min-width: 761px) {
+  /* Match the transcript's reserved scrollbar gutters even when the column
+     reaches a panel edge and can no longer sit on the window center. */
+  main > .composer {
+    --composer-padding-inline: calc(
+      var(--conversation-padding-inline) + var(--scrollbar-lane)
+    );
+  }
+
+  main > .user-question-region {
+    --conversation-inline-inset: calc(
+      var(--conversation-padding-inline) + var(--scrollbar-lane)
+    );
+  }
+
+  .transcript > :is(.stream, .transcript-loading-older, .jump-latest-wrap),
+  .composer > :is(
+    .composer-context, .composer-inner, .composer-toolbar, .archived-read-only-bar
+  ),
+  .user-question-region > .user-question-card {
+    margin-inline-start: clamp(
+      0px,
+      calc(
+        50vw - var(--conversation-left) - var(--conversation-inline-inset) -
+          var(--conversation-width) / 2
+      ),
+      max(0px, calc(100% - var(--conversation-width)))
+    );
+  }
+}
+
+.topbar {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--titlebar-control-gap);
+  height: var(--topbar-height);
+  padding-inline: var(--topbar-inline-padding);
+  padding-inline-start: var(--main-titlebar-leading-inset);
+  padding-inline-end: var(--main-titlebar-trailing-inset);
+  transition: padding-inline-start var(--drawer-duration) var(--drawer-easing);
+  /* Paint the divider without moving the caption row's centerline. */
+  box-shadow: var(--titlebar-section-divider);
+  background: var(--color-bg-canvas);
+}
+
+/* Both ends of the titlebar share one control grid, overriding RUI's inline
+   dimensions. Panel buttons elsewhere keep their own geometry. */
+.sidebar-toggle,
+.topbar > .panel-toggle,
+.editor-tabsbar > .panel-toggle,
+.editor-tabsbar > .tab-action,
+.right-panel-toggle {
+  --icon-size: var(--titlebar-icon-size);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  inline-size: var(--titlebar-control-size) !important;
+  min-inline-size: var(--titlebar-control-size);
+  block-size: var(--titlebar-control-size) !important;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  line-height: var(--line-height-tight);
+}
+
+.sidebar-toggle {
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  position: fixed;
+  inset-block-start: var(--titlebar-control-block-inset);
+  inset-inline-start: var(--sidebar-toggle-inline-inset);
+  z-index: var(--z-titlebar-control);
+  -webkit-app-region: no-drag;
+}
+.sidebar-toggle:hover {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+
+.editor-tabsbar {
+  gap: var(--titlebar-control-gap);
+}
+
+.topbar-title {
+  margin: 0;
+  margin-inline-end: auto;
+  font-weight: inherit;
+  min-width: 0;
+  max-width: 52%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-md);
+  color: var(--color-text-primary);
+}
+
+.topbar-workspace {
+  --icon-size: var(--icon-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--font-size-base) * 5 / 14);
+  min-width: 0;
+  max-width: 28%;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.topbar-workspace-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-workspace > .icon,
+.topbar-workspace-separator {
+  flex-shrink: 0;
+}
+
+.run-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.run-status.accent .run-text {
+  color: var(--color-text-secondary);
+}
+
+.run-text {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.run-dot {
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-muted);
+  flex: 0 0 auto;
+}
+.run-dot.ok {
+  background: var(--color-success);
+}
+.run-dot.warn {
+  background: var(--color-warning);
+}
+.run-dot.danger {
+  background: var(--color-danger);
+}
+.run-dot.accent {
+  background: var(--color-text-secondary);
+}
+.run-dot.running {
+  border: 2px solid var(--color-text-secondary);
+  border-right-color: transparent;
+  background: transparent;
+  animation: spinRunDot 0.9s linear infinite;
+}
+.run-dot.pulse {
+  animation: pulseDot 1.6s ease-out infinite;
+}
+
+/* The shell owns one panel control across both headers. Reserve its space
+   continuously while the editor track expands instead of adding/removing a
+   flex item at the start of the animation. */
+.right-panel-toggle {
+  position: fixed;
+  inset-block-start: var(--titlebar-control-block-inset);
+  inset-inline-end: var(--panel-toggle-inline-inset);
+  z-index: var(--z-titlebar-control);
+  -webkit-app-region: no-drag;
+}
+
+.right-panel-toggle.hidden {
+  display: none;
+}
+
+main > .conversation-load-state {
+  grid-row: 2 / -1;
+}
+
+.navigation-notice { padding: 24px; color: var(--color-text-muted); }
+
+
+/* The main pane can be narrow even in a wide window with the editor open.
+   Keep SSH recovery controls reachable before secondary header metadata. */
+.topbar:has(.ssh-context) .topbar-title { flex: 1 1 0; }
+
+@container main-pane (max-width: 700px) {
+  .topbar:has(.ssh-context) .topbar-workspace,
+  .topbar:has(.ssh-context) .pill,
+  .topbar:has(.ssh-context) .run-status {
+    display: none;
+  }
+  .ssh-context-host > span:last-child,
+  .ssh-context .ssh-status > span:last-child {
+    display: none;
+  }
+  .ssh-context { gap: 6px; padding-right: 6px; }
+}

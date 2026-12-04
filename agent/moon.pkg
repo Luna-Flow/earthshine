@@ -1,0 +1,68 @@
+import {
+  "moonbitlang/openseek/agent_tool/image",
+  "moonbitlang/openseek/agent_tool/ptc",
+  "moonbitlang/openseek/mcp/host" @mcphost,
+  "moonbitlang/core/async/os_error",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/core/int",
+  "moonbitlang/openseek/agent_session/compact",
+  "moonbitlang/openseek/agent_runtime",
+  "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek/agent_tool/bgjobs",
+  "moonbitlang/openseek/agent_tool/job_output",
+  "moonbitlang/openseek/agent_tool/job_stop",
+  "moonbitlang/openseek/agent_tool/job_wait",
+  "moonbitlang/openseek/agent_tool/subagent",
+  "moonbitlang/openseek/agent_subagent",
+  "moonbitlang/openseek/agent_tool/edit",
+  "moonbitlang/openseek/agent_tool/finish",
+  "moonbitlang/openseek/agent_tool/goal",
+  "moonbitlang/openseek/agent_tool/multi_edit",
+  "moonbitlang/openseek/agent_tool/plan",
+  "moonbitlang/openseek/agent_tool/mbtx",
+  "moonbitlang/openseek/agent_tool/remove",
+  "moonbitlang/openseek/agent_tool/write",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek/deepseek/client",
+  "moonbitlang/openseek_protocol" @protocol,
+  "moonbitlang/openseek_protocol/emit",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+}
+
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek/agent_tool/bgjobs",
+  "moonbitlang/openseek/agent_tool/job_wait",
+  "moonbitlang/openseek/agent_tool/job_output",
+  "moonbitlang/openseek/agent_tool/finish",
+  "moonbitlang/core/async/process",
+  "moonbitlang/openseek/agent_runtime",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/socket",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/testkit/filesystem" @vfs,
+  "moonbitlang/openseek/agent_tool/write_scope",
+  "moonbitlang/openseek/agent_tool/write",
+  "moonbitlang/openseek/agent_tool/edit",
+  "moonbitlang/openseek/agent_tool/multi_edit",
+  "moonbitlang/openseek/agent_tool/remove",
+} for "test"
+
+warnings = "+unnecessary_annotation"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+    "moonbitlang/core/async/http",
+    "moonbitlang/core/async/os_error",
+    "moonbitlang/core/async/process",
+    "moonbitlang/core/async/socket",
+  ],
+)

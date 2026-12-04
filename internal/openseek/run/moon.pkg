@@ -1,0 +1,60 @@
+import {
+  "moonbitlang/openseek/agent",
+  "moonbitlang/openseek/agent_approval",
+  "moonbitlang/openseek/agent_explore",
+  "moonbitlang/openseek/agent_pattern_repair",
+  "moonbitlang/openseek/agent_review",
+  "moonbitlang/openseek/agent_worker",
+  "moonbitlang/openseek/agent_runtime",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/agent_subrun",
+  "moonbitlang/openseek/agent_subrun/inbox",
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/async",
+  "moonbitlang/openseek/cli",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek_protocol",
+  "moonbitlang/openseek_protocol/emit",
+  "moonbitlang/core/env",
+  "moonbitlang/openseek/internal/openseek/execution",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/os_error",
+  "moonbitlang/openseek/internal/openseek/options",
+  "moonbitlang/openseek/internal/openseek/setup",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/openseek/agent_session/store",
+  "moonbitlang/core/json",
+  "moonbitlang/x/path",
+  "moonbitlang/core/async/process",
+  "bobzhang/open_in_browser",
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/debug",
+}
+
+import {
+  "moonbitlang/openseek/testkit/filesystem" @vfs,
+  "moonbitlang/openseek/internal/openseek/testkit",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/socket",
+  "moonbitlang/core/json",
+} for "test"
+
+import {
+  "moonbitlang/openseek/internal/openseek/testkit",
+} for "wbtest"
+
+warnings = "+unnecessary_annotation"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+    "moonbitlang/core/async/http",
+    "moonbitlang/core/async/os_error",
+    "moonbitlang/core/async/process",
+    "moonbitlang/core/async/socket",
+    "moonbitlang/core/async/stdio",
+  ],
+)

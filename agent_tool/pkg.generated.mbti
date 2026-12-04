@@ -1,0 +1,116 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/core/ref",
+  "moonbitlang/openseek/agent_tool/bgjobs",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek_protocol",
+}
+
+// Values
+pub fn brief_basename(String) -> String
+
+pub fn brief_line(String, limit? : Int32) -> String
+
+pub fn content_digest(String) -> String
+
+pub async fn execute_tool_call(AgentToolCall, Tools) -> ToolAction noraise
+
+pub fn respond(String, images? : Array[@openseek_protocol.Image], is_error? : Bool, brief? : String, data? : @json.Json) -> ToolAction
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub enum AgentControl {
+  Finish(String)
+  Abort(String)
+  WaitJobs(Array[String])
+}
+
+pub struct AgentToolCall {
+  name : String
+  arguments : @json.Json
+}
+pub fn AgentToolCall::AgentToolCall(@deepseek.ToolCall) -> Self raise
+pub fn AgentToolCall::from_arguments(String, @json.Json) -> Self
+
+#derive(@debug.Debug)
+pub struct AgentToolDefinition {
+  name : String
+  description : String
+  schema : JsonSchema
+  execute : ToolExecutor
+  control : Bool
+  // private fields
+}
+pub fn AgentToolDefinition::AgentToolDefinition(name~ : String, description~ : String, schema~ : JsonSchema, execute~ : ToolExecutor, control? : Bool, concurrent_safe? : Bool, program_callable? : Bool, owns_file_access? : Bool, can_request_approval? : Bool, requires_image_input? : Bool) -> Self
+pub fn AgentToolDefinition::can_request_approval(Self) -> Bool
+pub fn AgentToolDefinition::is_concurrent_safe(Self) -> Bool
+pub fn AgentToolDefinition::is_control(Self) -> Bool
+pub fn AgentToolDefinition::is_program_callable(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub enum FileState {
+  Created
+  Modified
+}
+
+type FileStateMap
+pub fn FileStateMap::FileStateMap() -> Self
+pub async fn FileStateMap::create_parent_directories(Self, String) -> Unit
+pub fn FileStateMap::created_and_unchanged(Self, String, String) -> Bool
+pub fn FileStateMap::created_directory(Self, String) -> Bool
+pub fn FileStateMap::forget(Self, String) -> Unit
+pub fn FileStateMap::forget_directory(Self, String) -> Unit
+pub fn FileStateMap::forget_tree(Self, String) -> Unit
+pub fn FileStateMap::get(Self, String) -> FileState?
+pub fn FileStateMap::record_created(Self, String, String) -> Unit
+pub fn FileStateMap::record_created_directory(Self, String) -> Unit
+pub fn FileStateMap::record_edited(Self, String, String, String) -> Unit
+pub fn FileStateMap::record_modified(Self, String, String) -> Unit
+pub fn FileStateMap::serialize(Self, AgentToolDefinition) -> AgentToolDefinition
+pub async fn[T] FileStateMap::with_access(Self, async () -> T) -> T
+pub async fn[T] FileStateMap::without_access(Self, async () -> T) -> T
+
+#derive(@debug.Debug)
+pub(all) struct JsonSchema(@json.Json)
+
+#derive(@debug.Debug)
+pub enum ToolAction {
+  Respond(ToolOutput)
+  Control(AgentControl)
+}
+pub fn ToolAction::finish(String) -> Self
+pub fn ToolAction::wait_jobs(Array[String]) -> Self
+
+pub(all) enum ToolExecutor {
+  Async(async (@json.Json) -> ToolAction)
+  Sync((@json.Json) -> ToolAction)
+}
+
+#derive(@debug.Debug)
+pub struct ToolOutput {
+  content : String
+  images : Array[@openseek_protocol.Image]
+  is_error : Bool
+  brief : String?
+  data : @json.Json?
+}
+
+type Tools
+pub fn Tools::Tools(Array[AgentToolDefinition], background_jobs? : @bgjobs.BgJobRuntime, program_trace? : @ref.Ref[@json.Json?], program_output? : @ref.Ref[@bgjobs.ImageOutput?], image_input_supported? : @ref.Ref[Bool]) -> Self raise
+pub fn Tools::background_job_runtime(Self) -> @bgjobs.BgJobRuntime?
+pub fn Tools::find(Self, String) -> AgentToolDefinition?
+pub fn Tools::function_tools(Self) -> Array[@deepseek.ToolDefinition]
+pub fn Tools::program_tools(Self) -> Self raise
+pub fn Tools::set_image_input_supported(Self, Bool) -> Unit
+pub fn Tools::take_program_output(Self) -> @bgjobs.ImageOutput?
+pub fn Tools::take_program_trace(Self) -> @json.Json?
+
+// Type aliases
+
+// Traits

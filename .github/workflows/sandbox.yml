@@ -1,0 +1,54 @@
+name: Sandbox
+
+# macOS minutes cost ten times Linux minutes, and this job only tests the
+# root module's sandbox and mbtx packages. Pull requests that change only the
+# other applications in this repository cannot affect them and skip it. Any
+# other path, including a new directory, still runs it.
+on:
+  pull_request:
+    paths:
+      - "**"
+      - "!desktop/**"
+      - "desktop/.moonbit-version"
+      - "!editor/**"
+      - "!openseek_tui/**"
+      - "!cmd/**"
+      - "!inspect/**"
+      - "!tools_sdk/**"
+      - "!android/**"
+      - "!ios/**"
+      - "!docs/**"
+      - "!web/**"
+      - "!.github/**"
+      - ".github/workflows/sandbox.yml"
+      - ".github/actions/setup-moonbit/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sandbox-macos:
+    name: sandbox (macOS, native)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # Fail if sandbox enforcement disappears; guarded tests must not silently
+      # turn this platform-specific regression job green without running.
+      OPENSEEK_REQUIRE_SANDBOX_TESTS: "1"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up MoonBit
+        uses: ./.github/actions/setup-moonbit
+
+      - name: Test sandbox enforcement and oversized profiles
+        run: moon test agent_tool/internal/sandbox --target native
+
+      - name: Test reviewer printing and file reads
+        run: moon test agent_tool/mbtx --target native --filter 'read-only snippets can print and read workspace source'

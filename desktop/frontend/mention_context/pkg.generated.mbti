@@ -1,0 +1,145 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/mention_context"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/editor/base/common",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn artifact_snapshot(String, String) -> ArtifactSnapshot?
+
+pub fn encode(Array[MentionRef], String) -> String
+
+pub fn glyph(MentionRef) -> String
+
+pub fn label(MentionRef) -> String
+
+pub fn office_selection_label(String) -> String
+
+pub fn office_selection_summary(String) -> OfficeSelectionSummary?
+
+pub fn office_selection_title(String) -> String
+
+pub fn parse(String) -> MentionMessage?
+
+pub fn review_changes(Array[MentionRef]) -> Array[ReviewChanges]
+
+pub fn target(MentionRef) -> Target?
+
+pub fn with_review_changes(Array[MentionRef], ReviewChanges, adding~ : Bool) -> Array[MentionRef]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AnnotationSide {
+  WorkingRevision
+  OriginalRevision
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ArtifactSnapshot {
+  reference : String
+  title : String
+  state : @json.Json
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChangeExcerpt {
+  original : Array[ChangeLine]
+  modified : Array[ChangeLine]
+}
+pub fn ChangeExcerpt::is_empty(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChangeLine {
+  number : Int32
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ContextCoverage {
+  NotIncluded
+  PartlyIncluded
+  Included
+}
+
+#derive(@debug.Debug)
+pub struct MentionMessage {
+  mentions : Array[MentionRef]
+  task : String
+}
+pub fn MentionMessage::display_text(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MentionRef {
+  BrowserAnnotation(element~ : @protocol.BrowserElement)
+  ReviewChanges(ReviewChanges)
+  Skill(name~ : String)
+  File(path~ : String)
+  Symbol(name~ : String, file~ : String, line~ : Int32)
+  SemanticSearch(SemanticSearchReference)
+  SemanticSearchArtifact(SemanticSearchArtifact)
+  OfficeSelection(materialized~ : String)
+  InteractiveAnswer(ArtifactSnapshot)
+  Annotation(file~ : String, start_line~ : Int32, end_line~ : Int32, quote~ : String, comment~ : String, side~ : AnnotationSide)
+}
+pub fn MentionRef::comment(Self) -> String?
+
+#derive(Eq)
+pub(all) struct OfficeSelectionSummary {
+  file : String
+  text : String?
+  location : String?
+}
+pub fn OfficeSelectionSummary::heading(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReviewChanges {
+  source : ReviewSource
+  excerpts : Array[ChangeExcerpt]
+}
+pub fn ReviewChanges::coverage(Self, Array[Self]) -> ContextCoverage
+pub fn ReviewChanges::without(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReviewSource {
+  workspace : String
+  file : String
+  original_file : String?
+  base : String?
+  version : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticSearchArtifact {
+  path : String
+  pattern_count : Int32
+  match_count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticSearchReference {
+  id : String
+  root : String
+  patterns : Array[String]
+  include_glob : String
+  exclude_glob : String
+  matches : Array[@protocol.SemanticSelectionMatch]
+}
+pub fn SemanticSearchReference::is_inlineable(Self) -> Bool
+pub fn SemanticSearchReference::materialize_payload(Self, root~ : String) -> @protocol.MaterializeSemanticSelectionPayload
+
+#derive(Eq, @debug.Debug)
+pub struct Target {
+  file : String
+  range : @common.Range?
+  annotation : String?
+}
+
+// Type aliases
+
+// Traits

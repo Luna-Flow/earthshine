@@ -1,0 +1,46 @@
+.DS_Store
+.vscode/
+_build/
+target/
+.mooncakes/
+.moonagent/
+.repos/
+web/viz_app.js
+eval/*
+!eval/README.md
+!eval/prompts/
+!eval/prompts/**
+!eval/prompt_tasks/
+!eval/prompt_tasks/**
+!eval/prompt_task/
+!eval/prompt_task/**
+!eval/ptc_prompt/
+!eval/ptc_prompt/**
+eval/ptc_prompt/_build/
+!eval/file_edit/
+!eval/file_edit/**
+!eval/report/
+!eval/report/**
+!eval/session_analyzer/
+!eval/session_analyzer/**
+!eval/tool_harness/
+!eval/tool_harness/**
+!eval/bgjobs_capability/
+!eval/bgjobs_capability/**
+!eval/internal/
+!eval/internal/**
+
+# Generated from *.mbt.md by moon dev_build and kept in release archives so
+# published packages can be checked without the nested scripts module.
+
+/agent_tool/mbtx/agent-guide.mbtx
+
+# Local session state from dogfooding the CLI in-repo.
+.openseek/
+.claude/
+
+# Proton runtime manifest written by `proton_cli setup`. It runs at the
+# monorepo root because that is where Moon resolves the Proton package whose
+# prebuilt the runtime is assembled from; the runtime itself lives in the
+# user-level cache the manifest points at.
+.proton/

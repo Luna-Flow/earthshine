@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_review"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/deepseek",
+}
+
+// Values
+pub let default_audit_max_steps : Int32
+
+pub let default_review_max_steps : Int32
+
+pub async fn run_goal_audit(goal~ : String, baseline~ : @agent_session.GoalBaseline?, api_key~ : String, model~ : @deepseek.Model, max_steps~ : Int32, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, workspace_root? : String, session_id? : String, append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session, scratch_dir? : String) -> ReviewReport?
+
+pub async fn run_review(base~ : String, api_key~ : String, model~ : @deepseek.Model, max_steps~ : Int32, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, workspace_root? : String, session_id? : String, append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session, scratch_dir? : String) -> ReviewReport?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+type Finding
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+type ReviewReport
+pub fn ReviewReport::digest(Self) -> String
+pub fn ReviewReport::parse(@json.Json) -> Result[Self, String]
+pub fn ReviewReport::validate(Self) -> Array[String]
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+type ReviewScope
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+type ReviewStats
+
+// Type aliases
+
+// Traits

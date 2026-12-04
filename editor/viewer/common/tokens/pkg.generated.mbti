@@ -1,0 +1,90 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/viewer/common/tokens"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/viewer/common/services",
+}
+
+// Values
+pub const COLOR_ID_DEFAULT_BACKGROUND : Int32 = 2
+
+pub const COLOR_ID_DEFAULT_FOREGROUND : Int32 = 1
+
+pub const FONT_STYLE_NONE : Int32 = 0
+
+pub const METADATA_BACKGROUND_OFFSET : Int32 = 24
+
+pub const METADATA_FONT_STYLE_OFFSET : Int32 = 11
+
+pub const METADATA_FOREGROUND_OFFSET : Int32 = 15
+
+pub const METADATA_LANGUAGEID_OFFSET : Int32 = 0
+
+pub const METADATA_TOKEN_TYPE_OFFSET : Int32 = 8
+
+pub const STANDARD_TOKEN_TYPE_COMMENT : Int32 = 1
+
+pub const STANDARD_TOKEN_TYPE_OTHER : Int32 = 0
+
+pub const STANDARD_TOKEN_TYPE_REGEX : Int32 = 3
+
+pub const STANDARD_TOKEN_TYPE_STRING : Int32 = 2
+
+// Errors
+
+// Types and methods
+type ContiguousMultilineTokens
+
+type ContiguousMultilineTokensBuilder
+pub fn ContiguousMultilineTokensBuilder::ContiguousMultilineTokensBuilder() -> Self
+pub fn ContiguousMultilineTokensBuilder::add(Self, Int32, Array[UInt32]) -> Unit
+pub fn ContiguousMultilineTokensBuilder::finalize(Self) -> Array[ContiguousMultilineTokens]
+
+type ContiguousTokensStore
+pub fn ContiguousTokensStore::ContiguousTokensStore(@services.LanguageIdCodec) -> Self
+pub fn ContiguousTokensStore::flush(Self) -> Unit
+pub fn ContiguousTokensStore::get_tokens(Self, String, Int32, String) -> LineTokens
+pub fn ContiguousTokensStore::set_multiline_tokens(Self, Array[ContiguousMultilineTokens], String, (Int32) -> Int32) -> ContiguousTokensStoreUpdate
+
+pub struct ContiguousTokensStoreChange {
+  from_line_number : Int32
+  to_line_number : Int32
+}
+
+pub struct ContiguousTokensStoreUpdate {
+  changes : Array[ContiguousTokensStoreChange]
+}
+
+type InsertedToken
+pub fn InsertedToken::InsertedToken(Int32, String, TokenMetadata) -> Self
+
+#derive(@debug.Debug)
+type LineTokens
+pub fn LineTokens::LineTokens(Array[UInt32], String, @services.LanguageIdCodec) -> Self
+pub fn LineTokens::convert_to_end_offset(Array[UInt32], Int32) -> Unit
+pub fn LineTokens::default_token_metadata() -> TokenMetadata
+pub fn LineTokens::get_count(Self) -> Int32
+pub fn LineTokens::get_line_content(Self) -> String
+pub fn LineTokens::get_metadata(Self, Int32) -> TokenMetadata
+pub fn LineTokens::get_start_offset(Self, Int32) -> Int32
+pub fn LineTokens::inflate(Self) -> ViewLineTokens
+pub fn LineTokens::slice_and_inflate(Self, Int32, Int32, Int32) -> ViewLineTokens
+pub fn LineTokens::with_inserted(Self, Array[InsertedToken]) -> Self
+
+#derive(Eq)
+pub(all) struct TokenMetadata(UInt32)
+pub fn TokenMetadata::get_class_name(Self) -> String
+pub fn TokenMetadata::to_uint(Self) -> UInt32
+
+type ViewLineTokens
+pub fn ViewLineTokens::get_class_name(Self, Int32) -> String
+pub fn ViewLineTokens::get_count(Self) -> Int32
+pub fn ViewLineTokens::get_end_offset(Self, Int32) -> Int32
+pub fn ViewLineTokens::get_inline_style(Self, Int32, Array[String]) -> String
+pub fn ViewLineTokens::get_line_content(Self) -> String
+pub fn ViewLineTokens::get_token_text(Self, Int32) -> String
+
+// Type aliases
+
+// Traits

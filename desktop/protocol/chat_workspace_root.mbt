@@ -1,0 +1,41 @@
+///|
+/// Optional workspace-list metadata can fail independently of the registry.
+#derive(Debug, Eq)
+pub(all) enum ChatWorkspaceRoot {
+  Ready(String)
+  Failed(String)
+}
+
+///|
+pub impl ToJson for ChatWorkspaceRoot with fn to_json(self) {
+  match self {
+    Ready(path) => Json(path)
+    Failed(message) => { "error": Json(message) }
+  }
+}
+
+///|
+pub impl FromJson for ChatWorkspaceRoot with fn from_json(json, path) {
+  match json {
+    String(root) => Ready(root)
+    _ =>
+      Failed(
+        JsonObject::decode(json, path, "chat storage failure").required_string(
+          "error",
+        ),
+      )
+  }
+}
+
+///|
+fn decode_chat_workspace_root(
+  object : JsonObject,
+) -> ChatWorkspaceRoot? raise @json.JsonDecodeError {
+  match object.optional_json("chat_root") {
+    Some(json) => Some(@json.from_json(json))
+    None => None
+  }
+}
+
+///|
+pub extend ChatWorkspaceRoot with ToJson::{to_json}

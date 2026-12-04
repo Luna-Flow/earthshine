@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/eval/file_edit/cases"
+
+import {
+  "moonbitlang/openseek/testkit/filesystem",
+}
+
+// Values
+pub fn case_for_trial(Int32) -> EvalCase
+
+pub fn eval_cases() -> Array[EvalCase]
+
+// Errors
+
+// Types and methods
+pub struct EvalCase {
+  id : String
+  instructions : String
+  initial : @filesystem.FileSystem
+  expected : @filesystem.FileSystem
+  unchanged_files : Array[String]
+  validation : Array[String]
+}
+pub fn EvalCase::task(Self, String) -> String
+
+// Type aliases
+
+// Traits

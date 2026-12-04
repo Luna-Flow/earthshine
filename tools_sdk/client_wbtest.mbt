@@ -1,0 +1,189 @@
+///|
+test "missing malformed and incompatible capabilities fail before I/O" {
+  for
+    raw in [
+      None,
+      Some("not JSON"),
+      Some("{}"),
+      Some("{\"version\":2,\"url\":\"http://localhost\",\"token\":\"secret\"}"),
+    ] {
+    let rejected = try {
+      ignore(decode_handoff(raw))
+      false
+    } catch {
+      TransportError(_) => true
+    }
+    assert_true(rejected)
+  }
+}
+
+///|
+test "tool errors remain values and absent data stays absent" {
+  let result = decode_result({
+    "version": 1,
+    "content": "invalid edit",
+    "is_error": true,
+  })
+  assert_true(result.is_error)
+  assert_eq(result.content, "invalid edit")
+  assert_true(result.data is None)
+  let result = decode_result({
+    "version": 1,
+    "content": "ok",
+    "is_error": false,
+    "data": {
+      "sources": [{ "url": "https://example.com" }],
+      "truncated": false,
+    },
+  })
+  assert_false(result.is_error)
+  assert_true(
+    result.data
+    is Some({ "sources": [{ "url": "https://example.com", .. }], .. }),
+  )
+}
+
+///|
+test "invalid response envelopes are transport errors" {
+  for
+    json in [
+      ({ "version": 2, "content": "ok", "is_error": false } : Json),
+      { "version": 1, "content": "ok", "is_error": "false" },
+      { "version": 1, "is_error": false },
+    ] {
+    let rejected = try {
+      ignore(decode_result(json))
+      false
+    } catch {
+      TransportError(_) => true
+    }
+    assert_true(rejected)
+  }
+}
+
+///|
+async test "HTTP failures are not retried" {
+  @async.with_task_group(group => {
+    let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+    defer server.close()
+    let seen = Ref(0)
+    let worker = group.spawn(no_wait=true, () => {
+      server.run_forever((_, conn) => {
+        defer conn.close()
+        seen.val += 1
+        conn.send_response(503, "Unavailable")
+        conn.text.write("not JSON")
+        conn.end_response()
+      })
+    })
+    defer {
+      worker.cancel()
+      @async.protect_from_cancel(() => worker.wait() catch { _ => () })
+    }
+    let rejected = try {
+      ignore(
+        request(
+          "http://127.0.0.1:\{server.local_addr().port}/call",
+          "test-capability",
+          "edit",
+          {},
+        ),
+      )
+      false
+    } catch {
+      TransportError(message) => {
+        assert_true(message.contains("HTTP 503"), msg=message)
+        true
+      }
+      error => raise error
+    }
+    assert_true(rejected)
+    assert_eq(seen.val, 1)
+  })
+}
+
+///|
+async test "caller cancellation is not converted to a transport failure" {
+  @async.with_task_group(group => {
+    let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+    defer server.close()
+    let worker = group.spawn(no_wait=true, () => {
+      server.run_forever((_, conn) => {
+        defer conn.close()
+        conn.send_response(200, "OK")
+        conn.text.write("{")
+        conn.flush_partial_data()
+        @async.sleep(60000)
+      })
+    })
+    defer {
+      worker.cancel()
+      @async.protect_from_cancel(() => worker.wait() catch { _ => () })
+    }
+    let timed_out = try {
+      ignore(
+        @async.with_timeout(50, () => {
+          request(
+            "http://127.0.0.1:\{server.local_addr().port}/call",
+            "test-capability",
+            "web_search",
+            {},
+          )
+        }),
+      )
+      false
+    } catch {
+      @async.TimeoutError => true
+      error => raise error
+    }
+    assert_true(timed_out)
+  })
+}
+
+///|
+async test "approval calls wait beyond the ordinary client deadline" {
+  @async.with_timeout(2000, () => {
+    @async.with_task_group(group => {
+      let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+      defer server.close()
+      let worker = group.spawn(no_wait=true, () => {
+        server.run_forever((_, conn) => {
+          defer conn.close()
+          @async.sleep(50)
+          conn.send_response(200, "OK")
+          conn.text.write_json(
+            ({ "version": 1, "content": "approved", "is_error": false } : Json),
+          )
+          conn.end_response()
+        })
+      })
+      defer {
+        worker.cancel()
+        @async.protect_from_cancel(() => worker.wait() catch { _ => () })
+      }
+      let result = request(
+        "http://127.0.0.1:\{server.local_addr().port}/call",
+        "token",
+        "remove",
+        {},
+        wait_for_approval=true,
+        timeout_ms=1,
+      )
+      assert_eq(result.content, "approved")
+    })
+  })
+}
+
+///|
+test "old capabilities remain bounded and approval metadata names exact tools" {
+  let (_, _, old) = decode_handoff(
+    Some("{\"version\":1,\"url\":\"http://localhost/call\",\"token\":\"t\"}"),
+  )
+  assert_true(old.is_empty())
+  let (_, _, names) = decode_handoff(
+    Some(
+      "{\"version\":1,\"url\":\"http://localhost/call\",\"token\":\"t\",\"approval_tools\":[\"write\",\"remove\"]}",
+    ),
+  )
+  assert_eq(names, ["write", "remove"])
+}

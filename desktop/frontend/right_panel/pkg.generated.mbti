@@ -1,0 +1,60 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/right_panel"
+
+import {
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "openseek_desktop/frontend/dock",
+  "openseek_desktop/frontend/fileeditor",
+  "openseek_desktop/frontend/github",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/jobs",
+  "openseek_desktop/frontend/preview",
+  "openseek_desktop/frontend/workflow",
+}
+
+// Values
+pub fn component(@rabbita.Val[@i18n.Locale], @rabbita.Val[Input], Actions) -> @rabbita.Val[@html.Html]
+
+// Errors
+
+// Types and methods
+pub(all) struct Actions {
+  dock : @cmd.Emit[@dock.Msg]
+  file_editor : @cmd.Emit[@fileeditor.Msg]
+  browser_tab : @cmd.Cmd
+  search : @cmd.Cmd
+  files : @cmd.Cmd
+  review : @cmd.Cmd
+  github : @cmd.Cmd
+  github_events : @cmd.Emit[@github.Msg]
+  open_link : (String) -> @cmd.Cmd
+  jobs : @cmd.Cmd
+  job_events : @cmd.Emit[@jobs.Msg]
+  workflows : @cmd.Cmd
+  open_child : (String) -> @cmd.Cmd
+  browser_annotation : @cmd.Emit[@preview.AnnotationMsg]
+  browser_input : @cmd.Emit[String]
+  browser_submit : @cmd.Cmd
+  browser_back : @cmd.Cmd
+  browser_forward : @cmd.Cmd
+  browser_reload : @cmd.Cmd
+  browser_open_external : @cmd.Cmd
+  reveal_file : (String) -> @cmd.Cmd
+  share_file : (String) -> @cmd.Cmd
+  preview_file : (String) -> @cmd.Cmd
+  toggle_menu : @cmd.Cmd
+  toggle_expanded : @cmd.Cmd
+  close_tabs : @cmd.Emit[@dock.CloseSelection]
+  close_menu : @cmd.Cmd
+  tab_menu_changed : @cmd.Emit[Bool]
+}
+
+#derive(Eq)
+type Input
+pub fn Input::Input(dock~ : @dock.DockState, file_panel~ : @fileeditor.State, preview~ : @preview.State, annotation~ : @preview.Annotation, file_ctx~ : @fileeditor.Ctx, is_desktop~ : Bool, menu_open~ : Bool, expanded~ : Bool, reveal_label~ : String?, github~ : @github.State, jobs~ : @jobs.State, workflows~ : Array[@workflow.Run]) -> Self
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,188 @@
+
+/* The shell's 760px breakpoint must match NarrowBreakpoint in frontend/model.mbt
+   for drawer and file-panel drill-down behavior. Components have their own queries. */
+
+/* The view renders this backdrop only in narrow layouts; no media query is needed. */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sidebar-backdrop);
+  background: var(--color-backdrop);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--drawer-duration) var(--drawer-easing),
+    visibility 0s linear var(--drawer-duration);
+}
+.sidebar-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+@media (max-width: 760px) {
+  .quick-open-list {
+    max-height: calc(100vh - 116px);
+  }
+  .quick-open-row-text {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .quick-open-name {
+    max-width: 100%;
+  }
+
+  .app {
+    --sidebar-column-width: 0px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app.sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app > aside {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: var(--z-sidebar-drawer);
+    width: var(--sidebar-drawer-width);
+    box-shadow: var(--shadow-overlay);
+    transform: translateX(0);
+    transition:
+      transform var(--drawer-duration) var(--drawer-easing),
+      visibility 0s linear;
+  }
+  .app.sidebar-collapsed > aside {
+    transform: translateX(-100%);
+  }
+
+  .topbar-title {
+    max-width: 38%;
+  }
+  .topbar-workspace,
+  .topbar .pill {
+    display: none;
+  }
+  .activity-row {
+    padding-left: 0;
+  }
+  .composer-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .content.panel-open,
+  .content.panel-open.panel-expanded {
+    grid-template-columns: minmax(0, 1fr) 0;
+  }
+  .content > .editor {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-editor-overlay);
+    border-left: 0;
+    transform: translateX(100%);
+    transition:
+      transform var(--drawer-duration) var(--drawer-easing),
+      visibility 0s linear var(--drawer-duration);
+  }
+  .content.panel-open > .editor {
+    transform: translateX(0);
+    transition-delay: 0s;
+  }
+  .content.panel-open .editor-tabsbar {
+    padding-inline-start: var(--sidebar-toggle-reserved-width);
+  }
+  /* Drill-down: exactly one of tree/viewer shows. Opening a file
+     closes the tree (the fileeditor's narrow Ctx flag); the
+     breadcrumb's toggle brings the tree back. */
+  .editor.tree-open .viewer-stack {
+    display: none;
+  }
+  .editor .file-tree-pane,
+  .editor.tree-right .file-tree-pane {
+    flex: 1 1 auto;
+    border-top: 0;
+    border-left: 0;
+  }
+  .editor:not(.tree-open) .file-tree-pane {
+    display: none;
+  }
+  .editor-resize-handle,
+  .sidebar-resize-handle,
+  .tree-resize-handle {
+    display: none !important;
+  }
+  /* The panel already covers the viewport on phones, so expand/restore has no
+     distinct action there. */
+  .editor-tabsbar > .panel-expand {
+    display: none;
+  }
+
+  /* Errors stay below the header so a failed send leaves its restored draft
+     and retry controls visible. Bound a group of errors as well as each one. */
+  .notifications.corner-bottom-right,
+  .notifications.corner-bottom-left,
+  .notifications.corner-top-right,
+  .notifications.corner-top-left {
+    top: calc(var(--topbar-height) + 8px);
+    right: 12px;
+    bottom: auto;
+    left: 12px;
+    max-width: none;
+    max-height: min(280px, 40dvh);
+    align-items: stretch;
+  }
+
+  .portal-inner {
+    padding: var(--space-7) var(--space-7);
+  }
+  .portal-card {
+    margin-top: var(--space-7);
+    padding: var(--space-7);
+    align-items: stretch;
+  }
+  .portal-button-link {
+    text-align: center;
+    padding: 1rem var(--space-6);
+  }
+  .portal-card > button {
+    min-height: 48px;
+  }
+  .console-account-action {
+    min-height: 44px;
+  }
+  .composer-inner {
+    --composer-control-size: max(2.25rem, 36px);
+  }
+  .composer-input > textarea {
+    font-size: max(var(--font-size-md), 16px);
+  }
+
+  .portal-header {
+    flex-wrap: wrap;
+    gap: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --drawer-duration: 0ms;
+  }
+
+  .pending-steer-state,
+  .queued-input-state.pending,
+  .subrun-mark,
+  .notification,
+  .update-progress-fill.indeterminate,
+  .msg,
+  .msg.streaming .msg-content::after,
+  .activity-row,
+  .browser-nav-button.loading .icon svg,
+  .conversation-load-spinner,
+  .run-dot.pulse,
+  .run-dot.running,
+  .sidebar-run-status.running .icon {
+    animation: none;
+  }
+}

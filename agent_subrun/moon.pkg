@@ -1,0 +1,30 @@
+import {
+  "moonbitlang/openseek/agent_session/store",
+  "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek_protocol" @protocol,
+  "moonbitlang/openseek_protocol/emit",
+  "moonbitlang/workflow/spawn",
+}
+
+import {
+  "moonbitlang/openseek_protocol" @protocol,
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+} for "test"
+
+import {
+  "moonbitlang/openseek_protocol" @protocol,
+  "moonbitlang/openseek/agent_session/store",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/workflow/spawn",
+} for "wbtest"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+  ],
+)

@@ -1,0 +1,95 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_subtask"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub async fn capture(Geometry, SubtaskEntry) -> CaptureOutcome
+
+pub async fn discard(Geometry, SubtaskEntry) -> Result[SubtaskEntry, String]
+
+pub async fn git_require(Array[String], cwd~ : String, timeout_ms? : Int32) -> Result[String, String]
+
+pub async fn hand_off(Geometry, SubtaskEntry) -> Result[SubtaskEntry, String]
+
+pub async fn integrate(Geometry, SubtaskEntry) -> IntegrateOutcome
+
+pub async fn integrate_abort(Geometry, SubtaskEntry) -> IntegrateOutcome
+
+pub async fn integrate_continue(Geometry, SubtaskEntry) -> IntegrateOutcome
+
+pub async fn load_entries(String) -> (Array[SubtaskEntry], Array[String])
+
+pub async fn provision(String, name~ : String, allowed_paths~ : Array[String], nonce~ : String, parent_session? : String, base? : String) -> Result[Provisioned, String]
+
+pub async fn resolve_geometry(String) -> Result[Geometry, String]
+
+pub async fn resume_running(Geometry, String) -> Result[SubtaskEntry, String]
+
+// Errors
+
+// Types and methods
+pub struct CaptureOutcome {
+  entry : SubtaskEntry
+  evidence : Array[String]
+  defects : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+type Change
+
+pub struct Geometry {
+  origin_root : String
+  common_git_dir : String
+  // private fields
+}
+pub fn Geometry::is_integration_target_for(Self, SubtaskEntry) -> Bool
+pub fn Geometry::worker_deny_roots(Self) -> Array[String]
+
+pub struct IntegrateOutcome {
+  entry : SubtaskEntry
+  result : String
+  detail : Array[String]
+}
+
+pub struct Provisioned {
+  entry : SubtaskEntry
+  geometry : Geometry
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub struct SubtaskEntry {
+  name : String
+  branch : String
+  state : SubtaskState
+  base_oid : String
+  worker_root : String
+  worker_admin_dir : String
+  allowed_paths : Array[String]
+  commit_oid : String?
+  // private fields
+}
+pub fn SubtaskEntry::defects(Self) -> Array[String]
+pub fn SubtaskEntry::is_released(Self) -> Bool
+pub fn SubtaskEntry::nonce(Self) -> String
+pub fn SubtaskEntry::parent_session(Self) -> String?
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub enum SubtaskState {
+  Provisioning
+  Running
+  Captured
+  Committed
+  Conflicted
+  Integrated
+  Discarded
+  NoChanges
+}
+pub fn SubtaskState::is_terminal(Self) -> Bool
+
+// Type aliases
+
+// Traits

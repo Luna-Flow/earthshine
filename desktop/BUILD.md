@@ -1,0 +1,164 @@
+# Desktop build
+
+The Desktop build has one sequential implementation:
+`package/build.mjs`. It runs on Node 22 and uses only Node's standard library
+plus the project tools already required by the build (`moon`, `moonx`, `curl`,
+and `tar`).
+
+| Owner | Responsibility |
+| --- | --- |
+| Moon | Compile the host, engine, and JavaScript frontends. |
+| `package/build.mjs` | Download verified browser/native inputs, generate browser assets, and stage SeekMoon resources. |
+| Proton | Run development CEF, create packages, sign, and notarize. |
+
+The packages at `package/macos`, `package/windows`, `package/linux`,
+`package/browser`, and `package/dev` preserve the existing `moon run`
+commands. Each contains only a main function that forwards untouched arguments
+through `package/internal/cli`; all parsing and build decisions live in
+`package/build.mjs`. The entry packages belong to the `desktop` module and
+support only the native target. They invoke backend and frontend builds through
+the script, so `desktop` does not depend on either module.
+
+## Commands
+
+From the repository root:
+
+```sh
+# Current host's debug package
+just desktop-package
+
+# Development host
+just desktop-dev
+
+# Browser console
+moon run ./desktop/package/browser
+
+# Static checks for the build program and Moon entry packages
+just desktop-build-scripts-check
+```
+
+The platform commands remain compatible:
+
+```sh
+# macOS; defaults to a debug app and opens it
+moon run ./desktop/package/macos
+moon run ./desktop/package/macos -- \
+  --release --no-open --target dmg --target zip \
+  --sign "Developer ID Application: Name (TEAMID)" \
+  --notarize openseek
+
+# Windows; defaults to ZIP and installer
+moon run ./desktop/package/windows
+moon run ./desktop/package/windows --target native -- --release --target installer
+
+# Linux AppImage
+moon run ./desktop/package/linux -- --release
+
+# Browser release and development host
+moon run ./desktop/package/browser -- --release
+moon run ./desktop/package/dev
+```
+
+Windows installer builds require NSIS (`makensis.exe` on `PATH`). Only the
+release workflow installs NSIS 3.12.0 through Chocolatey; ordinary Windows CI
+builds and uploads the unpacked app. Both jobs set `CL=/bigobj` for MSVC.
+The release workflow builds the installer and publishes
+`MoonBit365-windows-x64-setup.exe`; `--target zip` remains available for local
+portable builds.
+
+Browser inputs and the standalone esbuild executable are fixed-version
+upstream distributions with checked-in SHA-256 digests. Builds cache only
+their downloaded archives; extraction and generated files are recreated on
+every run. The same esbuild minifies the MoonBit-built `frontend.js` for a
+release console bundle; a debug bundle copies the unminified output, and the
+unminified MoonBit output is always in
+`_build/js/<profile>/build/openseek_desktop/frontend/frontend.js`.
+
+`--notarize` requires `--sign` and `--target dmg`. `--sign` requires a
+distribution target (`dmg` or `zip`). A failed SHA-256 check deletes the
+invalid archive and stops immediately.
+
+## Cloud browser releases
+
+Versioned Browser archives include a dedicated `cloud.html` for the hosted
+`/cloud` routes. It starts fetching the selected release's frontend from ESA
+while the browser parses the head. An error or a four-second delay starts the
+same release's module from the application origin. Older archives continue
+to use their packaged `index.html`.
+
+After a Browser or Desktop publish, the **Warm the published Cloud frontend**
+workflow reads the active browser version and submits its Brotli asset to ESA.
+Its run summary records the ESA task ID. To retry the current release, run
+that workflow manually on main. Configure these GitHub repository variables
+to enable it:
+
+- `ESA_SITE_ID` for the ESA site containing `seekmoon-assets.moonbitlang.cn`
+- `ALIYUN_OIDC_PROVIDER_ARN` for the GitHub Actions OIDC provider
+- `ESA_PRELOAD_ROLE_ARN` for a role granting `esa:PreloadCaches` on that
+  site, with trust scoped to this repository's main branch
+
+## Execution order
+
+Package commands perform these steps:
+
+1. compile the frontend, prepare the browser assets, and compile viz;
+2. set up the Proton CEF runtime;
+3. compile the engine (on Linux, compile the window host first);
+4. MoonBit seed download and `moonc -v` verification;
+5. staging of the fixed `seekmoon/` tree;
+6. one `proton_cli package` invocation for the requested formats.
+
+`package/dev` builds the frontend, viz, and engine, then calls
+`proton_cli dev --no-frontend`. Proton supplies the CEF environment and
+runs the Desktop package; there is no second development launcher.
+
+## Resource tree
+
+All installed platforms receive the same application-owned tree:
+
+```text
+seekmoon/
+  web/
+    index.html
+    assets/
+      frontend.js
+      app.css
+      viewer.css
+      codicon.ttf
+      xterm.js
+      xterm.css
+      relative-time.js
+      fonts/
+      vendor/pdfjs/
+      pdf-runtime.js
+      mermaid/
+      manifest.json, icon-*.png, apple-touch-icon.png
+    viz/
+  bin/
+    openseek[.exe]
+  toolchains/moonbit/<platform>/
+```
+
+`proton.project.json` includes `seekmoon/**`. Runtime code starts at
+`@proton.resource_dir()` and appends paths below this tree. The platform outer
+directories remain Proton details:
+
+- macOS: `MoonBit365.app/Contents/Resources/seekmoon/`
+- Linux: `usr/Resources/seekmoon/`
+- Windows: `Resources/seekmoon/`
+
+On macOS, the engine uses `target/moonbuild/macos-12.0` to isolate its
+build cache. Proton builds the window host in `app/moon.work` when it packages
+the app. Both builds receive `MACOSX_DEPLOYMENT_TARGET=12.0`.
+On Windows, only the staged engine copy has its PE subsystem changed to GUI.
+
+Downloaded archives stay under `desktop/target/`. Generated browser assets are
+written below `desktop/target/web/`; source entrypoints live under
+`desktop/frontend/build/`.
+
+## Validation limits
+
+The shared JavaScript parses on every host, but final native packages must
+still be tested on their target operating systems. In particular, validate
+AppImage dependencies on Linux, the portable ZIP and installer on Windows, and
+the actual signatures and notarization ticket on macOS.

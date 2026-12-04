@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/tests/browser/moonbit/model_swap"
+
+// Values
+pub fn run_model_swap_test() -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

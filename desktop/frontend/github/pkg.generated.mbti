@@ -1,0 +1,130 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/github"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/json",
+  "moonbitlang/github_workspace/types",
+  "openseek_desktop/commands",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+}
+
+// Values
+pub fn body_view(String, String, class? : String) -> @html.Html
+
+pub fn checkout_dialog(locale~ : @i18n.Locale, State, @cmd.Emit[Msg]) -> @html.Html
+
+pub fn checkout_notification(locale~ : @i18n.Locale, State, @cmd.Emit[Msg]) -> @html.Html
+
+pub fn panel(locale~ : @i18n.Locale, State, @cmd.Emit[Msg], (String) -> @cmd.Cmd) -> @html.Html
+
+pub fn reconcile(@cmd.Emit[Msg], State, CheckoutScope?, Bool, review_active? : Bool, review_busy? : Bool) -> (@cmd.Cmd, State)
+
+pub fn update(@cmd.Emit[Msg], Msg, State) -> (@cmd.Cmd, State)
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) struct Checkout {
+  repository_url : String
+  number : Int32
+  url : String
+  updating : Bool
+  phase : CheckoutPhase
+  show_details : Bool
+}
+
+#derive(Eq)
+pub(all) enum CheckoutPhase {
+  Running
+  Confirming
+  Failed(String, String?)
+}
+
+#derive(Eq)
+pub(all) struct CheckoutScope {
+  host : GithubHost
+  cwd : String
+  branch : String?
+  head : String?
+}
+
+#derive(Eq)
+pub(all) struct Detail {
+  repository_url : String
+  item : @types.GithubItem
+  reply : @types.GithubPullRequestDetail?
+  loading : Bool
+  error : String?
+}
+
+#derive(Eq)
+pub(all) enum GithubHost {
+  Desktop(@interop.ChannelId)
+  Cloud(account~ : String, session~ : String, token~ : String)
+}
+pub async fn[Payload : @json.ToJson, Reply : @json.FromJson] GithubHost::request(Self, @commands.Command[Payload, Reply], Payload) -> Reply
+
+#derive(Eq)
+pub(all) struct Group {
+  expanded : Bool
+  reply : @types.GithubListReply?
+  loading : Bool
+  error : String?
+}
+
+pub(all) enum Msg {
+  TogglePulls
+  Toggle(@types.GithubListKind)
+  Refresh
+  RefreshCurrent
+  Retry(@types.GithubListKind)
+  More(@types.GithubListKind)
+  Select(String, @types.GithubItem)
+  RefreshDetail
+  CloseDetail
+  Checkout(String, @types.GithubItem)
+  UpdatePullRequest(String)
+  CheckedOut(Int32, Result[@types.GithubCheckoutReply, String])
+  ConfirmCheckout(@types.GithubCheckoutChanges)
+  DismissCheckout
+  CheckoutDialogClosed
+  ToggleCheckoutDetails
+  CurrentLoaded(Int32, Result[@types.GithubCheckoutStatus, String])
+  DetailLoaded(Int32, Result[@types.GithubPullRequestDetail, String])
+  Listed(Int32, @types.GithubListKind, Result[@types.GithubListReply, String])
+}
+
+#derive(Eq)
+pub(all) struct State {
+  scope : CheckoutScope?
+  active : Bool
+  epoch : Int32
+  pulls_expanded : Bool
+  created : Group
+  all_open : Group
+  issues : Group
+  detail : Detail?
+  detail_epoch : Int32
+  checkout : Checkout?
+  checkout_epoch : Int32
+  current : Result[@types.GithubCheckoutStatus, String]?
+  current_epoch : Int32
+  current_loading : Bool
+  current_active : Bool
+  review_pending : Bool
+}
+pub fn State::checking_out(Self) -> Bool
+pub fn State::checkout_busy(Self) -> Bool
+pub fn State::current_url(Self) -> String?
+pub fn State::empty() -> Self
+pub fn State::has_open_pr(Self) -> Bool
+pub fn State::invalidate_current(Self) -> Self
+pub fn State::is_current(Self, @types.GithubItem) -> Bool
+
+// Type aliases
+
+// Traits

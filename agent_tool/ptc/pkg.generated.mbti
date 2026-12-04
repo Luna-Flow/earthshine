@@ -1,0 +1,44 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/ptc"
+
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek/agent_tool/bgjobs",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type Program
+pub async fn Program::close(Self, discard_images? : Bool) -> Unit nocancel
+pub fn Program::env(Self) -> Map[String, String]
+pub fn Program::handoff(Self, String, async (@json.Json) -> Unit) -> Unit
+pub fn Program::id(Self) -> String
+pub fn Program::image_output(Self) -> @bgjobs.ImageOutput
+pub fn Program::interrupted(Self) -> Bool
+pub fn Program::is_in_background(Self) -> Bool
+pub fn Program::pinned(Self) -> Bool
+pub async fn Program::republish(Self) -> Unit
+pub fn Program::result(Self, @agent_tool.ToolAction) -> @agent_tool.ToolAction
+pub fn Program::stop(Self) -> Unit
+pub fn Program::trace(Self) -> @json.Json
+pub fn Program::trace_error(Self) -> String?
+
+pub(all) struct ProgramBinding {
+  tools : @agent_tool.Tools
+  close : async () -> Unit
+  pinned : () -> Bool
+}
+
+type Service
+pub async fn Service::close(Self) -> Unit nocancel
+pub fn Service::register(Self, on_trace? : (@json.Json) -> Unit, on_image_output? : (@bgjobs.ImageOutput) -> Unit) -> Program raise
+pub async fn Service::start(@async.TaskGroup, @agent_tool.Tools, call_timeout_ms? : Int32, trace_timeout_ms? : Int32, image_directory? : async () -> String?, bind? : (String) -> ProgramBinding) -> Self
+
+// Type aliases
+
+// Traits

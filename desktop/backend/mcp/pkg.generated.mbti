@@ -1,0 +1,55 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/mcp"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const TokenEnv : String = "OPENSEEK_DESKTOP_TOOLS_TOKEN"
+
+pub const UrlEnv : String = "OPENSEEK_DESKTOP_TOOLS_URL"
+
+// Errors
+pub suberror ServerError {
+  ServerError(String)
+}
+pub impl Show for ServerError
+
+pub(all) suberror ToolError {
+  ToolError(String)
+}
+pub impl Show for ToolError
+
+// Types and methods
+pub(all) enum Content {
+  Text(String)
+  Image(mime~ : String, data~ : String)
+}
+
+type Dispatcher
+pub fn Dispatcher::Dispatcher(Array[Tool], version~ : String) -> Self
+pub async fn Dispatcher::dispatch(Self, @json.Json, session~ : String, groups? : Array[String]) -> @json.Json?
+
+type Server
+pub async fn Server::Server(Array[Tool], version~ : String) -> Self
+pub fn Server::add_tools(Self, Array[Tool]) -> Unit raise ServerError
+pub fn Server::grant(Self, String) -> Map[String, String] raise ServerError
+pub async fn Server::run(Self) -> Unit
+pub fn Server::url(Self) -> String
+
+pub(all) struct Tool {
+  name : String
+  description : String
+  input_schema : @json.Json
+  call : async (ToolCall) -> Array[Content]
+}
+
+pub(all) struct ToolCall {
+  session : String
+  arguments : @json.Json
+}
+
+// Type aliases
+
+// Traits

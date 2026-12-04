@@ -1,0 +1,23 @@
+:root {
+  --light-bg-canvas: #ffffff;
+  --light-bg-select-option: var(--light-bg-canvas);
+  --light-bg-surface: #fafafa;
+  --light-bg-content: #f2f2f2;
+  --light-bg-subtle: color-mix(in srgb, var(--light-bg-surface) 94.8%, black);
+  --light-conversation-selected: color-mix(in srgb, var(--light-bg-subtle) 94.5%, black);
+  --light-text-primary: #191919;
+  --light-text-secondary: #3f444d;
+  --light-text-muted: #565d68;
+  --light-text-inline-code: var(--light-text-primary);
+  --light-border: #e5e5e5;
+  --light-seam: #f0efea;
+  --light-accent: #315fe5;
+  --light-accent-soft: #eef2fe;
+  --light-accent-border: #d6e0fd;
+  --light-text-selection: #accff7;
+  --light-success: #176b46;
+  --light-danger: #c0453b;
+  --light-danger-soft: #fcefed;
+  --light-danger-border: #f2d4cf;
+  --light-warning: #875a16;
+}

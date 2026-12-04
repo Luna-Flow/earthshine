@@ -1,0 +1,493 @@
+.moonbit-diff-editor {
+  box-sizing: border-box;
+  padding-inline-start: var(--diff-hunk-action-gutter-width, 0px);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--vscode-editor-background);
+}
+
+.moonbit-diff-editor-panes {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.moonbit-diff-editor[data-overview-ruler="true"]
+  .moonbit-diff-editor-panes {
+  margin-inline-end: 30px;
+}
+
+.moonbit-diff-overview {
+  position: absolute;
+  z-index: 9;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 30px;
+  overflow: hidden;
+  contain: strict;
+  cursor: default;
+  touch-action: none;
+  background: var(--vscode-diffEditorOverview-background, #ffffff03);
+}
+
+.moonbit-diff-overview[hidden] {
+  display: none;
+}
+
+.moonbit-diff-overview-viewport {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  width: 30px;
+  box-sizing: border-box;
+  background: var(--vscode-scrollbarSlider-background, #79797966);
+}
+
+.moonbit-diff-overview-viewport:hover {
+  background: var(--vscode-scrollbarSlider-hoverBackground, #646464b3);
+}
+
+.moonbit-diff-overview-viewport:active {
+  background: var(--vscode-scrollbarSlider-activeBackground, #bfbfbf66);
+}
+
+.moonbit-diff-editor
+  .moonbit-diff-overview
+  .moonbit-code-overview-ruler {
+  position: absolute;
+  z-index: 9;
+  top: 0;
+  right: auto;
+  width: 15px;
+  height: 100%;
+  contain: strict;
+  pointer-events: none;
+}
+
+.moonbit-diff-editor
+  .moonbit-diff-overview
+  .moonbit-code-overview-ruler.original {
+  left: 0;
+}
+
+.moonbit-diff-editor
+  .moonbit-diff-overview
+  .moonbit-code-overview-ruler.modified {
+  left: 15px;
+}
+
+.moonbit-diff-editor-status {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--vscode-descriptionForeground, var(--vscode-foreground));
+  background: var(--vscode-editor-background);
+  pointer-events: none;
+}
+
+.moonbit-diff-editor[data-overview-ruler="true"]
+  .moonbit-diff-editor-status {
+  right: 30px;
+}
+
+.moonbit-diff-editor-status[hidden] {
+  display: none;
+}
+
+.moonbit-diff-editor-pane {
+  position: relative;
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.moonbit-diff-editor-inline .moonbit-diff-editor-original,
+.moonbit-diff-editor-inline .moonbit-diff-editor-modified {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  flex: none;
+}
+
+.moonbit-diff-editor-sash {
+  position: relative;
+  z-index: 20;
+  flex: 0 0 4px;
+  width: 4px;
+  margin-inline: -2px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.moonbit-diff-editor-sash::before {
+  position: absolute;
+  inset-block: 0;
+  left: 1px;
+  width: 1px;
+  content: "";
+  background: var(
+    --vscode-diffEditor-border,
+    var(--vscode-editorWidget-border, rgba(127, 127, 127, 0.35))
+  );
+}
+
+.moonbit-diff-editor-sash:hover::before,
+.moonbit-diff-editor-sash:focus-visible::before {
+  left: 0;
+  width: 3px;
+  background: var(--vscode-focusBorder, #007fd4);
+}
+
+.moonbit-diff-editor-sash[hidden] {
+  display: none;
+}
+
+.moonbit-diff-editor-live-region {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.moonbit-diff-editor .diff-editor-line-delete {
+  background: var(
+    --vscode-diffEditor-removedLineBackground,
+    var(--vscode-diffEditor-removedTextBackground, #ff000033)
+  );
+}
+
+.moonbit-diff-editor .diff-editor-line-insert {
+  background: var(
+    --vscode-diffEditor-insertedLineBackground,
+    var(--vscode-diffEditor-insertedTextBackground, #9ccc2c33)
+  );
+}
+
+.moonbit-diff-editor .diff-editor-char-delete {
+  background: var(--vscode-diffEditor-removedTextBackground, #ff000033);
+}
+
+.moonbit-diff-editor .diff-editor-char-insert {
+  background: var(--vscode-diffEditor-insertedTextBackground, #9ccc2c33);
+}
+
+/* Keep VS Code's border tokens on the ordinary rules. In light/dark themes
+   these variables are normally unset, so the declaration paints nothing;
+   high-contrast themes provide the token or use the pinned theme default
+   below. */
+.moonbit-diff-editor .diff-editor-line-delete,
+.moonbit-diff-editor .diff-editor-char-delete,
+.moonbit-diff-editor .diff-editor-inline-deleted-line,
+.moonbit-diff-editor .diff-editor-inline-char-delete {
+  box-sizing: border-box;
+  border: 1px solid var(--vscode-diffEditor-removedTextBorder);
+}
+
+.moonbit-diff-editor .diff-editor-line-insert,
+.moonbit-diff-editor .diff-editor-char-insert {
+  box-sizing: border-box;
+  border: 1px solid var(--vscode-diffEditor-insertedTextBorder);
+}
+
+.moonbit-diff-editor .monaco-editor[data-theme="hc-black"]
+  :is(
+    .diff-editor-line-delete,
+    .diff-editor-char-delete,
+    .diff-editor-inline-deleted-line,
+    .diff-editor-inline-char-delete
+  ) {
+  border: 1px dashed
+    var(--vscode-diffEditor-removedTextBorder, #ff008f);
+}
+
+.moonbit-diff-editor .monaco-editor[data-theme="hc-black"]
+  :is(.diff-editor-line-insert, .diff-editor-char-insert) {
+  border: 1px dashed
+    var(--vscode-diffEditor-insertedTextBorder, #33ff2e);
+}
+
+.moonbit-diff-editor .monaco-editor[data-theme="hc-light"]
+  :is(
+    .diff-editor-line-delete,
+    .diff-editor-char-delete,
+    .diff-editor-inline-deleted-line,
+    .diff-editor-inline-char-delete
+  ) {
+  border: 1px dashed
+    var(--vscode-diffEditor-removedTextBorder, #ad0707);
+}
+
+.moonbit-diff-editor .monaco-editor[data-theme="hc-light"]
+  :is(
+    .diff-editor-line-insert,
+    .diff-editor-char-insert
+  ) {
+  border: 1px dashed
+    var(--vscode-diffEditor-insertedTextBorder, #374e06);
+}
+
+.moonbit-diff-editor .diff-editor-char-delete.diff-range-empty {
+  margin-left: -1px;
+  border-left: solid
+    var(--vscode-diffEditor-removedTextBackground, #ff000033) 3px;
+}
+
+.moonbit-diff-editor .diff-editor-char-insert.diff-range-empty {
+  border-left: solid
+    var(--vscode-diffEditor-insertedTextBackground, #9ccc2c33) 3px;
+}
+
+.moonbit-diff-editor .diff-editor-gutter-delete {
+  background: var(
+    --vscode-diffEditorGutter-removedLineBackground,
+    var(
+      --vscode-diffEditor-removedLineBackground,
+      var(--vscode-diffEditor-removedTextBackground, #ff000033)
+    )
+  );
+}
+
+.moonbit-diff-editor .diff-editor-gutter-insert {
+  background: var(
+    --vscode-diffEditorGutter-insertedLineBackground,
+    var(
+      --vscode-diffEditor-insertedLineBackground,
+      var(--vscode-diffEditor-insertedTextBackground, #9ccc2c33)
+    )
+  );
+}
+
+.moonbit-diff-editor :is(.delete-sign, .insert-sign) {
+  display: flex;
+  align-items: center;
+  color: var(--vscode-editor-foreground);
+}
+
+.moonbit-diff-editor :is(.delete-sign, .insert-sign)::before {
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+.moonbit-diff-editor
+  .monaco-editor:is([data-theme="hc-black"], [data-theme="hc-light"])
+  :is(.delete-sign, .insert-sign)::before {
+  opacity: 1;
+}
+
+.moonbit-diff-editor .moonbit-diff-editor-alignment-spacer {
+  background-image: linear-gradient(
+    -45deg,
+    var(--vscode-diffEditor-diagonalFill, #cccccc33) 12.5%,
+    #0000 12.5%,
+    #0000 50%,
+    var(--vscode-diffEditor-diagonalFill, #cccccc33) 50%,
+    var(--vscode-diffEditor-diagonalFill, #cccccc33) 62.5%,
+    #0000 62.5%,
+    #0000 100%
+  );
+  background-size: 8px 8px;
+}
+
+.moonbit-diff-editor .diff-editor-inline-deleted-block,
+.moonbit-diff-editor .diff-editor-inline-deleted-margin {
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--vscode-editor-foreground);
+  background: var(
+    --vscode-diffEditor-removedLineBackground,
+    var(--vscode-diffEditor-removedTextBackground, #ff000033)
+  );
+}
+
+.moonbit-diff-editor .diff-editor-inline-deleted-margin {
+  text-align: right;
+}
+
+.moonbit-diff-editor .diff-editor-inline-deleted-line,
+.moonbit-diff-editor .diff-editor-inline-delete-sign {
+  box-sizing: border-box;
+  height: var(--editor-line-height);
+  line-height: var(--editor-line-height);
+}
+
+.moonbit-diff-editor .diff-editor-inline-deleted-line {
+  min-width: max-content;
+  white-space: pre;
+}
+
+.moonbit-diff-editor .diff-editor-inline-char-delete {
+  background: var(--vscode-diffEditor-removedTextBackground, #ff000033);
+}
+
+/* VS Code registers all four diff line/text backgrounds as `null` in both
+   high-contrast themes. The editor shell's normal light/dark tokens are
+   inherited by a nested editor, so explicitly resolve the HC defaults here
+   instead of accidentally retaining the red/green fill. Downstream HC themes
+   can opt back into a fill through these presentation-only overrides. */
+.moonbit-diff-editor
+  .monaco-editor:is([data-theme="hc-black"], [data-theme="hc-light"])
+  :is(
+    .diff-editor-line-delete,
+    .diff-editor-inline-deleted-block,
+    .diff-editor-inline-deleted-margin
+  ) {
+  background: var(
+    --moonbit-diff-editor-hc-removed-line-background,
+    transparent
+  );
+}
+
+.moonbit-diff-editor
+  .monaco-editor:is([data-theme="hc-black"], [data-theme="hc-light"])
+  :is(.diff-editor-char-delete, .diff-editor-inline-char-delete) {
+  background: var(
+    --moonbit-diff-editor-hc-removed-text-background,
+    transparent
+  );
+}
+
+.moonbit-diff-editor
+  .monaco-editor:is([data-theme="hc-black"], [data-theme="hc-light"])
+  .diff-editor-line-insert {
+  background: var(
+    --moonbit-diff-editor-hc-inserted-line-background,
+    transparent
+  );
+}
+
+.moonbit-diff-editor
+  .monaco-editor:is([data-theme="hc-black"], [data-theme="hc-light"])
+  .diff-editor-char-insert {
+  background: var(
+    --moonbit-diff-editor-hc-inserted-text-background,
+    transparent
+  );
+}
+
+.moonbit-diff-editor
+  .monaco-editor:is([data-theme="hc-black"], [data-theme="hc-light"])
+  .diff-editor-gutter-delete {
+  background: var(
+    --moonbit-diff-editor-hc-removed-gutter-background,
+    var(--moonbit-diff-editor-hc-removed-line-background, transparent)
+  );
+}
+
+.moonbit-diff-editor
+  .monaco-editor:is([data-theme="hc-black"], [data-theme="hc-light"])
+  .diff-editor-gutter-insert {
+  background: var(
+    --moonbit-diff-editor-hc-inserted-gutter-background,
+    var(--moonbit-diff-editor-hc-inserted-line-background, transparent)
+  );
+}
+
+/* The normal empty-range rule uses the text background as a three-pixel solid
+   caret. That token is absent in HC, so VS Code falls back to the ordinary
+   one-pixel dashed character border instead. */
+.moonbit-diff-editor
+  .monaco-editor[data-theme="hc-black"]
+  .diff-editor-char-delete.diff-range-empty {
+  border-left: 1px dashed
+    var(--vscode-diffEditor-removedTextBorder, #ff008f);
+}
+
+.moonbit-diff-editor
+  .monaco-editor[data-theme="hc-light"]
+  .diff-editor-char-delete.diff-range-empty {
+  border-left: 1px dashed
+    var(--vscode-diffEditor-removedTextBorder, #ad0707);
+}
+
+.moonbit-diff-editor
+  .monaco-editor[data-theme="hc-black"]
+  .diff-editor-char-insert.diff-range-empty {
+  border-left: 1px dashed
+    var(--vscode-diffEditor-insertedTextBorder, #33ff2e);
+}
+
+.moonbit-diff-editor
+  .monaco-editor[data-theme="hc-light"]
+  .diff-editor-char-insert.diff-range-empty {
+  border-left: 1px dashed
+    var(--vscode-diffEditor-insertedTextBorder, #374e06);
+}
+
+.moonbit-diff-editor .diff-editor-inline-delete-sign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.moonbit-diff-hunk-action {
+  position: absolute;
+  left: 2px;
+  width: 20px;
+  display: flex;
+  justify-content: center;
+  z-index: 15;
+}
+
+.moonbit-diff-hunk-action[hidden] {
+  display: none;
+}
+
+.moonbit-diff-hunk-action > button {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--vscode-editorLineNumber-foreground);
+  border-radius: 3px;
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+  cursor: pointer;
+}
+
+.moonbit-diff-hunk-action > button:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
+.moonbit-diff-line-widget { box-sizing: border-box; width: 100%; overflow: hidden; }
+.moonbit-diff-line-action {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #0969da;
+  color: white;
+  cursor: pointer;
+}
+.moonbit-diff-line-action > .codicon-add {
+  /* Center the glyph's 13px strokes within its 16px icon box. */
+  transform: translate(0.5px, 0.5px);
+}
+.moonbit-diff-line-action[hidden] { display: none; }

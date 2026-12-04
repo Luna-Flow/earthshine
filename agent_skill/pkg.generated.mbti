@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_skill"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub async fn discover_skills(String) -> Array[Skill]
+
+pub fn merge_skills(ArrayView[Skill], overrides~ : ArrayView[Skill]) -> Array[Skill]
+
+pub fn parse_frontmatter(String, String) -> (String, String)
+
+pub fn skills_prompt_section(Array[Skill]) -> String?
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+type Skill
+pub fn Skill::description(Self) -> String
+pub fn Skill::name(Self) -> String
+pub fn Skill::path(Self) -> String
+
+// Type aliases
+
+// Traits

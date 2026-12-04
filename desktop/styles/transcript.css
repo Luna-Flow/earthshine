@@ -1,0 +1,2306 @@
+
+.transcript {
+  /* Shell animation, drag-resize, and native titlebar values are unused here.
+     Stop their changes from invalidating styles throughout a long conversation. */
+  --native-titlebar-left: initial;
+  --native-titlebar-right: initial;
+  --native-titlebar-height: initial;
+  --topbar-height: initial;
+  --titlebar-control-block-inset: initial;
+  --sidebar-toggle-inline-inset: initial;
+  --sidebar-toggle-reserved-width: initial;
+  --sidebar-min-width: initial;
+  --sidebar-column-width: initial;
+  --sidebar-width: initial;
+  --main-titlebar-leading-inset: initial;
+  --main-titlebar-trailing-inset: initial;
+  --panel-toggle-inline-inset: initial;
+  --panel-toggle-reserved-width: initial;
+  --editor-column-width: initial;
+  --editor-restored-width: initial;
+  --editor-width: initial;
+  --terminal-height: initial;
+  /* Keep clipped accessibility controls in this scroller's coordinate
+     space. Proton's CEF otherwise positions a focused tool-tab radio
+     against the document and scrolls the entire app out of the viewport. */
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  /* Reserve both edges so the centered stream does not shift when overflow
+     appears and the native scrollbar claims its lane. */
+  scrollbar-gutter: stable both-edges;
+  /* The conversation overview's rail adds its width to this inset. */
+  --transcript-padding-inline: var(--conversation-padding-inline);
+  --conversation-inline-inset: calc(
+    var(--transcript-padding-inline) + var(--scrollbar-lane)
+  );
+  padding: 24px var(--transcript-padding-inline) 22px;
+  background: transparent;
+  /* Size the overview rail against this scroller. Containment is safe because
+     the parent grid, not transcript content, determines its dimensions. */
+  container-type: size;
+}
+
+.transcript-loading-older {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: var(--conversation-width);
+  margin: 0 auto 20px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.transcript-loading-older::before,
+.transcript-loading-older::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-border);
+}
+
+.stream {
+  /* Avoid grid track sizing across the full conversation on streaming updates.
+     Stretched flex rows also keep wide code blocks within the stream's width. */
+  --stream-gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stream-gap);
+  max-width: var(--conversation-width);
+  margin: 0 auto;
+  padding-inline: 2em;
+}
+
+/* `.stream` reads `--conversation-left` for centering; stop the animated value
+   here so drawer motion does not invalidate styles throughout Markdown trees. */
+.stream > * {
+  --conversation-left: initial;
+}
+
+/* Skip layout for offscreen stream rows; scroll_anchor.mbt keeps returning
+   conversations and prepended history pages aligned without priming them. */
+.stream > :not(.empty, .transcript-run-status) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+.transcript-run-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.transcript-run-status.retrying {
+  color: var(--color-danger);
+}
+
+.transcript-run-label {
+  min-width: 0;
+}
+
+.transcript-run-dots {
+  --dot-size: 0.3em;
+  --bounce-cycle: 2.6s;
+  --dot-cycle: 1.2s;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--dot-size) * 0.75);
+  flex-shrink: 0;
+  width: calc(var(--dot-size) * 4.5);
+  height: calc(var(--dot-size) * 4);
+  color: var(--color-accent);
+}
+
+.transcript-run-dots > span {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background: currentColor;
+  animation: transcript-run-dots-bounce var(--bounce-cycle) ease-in-out infinite backwards;
+}
+
+.transcript-run-dots > span:nth-child(2) {
+  animation-delay: calc(var(--bounce-cycle) * 0.09);
+}
+
+.transcript-run-dots > span:nth-child(3) {
+  animation-delay: calc(var(--bounce-cycle) * 0.18);
+}
+
+.transcript-run-dots:not(.working) > span:nth-child(4) {
+  display: none;
+}
+
+.transcript-run-dots.working {
+  --swap-step: calc(var(--dot-size) * 2.5);
+  display: grid;
+  grid-template: repeat(2, var(--dot-size)) / repeat(2, var(--dot-size));
+  place-content: center start;
+  gap: calc(var(--swap-step) - var(--dot-size));
+}
+
+.transcript-run-dots.working > span {
+  /* Each dot pivots around the neighboring corner. */
+  transform-origin: 50% calc(50% + var(--swap-step));
+  animation: transcript-run-dots-swap var(--dot-cycle) ease-in-out infinite;
+}
+
+.transcript-run-dots.working > span:nth-child(even) {
+  animation-delay: calc(var(--dot-cycle) * -0.5);
+}
+
+.transcript-run-dots.working > span:nth-child(2) {
+  transform-origin: calc(50% - var(--swap-step)) 50%;
+}
+
+.transcript-run-dots.working > span:nth-child(3) {
+  grid-area: 2 / 2;
+  transform-origin: 50% calc(50% - var(--swap-step));
+}
+
+.transcript-run-dots.working > span:nth-child(4) {
+  grid-area: 2 / 1;
+  transform-origin: calc(50% + var(--swap-step)) 50%;
+}
+
+.transcript-run-dots.paused > span {
+  animation: none;
+  opacity: 0.4;
+}
+
+@keyframes transcript-run-dots-swap {
+  0% { transform: rotate(0deg); }
+  56%, 100% { transform: rotate(90deg); }
+}
+
+/* The second wave starts after three 9% staggers, keeping all six peaks evenly spaced. */
+@keyframes transcript-run-dots-bounce {
+  0%, 27%, 58%, 100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.4;
+  }
+
+  5%, 32% {
+    transform: translateY(calc(var(--dot-size) * 0.08)) scale(1.12, 0.88);
+    opacity: 0.55;
+    animation-timing-function: ease-out;
+  }
+
+  13%, 40% {
+    transform: translateY(calc(var(--dot-size) * -1)) scale(0.94, 1.06);
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+
+  22%, 49% {
+    transform: translateY(calc(var(--dot-size) * 0.12)) scale(1.18, 0.82);
+    opacity: 0.55;
+    animation-timing-function: ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transcript-run-dots > span,
+  .transcript-run-dots.working > span {
+    animation: none;
+  }
+}
+
+/* Floating "jump to latest" over the transcript's bottom edge, shown
+   only while auto-follow is unpinned. Sticky inside the scroller; zero
+   height so it never adds scroll length, the transform lifts the button
+   into view. */
+.jump-latest-wrap {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  max-width: var(--conversation-width);
+  margin-inline: auto;
+  height: 0;
+  overflow: visible;
+  z-index: 5;
+}
+.jump-latest {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  transform: translateY(-42px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+}
+.jump-latest:hover {
+  background-image: var(--hover-layer);
+  color: var(--color-accent);
+}
+
+/* ---------- transcript overview ---------- */
+/* The rail of user-turn ticks over the transcript's left gutter. Sticky
+   first child of the scroller with zero height (the jump-latest trick), so
+   it never adds scroll length; the rail hangs from it into the gutter the
+   centered stream leaves free. */
+.transcript-overview {
+  position: sticky;
+  top: 0;
+  height: 0;
+  overflow: visible;
+  z-index: 6;
+}
+.overview-rail {
+  position: absolute;
+  /* Centered on the transcript's own viewport — `.transcript` is the size
+     container, so no chrome arithmetic. The sticky wrapper pins this to
+     the viewport top; 50cqh is its middle. */
+  top: 50cqh;
+  transform: translateY(-50%);
+  /* Use the scroller's padding; a narrow pane may leave no stream gutter. */
+  left: -20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  /* Bounded by the real transcript height; past the cap the rail scrolls
+     (the wheel, or the active-tick reveal) instead of compressing its
+     ticks into an unreadable bar. The scrollbar stays hidden — this is
+     18px of gutter. Scrolling means clipping, which is why the preview
+     popover renders as the nav's child, never inside this box. */
+  max-height: calc(100cqh - 32px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.overview-rail::-webkit-scrollbar {
+  display: none;
+}
+.overview-tick {
+  display: flex;
+  /* Fixed-height rows: a conversation past the rail's cap scrolls (see the
+     rail) rather than compressing, so every tick keeps a hittable size at
+     any length. */
+  flex: none;
+  height: 6px;
+}
+/* The button is the full row — a hover target the size of the dash alone
+   is unhittable — and the dash it shows is drawn by its ::before. */
+.overview-tick-button {
+  width: 18px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  align-items: center;
+  justify-items: start;
+}
+/* Navigation marks use opaque text tones to stay visible in both themes. */
+.overview-tick-button::before {
+  content: "";
+  width: 7px;
+  height: 2px;
+  max-height: 100%;
+  border-radius: 1px;
+  background: var(--color-text-muted);
+  opacity: 1;
+  transition:
+    width 0.12s ease,
+    background 0.12s ease,
+    opacity 0.12s ease;
+}
+.overview-tick:hover .overview-tick-button::before,
+.overview-tick.hovered .overview-tick-button::before {
+  width: 12px;
+  background: var(--color-text-secondary);
+  opacity: 1;
+}
+.overview-tick.active .overview-tick-button::before {
+  width: 12px;
+  background: var(--color-accent);
+  opacity: 1;
+}
+/* Failure color wins over hover/active color without changing tick width. */
+.overview-tick.failed .overview-tick-button::before {
+  background: var(--color-danger);
+  opacity: 1;
+}
+/* Keep the preview outside the scrolling rail to avoid clipping. Its anchor
+   is measured relative to the nav; pointer events pass through to the transcript. */
+.overview-preview {
+  position: absolute;
+  left: 10px;
+  top: calc(var(--overview-preview-anchor, 0px) - 10px);
+  width: min(360px, 44cqw);
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  pointer-events: none;
+  z-index: 7;
+}
+/* A tick measured (at hover time) to lack downward room opens its preview
+   upward instead of running past the scroller's clipping bottom edge: the
+   anchor is then the tick's bottom edge, and the translate hangs the
+   popover above it. */
+.overview-preview.flip {
+  top: calc(var(--overview-preview-anchor, 0px) + 10px);
+  transform: translateY(-100%);
+}
+.overview-preview-prompt {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: -webkit-box;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.overview-preview-time {
+  margin-top: 3px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+.overview-preview-failed {
+  margin-top: 5px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-danger);
+}
+.overview-preview-reply {
+  margin-top: 7px;
+  padding-left: 8px;
+  border-left: 2px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  line-clamp: 4;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+@container (max-width: 700px) {
+  .transcript-overview {
+    display: none;
+  }
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-6);
+  min-height: 46vh;
+  text-align: center;
+  padding: 2rem var(--space-6);
+}
+/* Center only a lone empty state in the transcript's content box. Auto
+   margins collapse to zero when there isn't room, so the pane can scroll. */
+.transcript > .stream:has(> .empty:only-child) {
+  min-block-size: 100cqb;
+}
+.transcript > .stream > .empty:only-child {
+  min-block-size: 0;
+  margin-block: auto;
+}
+.empty-badge {
+  --icon-size: 3em;
+  display: grid;
+  place-items: center;
+}
+@media (hover: hover) {
+  .empty-badge:hover {
+    --color-moonbit-logo-primary: var(--color-moonbit-logo-primary-hover);
+  }
+}
+.empty-title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-page-title);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text-primary);
+}
+.empty-detail {
+  max-width: 36rem;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+.empty-project-control {
+  anchor-scope: --empty-project-trigger;
+  min-inline-size: 0;
+}
+.empty-project-trigger {
+  anchor-name: --empty-project-trigger;
+  display: inline-flex;
+  align-items: baseline;
+  max-inline-size: min(100%, 42vw, 28rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--color-text-muted);
+  text-decoration-thickness: 0.05em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.16em;
+  vertical-align: baseline;
+  cursor: pointer;
+}
+.empty-project-trigger-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty-project-trigger:hover,
+.empty-project-trigger.open {
+  color: var(--color-accent);
+}
+.empty-project-trigger:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+/* Reuse the select-menu frame without its floating shadow in the transcript. */
+.empty-project-menu {
+  --empty-project-menu-gap: var(--space-5);
+  position: fixed;
+  position-anchor: --empty-project-trigger;
+  position-visibility: anchors-visible;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block;
+  inset: auto;
+  z-index: var(--z-menu);
+  display: none;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(24rem, calc(100dvw - 2 * var(--space-6)));
+  /* 100% is the chosen position-area block. Constraining to it keeps a tall
+     project list on one side of the title instead of shifting across it. */
+  max-height: min(
+    28rem,
+    calc(100dvh - 2 * var(--space-6)),
+    calc(100% - 2 * var(--empty-project-menu-gap))
+  );
+  margin: var(--empty-project-menu-gap) 0;
+  overflow: hidden;
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  font-weight: 400;
+  line-height: var(--line-height-normal);
+  text-align: left;
+}
+.empty-project-menu:popover-open {
+  display: grid;
+}
+.empty-project-search {
+  --icon-size: var(--icon-md);
+  display: grid;
+  grid-template-columns: var(--space-7) minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  margin-bottom: var(--space-4);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+}
+.empty-project-search input {
+  width: 100%;
+  padding: var(--space-5) 0;
+  border: 0;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: inherit;
+}
+.empty-project-options {
+  display: grid;
+  min-height: 0;
+  max-height: 20rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1px 0;
+}
+.empty-project-option {
+  --icon-size: var(--icon-lg);
+  display: grid;
+  grid-template-columns: var(--space-7) minmax(0, 1fr) var(--icon-lg);
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.empty-project-option:hover {
+  background-image: var(--hover-layer);
+}
+.empty-project-option.selected {
+  background-color: var(--color-bg-subtle);
+}
+.empty-project-option:focus-visible,
+.empty-project-new:focus-visible {
+  outline: 1px solid var(--color-focus-ring);
+  outline-offset: -1px;
+}
+.empty-project-option-icon {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+.empty-project-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty-project-option-check {
+  --icon-size: var(--icon-md);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.empty-project-no-results {
+  padding: var(--space-7) var(--space-5);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+.empty-project-new {
+  --icon-size: var(--icon-lg);
+  display: grid;
+  grid-template-columns: var(--space-7) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-surface) var(--radius-surface);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.empty-project-new:hover {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+.msg {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+  animation: riseIn 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.msg.user {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+}
+.user-bubble {
+  min-width: 0;
+  max-width: 85%;
+  padding: 13px 17px;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-content);
+}
+.session-message-source {
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+.session-message-source:only-child {
+  margin-bottom: 0;
+}
+
+.question-response-item + .question-response-item {
+  margin-top: 12px;
+}
+
+.question-response-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Keep semantic labels available to assistive technology without visible layout. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.user-message-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.turn-time {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.msg-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Keep the Markdown action discoverable without hover for touch and keyboard use. */
+.assistant-message-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+}
+.message-copy {
+  --icon-size: var(--icon-md);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.assistant-message-time {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.message-copy:hover:not(:disabled) {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+.message-copy:focus-visible {
+  outline: 1px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+.codicon-markdown::before {
+  content: "\eb1d";
+}
+.codicon-file-code::before {
+  content: "\eae9";
+}
+
+.msg-content {
+  /* Let the content box shrink so a wide child (a <pre>) scrolls
+     internally rather than widening the message. */
+  min-width: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-relaxed);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* A failed/aborted terminal is durable run status, not assistant prose. Keep
+   it in transcript order as an unboxed status row. Semantic color on the icon
+   and exact diagnostic text carries the state without adding another surface
+   to the transcript. */
+.msg.transcript-error {
+  /* The stream's 20px gap was sized for surfaced cards and prose blocks. A
+     naked status row needs a tighter relationship with both adjacent rows. */
+  margin-block: -8px;
+}
+
+.transcript-error-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.transcript-error-icon {
+  --icon-size: var(--icon-sm);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--color-danger);
+}
+
+.transcript-error-message {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  color: var(--color-danger);
+  line-height: var(--line-height-normal);
+}
+
+.msg-content.markdown {
+  white-space: normal;
+  --markdown-paragraph-margin: 1em 0;
+  --markdown-block-margin: 0.55em 0;
+  --markdown-heading-margin: 0.95em 0 0.45em;
+  --markdown-heading-size: 1.15em;
+  --markdown-heading-line-height: 1.35;
+  --markdown-list-margin: 0.45em 0;
+  --markdown-quote-padding: 2px 12px;
+  --markdown-quote-border: var(--color-border);
+  --markdown-quote-radius: 0;
+  --markdown-quote-background: transparent;
+  --markdown-quote-color: var(--color-text-secondary);
+  --markdown-code-padding: 10px 13px;
+  --markdown-code-border: 1px solid var(--color-border);
+  --markdown-code-radius: 6px;
+  --markdown-code-background: var(--color-bg-surface);
+  --markdown-code-font: var(--font-family-mono);
+  --markdown-code-size: var(--font-size-sm);
+  --markdown-code-line-height: var(--line-height-relaxed);
+  --markdown-inline-code-size: 0.92em;
+  --markdown-inline-code-radius: var(--radius-inline);
+  --markdown-inline-code-background: var(--color-bg-content);
+  --markdown-inline-code-color: var(--color-text-inline-code);
+  --markdown-border: var(--color-border);
+  --markdown-cell-padding: 4px 10px;
+  --markdown-rule-margin: 0.9em 0;
+  --markdown-link-color: var(--color-accent);
+  --markdown-note-color: var(--color-text-muted);
+  --markdown-note-size: var(--font-size-sm);
+}
+
+/* Skip offscreen blocks inside multi-block replies so window resize and
+   right-drawer motion only rewrap content near the viewport. Single-block
+   replies already skip at `.stream > *`. Leave diagrams, embedded artifacts,
+   and disclosures unskipped so offscreen SVG measurement and interactive
+   frames remain intact. */
+.stream
+  .msg-content.markdown
+  > :not(:only-child, .chat-code-block, .chat-artifact-file, details) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 3em;
+  overflow-clip-margin: 4px;
+}
+
+/* Plain fenced code blocks can hold thousands of highlight spans; skip layout
+   when offscreen while keeping rendered diagrams (`:not(:has(> pre))`) intact. */
+.stream .msg-content.markdown > .chat-code-block:has(> pre) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 120px;
+  overflow-clip-margin: 4px;
+}
+
+.msg-content.markdown .chat-code-block {
+  position: relative;
+  min-width: 0;
+  margin: 0.55em 0;
+}
+.chat-code-toolbar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  pointer-events: none;
+}
+.chat-code-copy.button {
+  --icon-size: var(--icon-lg);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.chat-code-block:hover > .chat-code-toolbar .chat-code-copy,
+.chat-code-copy:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* Avoid an inline text baseline shifting either Codicon above the center. */
+.copy-button-symbol {
+  display: flex;
+}
+.copy-button-check,
+[data-copy-state="copied"] .copy-button-symbol {
+  display: none;
+}
+[data-copy-state="copied"] .copy-button-check {
+  display: inline-flex;
+}
+/* Put the control beside the first line, without adding a toolbar row. The
+   source scrolls in its own column so long lines cannot cover the button.
+   Rendered diagrams retain their own frame and controls. */
+.msg-content.markdown .chat-code-block:has(> pre) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--markdown-code-radius, 6px);
+  background: var(--color-bg-surface);
+}
+.msg-content.markdown .chat-code-block:has(> pre) > .chat-code-toolbar {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  margin-bottom: 0;
+  padding: 4px;
+}
+.msg-content.markdown .chat-code-block > pre {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+}
+.msg-content.markdown :is(.chat-mermaid, .chat-diago) > pre {
+  margin: 0;
+  min-height: 38px;
+  padding-right: 42px;
+}
+.msg-content.markdown .chat-code-block .moonbit-viewer-markdown-diagram-controls {
+  right: 40px;
+}
+
+/* Mermaid, D2/Diago and UML/PlantUML use the shared Viewer renderers. Bind
+   generated SVGs and diagram controls to the chat palette so they follow
+   explicit and system themes. */
+.msg-content.markdown .chat-markdown-diagram,
+.msg-content.markdown .chat-mermaid .moonbit-viewer-markdown-diagram,
+.msg-content.markdown .chat-diago .moonbit-viewer-markdown-diagram {
+  --vscode-editor-foreground: var(--color-text-primary);
+  --vscode-descriptionForeground: var(--color-text-secondary);
+  --vscode-editorWidget-background: var(--color-bg-surface);
+  --vscode-editorWidget-border: var(--color-border);
+  --vscode-editor-background: var(--color-bg-surface);
+  --vscode-editorHoverWidget-background: var(--color-bg-subtle);
+  --vscode-focusBorder: var(--color-focus-ring);
+  --vscode-icon-foreground: var(--color-text-secondary);
+  --vscode-toolbar-hoverBackground: var(--color-hover-subtle);
+  --vscode-toolbar-activeBackground: var(--color-accent-soft);
+  --vscode-widget-border: var(--color-border);
+
+  min-width: 0;
+  margin: 0.7em 0;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.msg-content.markdown :is(
+  .moonbit-viewer-markdown-diagram-viewport,
+  .moonbit-viewer-markdown-diagram-controls
+) {
+  border: 1px solid var(--color-border);
+  box-shadow: none;
+}
+.msg-content.markdown
+  .chat-markdown-diagram:not(
+    .moonbit-viewer-markdown-diagram-viewport
+  ) {
+  max-height: min(50vh, 480px);
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--markdown-code-radius, 6px);
+  background: var(--color-bg-surface);
+}
+.msg-content.markdown
+  .chat-markdown-diagram:not(.moonbit-viewer-markdown-diagram-viewport)
+  > svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(50vh, 456px);
+  margin-inline: auto;
+}
+.msg-content.markdown pre.markdown-fallback {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.msg-content.markdown pre.raw-html {
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+}
+.msg-content:not(.markdown) a,
+.file-link {
+  color: var(--color-accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.16em;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+}
+.msg-content:not(.markdown) a:hover,
+.msg-content:not(.markdown) a:focus-visible,
+.file-link:hover,
+.file-link:focus-visible {
+  text-decoration-color: currentColor;
+}
+.msg-content.markdown .transcript-image.pending {
+  min-width: 1px;
+  min-height: 1px;
+}
+.msg-content.markdown .transcript-image.unavailable {
+  color: var(--color-text-muted);
+}
+.msg-content.markdown .footnote-label {
+  margin-right: 6px;
+  color: var(--color-text-secondary);
+}
+
+.msg-content.markdown .citation {
+  display: inline;
+  vertical-align: baseline;
+  font-size: inherit;
+  line-height: 0;
+}
+.msg-content.markdown .citation-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55em;
+  min-height: 1.55em;
+  margin: 0 0.15em;
+  padding: 0 0.35em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-inline);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.75em;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  vertical-align: 0.15em;
+}
+.msg-content.markdown :is(a, button).citation-link:hover {
+  color: var(--color-accent);
+}
+.msg-content.markdown .citation-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.msg-content.markdown .citation-sources {
+  margin-top: 1.2em;
+  font-size: var(--font-size-sm);
+}
+.msg-content.markdown .citation-sources-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: fit-content;
+  min-height: 34px;
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+}
+.msg-content.markdown .citation-sources-heading::-webkit-details-marker {
+  display: none;
+}
+.msg-content.markdown .citation-sources-heading:hover {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+.msg-content.markdown .citation-sources[open] > .citation-sources-heading {
+  margin-bottom: var(--space-5);
+}
+.msg-content.markdown .citation-sources-heading:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.msg-content.markdown .citation-sources-count {
+  min-width: 18px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-inline);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  font-weight: 400;
+  text-align: center;
+}
+.msg-content.markdown .citation-sources-chevron {
+  display: flex;
+  color: var(--color-text-muted);
+}
+.msg-content.markdown .citation-sources[open] .citation-sources-chevron {
+  transform: rotate(180deg);
+}
+.msg-content.markdown .citation-source-previews {
+  display: flex;
+  padding-right: var(--space-1);
+}
+.msg-content.markdown .citation-source-glyph {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-inline);
+  background: var(--color-bg-subtle);
+}
+.msg-content.markdown .citation-source-glyph svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.msg-content.markdown .citation-source-previews .citation-source-glyph {
+  width: 23px;
+  height: 23px;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+}
+.msg-content.markdown .citation-source-previews .citation-source-glyph + .citation-source-glyph {
+  margin-left: calc(-1 * var(--space-4));
+}
+.msg-content.markdown .citation-source-previews svg {
+  width: 13px;
+  height: 13px;
+}
+.msg-content.markdown ol.citation-source-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.msg-content.markdown li.citation-source {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+}
+.msg-content.markdown .citation-source-number {
+  min-width: 14px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: 1.7;
+  text-align: center;
+}
+.msg-content.markdown .citation-source-content {
+  min-width: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.msg-content.markdown .citation-source-origin {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+.msg-content.markdown .citation-source-copy {
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+.msg-content.markdown .citation-source-copy :is(a, button.file-link) {
+  position: relative;
+  z-index: 1;
+}
+.msg-content.markdown .citation-source-copy > p:first-child > :is(a, button.file-link):first-child {
+  position: static;
+  z-index: auto;
+  display: block;
+  width: fit-content;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.msg-content.markdown .citation-source-copy > p:first-child > :is(a, button.file-link):first-child::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  content: "";
+}
+.msg-content.markdown .citation-source:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.msg-content.markdown .citation-source-copy > p:first-child > :is(a, button.file-link):first-child:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+.msg-content.markdown .citation-source-copy > :first-child {
+  margin-top: 0;
+}
+.msg-content.markdown .citation-source-copy > :last-child {
+  margin-bottom: 0;
+}
+
+.msg.streaming .msg-content::after {
+  content: "▍";
+  margin-left: 2px;
+  color: var(--color-text-secondary);
+  animation: caretBlink 1s steps(1) infinite;
+}
+
+@keyframes caretBlink {
+  50% {
+    opacity: 0;
+  }
+}
+
+
+.inline-code {
+  border-radius: var(--radius-inline);
+  background: var(--color-bg-content);
+  color: var(--color-text-inline-code);
+  box-decoration-break: clone;
+  padding: 0.08em 0.34em;
+  font-size: 0.92em;
+  overflow-wrap: var(--markdown-inline-code-wrap, anywhere);
+}
+
+/* A clickable file reference in transcript text. It is a <button> (the
+   only inline element that carries a click here), stripped of button
+   chrome so it reads as a link, or as accented inline code when it wraps
+   a code span. */
+.file-link {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-family: var(--font-family-mono);
+  font-size: 0.92em;
+  text-align: left;
+  cursor: pointer;
+  vertical-align: baseline;
+}
+.file-link .inline-code {
+  font-size: inherit;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.file-link:hover .inline-code {
+  background-image: var(--hover-layer);
+}
+.file-link:focus-visible .inline-code {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* A fenced `openseek-file` reference. The same markup is usable as a button
+   in the live transcript and as a static div in exported visualizations. */
+.msg-content.markdown .chat-artifact-context {
+  margin: 0.35em 0 0.8em;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface, 9px);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.msg-content.markdown .chat-artifact-context:hover,
+.msg-content.markdown .chat-artifact-context:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.workspace-file-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 520px);
+  min-width: 0;
+  margin: 0.65em 0;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface, 9px);
+  background: var(--color-bg-surface);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.msg-content.markdown button.workspace-file-card {
+  font: inherit;
+  cursor: pointer;
+}
+.msg-content.markdown button.workspace-file-card:hover {
+  background-image: var(--hover-layer);
+  outline: none;
+}
+.msg-content.markdown button.workspace-file-card:focus-visible {
+  background-color: var(--color-bg-subtle);
+  outline: none;
+}
+.workspace-file-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2em;
+  height: 2em;
+  color: var(--color-accent);
+}
+.workspace-file-glyph svg {
+  width: 100%;
+  height: 100%;
+}
+.workspace-file-glyph.spreadsheet { color: #18a058; }
+.workspace-file-glyph.document,
+.workspace-file-glyph.text { color: #4b82d9; }
+.workspace-file-glyph.presentation { color: #d97831; }
+.workspace-file-glyph.image { color: #8a68c7; }
+.workspace-file-glyph.pdf { color: #c34f5d; }
+.workspace-file-glyph.archive { color: #a17b26; }
+.workspace-file-glyph.code { color: #2c9a94; }
+.workspace-file-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.workspace-file-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-file-kind {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* Match the outer stream's spacing within a provider response. */
+.step {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.activity-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  animation: riseIn 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.activity-summary,
+.tool-call-summary,
+.tool-result-summary {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.activity-summary::-webkit-details-marker,
+.tool-call-summary::-webkit-details-marker,
+.tool-result-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The visible guide belongs to the body, while this empty part of the native
+   summary extends its hit area over the guide. A click therefore toggles only
+   the details element that owns that line, including when disclosures nest. */
+.activity {
+  position: relative;
+}
+.activity[open] > .activity-summary::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 1.5em;
+  bottom: 0;
+  left: -5px;
+  width: 12px;
+  cursor: pointer;
+}
+
+.activity-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.activity-summary:hover {
+  color: var(--color-text-secondary);
+}
+.activity-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A real icon node keeps disclosure markers independent of caption text. */
+.transcript-disclosure {
+  --icon-size: var(--icon-md);
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  transition: transform var(--disclosure-duration) ease;
+}
+.activity[open] > .activity-summary > .transcript-disclosure,
+.summary-card[open] > .summary-card-label > .transcript-disclosure,
+.tool-call[open] > .tool-call-summary > .transcript-disclosure,
+.tool-result[open] > .tool-result-summary > .transcript-disclosure {
+  transform: rotate(90deg);
+}
+
+/* Reserve a right-aligned ordinal slot so single- and double-digit steps align. */
+.activity-step {
+  display: inline-block;
+  min-width: 3ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  transition: color 0.15s ease;
+}
+
+.activity-summary:hover .activity-step,
+.activity[open] > .activity-summary .activity-step {
+  color: var(--color-text-secondary);
+}
+/* Reserve the disclosure marker's width even when the step has no thought fold. */
+.activity-heading {
+  padding-left: calc(var(--icon-md) + 10px);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.activity-time {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-body {
+  display: grid;
+  gap: 14px;
+  padding: 12px 0 4px 16px;
+  border-left: 2px solid var(--color-border);
+}
+
+.summary-card-label {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.summary-card-label::-webkit-details-marker {
+  display: none;
+}
+.summary-card-label:hover {
+  color: var(--color-text-secondary);
+}
+.summary-card-icon {
+  --icon-size: var(--icon-md);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.summary-card-body {
+  padding: 10px 0 4px;
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+}
+
+/* Reasoning inside the work log — and the live stream before it commits
+   (`assistant_view`): full-width muted prose, never a labelled
+   "Thinking" row of its own. */
+.activity-thinking {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+.activity-thinking-live {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.activity-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--color-border);
+}
+
+.tool-exchange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+/* One tool request/result row: the request expands to recorded arguments and
+   the result expands to output. Same muted line treatment as the summaries —
+   depth is carried by the guide line, not a size step. */
+.tool-call-label,
+.tool-call-summary,
+.tool-result-label,
+.tool-result-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.tool-caption-icon {
+  display: inline-flex;
+  vertical-align: -0.15em;
+  --icon-size: var(--icon-md);
+}
+.tool-caption-icon > .codicon,
+.minimal-tool-icon > .codicon {
+  font-size: var(--icon-size, var(--icon-md));
+}
+.tool-caption-icon > svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+.tool-flow {
+  --icon-size: var(--icon-md);
+  display: inline-flex;
+  align-self: center;
+  justify-content: center;
+  flex: 0 0 var(--icon-md);
+  color: var(--color-text-muted);
+}
+/* Keep status at the far right, after the disclosure icon.
+   The arrow stays beside the caption while the auto margin separates status. */
+.tool-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  order: 1;
+}
+.tool-status.failed {
+  color: var(--color-danger);
+}
+.tool-status-spinner {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: tool-status-spin 0.8s linear infinite;
+}
+@keyframes tool-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-status-spinner {
+    animation: none;
+  }
+}
+.tool-call-summary:hover,
+.tool-result-summary:hover {
+  color: var(--color-text-secondary);
+}
+/* One line per expandable call, whatever the brief's length: a long brief
+   (a Codex command string, a full shell invocation) truncates with an
+   ellipsis instead of wrapping or forcing the pane wider — the row list
+   stays scannable, and the full text is one click away inside the fold.
+   Only summaries get this: a bodyless `.tool-call-label` row (a goal
+   notice, a pending call) holds the sole copy of its text, so it wraps
+   rather than losing what an ellipsis would clip. */
+.tool-call-summary .tool-call-text,
+.tool-result-summary .tool-result-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* An open row shows its whole brief: the body carries arguments and output,
+   not the brief, so expansion (with the summary's title tooltip) is what
+   keeps a clipped brief reachable — including where there is no hover.
+   `anywhere` breaks an unbroken token (a Codex command string), so the
+   revealed text wraps instead of painting past the pane. */
+.tool-call[open] > .tool-call-summary .tool-call-text,
+.tool-result[open] > .tool-result-summary .tool-result-text {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+/* A bodyless label wraps its whole text (see above — it is the sole copy),
+   and the same `anywhere` break keeps an unbroken token, such as a long URL
+   in a one-line goal, from pushing the transcript wide. */
+.tool-call-label .tool-call-text,
+.tool-result-label .tool-result-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tool-call-label.error,
+.tool-call.error > .tool-call-summary,
+.tool-result-label.error,
+.tool-result.error > .tool-result-summary {
+  color: var(--color-danger);
+}
+/* The literal word beside a failed call's brief: the state must not rest on
+   the row's red alone. */
+.tool-call-failed {
+  flex: 0 0 auto;
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+}
+/* Build failures read amber; runtime failures keep the error color.
+   The brief names the phase, while the status icon conveys the outcome. */
+.tool-call-label.error.stage-build,
+.tool-call.error.stage-build > .tool-call-summary,
+.tool-result-label.error.stage-build,
+.tool-result.error.stage-build > .tool-result-summary {
+  color: var(--color-warning);
+}
+.tool-call-failed.tool-stage-build {
+  color: var(--color-warning);
+}
+
+.tool-call-section + .tool-call-section {
+  margin-top: 8px;
+}
+.tool-call-section-label {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.subrun-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--font-size-xs);
+  font-family: inherit;
+  cursor: pointer;
+}
+.subrun-chip:hover {
+  background-image: var(--hover-layer);
+}
+
+.tool-call pre,
+.tool-result pre {
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool-result.error .tool-call-output {
+  background: var(--color-danger-soft);
+}
+
+/* Alternate views of one request or one result share a compact radio-backed
+   tab set. Requests and results never share a strip: the separate rows retain
+   the call/result chronology exposed by the viz HTML renderer. */
+.tool-call-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  margin: 6px 0 8px;
+  padding: 0;
+  border: 0;
+}
+.tool-call-tab-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tool-call-tab-label {
+  padding: 4px 8px;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  user-select: none;
+}
+.tool-call-tab-label:hover {
+  color: var(--color-text-secondary);
+}
+.tool-call-tab-input:checked + .tool-call-tab-label {
+  border-bottom-color: var(--color-border);
+  color: var(--color-text-primary);
+}
+.tool-call-tab-panels {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.tool-call-tab-panel {
+  display: none;
+}
+.tool-call-tab-input:nth-of-type(1):checked
+  ~ .tool-call-tab-panels
+  > .tool-call-tab-panel:nth-child(1),
+.tool-call-tab-input:nth-of-type(2):checked
+  ~ .tool-call-tab-panels
+  > .tool-call-tab-panel:nth-child(2),
+.tool-call-tab-input:nth-of-type(3):checked
+  ~ .tool-call-tab-panels
+  > .tool-call-tab-panel:nth-child(3),
+.tool-call-tab-input:nth-of-type(4):checked
+  ~ .tool-call-tab-panels
+  > .tool-call-tab-panel:nth-child(4) {
+  display: block;
+}
+
+/* Generic JSON arguments follow viz's human-readable form: one labeled field
+   per object member, decoded strings shown verbatim, and nested collections
+   retaining their hierarchy. The exact recorded payload remains in the
+   neighboring Original JSON tab for debugging. */
+.tool-call-arguments-friendly {
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+}
+.tool-argument-field {
+  margin: 3px 0;
+}
+.tool-argument-key {
+  color: var(--color-accent);
+  font-family: var(--font-family-sans);
+  font-weight: 600;
+}
+.tool-argument-key::after {
+  content: ": ";
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.tool-argument-value {
+  font-family: var(--font-family-sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool-argument-number,
+.tool-argument-boolean {
+  color: var(--color-warning);
+}
+.tool-argument-null {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+.tool-call .tool-argument-value-block {
+  margin: 4px 0 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+}
+.tool-argument-object {
+  margin: 3px 0 3px 2px;
+  padding-left: 10px;
+  border-left: 1px solid var(--color-border);
+}
+.tool-argument-array {
+  margin: 3px 0 3px 2px;
+}
+.tool-argument-item {
+  margin: 4px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--color-border);
+}
+/* ---------- custom tool cards ---------- */
+.tool-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tool-card-chip {
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-inline);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+/* The rare single-view read fallback still exposes its original protocol as a
+   disclosure. In the usual multi-view path, that protocol has its own tab. */
+.tool-card-original-summary {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+.tool-card-original-summary:hover {
+  color: var(--color-text-secondary);
+}
+
+
+/* Numbered MoonBit lines — a `read` result's protocol gutter and an `mbtx`
+   program's generated one — keep the number muted while the source uses the
+   shared `moonbit-source` editor tokens. Each logical line owns its two
+   columns so wrapping never shifts the next line away from its number. */
+.read-moonbit-output {
+  display: block;
+}
+.read-moonbit-line,
+.moonbit-line {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 1ch;
+  align-items: start;
+}
+.read-moonbit-gutter,
+.moonbit-gutter {
+  color: var(--color-text-muted);
+  text-align: right;
+  white-space: pre;
+  user-select: none;
+}
+.read-moonbit-code,
+.moonbit-code {
+  min-width: 0;
+  color: var(--color-text-primary);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.moonbit-skip {
+  color: var(--color-text-muted);
+}
+.read-moonbit-status {
+  display: block;
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A synthesized `edit` / `multi_edit` diff. Same block treatment as the
+   argument and output dumps beside it, since it stands in for one; the marker
+   column is part of the text, so removed and added lines stay distinguishable
+   without relying on color alone. */
+.tool-diff {
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-subtle);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool-diff .diff-add {
+  color: var(--color-success);
+}
+.tool-diff .diff-del {
+  color: var(--color-danger);
+}
+.tool-diff .diff-ctx {
+  color: var(--color-text-muted);
+}
+.edit-entry + .edit-entry {
+  margin-top: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--color-border);
+}
+.edit-omitted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* ---------- plan ---------- */
+.plan-steps {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-md);
+}
+.plan-step {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin: 3px 0;
+}
+.plan-step .step-icon {
+  --icon-size: var(--icon-md);
+  display: inline-flex;
+  align-self: center;
+  flex: none;
+  width: var(--icon-md);
+  color: var(--color-text-muted);
+}
+.plan-step.completed .step-icon {
+  color: var(--color-success);
+}
+.plan-step.in_progress .step-icon {
+  color: var(--color-text-secondary);
+}
+/* a status this build does not know reads as its literal word: disguising it
+   as a pending ring would misreport e.g. a blocked step as untouched */
+.plan-step .step-status {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-inline);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.plan-step .step-num {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.plan-step .step-title {
+  min-width: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.plan-step.completed .step-title {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+.plan-step.in_progress .step-title {
+  font-weight: 600;
+}
+.plan-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+}
+.plan-progress-track {
+  display: flex;
+  flex: 0 1 200px;
+  height: 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-subtle);
+  overflow: hidden;
+}
+.plan-progress-fill {
+  flex: none;
+  width: var(--plan-progress-width, 0%);
+  height: 100%;
+  background: var(--color-text-secondary);
+  transition: width 0.2s ease;
+}
+.plan-progress-fill.active {
+  background: var(--color-border);
+}
+.plan-progress-fill.complete {
+  background: var(--color-success);
+}
+.plan-progress-count {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.plan-progress.mini {
+  flex: none;
+  align-self: center;
+  gap: 6px;
+}
+.plan-progress.mini .plan-progress-track {
+  flex: 0 0 52px;
+  height: 4px;
+}
+.plan-cleared {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+}
+
+/* Minimal mode: neutral activity descriptions, with native disclosures for
+   keyboard access and browser-owned expansion state. Tool bodies contain only
+   captions, edit previews and collapsible images; parameters and text output
+   never enter this subtree. */
+/* The outer grid already separates each message group from the next user. */
+.minimal-messages + .msg.user {
+  margin-top: 0;
+}
+.minimal-context-summary {
+  margin: 0;
+  min-width: 0;
+}
+.minimal-tools {
+  margin: 0;
+  min-width: 0;
+}
+/* The outer stream separates users from message groups by 20px. Everything
+   inside a message group uses this spacing, before and after completion. */
+.minimal-rows,
+.minimal-call-list {
+  --minimal-row-gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--minimal-row-gap);
+}
+.minimal-activity-summary,
+.minimal-call,
+.minimal-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+.minimal-activity-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+  min-width: 0;
+}
+/* Keep every summary on one line without shrinking its chevron. The complete
+   text remains available through the label's native title and expanded body. */
+.minimal-summary-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.minimal-summary-meta {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 480px) {
+  .minimal-activity-summary:has(> .minimal-summary-meta) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .minimal-summary-meta {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+}
+.minimal-tools.retrying > .minimal-activity-summary {
+  color: var(--color-danger);
+  flex-wrap: wrap;
+}
+.minimal-tools.retrying > .minimal-activity-summary > .minimal-summary-text {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.minimal-activity-summary:hover {
+  color: var(--color-text-primary);
+}
+.minimal-activity-summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-control);
+}
+.minimal-call-list,
+.minimal-process-body {
+  padding-top: var(--minimal-row-gap);
+}
+.minimal-tool-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--icon-size, var(--icon-md));
+  width: var(--icon-size, var(--icon-md));
+  height: var(--icon-size, var(--icon-md));
+}
+.minimal-tool-icon > svg {
+  width: var(--icon-size, var(--icon-md));
+  height: var(--icon-size, var(--icon-md));
+}
+:is(.minimal-tools, .minimal-image-call) > .minimal-activity-summary {
+  --icon-size: var(--icon-lg);
+}
+.minimal-call,
+.minimal-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.minimal-runtime-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.minimal-runtime-note > .minimal-note-text {
+  flex: 1;
+  min-width: 0;
+}
+/* Align the icon to the first text line, not the full wrapped notice. */
+.minimal-runtime-note > .minimal-tool-icon {
+  height: 1lh;
+}
+.minimal-tool-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.minimal-tool-status > .tool-status {
+  margin-left: 0;
+  order: 0;
+}
+.minimal-activity-summary > .minimal-tool-status {
+  margin-left: auto;
+}
+/* Every call keeps its status on the right, independently of caption length.
+   Explicit grid placement also keeps detail mode's icon order from moving the
+   status below an edit preview. */
+.minimal-call {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: var(--minimal-row-gap);
+  min-width: 0;
+}
+.minimal-call > .tool-status {
+  grid-column: 3;
+  grid-row: 1;
+  order: 0;
+}
+.minimal-call-caption {
+  grid-column: 2;
+  grid-row: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.minimal-call > .minimal-image-call {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.minimal-image-body {
+  padding-top: var(--minimal-row-gap);
+  padding-left: 22px;
+}
+.minimal-image-body > .user-images {
+  margin-top: 0;
+}
+.minimal-image-body > .user-images + .user-images {
+  margin-top: 8px;
+}
+.minimal-note.transcript-error-message {
+  color: var(--color-danger);
+}
+
+.minimal-activity-summary::-webkit-details-marker {
+  display: none;
+}
+.minimal-activity-summary::marker {
+  content: "";
+}
+.minimal-chevron {
+  display: inline-flex;
+  align-self: center;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.minimal-tools, .minimal-image-call) > .minimal-activity-summary > .minimal-chevron {
+    transition: transform var(--disclosure-duration) ease;
+  }
+}
+.minimal-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+.minimal-tools[open] > .minimal-activity-summary > .minimal-chevron,
+.minimal-image-call[open] > .minimal-activity-summary > .minimal-chevron,
+.minimal-context-summary[open] > .minimal-activity-summary > .minimal-chevron {
+  transform: rotate(0deg);
+}
+
+/* The browser owns each disclosure's state; only its content box animates. */
+:where(.activity, .tool-call, .tool-result, .minimal-tools, .minimal-image-call) {
+  interpolate-size: allow-keywords;
+}
+:where(.activity, .tool-call, .tool-result, .minimal-tools, .minimal-image-call)::details-content {
+  display: flow-root;
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition: block-size var(--disclosure-duration) ease,
+    opacity var(--disclosure-duration) ease,
+    content-visibility var(--disclosure-duration) allow-discrete;
+}
+:where(.activity, .tool-call, .tool-result, .minimal-tools, .minimal-image-call)[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.activity, .tool-call, .tool-result, .minimal-tools, .minimal-image-call)::details-content,
+  .transcript-disclosure,
+  .minimal-chevron {
+    transition: none;
+  }
+}
+
+.user-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.user-image {
+  max-width: min(100%, 320px);
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: var(--radius-surface);
+}
+
+.user-shell-command {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.user-shell-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.shell-command-text,
+.user-shell-line {
+  font-family: var(--font-family-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user-shell-line {
+  font-weight: 600;
+}
+
+.user-shell-status {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.user-shell-output {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: var(--radius-surface);
+  background: color-mix(in srgb, var(--color-bg-canvas) 70%, transparent);
+  font: var(--font-size-sm) / 1.5 var(--font-family-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user-shell-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.message-fork:disabled { cursor: default; opacity: 0.5; }
+.message-fork-spinner { display: inline-flex; animation: message-fork-spin 1s linear infinite; }
+@keyframes message-fork-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .message-fork-spinner { animation: none; }
+}
+
+/* Inline editing shares the composer surface, input, attachments, and action
+   buttons. Only its placement inside a transcript row is specific here. */
+.message-editor {
+  box-sizing: border-box;
+}
+.message-edit-input {
+  box-sizing: border-box;
+}
+.message-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.message-edit-attachments:empty {
+  display: none;
+}
+.message-edit-attachments {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 6px;
+}
+.message-edit-attachments .mention-chip {
+  max-width: 100%;
+  padding: 2px 8px;
+}

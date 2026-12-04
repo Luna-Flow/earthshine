@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/platform/log"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct LogEntry {
+  level : LogLevel
+  category : String
+  message : String
+  details : Array[(String, String)]
+}
+
+type LogHandle
+pub fn LogHandle::error(Self, String, String, details? : Array[(String, String)]) -> Unit
+pub fn LogHandle::warn(Self, String, String, details? : Array[(String, String)]) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LogLevel {
+  Off
+  Trace
+  Debug
+  Info
+  Warning
+  Error
+}
+pub fn LogLevel::is_warning_or_error(Self) -> Bool
+pub fn LogLevel::label(Self) -> String
+
+type LogService
+pub fn LogService::LogService(level? : LogLevel, logger? : &Logger) -> Self
+pub fn LogService::debug(Self, String, String, details? : Array[(String, String)]) -> Unit
+pub fn LogService::error(Self, String, String, details? : Array[(String, String)]) -> Unit
+pub fn LogService::flush(Self) -> Unit
+pub fn LogService::info(Self, String, String, details? : Array[(String, String)]) -> Unit
+pub fn LogService::log(Self, LogEntry) -> Unit
+pub fn LogService::log_handle(Self) -> LogHandle
+pub fn LogService::trace(Self, String, String, details? : Array[(String, String)]) -> Unit
+pub fn LogService::warn(Self, String, String, details? : Array[(String, String)]) -> Unit
+
+type MemoryLogger
+pub fn MemoryLogger::MemoryLogger() -> Self
+pub fn MemoryLogger::entries(Self) -> Array[LogEntry]
+pub fn MemoryLogger::flush(Self) -> Unit
+pub fn MemoryLogger::flush_count(Self) -> Int32
+pub fn MemoryLogger::log(Self, LogEntry) -> Unit
+pub impl Logger for MemoryLogger
+
+type MultiplexLogger
+pub fn MultiplexLogger::MultiplexLogger(Array[&Logger]) -> Self
+pub fn MultiplexLogger::flush(Self) -> Unit
+pub fn MultiplexLogger::log(Self, LogEntry) -> Unit
+pub impl Logger for MultiplexLogger
+
+type NullLogger
+pub fn NullLogger::NullLogger() -> Self
+pub fn NullLogger::flush(Self) -> Unit
+pub fn NullLogger::log(Self, LogEntry) -> Unit
+pub impl Logger for NullLogger
+
+// Type aliases
+
+// Traits
+pub(open) trait Logger {
+  fn log(Self, LogEntry) -> Unit
+  fn flush(Self) -> Unit
+}

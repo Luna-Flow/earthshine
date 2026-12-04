@@ -1,0 +1,871 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/fileeditor"
+
+import {
+  "moonbit-community/office-viewer/viewer",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/sub",
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/viewer/diff_provider/moondiff",
+  "moonbitlang/moon_workspace/types",
+  "openseek_desktop/frontend/cloud_client",
+  "openseek_desktop/frontend/conversation_overview",
+  "openseek_desktop/frontend/dock",
+  "openseek_desktop/frontend/github",
+  "openseek_desktop/frontend/github_review",
+  "openseek_desktop/frontend/grep_search",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/frontend/mention_context",
+  "openseek_desktop/frontend/office_capture",
+  "openseek_desktop/frontend/office_location",
+  "openseek_desktop/frontend/pathx",
+  "openseek_desktop/frontend/pdf_capture",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn activate(@cmd.Emit[Msg], State, Ctx, @common.Uri) -> (@cmd.Cmd, State)
+
+pub fn activate_history_diff(@cmd.Emit[Msg], State, Ctx, @dock.GitHistoryDiff) -> (@cmd.Cmd, State)
+
+pub fn apply_font_size(Double) -> @cmd.Cmd
+
+pub fn apply_language(@i18n.Locale) -> @cmd.Cmd
+
+pub fn apply_theme(String) -> @cmd.Cmd
+
+pub fn basename(@pathx.Relative) -> String
+
+pub fn body_view(locale? : @i18n.Locale, @cmd.Emit[Msg], State, Ctx, semantic_review? : @html.Html) -> @html.Html
+
+pub fn breadcrumb_view(desktop? : Bool, locale? : @i18n.Locale, @cmd.Emit[Msg], State, Ctx, reveal? : (String, @cmd.Cmd)?, share? : @cmd.Cmd?, preview? : @cmd.Cmd?) -> @html.Html
+
+pub fn browser_download(@cmd.Emit[Msg], @interop.ConversationIdentity, Int32, Int32, @common.Uri, Bytes) -> @cmd.Cmd
+
+pub fn capture_pdf_region(@cmd.Emit[Msg], State, Ctx) -> @cmd.Cmd
+
+pub fn capture_submission_declined_message(@i18n.Locale) -> String
+
+pub fn capture_unavailable_message(@i18n.Locale) -> String
+
+pub fn close_document(@cmd.Emit[Msg], State, Ctx, @common.Uri, next~ : @common.Uri?, was_active~ : Bool) -> (@cmd.Cmd, State)
+
+pub fn close_history_diff(State, @dock.GitHistoryDiff) -> State
+
+pub fn editor_classes(State, Ctx) -> String
+
+pub fn forget_cloud_files(State, String, session? : String) -> (State, @cmd.Cmd)
+
+pub fn is_html_file(String) -> Bool
+
+pub fn mount_cmds(@cmd.Emit[Msg]) -> @cmd.Cmd
+
+pub fn office_feedback_subscription(@cmd.Emit[Msg], OfficeSelectionPreview, String, (String, Bool) -> @cmd.Cmd) -> @sub.Sub
+
+pub fn open_changed_document(@cmd.Emit[Msg], State, Ctx, ChangedFile, had_active~ : Bool) -> (@cmd.Cmd, State)
+
+pub fn open_file(@cmd.Emit[Msg], State, Ctx, @common.Uri, file_link_generation? : Int32, range~ : @common.Range?, annotation? : String, office_target? : @office_location.Target, had_active~ : Bool) -> (@cmd.Cmd, State)
+
+pub fn open_history_diff(@cmd.Emit[Msg], State, Ctx, @dock.GitHistoryDiff) -> (@cmd.Cmd, State)
+
+pub fn panel_toggle_cmds(@cmd.Emit[Msg], State, Ctx, opening~ : Bool) -> (@cmd.Cmd, State)
+
+pub fn region_feedback_subscription(@cmd.Emit[Msg], RegionFeedbackDraft, batch~ : Bool, (String, Bool) -> @cmd.Cmd) -> @sub.Sub
+
+pub fn remove_editor_feedback(ModelUri, String) -> @cmd.Cmd
+
+pub fn request_viewer_remeasure() -> @cmd.Cmd
+
+pub fn resize_handle_view() -> @html.Html
+
+pub fn semantic_review_view(locale? : @i18n.Locale, @cmd.Emit[Msg], State) -> @html.Html
+
+pub fn short_commit(String) -> String
+
+pub fn show_office_feedback(@cmd.Emit[Msg], OfficeSelectionPreview) -> @cmd.Cmd
+
+pub fn subscriptions(State, Ctx, @cmd.Emit[Msg]) -> @sub.Sub
+
+pub fn sync(@cmd.Emit[Msg], State, Ctx, review_context? : Array[@mention_context.ReviewChanges]) -> (State, @cmd.Cmd)
+
+pub fn sync_feedback_permission(Ctx) -> @cmd.Cmd
+
+pub fn update(@cmd.Emit[Msg], Msg, State, Ctx) -> (@cmd.Cmd, State)
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum ChangeKind {
+  ChangeModified
+  ChangeAdded
+  ChangeDeleted
+  ChangeRenamed
+  ChangeCopied
+  ChangeUnmerged
+  ChangeTypeChanged
+  ChangeUntracked
+  ChangeSubmodule
+  ChangeSymlink
+  ChangeUnknown
+}
+
+#derive(Eq)
+pub(all) enum ChangeList {
+  ChangeListIdle
+  ChangeListLoading(refresh_again~ : Bool)
+  ChangeListFailed(String)
+  ChangeListReady(repository~ : Bool, files~ : Array[ChangedFile], refreshing~ : Bool, refresh_again~ : Bool)
+}
+
+#derive(Eq)
+pub enum ChangeTreeItem {
+  ChangeDirectory(@pathx.Relative)
+  ChangeFile(ChangedFile)
+}
+
+#derive(Eq)
+pub(all) struct ChangedFile {
+  path : @pathx.Relative
+  original_path : @pathx.Relative?
+  index_status : String
+  worktree_status : String
+  kind : ChangeKind
+}
+
+#derive(Eq)
+pub struct ChangedFileReview {
+  // private fields
+}
+
+#derive(Eq)
+pub(all) struct CloudFiles {
+  epoch : Int32
+  token : String
+}
+
+#derive(Eq)
+pub(all) struct Ctx {
+  locale : @i18n.Locale
+  model : String
+  thinking : @protocol.Thinking?
+  owner : @interop.ConversationIdentity
+  cloud_files : CloudFiles?
+  cloud_overview_open : Bool
+  feedback_enabled : Bool
+  request_epoch : Int32
+  watch_namespace : String
+  placement : @interop.CheckoutPlacement?
+  dark_mode : Bool
+  tree_layout : TreeLayout
+  narrow : Bool
+  panel_open : Bool
+  open_files : Array[@common.Uri]
+  preview_files : Array[@common.Uri]
+  preview_rechecks : Array[@common.Uri]
+  active_file : @common.Uri?
+  open_history_diffs : Array[@dock.GitHistoryDiff]
+  active_history_diff : @dock.GitHistoryDiff?
+  github : @github.State
+}
+pub fn Ctx::can_preview_html(Self, desktop~ : Bool) -> Bool
+pub fn Ctx::root(Self) -> @common.Uri?
+
+#derive(Eq)
+pub(all) struct Doc {
+  name : String
+  state : TabState
+  review : ReviewState?
+  stale : Bool
+}
+
+#derive(Eq)
+pub struct ExcelCopyFeedback {
+  preview : OfficeSelectionPreview
+  generation : Int32
+  format : ExcelCopyFormat
+  status : ExcelCopyStatus
+}
+
+#derive(Eq)
+pub enum ExcelCopyFormat {
+  Tsv
+  Markdown
+}
+
+#derive(Eq)
+pub enum ExcelCopyStatus {
+  Copying
+  Copied
+  Failed
+}
+
+#derive(Eq)
+pub struct ExcelSelectionTable {
+  first_row : Int32
+  last_row : Int32
+  first_column : Int32
+  last_column : Int32
+  cells : Map[(Int32, Int32), String]
+}
+
+#derive(Eq)
+pub(all) enum ExplorerMode {
+  ExplorerFiles
+  ExplorerChanges
+  ExplorerSearch
+}
+
+#derive(Eq)
+pub(all) enum Failure {
+  CloudFileOwnershipLost
+  CloudDirectoryOwnershipLost
+  HostFileOwnerChanged
+  HostDirectoryOwnerChanged
+  SavedButNotRevealed(String)
+  BrowserDownloadFailed
+  Cloud(@cloud_client.Failure)
+  Bridge(@interop.BridgeProblem)
+  FileWatchingFailed(@interop.BridgeProblem)
+  DefinitionFailed(@interop.BridgeProblem)
+  ReferencesFailed(@interop.BridgeProblem)
+  CaptureUnavailable
+  CaptureSubmissionDeclined
+  Diagnostic(String)
+  OfficeCitationUnavailable
+  ExcelCopyTooLarge
+  OfficeSelectionFailed
+  OfficePreviewFailed
+  PdfPreviewFailed
+}
+pub fn Failure::text(Self, @i18n.Locale) -> String
+
+#derive(Eq)
+pub(all) enum FileChange {
+  Modified(@pathx.Relative)
+  Created(@pathx.Relative)
+  Removed(@pathx.Relative)
+  Renamed(old~ : @pathx.Relative, new~ : @pathx.Relative)
+}
+pub fn FileChange::from_event(@types.FsEventPayload) -> Self?
+
+pub(all) enum FileContent {
+  Binary
+  Oversized
+  Office(data_base64~ : String, media_type~ : String, sig~ : String)
+  Raster(url~ : String, sig~ : String)
+  Content(content~ : String, sig~ : String)
+}
+
+#derive(Eq)
+pub struct FileEntry {
+  name : String
+  path : @pathx.Relative
+  is_dir : Bool
+}
+
+#derive(Eq)
+pub enum FileIndex {
+  IndexEmpty
+  IndexLoading(refresh_again~ : Bool)
+  IndexFailed
+  IndexReady(files~ : Array[@pathx.Relative], truncated~ : Bool, refreshing~ : Bool, refresh_again~ : Bool)
+}
+
+pub struct FileStat {
+  path : @common.Uri
+  signature : @protocol.FileSignature
+}
+
+#derive(Eq)
+pub enum GitCommitFiles {
+  GitCommitFilesIdle
+  GitCommitFilesLoading(commit~ : String)
+  GitCommitFilesFailed(commit~ : String, message~ : String)
+  GitCommitFilesReady(commit~ : String, parent~ : String?, files~ : Array[@protocol.GitHistoricalChange])
+}
+
+#derive(Eq)
+pub(all) enum GitGraphState {
+  GitGraphIdle
+  GitGraphLoading
+  GitGraphFailed(String)
+  GitGraphReady(repository~ : Bool, snapshot~ : @protocol.GitHistorySnapshot, commits~ : Array[@protocol.GitHistoryCommit], has_more~ : Bool, loading_more~ : Bool, load_error~ : String?)
+}
+
+#derive(Eq)
+type GraphLane
+
+#derive(Eq)
+type GraphRow
+
+#derive(Eq)
+pub enum HistoryBlob {
+  HistoryBlobLoading
+  HistoryBlobMissing
+  HistoryBlobBinary
+  HistoryBlobOversized
+  HistoryBlobContent(String)
+  HistoryBlobError(String)
+}
+
+#derive(Eq)
+pub struct HistoryDiffDoc {
+  diff : @dock.GitHistoryDiff
+  generation : Int32
+  original : HistoryBlob
+  modified : HistoryBlob
+}
+
+#derive(Eq)
+pub enum HistoryDiffSide {
+  HistoryOriginal
+  HistoryModified
+}
+
+#derive(Eq)
+pub(all) enum MbtiViewMode {
+  MbtiDiagram
+  MbtiSource
+}
+
+pub struct ModelUri {
+  uri : String
+  feedback_source : @common.Uri?
+}
+pub fn ModelUri::of(@common.Uri) -> Self
+pub fn ModelUri::resource(Self) -> @common.Uri
+
+#derive(Eq)
+pub enum MoonModViewMode {
+  MoonModDependencies
+  MoonModSource
+}
+
+pub(all) enum Msg {
+  DownloadFile(desktop~ : Bool, path~ : @common.Uri)
+  FileDownloadReady(owner~ : @interop.ConversationIdentity, auth_epoch~ : Int32, generation~ : Int32, path~ : @common.Uri, bytes~ : Bytes)
+  FileDownloaded(owner~ : @interop.ConversationIdentity, auth_epoch~ : Int32, generation~ : Int32, path~ : @common.Uri, result~ : Result[Unit, Failure])
+  OfficeCitationLocated(OfficeCitationNavigation, Bool)
+  OfficeCitationLaidOut(OfficeCitationNavigation)
+  ReviewContextRevealFinished(source~ : @mention_context.ReviewSource, found~ : Bool)
+  ReviewContextChanged(owner~ : @interop.ConversationIdentity, selection~ : @mention_context.ReviewChanges, adding~ : Bool)
+  GithubReview(@github_review.Msg)
+  UpdatePullRequest
+  PullRequestUpdated
+  RevealDirectory(@pathx.Relative)
+  HighlightCleared(@pathx.Relative)
+  ToggleTree
+  ExplorerModeSelected(ExplorerMode)
+  Search(@grep_search.Msg)
+  SearchMatchSelected(path~ : String, range~ : @common.Range)
+  SemanticSelectionChanged(owner~ : @interop.ConversationKey, reference~ : @mention_context.SemanticSearchReference?)
+  OfficeSelectionChanged(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, sig~ : String, selection~ : String)
+  OfficeSelectionConfirmed(OfficeSelectionPreview)
+  OfficeFeedbackChanged(OfficeSelectionPreview, String)
+  OfficeFeedbackSubmitted(OfficeSelectionPreview, String, apply~ : Bool)
+  OfficeSelectionDismissed(OfficeSelectionPreview)
+  ExcelSelectionCopyRequested(OfficeSelectionPreview, ExcelCopyFormat)
+  ExcelSelectionCopyFinished(OfficeSelectionPreview, Int32, Bool)
+  ExcelSelectionCopyExpired(OfficeSelectionPreview, Int32)
+  ExcelSelectionCleared(OfficeSelectionPreview)
+  OfficeZoomChanged(String)
+  OfficeFitWidth
+  OfficePagesToggled
+  OfficePagesTabSelected(OfficePagesTab)
+  OfficeWordOutlineSelected(selector~ : String, path~ : String, title~ : String)
+  OfficeNotesToggled
+  OfficeSlideStepped(Int32)
+  OfficeSlideChanged(String)
+  OfficeSlideReported(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, slide~ : Int32)
+  OfficeWidthFitted(@interop.ConversationIdentity, Int32, @common.Uri, Int32)
+  OfficeSearchChanged(String)
+  OfficeFind(Bool)
+  OfficeSearchCounted(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, query~ : String, current~ : Int32, total~ : Int32)
+  OfficeSystemFontsToggled
+  PdfStateChanged(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, sig~ : String, generation~ : Int32, event~ : String)
+  PdfSelectionChanged(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, sig~ : String, generation~ : Int32, selection~ : String)
+  OfficeRegionRequested
+  OfficeRegionFinished(OfficeRegionRequest, Result[@office_capture.Capture, String]?)
+  OfficeRegionFeedbackChanged(OfficeRegionPreview, String)
+  OfficeRegionBatchChanged(OfficeRegionPreview, Bool)
+  OfficeRegionSubmissionDeclined(OfficeRegionPreview)
+  OfficeRegionDismissed(OfficeRegionPreview)
+  PdfCaptureRequested
+  PdfCaptureFinished(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, sig~ : String, generation~ : Int32, result~ : Result[@pdf_capture.Capture, String])
+  PdfCaptureFeedbackChanged(PdfCapturePreview, String)
+  PdfCaptureBatchChanged(PdfCapturePreview, Bool)
+  PdfCaptureSubmissionDeclined(PdfCapturePreview)
+  PdfCaptureDismissed(PdfCapturePreview)
+  PdfPageChanged(String)
+  PdfFitWidth
+  PdfFitPage
+  PdfRotated
+  PdfRotatedCounterClockwise
+  PdfInvertToggled
+  PdfFind(Bool)
+  PdfPasswordChanged(String)
+  PdfPasswordSubmitted
+  PdfPasswordCancelled
+  ChangeExtensionToggled(String?)
+  ChangeFiltersCleared
+  ChangePathFilterChanged(String)
+  TreeFocused(@pathx.Relative)
+  RevealTreeDirectory(@pathx.Relative)
+  DirExpand(@pathx.Relative)
+  DirToggle(@pathx.Relative)
+  EnsureFileIndex
+  DirLoaded(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @pathx.Relative, entries~ : Array[FileEntry])
+  DirFailed(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @pathx.Relative, message~ : Failure)
+  FilesIndexed(owner~ : @interop.ConversationIdentity, epoch~ : Int32, files~ : Array[@pathx.Relative], truncated~ : Bool)
+  FileIndexFailed(owner~ : @interop.ConversationIdentity, epoch~ : Int32)
+  ChangesLoaded(owner~ : @interop.ConversationIdentity, generation~ : Int32, repository~ : Bool, head~ : String?, files~ : Array[ChangedFile])
+  ChangesFailed(owner~ : @interop.ConversationIdentity, generation~ : Int32, message~ : String)
+  ChangesPollDue
+  GitHeadObserved(owner~ : @interop.ConversationIdentity, generation~ : Int32, head~ : String?)
+  GitHistoryRefreshRequested
+  GitHistoryLoadMoreRequested
+  GitHistoryLoaded(owner~ : @interop.ConversationIdentity, generation~ : Int32, append~ : Bool, reply~ : @protocol.GitHistoryReply)
+  GitHistoryFailed(owner~ : @interop.ConversationIdentity, generation~ : Int32, append~ : Bool, message~ : String)
+  GitCommitSelected(String)
+  GitCommitChangesLoaded(owner~ : @interop.ConversationIdentity, generation~ : Int32, reply~ : @protocol.GitCommitChangesReply)
+  GitCommitChangesFailed(owner~ : @interop.ConversationIdentity, generation~ : Int32, commit~ : String, message~ : String)
+  GitCommitChangesRetry(String)
+  HistoricalFileSelected(@dock.GitHistoryDiff)
+  ToggleChangesSection
+  ChangeDirectoryExpanded(@pathx.Relative, Bool)
+  ChangeTreeFocused(ChangeTreeItem)
+  ChangeTreeReviewToggled(ChangeTreeItem)
+  ToggleGitGraphSection
+  FileSelected(path~ : @pathx.Relative, name~ : String)
+  PreviewLargeFile(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri)
+  ChangedFileSelected(ChangedFile)
+  ChangedFileNavigated(ChangedFile, Bool)
+  ReviewDiffFileBoundary(Bool)
+  DiffLoadingDue(owner~ : @interop.ConversationIdentity, path~ : @common.Uri, generation~ : Int32)
+  ToggleReviewDiff
+  ToggleReviewDiffLayout
+  ReviewDiffModeSelected(ReviewDiffMode)
+  ToggleReviewDiffIgnoreComments
+  ToggleReviewDiffIgnoreTests
+  SemanticReviewSectionToggled(String)
+  ReviewDiffNavigationAvailabilityChanged(Bool)
+  RevealPreviousReviewDiffChange
+  RevealNextReviewDiffChange
+  RevealSemanticReviewSectionChange(String, Bool)
+  ToggleReviewProgress
+  MbtiViewModeSelected(MbtiViewMode)
+  MoonModViewModeSelected(MoonModViewMode)
+  PackageGraphRequestLoaded(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, generation~ : Int32, source~ : String)
+  PackageGraphRequestFailed(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, generation~ : Int32, message~ : String)
+  ReviewActiveHunkChanged(ready~ : Bool, change~ : ChangedFile, review_generation~ : Int32, surface_generation~ : Int32, hunk~ : ReviewHunk?, file_changes~ : ReviewHunk?, position~ : ReviewHunkPosition?)
+  ToggleActiveReviewHunk
+  ToggleReviewHunk(change~ : ChangedFile, review_generation~ : Int32, surface_generation~ : Int32, hunk~ : ReviewHunk, file_changes~ : ReviewHunk?, position~ : ReviewHunkPosition?)
+  GitOriginalLoaded(owner~ : @interop.ConversationIdentity, path~ : @common.Uri, generation~ : Int32, background~ : Bool, original~ : @protocol.GitOriginalFileReply)
+  GitOriginalFailed(owner~ : @interop.ConversationIdentity, path~ : @common.Uri, generation~ : Int32, background~ : Bool, message~ : String)
+  HistoryBlobLoaded(owner~ : @interop.ConversationIdentity, key~ : String, generation~ : Int32, side~ : HistoryDiffSide, blob~ : @protocol.GitOriginalFileReply)
+  HistoryBlobFailed(owner~ : @interop.ConversationIdentity, key~ : String, generation~ : Int32, side~ : HistoryDiffSide, message~ : String)
+  OpenNavigationLocation(owner~ : @interop.ConversationIdentity, path~ : @common.Uri, range~ : @common.Range, cloud_epoch~ : Int32?)
+  FileLoaded(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, name~ : String, file~ : FileContent, file_link_generation~ : Int32?, review_generation~ : Int32?, range~ : @common.Range?, annotation~ : String?)
+  FileFailed(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, file_link_generation~ : Int32?, review_generation~ : Int32?, message~ : Failure)
+  FileWatchFailed(channel~ : @interop.ChannelId, root~ : @common.Uri, generation~ : String, message~ : Failure)
+  FsChanged(root~ : @common.Uri, generation~ : String, changes~ : Array[FileChange]?)
+  RunSettled(owner~ : @interop.ConversationIdentity)
+  WorkspaceInvalidated(owner~ : @interop.ConversationIdentity, auth_epoch~ : Int32)
+  FileVersionChecked(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, sig~ : String, unchanged~ : Bool)
+  RefreshExternalFiles
+  StatsLoaded(owner~ : @interop.ConversationIdentity, epoch~ : Int32, stats~ : Array[FileStat], recheck_diagnostics~ : Bool)
+  DiagnosticsLoaded(owner~ : @interop.ConversationIdentity, epoch~ : Int32, absolute~ : @common.Uri, diagnostics~ : Array[@types.LspDiagnostic])
+  CloudDiagnosticsPublished(root~ : @common.Uri, generation~ : String, path~ : String, diagnostics~ : Array[@types.LspDiagnostic])
+  DiagnosticsPublished(channel~ : @interop.ChannelId, absolute~ : @common.Uri, diagnostics~ : Array[@types.LspDiagnostic])
+  LanguageRequestFailed(owner~ : @interop.ConversationIdentity, message~ : Failure, cloud_epoch~ : Int32?)
+  EditorCommentAdded(resource~ : ModelUri, file~ : @pathx.Relative, range~ : @common.Range, quote~ : String, comment~ : String, feedback_id~ : String)
+  ApplyAllFeedback
+  ApplyEditorFeedback(ModelUri)
+  DiffCommentAdded(file~ : @pathx.Relative, original_line_number~ : Int32?, modified_line_number~ : Int32?, quote~ : String, comment~ : String, resource~ : ModelUri?, feedback_id~ : String?)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct OfficeCitationNavigation {
+  owner : @interop.ConversationIdentity
+  epoch : Int32
+  generation : Int32
+  path : @common.Uri
+  target : @office_location.Target
+}
+
+#derive(Eq)
+pub(all) enum OfficePagesTab {
+  PagesThumbnails
+  PagesOutline
+}
+
+#derive(Eq)
+pub(all) struct OfficeRegionDraft {
+  preview : OfficeRegionPreview
+  comment : String
+}
+
+#derive(Eq)
+pub(all) struct OfficeRegionPreview {
+  request : OfficeRegionRequest
+  capture : @office_capture.Capture
+}
+
+#derive(Eq)
+pub struct OfficeRegionRequest {
+  id : Int64
+  owner : @interop.ConversationIdentity
+  epoch : Int32
+  path : @common.Uri
+  sig : String
+  pdf_generation : Int32?
+}
+
+#derive(Eq)
+pub(all) struct OfficeSelectionPreview {
+  owner : @interop.ConversationIdentity
+  epoch : Int32
+  path : @common.Uri
+  sig : String
+  pdf_generation : Int32?
+  materialized : String
+  summary : @mention_context.OfficeSelectionSummary
+  excel_table : ExcelSelectionTable?
+}
+pub fn OfficeSelectionPreview::materialized_selection(Self, String) -> String?
+
+#derive(Eq)
+pub struct OfficeZoomPreference {
+  fit_width : Bool
+  fit_page : Bool
+  zoom : Int32
+}
+
+#derive(Eq)
+pub enum PackageGraphState {
+  PackageGraphLoading(Int32)
+  PackageGraphReady(Int32, String)
+  PackageGraphFailed(Int32, String)
+}
+
+#derive(Eq)
+pub(all) struct PdfCaptureDraft {
+  preview : PdfCapturePreview
+  comment : String
+}
+
+#derive(Eq)
+pub(all) struct PdfCapturePreview {
+  id : Int64
+  owner : @interop.ConversationIdentity
+  epoch : Int32
+  path : @common.Uri
+  sig : String
+  generation : Int32
+  capture : @pdf_capture.Capture
+}
+
+#derive(Eq)
+pub(all) struct PdfDocument {
+  bytes : Bytes
+  generation : Int32
+  status : PdfStatus
+  page : Int32
+  pages : Int32?
+  rotation : Int32
+  search : (Int32, Int32)?
+  outline : Array[PdfOutlineItem]
+  password : String
+}
+
+#derive(Eq)
+pub(all) struct PdfOutlineItem {
+  title : String
+  page : Int32?
+  items : Array[PdfOutlineItem]
+}
+
+#derive(Eq)
+pub(all) enum PdfStatus {
+  PdfLoading
+  PdfReady
+  PdfPasswordRequired(incorrect~ : Bool)
+  PdfFailed(String)
+}
+
+#derive(Eq)
+pub(all) enum ReconciledPlacement {
+  PlacementUnknown
+  PlacementLive(@interop.CheckoutPlacement)
+  PlacementParked(last_known~ : @interop.CheckoutPlacement?)
+}
+pub fn ReconciledPlacement::is_parked(Self) -> Bool
+pub fn ReconciledPlacement::reconcile(Self, @interop.CheckoutPlacement?) -> Self
+
+#derive(Eq)
+pub struct RegionFeedbackDraft {
+  preview : RegionFeedbackPreview
+  comment : String
+}
+
+#derive(Eq)
+pub enum RegionFeedbackPreview {
+  Pdf(PdfCapturePreview)
+  Office(OfficeRegionPreview)
+}
+pub fn RegionFeedbackPreview::declined(Self) -> Msg
+pub fn RegionFeedbackPreview::dismissed(Self) -> Msg
+pub fn RegionFeedbackPreview::image_name(Self) -> String
+pub fn RegionFeedbackPreview::key(Self) -> String
+pub fn RegionFeedbackPreview::materialized_selection(Self, String) -> String
+pub fn RegionFeedbackPreview::url(Self) -> String
+
+#derive(Eq)
+type RemovedDirectoryRead
+
+#derive(Eq)
+pub struct ReviewActiveHunk {
+  // private fields
+}
+
+#derive(Eq)
+pub(all) enum ReviewBaseline {
+  ReviewLoading
+  ReviewContent(String)
+  ReviewMissing
+  ReviewBinary
+  ReviewOversized
+  ReviewFailed(String)
+}
+
+#derive(Eq)
+pub enum ReviewDiffLayout {
+  ReviewSideBySide
+  ReviewInline
+}
+
+#derive(Eq, @debug.Debug)
+pub enum ReviewDiffMode {
+  ReviewDiffLine
+  ReviewDiffToken
+  ReviewDiffTree
+}
+
+#derive(Eq)
+pub enum ReviewFileProgress {
+  ReviewFileInProgress(ReviewHunk)
+  ReviewFileComplete
+}
+
+#derive(Eq)
+pub struct ReviewHunk {
+  // private fields
+}
+
+#derive(Eq)
+pub struct ReviewHunkPosition {
+  // private fields
+}
+
+#derive(Eq)
+type ReviewNavigationDestination
+
+#derive(Eq)
+pub struct ReviewNavigationDisplay {
+  // private fields
+}
+
+#derive(Eq)
+pub(all) struct ReviewState {
+  generation : Int32
+  working_generation : Int32
+  baseline : ReviewBaseline
+  view_mode : ReviewViewMode
+  selected : ChangedFile
+}
+
+#derive(Eq)
+pub(all) enum ReviewViewMode {
+  ReviewSource
+  ReviewDiff
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SemanticReviewInput {
+  old_name : String
+  new_name : String
+  old_source : String
+  new_source : String
+  mode : @moondiff.MoonDiffMode
+  ignore_comments : Bool
+  ignore_tests : Bool
+  feedback_file : @pathx.Relative?
+  live_modified : SemanticReviewLiveDocument?
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SemanticReviewLiveDocument {
+  resource : @common.Uri
+  path : @pathx.Relative
+}
+
+#derive(Eq)
+pub(all) struct State {
+  owner : @interop.ConversationIdentity?
+  cloud_epoch : Int32?
+  cloud_documents : Map[@interop.ConversationIdentity, Map[@common.Uri, Doc]]
+  placement : ReconciledPlacement
+  tree_open : Bool
+  office_zoom : Int32
+  office_zoom_preferences : Map[@common.Uri, OfficeZoomPreference]
+  office_slides : Map[@common.Uri, Int32]
+  office_slide_notes : Map[@common.Uri, Map[Int32, String]]
+  office_notes_open : Bool
+  office_outlines : Map[@common.Uri, Array[@viewer.WordOutlineEntry]]
+  office_pages_open : Bool
+  office_pages_tab : OfficePagesTab
+  pdf_invert_dark : Bool
+  office_query : String
+  office_search_match : (Int32, Int32)?
+  office_prefer_system_fonts : Bool
+  office_navigation : OfficeCitationNavigation?
+  office_selection : OfficeSelectionPreview?
+  office_selection_comment : String?
+  excel_copy_generation : Int32
+  excel_copy_selection : OfficeSelectionPreview?
+  excel_copy_feedback : ExcelCopyFeedback?
+  office_region_request : OfficeRegionRequest?
+  office_region : OfficeRegionDraft?
+  office_region_id : Int64
+  pdf_capture : PdfCaptureDraft?
+  pdf_capture_batch : Bool
+  pdf_capture_id : Int64
+  pdf_generation : Int32
+  explorer_mode : ExplorerMode
+  search : @grep_search.State
+  github_review : @github_review.State
+  review_diff_layout : ReviewDiffLayout
+  review_diff_mode : ReviewDiffMode
+  review_diff_ignore_comments : Bool
+  review_diff_ignore_tests : Bool
+  semantic_review_input : SemanticReviewInput?
+  semantic_review_plan : @moondiff.SectionedSemanticReviewPlan?
+  semantic_review_collapsed : Array[String]
+  review_diff_navigation_available : Bool
+  review_navigation_destination : ReviewNavigationDestination?
+  review_navigation_remaining : Int32?
+  change_extensions : Array[String?]?
+  change_path_filter : String
+  changes : ChangeList
+  change_tree_collapsed : Array[@pathx.Relative]
+  change_tree_focus : ChangeTreeItem?
+  git_graph : GitGraphState
+  git_graph_generation : Int32
+  git_graph_selected : String?
+  git_commit_files : GitCommitFiles
+  git_commit_files_generation : Int32
+  git_actual_head : String?
+  git_actual_head_known : Bool
+  changes_collapsed : Bool
+  git_graph_collapsed : Bool
+  history_docs : Map[String, HistoryDiffDoc]
+  history_generation : Int32
+  review_context_reveal : @mention_context.ReviewChanges?
+  review_context : Array[@mention_context.ReviewChanges]
+  review_progress : Array[ChangedFileReview]
+  review_hunk_surface_generation : Int32
+  review_active_hunk : ReviewActiveHunk?
+  review_hunk_ready : (ChangedFile, Int32, Int32)?
+  review_navigation_display : ReviewNavigationDisplay?
+  changes_generation : Int32
+  request_epoch : Int32
+  cloud_surface_epoch : Int32
+  file_link_generation : Int32
+  changes_head : String?
+  changes_head_known : Bool
+  review_generation : Int32
+  diff_loading_generation : Int32?
+  review_recovery_pending : Bool
+  background_review_requests : Map[@common.Uri, Int32]
+  explorer_was_visible : Bool
+  watching : WatchedPaths?
+  watch_generation : Int32
+  watch_error : Failure?
+  tree_focus : @pathx.Relative?
+  tree_reveal : TreeReveal
+  expanded : Array[@pathx.Relative]
+  loading : Array[@pathx.Relative]
+  removed_directory_reads : Map[@pathx.Relative, RemovedDirectoryRead]
+  children : Map[@pathx.Relative, Array[FileEntry]]
+  directory_errors : Map[@pathx.Relative, Failure]
+  docs : Map[@common.Uri, Doc]
+  download : @common.Uri?
+  download_generation : Int32
+  mbti_view_modes : Map[@common.Uri, MbtiViewMode]
+  moon_mod_view_modes : Map[@common.Uri, MoonModViewMode]
+  package_graphs : Map[@common.Uri, PackageGraphState]
+  package_graph_generation : Int32
+  highlighted : @pathx.Relative?
+  index : FileIndex
+  error : Failure?
+}
+pub fn State::accepts_office_callback(Self, Ctx, @interop.ConversationIdentity, Int32, @common.Uri, String) -> Bool
+pub fn State::accepts_office_region(Self, Ctx, OfficeRegionRequest) -> Bool
+pub fn State::accepts_pdf_callback(Self, Ctx, @interop.ConversationIdentity, Int32, @common.Uri, String, Int32) -> Bool
+pub fn State::accepts_review_context(Self, @mention_context.ReviewChanges) -> Bool
+pub fn State::dismiss_office_selection(Self, Ctx, OfficeSelectionPreview) -> (@cmd.Cmd, Self)
+pub fn State::empty() -> Self
+pub fn State::has_pinned_office_selection(Self, Ctx) -> Bool
+pub fn State::offer_office_selection(Self, Ctx, String) -> Result[Self, String]
+pub fn State::overview_changes(Self, @i18n.Locale) -> @conversation_overview.Changes?
+pub fn State::pending_office_region(Self, Ctx) -> OfficeRegionDraft?
+pub fn State::pending_office_selection(Self, Ctx) -> OfficeSelectionPreview?
+pub fn State::pending_pdf_capture(Self, Ctx) -> PdfCaptureDraft?
+pub fn State::pending_region_feedback(Self, Ctx) -> RegionFeedbackDraft?
+pub fn State::prepare_owner(Self, @interop.ConversationIdentity, Array[@common.Uri], cloud_epoch? : Int32) -> Self
+pub fn State::retire_watcher(Self, @cmd.Emit[Msg], Ctx) -> (Self, @cmd.Cmd)
+pub fn State::start_office_region(Self, Ctx, @cmd.Emit[Msg]) -> (@cmd.Cmd, Self)
+pub fn State::with_review_context_reveal(Self, @mention_context.ReviewChanges) -> Self
+pub fn State::with_review_navigation_destination(Self, Ctx, ChangedFile, Bool, cross_file? : Bool) -> Self
+
+#derive(Eq)
+pub(all) enum TabState {
+  TabLoading
+  TabLoaded(content~ : String, sig~ : String)
+  TabOffice(document~ : @viewer.RenderedDocument, sig~ : String)
+  TabPdf(document~ : PdfDocument, sig~ : String)
+  TabImage(url~ : String, sig~ : String)
+  TabBinary
+  TabOversized
+  TabReadFailed(Failure)
+  TabUnavailable(String)
+  TabDeleted
+}
+
+#derive(Eq)
+pub(all) enum TreeLayout {
+  BottomPanel
+  RightSidebar
+}
+pub fn TreeLayout::parse(String) -> Self
+pub fn TreeLayout::wire(Self) -> String
+
+#derive(Eq)
+type TreeReveal
+
+#derive(Eq)
+pub(all) struct WatchedPaths {
+  owner : @interop.ConversationKey
+  root : @common.Uri
+  files : Array[@pathx.Relative]
+  directories : Array[@pathx.Relative]
+  recursive : Bool
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,39 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek_tui/tui/doc"
+
+import {
+  "moonbit-community/displaytext",
+  "moonbitlang/core/debug",
+  "moonbitlang/openseek_tui/tui/internal/surface",
+  "moonbitlang/openseek_tui/tui/style",
+}
+
+// Values
+pub fn dim_text(String) -> Text
+
+// Errors
+
+// Types and methods
+type Doc
+pub fn Doc::Doc(Array[Text]) -> Self
+pub fn Doc::layout(Self, width~ : Int32) -> Array[@surface.Line]
+
+#derive(@debug.Debug)
+type Span
+pub fn Span::Span(@displaytext.DisplayText, style? : @style.Style) -> Self
+pub fn Span::plain(String) -> Self
+
+#derive(@debug.Debug)
+type Text
+pub fn Text::Text(Array[Span]) -> Self
+pub fn Text::first_line(Self, width~ : Int32) -> @surface.Line
+pub fn Text::plain(String) -> Self
+pub fn Text::prepend_span(Self, Span) -> Self
+pub fn Text::split_lines(Self) -> Array[Self]
+
+// Type aliases
+
+// Traits
+pub(open) trait ToDoc {
+  fn to_doc(Self) -> Doc
+}

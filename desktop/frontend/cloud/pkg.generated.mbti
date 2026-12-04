@@ -1,0 +1,477 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/cloud"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/sub",
+  "moonbitlang/async/aqueue",
+  "moonbitlang/async/http",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek_protocol",
+  "openseek_desktop/frontend/cloud_client",
+  "openseek_desktop/frontend/composer",
+  "openseek_desktop/frontend/engine_session",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/frontend/transcript",
+  "openseek_desktop/frontend/user_questions",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub async fn answer_question(String, @openseek_protocol.UserQuestionAnswer) -> @openseek_protocol.UserQuestionSnapshot
+
+pub let cloud_origin : String
+
+pub fn discard_legacy_credential() -> Unit
+
+pub async fn export_snapshot(String, String) -> @protocol.SessionSnapshot
+
+pub async fn file_unchanged(String, String, String, String) -> Bool
+
+pub async fn import_session(String, @protocol.SessionImportSource) -> Result[String, @cloud_client.Failure]
+
+pub async fn read_directory(String, String, String) -> @protocol.ReadDirReply
+
+pub async fn read_file(String, String, String, allow_large? : Bool) -> @protocol.ReadFileReply
+
+pub async fn read_file_index(String, String) -> Array[String]
+
+pub async fn share(String, String, String, path? : String) -> String
+
+pub async fn submit_feedback(String, String, @protocol.FeedbackMetadata) -> @protocol.FeedbackReceipt
+
+pub fn subscriptions(State, String?, String?, @cmd.Emit[Msg]) -> @sub.Sub
+
+pub fn update(State, Msg, @cmd.Emit[Msg], token? : String, navigation~ : Int32, client_tools? : Bool) -> (State, @cmd.Cmd, String?)
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub struct CachedTranscript {
+  window : HistoryWindow
+  records : Array[Record]
+  document : @protocol.SessionDocument
+  etag : String?
+}
+
+#derive(Eq)
+pub enum CommandInput {
+  Native(@openseek_protocol.Command)
+  Terminal(@composer.ShellCommand?)
+  Prompt(content~ : @openseek_protocol.Content, draft~ : @composer.Draft, attachments~ : Array[@protocol.AttachmentSource])
+}
+
+#derive(Eq)
+pub struct ControlApproval {
+  id : String
+  tool_name : String
+  detail : String
+  body : String?
+}
+pub impl @json.FromJson for ControlApproval
+
+#derive(Eq)
+pub struct ControlInput {
+  task_id : String
+  key : String
+  operation : ControlOperation
+  draft : @composer.Draft?
+  source : @composer.Draft?
+  attachments : Array[@protocol.AttachmentSource]
+  acknowledged : Bool
+  unknown : Bool
+  result_id : String?
+}
+
+#derive(Eq)
+pub enum ControlOperation {
+  Stop
+  Steer(submission_id~ : String, content~ : @openseek_protocol.Content)
+  QueueAdd(id~ : String, content~ : @openseek_protocol.Content)
+  QueueEdit(id~ : String, content~ : @openseek_protocol.Content)
+  QueueWithdraw(id~ : String)
+  QueueSteer(id~ : String)
+  Approve(id~ : String, allow~ : Bool)
+}
+
+#derive(Eq)
+pub enum ControlResult {
+  Accepted
+  Rejected(String)
+}
+
+#derive(Eq)
+pub enum ControlRunStatus {
+  Idle
+  Running
+  Stopping
+}
+pub impl @json.FromJson for ControlRunStatus
+
+#derive(Eq)
+pub struct ControlSnapshot {
+  session_id : String
+  task_id : String?
+  seq : Int32
+  data : ControlState
+}
+pub impl @json.FromJson for ControlSnapshot
+
+#derive(Eq)
+pub struct ControlState {
+  active_task_id : String?
+  status : ControlRunStatus
+  paused : Bool
+  queue : Array[QueueEntry]
+  steers : Array[SteerReceipt]
+  compact_queued : Bool
+  compacting : Bool
+  questions : @openseek_protocol.UserQuestionSnapshot?
+  approval : ControlApproval?
+}
+pub impl @json.FromJson for ControlState
+
+#derive(Eq)
+pub enum ControlStreamEvent {
+  Snapshot(ControlSnapshot)
+  EngineEvent(Event)
+  ArtifactsChanged(session~ : String, seq~ : Int32)
+  NativeEvent(EngineFrame)
+  EngineFailed(session~ : String, seq~ : Int32, error~ : String)
+}
+
+#derive(Eq)
+pub(all) struct Conversation {
+  records : Array[Record]
+  other_history : CachedTranscript?
+  history_restore_range : (Int32, Int32)?
+  history_cached : Bool
+  history_etag : String?
+  history_reading : Bool
+  history_cache_request : Int32?
+  history_window : HistoryWindow
+  history_older_request : (Int32, Int32, Int32)?
+  history_turn_request : (Int32, Int32)?
+  history_resume_baseline : (String?, Int32?)?
+  history_refresh_after_read : Bool
+  events : Array[Event]
+  document : @protocol.SessionDocument
+  prediction : @openseek_protocol.PredictionRecord?
+  request : Int32
+  send_request : Int32
+  loading : Bool
+  sending : Bool
+  generating : Bool
+  unseen_finish : Bool
+  notification_answer : String?
+  last_finished_task : String?
+  observed_task : String?
+  history_required : Bool
+  submission_sequence : Int32
+  initial_submission : @composer.Draft?
+  initial_attachments : Array[@protocol.AttachmentSource]
+  uploads : Array[UploadedAttachment]
+  shell_commands : Array[@composer.ShellCommand]
+  pending : Submission?
+  client_tools_ready : Bool
+  outgoing : PendingCommand?
+  stream : StreamLease?
+  questions : @user_questions.Model
+  control : ControlState?
+  control_inputs : Array[ControlInput]
+  queue_edit : String?
+  watch_request : Int32
+  watch_status : WatchStatus
+  task : String?
+  last_seq : Int32?
+  live : @engine_session.Stream
+  reasoning_frontier : Int32
+  pending_assistants : Array[PendingAssistant]
+  live_task : String?
+  assistant_handoffs : Map[String, Int32]
+  heartbeat : @transcript.RunHeartbeat?
+  retrying : @transcript.RunStage?
+  controls : @engine_session.State
+  approval_answered : String?
+  notice : Notice?
+}
+pub fn Conversation::awaits_approval(Self) -> Bool
+pub fn Conversation::can_load_older_history(Self) -> Bool
+pub fn Conversation::control_context(Self) -> Array[@composer.ContextComponent]
+pub fn Conversation::control_primary_action(Self, @composer.RunningSubmit) -> @composer.PrimaryAction
+pub fn Conversation::extends_history_backward(Self, Self) -> Bool
+pub fn Conversation::items(Self, @i18n.Locale) -> Array[@transcript.TranscriptItem]
+pub fn Conversation::job_connection(Self, String, String) -> JobConnection?
+pub fn Conversation::prediction_source(Self, ready~ : Bool) -> Int32?
+pub fn Conversation::published_approval(Self, Self) -> ControlApproval?
+pub fn Conversation::run_heartbeat(Self) -> @transcript.RunHeartbeat?
+pub fn Conversation::visible_reasoning(Self, Array[@transcript.TranscriptItem]) -> (String?, Bool)
+pub fn Conversation::with_command_result(Self, Self, String) -> (Self, Bool)
+
+#derive(Eq)
+pub struct Creation {
+  id : String
+  request : Int32
+  navigation : Int32
+  approval : String
+  model : @deepseek.DsVariant
+  thinking : @protocol.Thinking
+}
+
+#derive(Eq)
+pub struct EngineFrame {
+  session_id : String
+  task_id : String?
+  seq : Int32
+  data : @json.Json
+}
+
+#derive(Eq)
+pub(all) struct Event {
+  session_id : String
+  task_id : String
+  seq : Int32
+  kind : String
+  data : @json.Json
+}
+
+#derive(Eq)
+pub(all) struct History {
+  etag : String?
+  offset : Int32?
+  prediction : @openseek_protocol.PredictionRecord?
+  session : @protocol.SessionDocument
+  messages : Array[Record]
+  generating : Bool
+}
+
+#derive(Eq)
+pub struct HistoryWindow {
+  lo : Int32
+  pages : Array[History]
+  detached : Map[Int32, History]
+}
+
+#derive(Eq)
+pub struct JobConnection {
+  token : String
+  session : String
+  stream : StreamLease
+}
+pub async fn JobConnection::list_jobs(Self) -> @protocol.JobsListReply
+pub async fn JobConnection::stop_job(Self, String, String) -> @protocol.JobStopReply
+
+#derive(Eq)
+pub struct MetadataSave {
+  request : Int32
+  edit : SessionEdit
+  navigation : Int32
+  confirming : Bool
+}
+
+pub(all) enum Msg {
+  ClientToolsReady(Int32, String, Bool)
+  AccountChanged(String?)
+  Refresh
+  Create
+  Open(String)
+  Delete(String)
+  Deleted(Int32, String, Int32)
+  DeleteFailed(Int32, String, Int32, @cloud_client.Failure)
+  Edit(account~ : String, session~ : String, edit~ : SessionEdit)
+  Edited(Int32, String, Int32)
+  EditFailed(Int32, String, Int32, @cloud_client.Failure)
+  Submit(@interop.ConversationIdentity, @composer.Draft)
+  TerminalRequested(@interop.ConversationIdentity, @composer.ShellCommand?)
+  TerminalReady(Int32, String, @composer.ShellCommand?)
+  SubmitAttachments(@interop.ConversationIdentity, @composer.Draft, Array[@protocol.AttachmentSource])
+  Listed(Int32, Int32, Array[Session])
+  CachedCatalog(Int32, Array[@protocol.CloudHistoryCacheEntry])
+  ListFailed(Int32, Int32, @cloud_client.Failure)
+  Created(Int32, Int32, String)
+  CreateFailed(Int32, Int32, @cloud_client.Failure)
+  Loaded(Int32, String, Int32, History)
+  CachedHistoryLoaded(Int32, String, Int32, History?)
+  LoadOlder(String)
+  OlderLoaded(Int32, String, Int32, History)
+  OlderFailed(Int32, String, Int32, @cloud_client.Failure)
+  TurnLoaded(Int32, String, Int32, History)
+  TurnFailed(Int32, String, Int32, @cloud_client.Failure)
+  HistoryUnchanged(Int32, String, Int32, String)
+  LoadFailed(Int32, String, Int32, @cloud_client.Failure)
+  WatchOpened(Int32, String, StreamLease)
+  WatchEvent(Int32, String, StreamLease, ControlStreamEvent)
+  WatchEnded(Int32, String, StreamLease, @cloud_client.Failure?)
+  ControlAction(@interop.ConversationIdentity, @composer.Action)
+  CommandFinished(Int32, String, String, @openseek_protocol.Command, ControlResult)
+  CommandFailed(Int32, String, String, @openseek_protocol.Command, @cloud_client.Failure)
+  ControlAttachmentStored(Int32, String, String, String, @protocol.AttachmentSource, String)
+  ControlPrepared(Int32, String, String, String, @composer.Draft, @openseek_protocol.Content)
+  ControlChecked(Int32, String, String, ControlSnapshot)
+  ControlFinished(Int32, String, String, String, ControlResult)
+  ControlFailed(Int32, String, String, String, @cloud_client.Failure)
+  ControlPreparationFailed(Int32, String, String, String, @cloud_client.Failure)
+  StreamEvent(Int32, String, Int32, Event)
+  SendAccepted(Int32, String, Int32)
+  SendFailed(Int32, String, Int32, @cloud_client.Failure)
+  AttachmentStored(Int32, String, Int32, @protocol.AttachmentSource, String)
+  MessagePrepared(Int32, String, Int32, @composer.Draft, @openseek_protocol.Content)
+  Poll(Int32, String, Int32)
+}
+
+#derive(Eq)
+pub(all) enum Notice {
+  Failure(@cloud_client.Failure)
+  EngineDetail(String)
+  OperationRejected(String)
+  ControlRejected(String)
+  AnswerRejected(String)
+  SettingsSaveRaced
+  DeleteWhileGenerating
+  AdditionalInputNotApplied
+}
+pub fn Notice::text(Self, @i18n.Locale) -> String
+
+#derive(Eq)
+pub struct PendingAssistant {
+  task : String
+  history_request : Int32?
+  item : @transcript.TranscriptItem
+}
+
+#derive(Eq)
+pub struct PendingCommand {
+  request : Int32
+  input : CommandInput
+}
+
+#derive(Eq)
+pub struct QueueEntry {
+  id : String
+  content : @openseek_protocol.Content
+}
+pub impl @json.FromJson for QueueEntry
+
+#derive(Eq)
+pub(all) struct Record {
+  task_id : String
+  kind : String
+  data : @json.Json
+  created_at : Double
+  engine_sequence : Int32?
+}
+
+#derive(Eq)
+pub(all) struct Session {
+  pull_requests : Array[String]
+  id : String
+  title : String?
+  updated_at : Double?
+  generating : Bool
+  archived : Bool
+  approval : String
+  model : @deepseek.DsVariant
+  thinking : @protocol.Thinking
+}
+
+#derive(Eq)
+pub(all) enum SessionEdit {
+  Rename(String)
+  Archive(Bool)
+  SetApproval(String)
+  SetModel(@deepseek.DsVariant)
+  SetThinking(@protocol.Thinking)
+}
+
+#derive(Eq)
+pub enum SessionListStatus {
+  Idle
+  Retrying
+  Failed
+}
+
+#derive(Eq)
+pub(all) struct State {
+  history_view : @protocol.CloudHistoryView
+  client_tools : Bool
+  user_id : String?
+  epoch : Int32
+  needs_sign_in : Bool
+  sessions : Array[Session]
+  cached_sessions : Array[Session]
+  cached_catalog_pending : Bool
+  conversations : Map[String, Conversation]
+  sequence : Int32
+  list_request : Int32
+  list_status : SessionListStatus
+  deletions : Map[String, Int32]
+  metadata_saves : Map[String, MetadataSave]
+  retired : Array[String]
+  creation : Creation?
+  notice : Notice?
+}
+pub fn State::can_choose_settings(Self, String) -> Bool
+pub fn State::can_compose(Self, String) -> Bool
+pub fn State::can_delete(Self, String) -> Bool
+pub fn State::can_edit(Self, String, SessionEdit) -> Bool
+pub fn State::can_send(Self, String) -> Bool
+pub fn State::creating_session(Self) -> Bool
+pub fn State::draft_identity(Self) -> @interop.ConversationIdentity?
+pub fn State::empty() -> Self
+pub fn State::is_archived(Self, String) -> Bool
+pub fn State::mark_read(Self, String) -> Self
+pub fn State::replace(Self, String, Conversation) -> Self
+pub fn State::sidebar_sessions(Self) -> Array[Session]
+pub fn State::switch_history_view(Self, @protocol.CloudHistoryView, String?, Int32, String?, @cmd.Emit[Msg]) -> (Self, @cmd.Cmd)
+
+#derive(Eq)
+pub struct SteerReceipt {
+  submission_id : String
+  status : SteerStatus
+}
+pub impl @json.FromJson for SteerReceipt
+
+#derive(Eq)
+pub enum SteerStatus {
+  Pending
+  Applied
+  Dropped
+  Unknown
+}
+pub impl @json.FromJson for SteerStatus
+
+pub struct StreamLease {
+  job_replies : Map[String, @aqueue.Queue[@openseek_protocol.Event]]
+  mut active : Bool
+  mut client : @http.Client?
+}
+
+#derive(Eq)
+pub struct Submission {
+  content : @openseek_protocol.Content
+  known_tasks : Array[String]
+  result_id : String?
+}
+
+#derive(Eq)
+pub struct UploadedAttachment {
+  source : @protocol.AttachmentSource
+  path : String
+}
+
+#derive(Eq)
+pub(all) enum WatchStatus {
+  Watching
+  Reconnecting
+  Disconnected
+}
+
+// Type aliases
+pub using @cloud_client {type Failure}
+
+pub using @cloud_client {type RequestError}
+
+// Traits

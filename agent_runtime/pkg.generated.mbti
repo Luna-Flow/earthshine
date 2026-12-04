@@ -1,0 +1,61 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_runtime"
+
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/debug",
+  "moonbitlang/openseek_protocol",
+}
+
+// Values
+pub let default_agent_event_capacity : Int32
+
+// Errors
+
+// Types and methods
+pub extenum AgentEvent {
+}
+
+type AgentRuntime
+pub fn AgentRuntime::AgentRuntime(workspace_root? : String, approval? : ApprovalChannel, external_input? : async () -> Array[SteerInput]) -> Self
+pub fn AgentRuntime::approval_channel(Self) -> ApprovalChannel?
+pub fn AgentRuntime::drain_events(Self) -> Array[AgentEvent]
+pub fn AgentRuntime::drain_steers(Self) -> Array[SteerInput]
+pub fn AgentRuntime::emit_event(Self, AgentEvent) -> Unit
+pub async fn AgentRuntime::pull_external_input(Self) -> Unit
+pub fn AgentRuntime::queue_steer(Self, SteerInput, wake? : Bool) -> Unit
+pub fn AgentRuntime::take_external_input_failure(Self) -> String?
+pub async fn AgentRuntime::wait_for_user_input(Self) -> Unit
+pub fn AgentRuntime::workspace_root(Self) -> String
+
+type AgentTaskScope
+pub fn AgentTaskScope::AgentTaskScope(@async.TaskGroup) -> Self
+pub fn AgentTaskScope::group(Self) -> @async.TaskGroup
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApprovalAsk {
+  tool_name : String
+  detail : String
+  body : String?
+}
+
+pub(all) struct ApprovalChannel(async (ApprovalAsk) -> ApprovalOutcome)
+pub async fn ApprovalChannel::ask(Self, ApprovalAsk) -> ApprovalOutcome
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ApprovalOutcome {
+  AllowedOnce
+  Rejected
+  Cancelled
+  Unavailable
+}
+
+pub(all) enum SteerInput {
+  Prompt(@openseek_protocol.Content, submission_id~ : String?)
+  Notice(String)
+}
+pub fn SteerInput::has_content(Self) -> Bool
+
+// Type aliases
+
+// Traits

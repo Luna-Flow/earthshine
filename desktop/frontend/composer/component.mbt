@@ -1,0 +1,1621 @@
+// The input composer is one self-contained Rabbita state machine. Its Model
+// stores local drafts and completion state; the application root supplies
+// canonical external facts through `Input` and receives deliberate `Action`s.
+
+///|
+#derive(Eq)
+priv enum PendingSubmission {
+  PromptSubmission(sequence_before~ : Int32, Draft, attachments~ : Array[Int32])
+  GoalSubmission(sequence_before~ : Int32, String)
+}
+
+///|
+/// File completion follows the component-local draft. A settled Host result
+/// stays valid only while owner, root, query, and index epoch all still
+/// match. There is no pending variant: while a remote lookup is wanted, the
+/// declared `Request::searching` subscription IS the in-flight state.
+#derive(Eq)
+priv enum FileCompletion {
+  Local(files~ : Array[@files.Match], loading~ : Bool, epoch~ : Int32)
+  RemoteSettled(
+    owner~ : @interop.ConversationIdentity,
+    root~ : @common.Uri,
+    query~ : String,
+    files~ : Array[@files.Match],
+    epoch~ : Int32,
+  )
+}
+
+///|
+fn FileCompletion::files(self : FileCompletion) -> Array[@files.Match] {
+  match self {
+    Local(files~, ..) | RemoteSettled(files~, ..) => files
+  }
+}
+
+///|
+fn FileCompletion::loading(self : FileCompletion) -> Bool {
+  match self {
+    Local(loading~, ..) => loading
+    RemoteSettled(..) => false
+  }
+}
+
+///|
+fn FileCompletion::matches(
+  self : FileCompletion,
+  owner : @interop.ConversationIdentity,
+  root : @common.Uri?,
+  query : String?,
+  epoch : Int32,
+) -> Bool {
+  match self {
+    RemoteSettled(
+      owner=remote_owner,
+      root=remote_root,
+      query=remote_query,
+      epoch=remote_epoch,
+      ..
+    ) =>
+      remote_owner == owner &&
+      root is Some(root_value) &&
+      root_value == remote_root &&
+      query is Some(query_value) &&
+      query_value == remote_query &&
+      remote_epoch == epoch
+    Local(..) => false
+  }
+}
+
+///|
+/// One conversation's local editor state. Entries remain cached for the page
+/// lifetime, so navigation never mirrors keystrokes into the root Model.
+#derive(Eq)
+priv struct Entry {
+  owner : @interop.ConversationIdentity
+  action_generation : Int32
+  moved : Bool
+  source : Draft
+  draft : Draft
+  source_goal : String?
+  goal_draft : String?
+  completion : Completion?
+  symbol_cache : SymbolCache
+  file_completion : FileCompletion
+  root : @common.Uri?
+  cloud_access : @cloud_client.Access?
+  source_attachments : Array[@protocol.AttachmentSource]
+  installed_skills : Array[@skills.InstalledItem]
+  context_generation : Int32
+  turn_id : String?
+  followup_choice : FollowupChoice?
+  changes_open : Bool
+  changes_collapsed : Array[String]
+  followup_menu_open : Bool
+  image_reads : Int32
+  image_error : AttachmentFailure?
+  image_warning_id : String?
+  feedback : FeedbackStatus?
+  attachment_requests : Array[AttachmentRequest]
+  attachment_sequence : Int32
+  images_enabled : Bool
+  pending_submission : PendingSubmission?
+  results : Array[ResultSubmission]
+  // How far back in `Input::history` the draft was recalled from (1 is the
+  // latest prompt), or `None` while the draft is the user's own.
+  history_back : Int32?
+}
+
+///|
+fn Entry::Entry(input : Input) -> Entry {
+  let (files, loading) = input.completion_files(input.draft.task)
+  {
+    owner: input.identity.owner,
+    action_generation: input.identity.archive_generation,
+    moved: false,
+    source: input.draft,
+    draft: input.draft,
+    source_goal: input.goal.draft,
+    goal_draft: input.goal.draft,
+    completion: None,
+    symbol_cache: SymbolCache(),
+    file_completion: Local(files~, loading~, epoch=input.file_index.epoch()),
+    root: input.root,
+    cloud_access: input.cloud_access,
+    source_attachments: input.staged_attachments,
+    installed_skills: input.installed_skills,
+    context_generation: input.context_generation,
+    turn_id: input.turn_id,
+    followup_choice: None,
+    changes_open: false,
+    changes_collapsed: [],
+    followup_menu_open: false,
+    image_reads: 0,
+    image_error: None,
+    image_warning_id: None,
+    feedback: None,
+    attachment_requests: input.staged_attachments.mapi((index, source) => {
+      id: index + 1,
+      source,
+      root: input.root,
+      cloud_access: input.cloud_access,
+      phase: AttachmentStaged(name=attachment_name(source)),
+    }),
+    attachment_sequence: input.staged_attachments.length(),
+    images_enabled: input.presentation.images_enabled,
+    pending_submission: None,
+    results: [],
+    history_back: None,
+  }
+}
+
+///|
+fn Entry::identity(self : Entry) -> Identity {
+  { owner: self.owner, archive_generation: self.action_generation, }
+}
+
+///|
+fn Entry::file_completion_for(
+  self : Entry,
+  input : Input,
+  text : String,
+  root : @common.Uri?,
+) -> FileCompletion {
+  let query = if Trigger::parse(text, inline_markers="$#@") is Some(trigger) &&
+    trigger.marker() == "@" {
+    Some(trigger.query())
+  } else {
+    None
+  }
+  if self.file_completion.matches(
+      self.owner,
+      root,
+      query,
+      input.file_index.epoch(),
+    ) {
+    self.file_completion
+  } else {
+    let (files, loading) = input.completion_files(text)
+    Local(files~, loading~, epoch=input.file_index.epoch())
+  }
+}
+
+///|
+/// Reconcile root-authored recovery with local edits. Submission acknowledgement
+/// clears only the submitted editor: prompt and goal drafts are independent.
+fn Entry::reconciled(self : Entry, input : Input) -> Entry {
+  let self = if self.moved {
+    {
+      ..self,
+      attachment_requests: self.attachment_requests.map(request => {
+        ..request,
+        root: input.root,
+      }),
+    }
+  } else {
+    self
+  }
+  let self = if self.cloud_access != input.cloud_access {
+    let mut sequence = self.attachment_sequence
+    let requests = self.attachment_requests.map(request => {
+      sequence += 1
+      {
+        ..request,
+        id: sequence,
+        cloud_access: input.cloud_access,
+        phase: if request.phase is AttachmentStaged(_) {
+          request.phase
+        } else {
+          AttachmentConfirming(name=attachment_name(request.source))
+        },
+      }
+    })
+    {
+      ..self,
+      cloud_access: input.cloud_access,
+      symbol_cache: SymbolCache(),
+      attachment_sequence: sequence,
+      attachment_requests: requests,
+    }
+  } else {
+    self
+  }
+  let removed = self.source_attachments.filter(source => {
+    !input.staged_attachments.contains(source)
+  })
+  let self = {
+    ..self,
+    source_attachments: input.staged_attachments,
+    attachment_requests: self.attachment_requests.filter(request => {
+      !removed.contains(request.source)
+    }),
+  }
+  let self = if self.turn_id == input.turn_id &&
+    input.presentation.primary_action
+    is Running(queue_available=true, submit=Steer | Queue, ..) {
+    self
+  } else {
+    {
+      ..self,
+      turn_id: input.turn_id,
+      followup_choice: None,
+      followup_menu_open: false,
+    }
+  }
+  let incoming = input.draft
+  let incoming_goal = input.goal.draft
+  let root_changed = input.root != self.root
+  let discard_inputs = root_changed && !self.moved
+  let context_changed = self.context_generation != input.context_generation
+  let skills_changed = self.installed_skills != input.installed_skills
+  let acknowledged : Draft? = match self.pending_submission {
+    Some(PromptSubmission(sequence_before~, submitted, ..)) if input.submission_sequence >
+      sequence_before =>
+      Some(self.draft.reconciled(source=submitted, incoming~))
+    Some(GoalSubmission(sequence_before~, _)) if input.submission_sequence >
+      sequence_before =>
+      Some(self.draft.reconciled(source=self.source, incoming~))
+    _ => None
+  }
+  if acknowledged is Some(draft) {
+    let sent_attachments = match self.pending_submission {
+      Some(PromptSubmission(_, attachments~, ..)) => attachments
+      _ => []
+    }
+    return {
+      ..self,
+      moved: false,
+      image_error: None,
+      source: incoming,
+      changes_open: false,
+      draft,
+      source_goal: incoming_goal,
+      goal_draft: incoming_goal,
+      completion: None,
+      symbol_cache: if root_changed {
+        SymbolCache()
+      } else {
+        self.symbol_cache
+      },
+      file_completion: self.file_completion_for(input, draft.task, input.root),
+      root: input.root,
+      cloud_access: input.cloud_access,
+      image_reads: if discard_inputs {
+        0
+      } else {
+        self.image_reads
+      },
+      attachment_requests: if discard_inputs {
+        []
+      } else {
+        self.attachment_requests.filter(request => {
+          !sent_attachments.contains(request.id)
+        })
+      },
+      images_enabled: input.presentation.images_enabled,
+      installed_skills: input.installed_skills,
+      context_generation: input.context_generation,
+      followup_choice: match self.pending_submission {
+        Some(PromptSubmission(_, ..)) => None
+        _ => self.followup_choice
+      },
+      followup_menu_open: false,
+      pending_submission: None,
+      history_back: None,
+    }
+  }
+  let draft = self.draft.reconciled(source=self.source, incoming~)
+  let goal_draft = if incoming_goal == self.source_goal {
+    self.goal_draft
+  } else {
+    match (self.source_goal, self.goal_draft, incoming_goal) {
+      (_, _, None) => None
+      (None, _, Some(value)) => Some(value)
+      (Some(source), Some(local_draft), Some(value)) =>
+        if value == source {
+          Some(local_draft)
+        } else if local_draft == source || local_draft.is_empty() {
+          Some(value)
+        } else if value.is_empty() || value == local_draft {
+          Some(local_draft)
+        } else {
+          Some("\{value}\n\n\{local_draft}")
+        }
+      (Some(_), None, Some(value)) => Some(value)
+    }
+  }
+  let symbol_cache = if root_changed {
+    SymbolCache()
+  } else {
+    self.symbol_cache
+  }
+  let file_completion = self.file_completion_for(input, draft.task, input.root)
+  let visible_files_changed = file_completion != self.file_completion &&
+    self.completion is Some(current) &&
+    current.kind is Files
+  let completion = if incoming_goal is Some(_) ||
+    context_changed ||
+    input.shell_command(draft) is Some(_) {
+    None
+  } else if draft != self.draft ||
+    root_changed ||
+    skills_changed ||
+    visible_files_changed {
+    input.completion(
+      draft.task,
+      symbol_cache,
+      self.owner,
+      files=file_completion.files(),
+      files_loading=file_completion.loading(),
+    )
+  } else {
+    self.completion
+  }
+  let pending_submission = match self.pending_submission {
+    Some(PromptSubmission(sequence_before=_, submitted, ..)) if incoming ==
+      submitted => None
+    Some(GoalSubmission(sequence_before=_, submitted)) if incoming_goal ==
+      Some(submitted) => None
+    pending => pending
+  }
+  {
+    ..self,
+    moved: false,
+    source: incoming,
+    changes_open: self.changes_open &&
+    draft.mentions.any(mention => {
+      mention.ref_ is @mention_context.ReviewChanges(_)
+    }),
+    draft,
+    source_goal: incoming_goal,
+    goal_draft,
+    completion,
+    symbol_cache,
+    file_completion,
+    root: input.root,
+    cloud_access: input.cloud_access,
+    image_reads: if discard_inputs {
+      0
+    } else {
+      self.image_reads
+    },
+    attachment_requests: if discard_inputs {
+      []
+    } else {
+      self.attachment_requests
+    },
+    images_enabled: input.presentation.images_enabled,
+    installed_skills: input.installed_skills,
+    context_generation: input.context_generation,
+    pending_submission,
+  }
+}
+
+///|
+#derive(Eq)
+priv struct Model {
+  entries : Array[Entry]
+  applied_changes : Int32
+  review_context_snapshot : (
+    @interop.ConversationIdentity,
+    Array[@mention_context.ReviewChanges],
+  )?
+}
+
+///|
+fn Model::Model(input : Input) -> Model {
+  {
+    entries: [Entry(input)],
+    applied_changes: input.entry_changes.length(),
+    review_context_snapshot: None,
+  }
+}
+
+///|
+fn Model::with_entry_changes_applied(self : Model, input : Input) -> Model {
+  let mut entries = self.entries
+  for index in self.applied_changes..<input.entry_changes.length() {
+    match input.entry_changes[index] {
+      Retire(owner) => entries = entries.filter(entry => entry.owner != owner)
+      Move(from~, to~) =>
+        entries = entries.map(entry => {
+          if entry.owner == from {
+            {
+              ..entry,
+              owner: to,
+              action_generation: index + 1,
+              moved: true,
+              feedback: None,
+            }
+          } else {
+            entry
+          }
+        })
+    }
+  }
+  { ..self, entries, applied_changes: input.entry_changes.length(), }
+}
+
+///|
+fn Model::active(self : Model, input : Input) -> Entry {
+  let current = self.with_entry_changes_applied(input)
+  for entry in current.entries {
+    if entry.owner == input.identity.owner {
+      return entry.reconciled(input)
+    }
+  }
+  Entry(input)
+}
+
+///|
+fn Input::resolve_identity(self : Input, original : Identity) -> Identity? {
+  let mut identity = original
+  for index in original.archive_generation..<self.entry_changes.length() {
+    match self.entry_changes[index] {
+      Retire(owner) if identity.owner == owner => return None
+      Move(from~, to~) if identity.owner == from =>
+        identity = { owner: to, archive_generation: index + 1, }
+      _ => ()
+    }
+  }
+  Some(identity)
+}
+
+///|
+fn Model::callback_entry(
+  self : Model,
+  input : Input,
+  original : Identity,
+  root : @common.Uri?,
+) -> Entry? {
+  guard input.resolve_identity(original) is Some(identity) else { return None }
+  self.entries
+  .iter()
+  .find_first(entry => {
+    entry.identity() == identity &&
+    (entry.root == root || identity.owner != original.owner)
+  })
+}
+
+///|
+fn Model::with_entry(self : Model, entry : Entry) -> Model {
+  let entries = self.entries.copy()
+  match entries.search_by(existing => existing.owner == entry.owner) {
+    Some(index) => entries[index] = entry
+    None => entries.push(entry)
+  }
+  { ..self, entries, }
+}
+
+///|
+priv enum Msg {
+  PredictionAccepted
+  TextChanged(String)
+  CompletionMove(Int32)
+  CompletionAccept
+  CompletionPick(Int32)
+  CompletionDismiss
+  EntriesChanged
+  CompletionPump
+  // A second passed while a turn was open. Carries nothing: the handler reads
+  // the clock, and the message exists only to advance the span on screen.
+  // Up (-1) or Down (+1) through the conversation's earlier prompts.
+  HistoryMoved(Int32)
+  ChangesToggled
+  ChangesDismissed(restore_focus~ : Bool)
+  ChangesFileToggled(String)
+  ChangesRemoved(Array[@mention_context.ReviewChanges])
+  ChangesOpened(@mention_context.ReviewChanges)
+  MentionRemoved(Int32)
+  ImageRemoved(Int32)
+  ImageRead(Identity, @common.Uri?, @image_input.Event)
+  AttachmentPrepared(
+    Identity,
+    @common.Uri?,
+    Int32,
+    Result[@protocol.PrepareAttachmentReply, AttachmentFailure],
+  )
+  AttachmentConfirmed(Identity, @common.Uri?, Int32)
+  AttachmentCancelled(Identity, @common.Uri?, Int32)
+  AttachmentImported(
+    Identity,
+    @common.Uri?,
+    Int32,
+    Result[String, AttachmentFailure],
+  )
+  MentionJumped(Int32)
+  GoalCancelled
+  SubmitRequested
+  RetryFeedback
+  NoticeExpired(String)
+  QuoteReplied(QuoteReply)
+  CommandResultReceived(CommandResult)
+  FollowupMenuToggled
+  FollowupMenuDismissed
+  FollowupSelected(String)
+  SymbolsLoaded(
+    owner~ : @interop.ConversationIdentity,
+    root~ : @common.Uri,
+    query~ : String,
+    items~ : Array[@symbols.Symbol],
+  )
+  SymbolsFailed(
+    owner~ : @interop.ConversationIdentity,
+    root~ : @common.Uri,
+    query~ : String,
+  )
+  FilesLoaded(
+    owner~ : @interop.ConversationIdentity,
+    root~ : @common.Uri,
+    query~ : String,
+    epoch~ : Int32,
+    files~ : Array[@pathx.Relative],
+  )
+  FilesFailed(
+    owner~ : @interop.ConversationIdentity,
+    root~ : @common.Uri,
+    query~ : String,
+    epoch~ : Int32,
+  )
+}
+
+///|
+/// Whether the composer offers a send action right now, by the rule its
+/// button follows: nothing is being read in, and the conversation accepts a
+/// message (idle and ready, or an open turn that can be steered). A `!`
+/// command's output is sent as a message, so Enter in shell mode must not get
+/// past a gate the button respects.
+fn Entry::can_send(self : Entry, input : Input) -> Bool {
+  !input.presentation.disabled &&
+  self.image_reads == 0 &&
+  self.attachment_requests.all(request => request.phase is AttachmentStaged(_)) &&
+  (match input.presentation.primary_action {
+    Send(available~) | SaveQueuedInput(available~) => available
+    Running(steer_available~, ..) =>
+      steer_available &&
+      (self.owner is @interop.Cloud(..) || self.attachment_requests.is_empty())
+  })
+}
+
+///|
+fn Entry::holds_draft(self : Entry) -> Bool {
+  self.image_reads > 0 ||
+  !self.attachment_requests.is_empty() ||
+  !self.draft.is_blank() ||
+  (self.goal_draft is Some(goal) && !goal.is_blank())
+}
+
+///|
+fn Entry::edited(
+  self : Entry,
+  input : Input,
+  value : String,
+  action_emit : @cmd.Emit[Action],
+) -> (Entry, @cmd.Cmd) {
+  if input.goal.draft is Some(_) {
+    return (
+      {
+        ..self,
+        goal_draft: Some(value),
+        completion: None,
+        pending_submission: self.pending_prompt(),
+      },
+      @cmd.none,
+    )
+  }
+  let draft = { ..self.draft, task: value, }
+  let self = { ..self, history_back: None, }
+  // A draft that is a shell command opens no completion menu: `@`, `#`, and
+  // `$` are shell text there, not mentions.
+  if input.shell_command(draft) is Some(_) {
+    return ({ ..self, draft, completion: None, }, @cmd.none)
+  }
+  let (files, files_loading) = input.completion_files(value)
+  let file_completion = Local(
+    files~,
+    loading=files_loading,
+    epoch=input.file_index.epoch(),
+  )
+  let completion = input.completion(
+    value,
+    self.symbol_cache,
+    self.owner,
+    files~,
+    files_loading~,
+  )
+  // Remote lookups need no command here: the subscription diff after this
+  // update derives them from the loading menu this edit just opened.
+  let command = match Trigger::parse(value, inline_markers="$#@") {
+    Some(trigger) if trigger.marker() == "@" &&
+      self.root is Some(_) &&
+      input.file_index.needs_start() =>
+      action_emit(FileIndexEnsured(identity=self.identity()))
+    _ => @cmd.none
+  }
+  ({ ..self, draft, completion, file_completion, }, command)
+}
+
+///|
+/// Goal edits must not discard the snapshot of a prompt awaiting admission.
+fn Entry::pending_prompt(self : Entry) -> PendingSubmission? {
+  match self.pending_submission {
+    Some(PromptSubmission(_, ..)) => self.pending_submission
+    _ => None
+  }
+}
+
+///|
+fn Entry::accept_completion(
+  self : Entry,
+  item : CompletionItem,
+  action_emit : @cmd.Emit[Action],
+) -> (Entry, @cmd.Cmd) {
+  guard self.completion is Some(completion) else {
+    return ({ ..self, completion: None, }, @cmd.none)
+  }
+  let mention : Mention? = match completion.kind {
+    SlashCommands if item.prompt is Some(_) || item.command == "feedback" =>
+      return (
+        {
+          ..self,
+          draft: { ..self.draft, task: "\{item.label} ", },
+          completion: None,
+        },
+        @cmd.none,
+      )
+    SlashCommands =>
+      return (
+        {
+          ..self,
+          draft: { ..self.draft, task: completion.menu.draft_without_token(), },
+          completion: None,
+        },
+        action_emit(
+          SlashCommand(identity=self.identity(), command=item.command),
+        ),
+      )
+    SkillMentions =>
+      Some({
+        ref_: @mention_context.Skill(name=item.insert.trim().to_owned()),
+        range: None,
+      })
+    Symbols => {
+      let (file, line) = if item.path is Some(path) && item.range is Some(range) {
+        (path, range.start_line_number)
+      } else {
+        ("", 0)
+      }
+      Some({
+        ref_: @mention_context.Symbol(name=item.label, file~, line~),
+        range: item.range,
+      })
+    }
+    Files =>
+      item.path.map(path => Mention::{
+        ref_: @mention_context.File(path~),
+        range: None,
+      })
+  }
+  guard mention is Some(mention) else {
+    return ({ ..self, completion: None, }, @cmd.none)
+  }
+  (
+    {
+      ..self,
+      draft: {
+        ..self.draft.with_mention(mention),
+        task: completion.menu.draft_without_token(),
+      },
+      completion: None,
+    },
+    @cmd.none,
+  )
+}
+
+///|
+/// Adopt one remote file-search reply. The declared subscription already
+/// muted replies whose (owner, root, query, epoch) key is no longer wanted;
+/// this guard restates that declaration against the reconciled entry, so a
+/// menu closed by a context switch in the same pass also rejects the reply.
+fn Entry::settled_file_completion(
+  self : Entry,
+  input : Input,
+  owner : @interop.ConversationIdentity,
+  root : @common.Uri,
+  query : String,
+  epoch : Int32,
+  remote_files : Array[@pathx.Relative]?,
+) -> Entry? {
+  guard owner == self.owner &&
+    self.root is Some(entry_root) &&
+    entry_root == root &&
+    epoch == input.file_index.epoch() &&
+    Trigger::parse(self.draft.task, inline_markers="$#@") is Some(trigger) &&
+    trigger.marker() == "@" &&
+    trigger.query() == query &&
+    self.completion is Some(completion) &&
+    completion.kind is Files &&
+    completion.menu.loading() else {
+    return None
+  }
+  let files = if remote_files is Some(remote_files) {
+    @files.Search(remote_files, input.open_files, input.active_file).rank(query)
+  } else {
+    @files.Search(input.file_candidates, [], None).rank(query)
+  }
+  let file_completion = RemoteSettled(owner~, root~, query~, files~, epoch~)
+  Some({
+    ..self,
+    file_completion,
+    completion: input.completion(
+      self.draft.task,
+      self.symbol_cache,
+      owner,
+      files~,
+      files_loading=false,
+    ),
+  })
+}
+
+///|
+fn Model::commit_entry_change(
+  self : Model,
+  previous : Entry,
+  entry : Entry,
+  command : @cmd.Cmd,
+  action_emit : @cmd.Emit[Action],
+) -> (Model, @cmd.Cmd) {
+  let presence = if previous.holds_draft() != entry.holds_draft() {
+    action_emit(
+      DraftPresenceChanged(
+        identity=entry.identity(),
+        present=entry.holds_draft(),
+        cleared_source=if entry.holds_draft() {
+          None
+        } else {
+          Some(entry.source)
+        },
+      ),
+    )
+  } else {
+    @cmd.none
+  }
+  (self.with_entry(entry), @cmd.batch([command, presence]))
+}
+
+///|
+priv enum FeedbackSubmission {
+  Disabled
+  Ready(String)
+}
+
+///|
+fn Entry::feedback_submission(
+  self : Entry,
+  input : Input,
+) -> FeedbackSubmission? {
+  guard input.feedback_message(self.draft) is Some(message) else { return None }
+  if input.presentation.disabled ||
+    message.is_blank() ||
+    self.feedback is Some(Sending(_, _)) {
+    Some(Disabled)
+  } else {
+    Some(Ready(message))
+  }
+}
+
+///|
+fn Model::send_feedback(
+  self : Model,
+  entry : Entry,
+  command : String,
+  message : String,
+  clear~ : Bool,
+  action_emit : @cmd.Emit[Action],
+) -> (Model, @cmd.Cmd) {
+  let request = (@uuid.mint() + @uuid.mint()).replace_all(old="-", new="")
+  self.commit_entry_change(
+    entry,
+    {
+      ..entry,
+      draft: if clear {
+        { ..entry.draft, task: "", }
+      } else {
+        entry.draft
+      },
+      completion: if clear {
+        None
+      } else {
+        entry.completion
+      },
+      feedback: Some(Sending(request, command)),
+    },
+    @cmd.batch([
+      if clear {
+        clear_submitted_feedback_draft(entry.identity(), command)
+      } else {
+        @cmd.none
+      },
+      action_emit(
+        FeedbackSubmitted(identity=entry.identity(), request~, message~),
+      ),
+    ]),
+    action_emit,
+  )
+}
+
+///|
+fn expire_notice(emit : @cmd.Emit[Msg], id : String) -> @cmd.Cmd {
+  @cmd.delay(emit(NoticeExpired(id)), 3000)
+}
+
+///|
+fn Model::update(
+  self : Model,
+  input : Input,
+  msg : Msg,
+  emit : @cmd.Emit[Msg],
+  action_emit : @cmd.Emit[Action],
+) -> (Model, @cmd.Cmd) {
+  let self = self.with_entry_changes_applied(input)
+  let entry = self.active(input)
+  let self = self.with_entry(entry)
+  fn reject_image(previous : Entry, next : Entry) -> (Model, @cmd.Cmd) {
+    let id = @uuid.mint()
+    let next = {
+      ..next,
+      image_error: Some(ImagesUnsupported),
+      image_warning_id: Some(id),
+    }
+    self.commit_entry_change(
+      previous,
+      next,
+      expire_notice(emit, id),
+      action_emit,
+    )
+  }
+  match msg {
+    CommandResultReceived(result) =>
+      self.command_result(result, emit, action_emit)
+    NoticeExpired(id) => {
+      for target in self.entries {
+        let next = if target.feedback == Some(Submitted(id)) {
+          { ..target, feedback: None, }
+        } else if target.image_warning_id == Some(id) {
+          let image_error = match target.image_error {
+            Some(ImagesUnsupported) => None
+            other => other
+          }
+          { ..target, image_error, image_warning_id: None, }
+        } else {
+          continue
+        }
+        return (self.with_entry(next), @cmd.none)
+      }
+      (self, @cmd.none)
+    }
+    PredictionAccepted => {
+      guard entry.prediction_text(input) is Some(text) else {
+        return (self, @cmd.none)
+      }
+      let (next, command) = entry.edited(input, text, action_emit)
+      self.commit_entry_change(entry, next, command, action_emit)
+    }
+    ImageRead(identity, root, event) => {
+      // A read belongs to the draft that selected it. Navigation may retain
+      // that draft in the cache, but cannot redirect its bytes into another.
+      guard self.callback_entry(input, identity, root) is Some(target) else {
+        return (self, @cmd.none)
+      }
+      if event is @image_input.DocumentsReady(images~, documents~) {
+        guard target.image_reads > 0 else { return (self, @cmd.none) }
+        let settled = {
+          ..target,
+          image_reads: target.image_reads - 1,
+          draft: {
+            ..target.draft,
+            images: [
+              ..target.draft.images,
+              ..images.map(image => { name: image.0, url: image.1, }),
+            ],
+          },
+        }
+        let sources = documents.map(document => {
+          if identity.owner
+            .host()
+            .map_or(false, key => key.channel == @interop.Local) &&
+            document.native_path is Some(path) {
+            @protocol.AttachmentPath(path)
+          } else {
+            @protocol.AttachmentBytes(
+              name=document.name,
+              data_base64=document.data_base64,
+            )
+          }
+        })
+        let (next, command) = settled.prepare_attachments(sources, emit)
+        return self.commit_entry_change(target, next, command, action_emit)
+      }
+      if event is @image_input.NativePicked(result) {
+        let (next, command) = match result {
+          Ok(None) => return (self, @cmd.none)
+          Ok(Some(path)) =>
+            { ..target, image_error: None, }.prepare_attachments(
+              [@protocol.AttachmentPath(path)],
+              emit,
+            )
+          Err(message) =>
+            ({ ..target, image_error: Some(Image(message)), }, @cmd.none)
+        }
+        return self.commit_entry_change(target, next, command, action_emit)
+      }
+      let next = match event {
+        @image_input.Reading =>
+          { ..target, image_reads: target.image_reads + 1, image_error: None, }
+        @image_input.Ready(images) => {
+          guard target.image_reads > 0 else { return (self, @cmd.none) }
+          {
+            ..target,
+            image_reads: target.image_reads - 1,
+            draft: {
+              ..target.draft,
+              images: [
+                ..target.draft.images,
+                ..images.map(image => { name: image.0, url: image.1, }),
+              ],
+            },
+          }
+        }
+        @image_input.Failed(message) => {
+          guard target.image_reads > 0 else { return (self, @cmd.none) }
+          let next = { ..target, image_reads: target.image_reads - 1, }
+          if message is ImagesUnsupported {
+            return reject_image(target, next)
+          }
+          { ..next, image_error: Some(Image(message)), }
+        }
+        @image_input.DocumentsReady(..) | @image_input.NativePicked(_) => target
+      }
+      self.commit_entry_change(target, next, @cmd.none, action_emit)
+    }
+    AttachmentPrepared(identity, root, id, result) => {
+      guard self.callback_entry(input, identity, root) is Some(target) &&
+        target.attachment_requests
+        .iter()
+        .find_first(request => {
+          request.id == id && request.phase is AttachmentPreparing
+        })
+        is Some(_) else {
+        return (self, @cmd.none)
+      }
+      let next = match result {
+        Ok(@protocol.WorkspaceAttachment(path~)) =>
+          target.without_attachment(id).attachment_reference(path)
+        Ok(@protocol.AttachmentUploadRequired(name~)) =>
+          target.with_attachment_phase(id, AttachmentConfirming(name~))
+        Ok(@protocol.AttachmentImage(name~, url~)) =>
+          if target.images_enabled {
+            {
+              ..target.without_attachment(id),
+              draft: {
+                ..target.draft,
+                images: [..target.draft.images, { name, url, }],
+              },
+            }
+          } else {
+            return reject_image(target, target.without_attachment(id))
+          }
+        Err(message) => target.attachment_failed(id, message)
+      }
+      self.commit_entry_change(target, next, @cmd.none, action_emit)
+    }
+    AttachmentConfirmed(identity, root, id) => {
+      guard input.identity == identity && input.root == root else {
+        return (self, @cmd.none)
+      }
+      guard self.callback_entry(input, identity, root) is Some(target) &&
+        target.attachment_requests
+        .iter()
+        .find_first(request => {
+          request.id == id && request.phase is AttachmentConfirming(_)
+        })
+        is Some(request) else {
+        return (self, @cmd.none)
+      }
+      if root is None && identity.owner is @interop.Cloud(..) {
+        return self.commit_entry_change(
+          target,
+          target.with_attachment_phase(
+            id,
+            AttachmentStaged(name=attachment_name(request.source)),
+          ),
+          @cmd.none,
+          action_emit,
+        )
+      }
+      self.commit_entry_change(
+        target,
+        target.with_attachment_phase(id, AttachmentImporting),
+        import_attachment(identity, request, emit),
+        action_emit,
+      )
+    }
+    AttachmentCancelled(identity, root, id) => {
+      guard input.identity == identity && input.root == root else {
+        return (self, @cmd.none)
+      }
+      guard self.callback_entry(input, identity, root) is Some(target) &&
+        target.attachment_requests.any(request => {
+          request.id == id &&
+          request.phase is (AttachmentConfirming(_) | AttachmentStaged(_))
+        }) else {
+        return (self, @cmd.none)
+      }
+      self.commit_entry_change(
+        target,
+        target.without_attachment(id),
+        @cmd.none,
+        action_emit,
+      )
+    }
+    AttachmentImported(identity, root, id, result) => {
+      guard self.callback_entry(input, identity, root) is Some(target) &&
+        target.attachment_requests.any(request => {
+          request.id == id && request.phase is AttachmentImporting
+        }) else {
+        return (self, @cmd.none)
+      }
+      let next = match result {
+        Ok(path) => target.without_attachment(id).attachment_reference(path)
+        Err(message) => target.attachment_failed(id, message)
+      }
+      self.commit_entry_change(target, next, @cmd.none, action_emit)
+    }
+    ImageRemoved(_) | MentionRemoved(_) | ChangesRemoved(_) if input.presentation.disabled =>
+      (self, @cmd.none)
+    ImageRemoved(index) => {
+      let next = {
+        ..entry,
+        draft: entry.draft.without_image(index),
+        image_error: None,
+      }
+      self.commit_entry_change(entry, next, @cmd.none, action_emit)
+    }
+    FollowupMenuToggled => {
+      guard input.presentation.primary_action
+        is Running(
+          queue_available=true,
+          steer_available=true,
+          submit=Steer
+          | Queue,
+          ..
+        ) &&
+        input.goal.draft is None else {
+        return (self, @cmd.none)
+      }
+      (
+        self.with_entry({
+          ..entry,
+          followup_menu_open: !entry.followup_menu_open,
+        }),
+        @cmd.none,
+      )
+    }
+    FollowupMenuDismissed =>
+      (self.with_entry({ ..entry, followup_menu_open: false, }), @cmd.none)
+    FollowupSelected(value) => {
+      guard input.presentation.primary_action
+        is Running(
+          queue_available=true,
+          steer_available=true,
+          submit=Steer
+          | Queue,
+          ..
+        ) &&
+        input.goal.draft is None else {
+        return (self, @cmd.none)
+      }
+      let choice = match value {
+        "steer" => SteerNow
+        "queue" => QueueNext
+        _ => return (self, @cmd.none)
+      }
+      (
+        self.with_entry({
+          ..entry,
+          followup_choice: Some(choice),
+          followup_menu_open: false,
+        }),
+        @cmd.none,
+      )
+    }
+    TextChanged(value) => {
+      let (next, command) = entry.edited(input, value, action_emit)
+      let next = if entry.feedback is Some(Submitted(_) | Failed(_, held=None)) {
+        { ..next, feedback: None, }
+      } else {
+        next
+      }
+      self.commit_entry_change(entry, next, command, action_emit)
+    }
+    HistoryMoved(delta) =>
+      match entry.history_moved(input, delta) {
+        Some(next) =>
+          self.commit_entry_change(entry, next, @cmd.none, action_emit)
+        None => (self, @cmd.none)
+      }
+    QuoteReplied(reply) =>
+      self.quote_replied(entry, input, reply, emit, action_emit)
+    CompletionMove(delta) => {
+      let next = if entry.completion is Some(completion) {
+        {
+          ..entry,
+          completion: Some({
+            ..completion,
+            menu: completion.menu.shifted(delta),
+          }),
+        }
+      } else {
+        entry
+      }
+      (self.with_entry(next), reveal_completion_selection())
+    }
+    CompletionDismiss =>
+      (self.with_entry({ ..entry, completion: None, }), @cmd.none)
+    CompletionAccept => {
+      guard entry.completion is Some(completion) &&
+        completion.menu.current() is Some(item) else {
+        return (self.with_entry({ ..entry, completion: None, }), @cmd.none)
+      }
+      let (next, command) = entry.accept_completion(item, action_emit)
+      self.commit_entry_change(entry, next, command, action_emit)
+    }
+    CompletionPick(index) => {
+      guard entry.completion is Some(completion) &&
+        completion.menu.get(index) is Some(item) else {
+        return (self.with_entry({ ..entry, completion: None, }), @cmd.none)
+      }
+      let (next, command) = entry.accept_completion(item, action_emit)
+      self.commit_entry_change(entry, next, command, action_emit)
+    }
+    EntriesChanged => (self, @cmd.none)
+    ChangesToggled =>
+      (
+        self.with_entry({ ..entry, changes_open: !entry.changes_open, }),
+        @cmd.none,
+      )
+    ChangesDismissed(restore_focus~) =>
+      (
+        self.with_entry({ ..entry, changes_open: false, }),
+        if restore_focus {
+          @cmd.custom_cmd(
+            _ => {
+              if @dom.document()
+                .query_selector(".composer-changes .mention-jump")
+                .to_option()
+                is Some(button) {
+                @base_browser.focus_prevent_scroll(button)
+              }
+            },
+            kind=@cmd.after_render,
+          )
+        } else {
+          @cmd.none
+        },
+      )
+    ChangesFileToggled(key) => {
+      let collapsed = if entry.changes_collapsed.contains(key) {
+        entry.changes_collapsed.filter(existing => existing != key)
+      } else {
+        entry.changes_collapsed + [key]
+      }
+      (self.with_entry({ ..entry, changes_collapsed: collapsed, }), @cmd.none)
+    }
+    ChangesRemoved(selections) => {
+      // Review selections belong to the root. Keeping the local draft intact
+      // until that action arrives also preserves an immediate remove/re-add
+      // of the same snapshot before an input-only render is committed.
+      let mut remaining = entry.draft
+      for selection in selections {
+        remaining = remaining.with_review_changes(selection, adding=false)
+      }
+      if entry.owner is @interop.Cloud(..) {
+        return self.commit_entry_change(
+          entry,
+          { ..entry, draft: remaining, changes_open: false, },
+          @cmd.none,
+          action_emit,
+        )
+      }
+      (
+        self.with_entry({
+          ..entry,
+          changes_open: entry.changes_open &&
+          remaining.mentions.any(mention => {
+            mention.ref_ is @mention_context.ReviewChanges(_)
+          }),
+        }),
+        action_emit(
+          ReviewChangesRemoved(identity=entry.identity(), selections~),
+        ),
+      )
+    }
+    ChangesOpened(selection) =>
+      (
+        self.with_entry({ ..entry, changes_open: false, }),
+        action_emit(ReviewChangesOpened(identity=entry.identity(), selection~)),
+      )
+    MentionRemoved(index) => {
+      guard entry.draft.mentions.get(index) is Some(mention) else {
+        return (self.with_entry(entry), @cmd.none)
+      }
+      self.commit_entry_change(
+        entry,
+        { ..entry, draft: entry.draft.without_mention(index), },
+        action_emit(RootMentionRemoved(identity=entry.identity(), mention~)),
+        action_emit,
+      )
+    }
+    MentionJumped(index) => {
+      guard entry.draft.mentions.get(index) is Some(mention) else {
+        return (self.with_entry(entry), @cmd.none)
+      }
+      (
+        self.with_entry(entry),
+        action_emit(MentionOpened(identity=entry.identity(), mention~)),
+      )
+    }
+    GoalCancelled =>
+      self.commit_entry_change(
+        entry,
+        {
+          ..entry,
+          goal_draft: None,
+          completion: None,
+          pending_submission: entry.pending_prompt(),
+        },
+        action_emit(GoalCancelled(identity=entry.identity())),
+        action_emit,
+      )
+    RetryFeedback => {
+      let command = match entry.feedback {
+        Some(Failed(Diagnostic(_), held=Some(command)) | RetryReady(command)) =>
+          command
+        _ => return (self, @cmd.none)
+      }
+      guard !input.presentation.disabled &&
+        input.feedback_message({ ..entry.draft, task: command, })
+        is Some(message) else {
+        return (self, @cmd.none)
+      }
+      self.send_feedback(entry, command, message, clear=false, action_emit)
+    }
+    SubmitRequested if entry.feedback_submission(input) is Some(submission) =>
+      match submission {
+        Disabled => (self, @cmd.none)
+        Ready(message) =>
+          self.send_feedback(
+            entry,
+            entry.draft.task,
+            message,
+            clear=true,
+            action_emit,
+          )
+      }
+    // A shell command is acknowledged like a prompt: the root clears the
+    // draft and advances the submission sequence once it accepts the command.
+    SubmitRequested if input.shell_command(entry.draft) is Some(command) => {
+      let command = command.trim()
+      guard !command.is_empty() && entry.can_send(input) else {
+        return (self.with_entry(entry), @cmd.none)
+      }
+      (
+        self.with_entry({
+          ..entry,
+          completion: None,
+          pending_submission: Some(
+            PromptSubmission(
+              sequence_before=input.submission_sequence,
+              entry.draft,
+              attachments=[],
+            ),
+          ),
+        }),
+        action_emit(
+          ShellCommandSubmitted(
+            identity=entry.identity(),
+            command=command.to_owned(),
+          ),
+        ),
+      )
+    }
+    SubmitRequested if input.presentation.disabled => (self, @cmd.none)
+    SubmitRequested =>
+      if input.goal.draft is Some(_) {
+        let text = entry.goal_draft.unwrap_or("").trim().to_owned()
+        guard !text.is_empty() else {
+          return (self.with_entry(entry), @cmd.none)
+        }
+        (
+          self.with_entry({
+            ..entry,
+            completion: None,
+            pending_submission: Some(
+              GoalSubmission(sequence_before=input.submission_sequence, text),
+            ),
+          }),
+          action_emit(
+            GoalSubmitted(
+              identity=entry.identity(),
+              draft=text,
+              prompt_present=!entry.draft.is_blank(),
+            ),
+          ),
+        )
+      } else {
+        guard entry.can_send(input) &&
+          (!entry.draft.is_blank() || !entry.attachment_requests.is_empty()) &&
+          entry.image_reads == 0 &&
+          entry.attachment_requests.all(request => {
+            request.phase is AttachmentStaged(_)
+          }) else {
+          return (self.with_entry(entry), @cmd.none)
+        }
+        // Expand the draft itself, not just the payload, so the pending
+        // submission records the text that was sent, as the root holds it.
+        let entry = { ..entry, draft: input.expanded(entry.draft), }
+        let attachments = entry.attachment_requests.map(request => {
+          request.source
+        })
+        (
+          self.with_entry({
+            ..entry,
+            completion: None,
+            pending_submission: Some(
+              PromptSubmission(
+                sequence_before=input.submission_sequence,
+                entry.draft,
+                attachments=entry.attachment_requests.map(request => request.id),
+              ),
+            ),
+          }),
+          action_emit(
+            match entry.submission_choice(input) {
+              Some(choice) =>
+                FollowupSubmitted(
+                  identity=entry.identity(),
+                  draft=entry.draft,
+                  choice~,
+                  attachments~,
+                )
+              None =>
+                if attachments.is_empty() {
+                  DraftSubmitted(identity=entry.identity(), draft=entry.draft)
+                } else {
+                  DraftAttachmentsSubmitted(
+                    identity=entry.identity(),
+                    draft=entry.draft,
+                    attachments~,
+                  )
+                }
+            },
+          ),
+        )
+      }
+    SymbolsLoaded(owner~, root~, query~, items~) => {
+      // The declared subscription already muted replies whose (channel, root,
+      // query) key is no longer wanted; this guard restates that declaration
+      // against the reconciled entry, so a menu closed by a context switch in
+      // the same pass also rejects the reply instead of reopening.
+      guard owner == entry.owner &&
+        entry.root is Some(entry_root) &&
+        entry_root == root &&
+        Trigger::parse(entry.draft.task, inline_markers="$#") is Some(trigger) &&
+        trigger.marker() == "#" &&
+        trigger.query() == query &&
+        entry.completion is Some(completion) &&
+        completion.kind is Symbols &&
+        completion.menu.loading() else {
+        return (self.with_entry(entry), @cmd.none)
+      }
+      let rows = items.map(CompletionItem::from_symbol)
+      let symbol_cache : SymbolCache = {
+        owner: Some(owner),
+        root: Some(root),
+        query,
+        items: rows,
+      }
+      (
+        self.with_entry({
+          ..entry,
+          symbol_cache,
+          completion: input.completion(
+            entry.draft.task,
+            symbol_cache,
+            owner,
+            files=entry.file_completion.files(),
+            files_loading=entry.file_completion.loading(),
+          ),
+        }),
+        @cmd.none,
+      )
+    }
+    SymbolsFailed(owner~, root~, query~) =>
+      self.update(
+        input,
+        SymbolsLoaded(owner~, root~, query~, items=[]),
+        emit,
+        action_emit,
+      )
+    CompletionPump => {
+      // Committing the reconciled entry above is this tick's real work: the
+      // subscription diff after every update re-derives the declared lookups
+      // from that entry, so input-only changes (root, file-index state,
+      // context) re-key or cancel them within one pump period. The only
+      // remaining imperative duty is nudging the root to (re)build a missing
+      // file index.
+      guard entry.completion is Some(completion) &&
+        completion.kind is Files &&
+        completion.menu.loading() &&
+        entry.file_completion is Local(loading=true, ..) &&
+        input.file_index.needs_start() else {
+        return (self.with_entry(entry), @cmd.none)
+      }
+      (
+        self.with_entry(entry),
+        action_emit(FileIndexEnsured(identity=entry.identity())),
+      )
+    }
+    FilesLoaded(owner~, root~, query~, epoch~, files~) => {
+      let next = entry
+        .settled_file_completion(input, owner, root, query, epoch, Some(files))
+        .unwrap_or(entry)
+      (self.with_entry(next), @cmd.none)
+    }
+    FilesFailed(owner~, root~, query~, epoch~) => {
+      let next = entry
+        .settled_file_completion(input, owner, root, query, epoch, None)
+        .unwrap_or(entry)
+      (self.with_entry(next), @cmd.none)
+    }
+  }
+}
+
+///|
+/// Declare what should be in flight for the current state. Remote completion
+/// lookups are subscriptions, not commands: while a loading menu wants a
+/// (channel, root, query) lookup, that lookup is declared here, and any state
+/// or input change that stops wanting it unloads the subscription — which
+/// cancels the pending debounce timer or mutes the reply inside the effect
+/// package. Every staleness axis lives in the subscription key, in one place,
+/// instead of being re-checked at issue, delay-fire, and ingest time.
+fn Model::subscriptions(
+  self : Model,
+  input : Input,
+  emit : @cmd.Emit[Msg],
+) -> @sub.Sub {
+  @sub.batch([
+    // Owner changes can come from parent input alone, without a composer message.
+    @sub.every(1000, emit(EntriesChanged)),
+    self.editing_subscriptions(input, emit),
+    changes_dismiss_subscription(self.active(input), emit),
+    followup_back_subscription(self.active(input), emit),
+  ])
+}
+
+///|
+/// Back closes the follow-up menu. The menu closes itself when focus leaves
+/// it, so it is never left open under another page or the drawer.
+fn followup_back_subscription(entry : Entry, emit : @cmd.Emit[Msg]) -> @sub.Sub {
+  guard entry.followup_menu_open else { return @sub.none }
+  @dismiss.on_back(
+    "composer-followup-back",
+    level=TopLayer,
+    emit.map((_ : Unit) => FollowupMenuDismissed),
+  )
+}
+
+///|
+fn Model::editing_subscriptions(
+  self : Model,
+  input : Input,
+  emit : @cmd.Emit[Msg],
+) -> @sub.Sub {
+  if self.applied_changes < input.entry_changes.length() {
+    return @sub.every(150, emit(EntriesChanged))
+  }
+  let entry = self.active(input)
+  guard entry.completion is Some(completion) && completion.menu.loading() else {
+    return @sub.none
+  }
+  // Subscriptions are only re-derived when a message is processed, so every
+  // remote-backed loading menu keeps one pump tick alive. Each tick commits
+  // the reconciled entry, which turns input-only changes (root, file-index
+  // state, context) into a re-keyed or cancelled lookup below.
+  let subs = [@sub.every(150, emit(CompletionPump))]
+  match completion.kind {
+    Symbols =>
+      if entry.root is Some(root) &&
+        Trigger::parse(entry.draft.task, inline_markers="$#") is Some(trigger) &&
+        trigger.marker() == "#" {
+        let owner = entry.owner
+        let query = trigger.query()
+        subs.push(
+          @symbols.searching(
+            owner,
+            cloud?=input.cloud_access,
+            query,
+            root~,
+            loaded=items => emit(SymbolsLoaded(owner~, root~, query~, items~)),
+            failed=emit(SymbolsFailed(owner~, root~, query~)),
+          ),
+        )
+      }
+    Files =>
+      if entry.root is Some(root) &&
+        Trigger::parse(entry.draft.task, inline_markers="$#@") is Some(trigger) &&
+        trigger.marker() == "@" &&
+        input.file_index is FileIndexReady(truncated=true, ..) {
+        let owner = entry.owner
+        guard owner.host() is Some(host) else { return @sub.none }
+        let query = trigger.query()
+        let epoch = input.file_index.epoch()
+        subs.push(
+          @files.Request(host.channel, host.session, Some(root)).searching(
+            query,
+            epoch~,
+            loaded=(files, _limit_hit) => {
+              emit(FilesLoaded(owner~, root~, query~, epoch~, files~))
+            },
+            failed=() => emit(FilesFailed(owner~, root~, query~, epoch~)),
+          ),
+        )
+      }
+    SlashCommands | SkillMentions => ()
+  }
+  @sub.batch(subs)
+}
+
+///|
+/// Create the package-owned composer component. The root provides only
+/// `Input` values and receives only deliberate `Action`s.
+pub fn component(
+  locale : @rabbita.Val[@i18n.Locale],
+  input : @rabbita.Val[Input],
+  action_emit : @cmd.Emit[Action],
+) -> (@rabbita.Val[@html.Html], @cmd.Emit[QuoteReply], @cmd.Emit[CommandResult]) {
+  let (state, emit) = @rabbita.create_state_with_input(
+    input~,
+    init=(_, input) => (Model(input), @cmd.none),
+    update=(state, input, msg, emit) => {
+      let (next, command) = state.update(input, msg, emit, action_emit)
+      let entry = next.active(input)
+      let snapshot = if entry.owner is @interop.Cloud(..) {
+        Some((entry.owner, entry.review_changes()))
+      } else {
+        None
+      }
+      let context = if next.review_context_snapshot != snapshot &&
+        snapshot is Some((_, selections)) {
+        action_emit(
+          ReviewContextChanged(identity=entry.identity(), selections~),
+        )
+      } else {
+        @cmd.none
+      }
+      (
+        { ..next, review_context_snapshot: snapshot, },
+        @cmd.batch([command, context]),
+      )
+    },
+    subscriptions=(state, input, emit) => state.subscriptions(input, emit),
+  )
+  let html = state.view3(input, locale, (state, input, locale) => {
+    state.active(input).view(locale~, emit, action_emit, input)
+  })
+  (
+    html,
+    emit.map(reply => QuoteReplied(reply)),
+    emit.map(result => CommandResultReceived(result)),
+  )
+}

@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenSeek session viewer</title>
+  <style>
+    /* System (follow the OS via prefers-color-scheme, tracked live with no JS
+       listener) is the default. `data-theme="light"` / `data-theme="dark"`
+       force a fixed palette. */
+    :root,
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --panel-2: #eef1f5;
+      --border: #d7dce3;
+      --text: #1c2027;
+      --muted: #5b6472;
+      --accent: #2563eb;
+      --on-accent: #ffffff;
+      --user: #2f5bd6;
+      --user-card: #f1f3f7;
+      --user-card-border: #dfe3ea;
+      --user-card-shadow: 0 1px 3px rgba(28, 32, 39, .07), 0 10px 24px rgba(28, 32, 39, .1);
+      --assistant: #1a8f63;
+      --tool: #8a6d10;
+      --error: #c2334a;
+      --warn: #9a6700;
+      --added: #1a8f63;
+      --runtime: #6d4fb0;
+      --summary: #b5701f;
+      --terminal: #2b7e9e;
+      --summary-bg: #fbf3e6;
+      --notice-warn-bg: #fdf3e0;
+      --notice-error-bg: #fbe9ec;
+      --badge-finished-bg: #dff3e6; --badge-finished-fg: #1a7a45;
+      --badge-aborted-bg: #fbeed1; --badge-aborted-fg: #8a6d10;
+      --badge-interrupted-bg: #e6e9ef; --badge-interrupted-fg: #4a5263;
+      --badge-failed-bg: #fbe0e5; --badge-failed-fg: #b02a43;
+      --token-keyword: #0000ff; --token-variable: #001080;
+      --token-string: #a31515; --token-number: #098658;
+      --token-comment: #008000; --token-punctuation: #3b3b3b;
+      --token-function: #795e26; --token-type: #267f99;
+      --token-string-escape: #ee0000; --token-regexp: #811f3f;
+      --token-invalid: #cd3131;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1117;
+      --panel: #161922;
+      --panel-2: #1d212c;
+      --border: #2a2f3a;
+      --text: #d7dbe4;
+      --muted: #8a92a4;
+      --accent: #6ea8fe;
+      --on-accent: #0b0d12;
+      --user: #6f93ff;
+      --user-card: #21252f;
+      --user-card-border: #353b49;
+      --user-card-shadow: 0 1px 3px rgba(0, 0, 0, .3), 0 12px 28px rgba(0, 0, 0, .35);
+      --assistant: #36c08a;
+      --tool: #c9a227;
+      --error: #e0556b;
+      --warn: #d4a72c;
+      --added: #36c08a;
+      --runtime: #9a7bd6;
+      --summary: #d98a3a;
+      --terminal: #5fa8c7;
+      --summary-bg: #1c1812;
+      --notice-warn-bg: #3a2f12;
+      --notice-error-bg: #3a1620;
+      --badge-finished-bg: #14361f; --badge-finished-fg: #5fd08a;
+      --badge-aborted-bg: #3a2f12; --badge-aborted-fg: #e0b257;
+      --badge-interrupted-bg: #2a2f3a; --badge-interrupted-fg: #9fb0c9;
+      --badge-failed-bg: #3a1620; --badge-failed-fg: #ef8098;
+      --token-keyword: #569cd6; --token-variable: #9cdcfe;
+      --token-string: #ce9178; --token-number: #b5cea8;
+      --token-comment: #6a9955; --token-punctuation: #cccccc;
+      --token-function: #dcdcaa; --token-type: #4ec9b0;
+      --token-string-escape: #d7ba7d; --token-regexp: #d16969;
+      --token-invalid: #f44747;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root[data-theme="system"] {
+        color-scheme: dark;
+        --bg: #0f1117;
+        --panel: #161922;
+        --panel-2: #1d212c;
+        --border: #2a2f3a;
+        --text: #d7dbe4;
+        --muted: #8a92a4;
+        --accent: #6ea8fe;
+        --on-accent: #0b0d12;
+        --user: #6f93ff;
+        --user-card: #21252f;
+        --user-card-border: #353b49;
+        --user-card-shadow: 0 1px 3px rgba(0, 0, 0, .3), 0 12px 28px rgba(0, 0, 0, .35);
+        --assistant: #36c08a;
+        --tool: #c9a227;
+        --error: #e0556b;
+      --warn: #d4a72c;
+        --added: #36c08a;
+        --runtime: #9a7bd6;
+        --summary: #d98a3a;
+        --terminal: #5fa8c7;
+        --summary-bg: #1c1812;
+        --notice-warn-bg: #3a2f12;
+        --notice-error-bg: #3a1620;
+        --badge-finished-bg: #14361f; --badge-finished-fg: #5fd08a;
+        --badge-aborted-bg: #3a2f12; --badge-aborted-fg: #e0b257;
+        --badge-interrupted-bg: #2a2f3a; --badge-interrupted-fg: #9fb0c9;
+        --badge-failed-bg: #3a1620; --badge-failed-fg: #ef8098;
+        --token-keyword: #569cd6; --token-variable: #9cdcfe;
+        --token-string: #ce9178; --token-number: #b5cea8;
+        --token-comment: #6a9955; --token-punctuation: #cccccc;
+        --token-function: #dcdcaa; --token-type: #4ec9b0;
+        --token-string-escape: #d7ba7d; --token-regexp: #d16969;
+        --token-invalid: #f44747;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background .15s ease, color .15s ease;
+    }
+    .app { display: grid; grid-template-columns: 320px 1fr; height: 100vh; }
+    .app.sidebar-hidden { grid-template-columns: minmax(0, 1fr); }
+
+    /* sidebar: fixed head, scrolling list, pinned theme footer */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+      overflow: hidden;
+    }
+    .sidebar-head { padding: 16px 16px 8px; }
+    .sidebar-title-row { display: flex; align-items: center; gap: 8px; }
+    .brand { font-size: 15px; margin: 0 0 4px; letter-spacing: .2px; }
+    .status { color: var(--muted); font-size: 12px; }
+    .sidebar-hide-button,
+    .sidebar-show-button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    .sidebar-hide-button {
+      margin-left: auto;
+      padding: 4px 9px;
+    }
+    .sidebar-show-button { padding: 6px 12px; }
+    .sidebar-hide-button:hover,
+    .sidebar-show-button:hover { border-color: var(--accent); }
+    .sidebar-empty { padding: 8px 16px; color: var(--muted); font-style: italic; }
+    .session-list { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: 8px 12px; }
+    .session-root { margin-bottom: 10px; }
+    .session-root-toggle {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 14px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 4px 5px;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      cursor: pointer;
+      text-align: left;
+    }
+    .session-root-toggle:hover { color: var(--text); }
+    .session-root-caret {
+      text-align: center;
+      font-size: 10px;
+    }
+    .session-root-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .session-root-count {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0 6px;
+      font-size: 10px;
+    }
+    .session-root-sessions {
+      list-style: none;
+      margin: 0;
+      padding: 0 0 0 10px;
+      border-left: 1px solid var(--border);
+    }
+    .session-item {
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .session-item:hover { background: var(--panel-2); }
+    .session-item.selected { background: var(--panel-2); border-color: var(--accent); }
+    .session-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .session-item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+    }
+    .session-item-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .session-item-time { flex: 0 0 auto; }
+
+    /* theme switcher */
+    .theme-toggle { display: flex; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--border); }
+    .theme-button {
+      flex: 1;
+      background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 0; cursor: pointer; font-size: 12px;
+    }
+    .theme-button:hover { border-color: var(--accent); }
+    .theme-button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+    /* main: no top padding on the scroll container itself, so the sticky toolbar
+       can pin flush to the very top. The 20px top breathing room moves onto the
+       content (.session-view / .main-toolbar) where it scrolls away normally. */
+    .main { overflow-y: auto; padding: 0 28px; }
+    .session-view { padding-top: 20px; }
+    .main-toolbar {
+      min-height: 34px;
+      padding-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: 6px;
+    }
+    .placeholder { color: var(--muted); margin-top: 40px; text-align: center; }
+    .header-strip {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .header-id { font-family: ui-monospace, monospace; font-size: 16px; }
+    .header-meta { color: var(--muted); font-size: 12px; }
+
+    /* mode toggle */
+    /* sticky toolbar: keeps the view/args toggles + filter bars pinned to the top
+       of the scrolling .main while reading a long log. Negative side margins let
+       its background span the .main padding gutter so content can't peek beside it. */
+    .sticky-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--bg);
+      margin: 0 -28px 16px;
+      padding: 12px 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sticky-toolbar .mode-row { margin-bottom: 0; }
+    .sticky-toolbar .filter-bars { margin: 10px 0 0; }
+    /* All filter bars share one wrapping row so the sticky toolbar keeps the
+       height the anchor offsets account for; the bars' standalone margins
+       are the container's job here. */
+    .filter-bars { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+    .filter-bars .error-bar,
+    .filter-bars .escalated-bar,
+    .filter-bars .build-error-bar { margin: 0; }
+    .mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-bottom: 16px;
+    }
+    .mode-cluster { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+    .mode-toggle { display: flex; align-items: center; gap: 8px; }
+    .args-toggle-label { color: var(--muted); font-size: 12px; margin-right: 2px; }
+    .mode-button {
+      background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 14px; cursor: pointer; font-size: 13px;
+    }
+    .mode-button:hover { border-color: var(--accent); }
+    .mode-button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    /* step scrubber: one segment per agent step; click jumps to that step's
+       card (via the seq-N anchors), red segments carry failed tool results,
+       and the scrollspy marks the segment you are reading */
+    .step-scrubber {
+      display: flex;
+      align-items: stretch;
+      flex: 1 1 180px;
+      min-width: 120px;
+      max-width: 420px;
+      height: 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--panel);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .step-seg { flex: 1 1 auto; min-width: 1px; }
+    .step-seg:hover { background: var(--accent); }
+    .step-seg.has-error { background: var(--error); opacity: .45; }
+    .step-seg.has-error:hover { background: var(--error); opacity: 1; }
+    .step-seg.current { background: var(--accent); }
+    /* instant hover tooltip (positioned by the shell): "Step N/M" */
+    .scrubber-tip {
+      position: fixed;
+      z-index: 20;
+      pointer-events: none;
+      padding: 3px 9px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    /* anchored cards scroll to just below the sticky toolbar */
+    [id^="seq-"] { scroll-margin-top: 105px; }
+
+    .session-metadata {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .session-metadata span {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: var(--panel);
+      white-space: nowrap;
+    }
+
+    /* find-failures bar */
+    .error-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -6px 0 16px; }
+    .error-count { color: var(--error); font-size: 12px; font-weight: 600; margin-right: 2px; }
+    .error-toggle, .error-jump {
+      background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 12px; cursor: pointer; font-size: 12px;
+    }
+    .error-jump { padding: 4px 11px; font-family: ui-monospace, monospace; }
+    .error-toggle:hover, .error-jump:hover { border-color: var(--error); }
+    .error-toggle.active { background: var(--error); color: #fff; border-color: var(--error); }
+    .turn-error-badge { color: var(--error); }
+    .turn-steer-badge { color: var(--user); }
+    .errors-only-empty { color: var(--muted); margin-top: 24px; }
+    /* errors-only: keep failed tool-result cards AND the assistant card holding the
+       failing call (so the call and its result stay as two cells), plus the turns
+       containing an error; hide everything else. */
+    .session-view.errors-only .card:not(.error):not(.assistant) { display: none; }
+    .session-view.errors-only .card.assistant:not(:has(.tool-call-failed)) { display: none; }
+    .session-view.errors-only .turn:not(:has(.card.error)) { display: none; }
+
+    /* escalated-only: derive the audit view from durable tool-call arguments.
+       Keep each top-level escalated:true call and its unambiguously paired result;
+       hide unrelated calls inside an otherwise retained assistant card. */
+    .escalated-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -6px 0 16px; }
+    .escalated-count { color: var(--accent); font-size: 12px; font-weight: 600; margin-right: 2px; }
+    .escalated-toggle, .escalated-jump {
+      background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 12px; cursor: pointer; font-size: 12px;
+    }
+    .escalated-jump { padding: 4px 11px; font-family: ui-monospace, monospace; }
+    .escalated-toggle:hover, .escalated-jump:hover { border-color: var(--accent); }
+    .escalated-toggle.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .escalated-only-empty { color: var(--muted); margin-top: 24px; }
+    .session-view.escalated-only .card:not(.assistant):not(.tool.escalated) { display: none; }
+    .session-view.escalated-only .card.assistant:not(:has(.tool-call-escalated)) { display: none; }
+    .session-view.escalated-only .card.assistant .tool-call:not(.tool-call-escalated) { display: none; }
+    .session-view.escalated-only .turn:not(:has(.tool-call-escalated)):not(:has(.card.tool.escalated)) { display: none; }
+
+    /* mbtx failure-stage words: a build error is a source problem (amber),
+       a runtime error keeps the failure red. */
+    .tool-stage-build { color: var(--warn); font-weight: 600; }
+    /* A build-failed call row says its stage through its own brief ("build
+       failed" is in the label), tinted amber — no appended word repeats it. */
+    .tool-call-build-failed .tool-call-brief { color: var(--warn); font-weight: 600; }
+    .tool-stage-run { color: var(--error); font-weight: 600; }
+    .tool-flag.tool-stage-build { color: var(--warn); }
+
+    /* build-errors-only: find compile errors. Keep each mbtx call whose result
+       brief says the BUILD failed, its paired result card (tagged build-failed),
+       and their turns; hide everything else. */
+    .build-error-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -6px 0 16px; }
+    .build-error-count { color: var(--warn); font-size: 12px; font-weight: 600; margin-right: 2px; }
+    .build-error-toggle, .build-error-jump {
+      background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 12px; cursor: pointer; font-size: 12px;
+    }
+    .build-error-jump { padding: 4px 11px; font-family: ui-monospace, monospace; }
+    .build-error-toggle:hover, .build-error-jump:hover { border-color: var(--warn); }
+    .build-error-toggle.active { background: var(--warn); color: var(--on-accent); border-color: var(--warn); }
+    .build-errors-only-empty { color: var(--muted); margin-top: 24px; }
+    .session-view.build-errors-only .card:not(.assistant):not(.tool.build-failed) { display: none; }
+    .session-view.build-errors-only .card.assistant:not(:has(.tool-call-build-failed)) { display: none; }
+    .session-view.build-errors-only .card.assistant .tool-call:not(.tool-call-build-failed) { display: none; }
+    .session-view.build-errors-only .turn:not(:has(.tool-call-build-failed)):not(:has(.card.tool.build-failed)) { display: none; }
+
+    /* notices */
+    .notices { margin-bottom: 16px; }
+    .notice { border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 13px; }
+    .notice-warn { background: var(--notice-warn-bg); border: 1px solid var(--summary); }
+    .notice-error { background: var(--notice-error-bg); border: 1px solid var(--error); }
+    .notice-head { font-weight: 600; }
+    .notice-body { margin: 6px 0 0; font-size: 12px; opacity: .85; white-space: pre-wrap; }
+
+    /* turns + cards */
+    .turn { margin-bottom: 14px; }
+    .turn-summary {
+      cursor: pointer; color: var(--muted); font-size: 12px;
+      text-transform: uppercase; letter-spacing: .5px; padding: 4px 0;
+    }
+    .turn-body { padding-left: 4px; }
+    .card {
+      border: 1px solid var(--border);
+      border-left-width: 3px;
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 10px 14px;
+      margin: 8px 0;
+    }
+    .card.user { border-left-color: var(--user); }
+    /* The user's own words are the one thing in a log nobody generated, and a
+       left rail three pixels wide did not say so. A typed prompt — or a steer
+       dropped mid-turn — gets a Codex-style card: a raised surface with a
+       shadow, the prompt set in bold headline type, and the caption tucked
+       underneath it, so the human side of the conversation is findable at a
+       glance in a wall of tool cards. The engine's auto-continue prompt and
+       a sub-run child's task from its parent are user-role messages too, so
+       they keep the plain flat card, muted, and say who wrote them. */
+    .card.user.typed {
+      display: flex; flex-direction: column;
+      max-width: 92%;
+      background: var(--user-card);
+      border-color: var(--user-card-border);
+      border-left-width: 1px;
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: var(--user-card-shadow);
+    }
+    .card.user.typed > .card-label { order: 1; margin: 8px 0 0; }
+    .card.user.typed .content {
+      font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.5;
+    }
+    /* Codex-style prompt navigator: a sticky column of tick marks in the
+       log's left gutter, one per typed prompt. Hovering a tick raises the
+       same card the prompt itself wears; clicking jumps to the prompt's
+       seq- anchor. The nav is height 0 so it never displaces the cards. */
+    .log { position: relative; }
+    .prompt-rail { position: sticky; top: 130px; height: 0; z-index: 45; }
+    .rail-marks {
+      position: absolute; left: -24px; top: 0;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .rail-mark {
+      position: relative; display: block; width: 22px; padding: 2px 0;
+      text-decoration: none;
+    }
+    .rail-tick {
+      display: block; width: 15px; height: 3px; border-radius: 2px;
+      background: var(--user); opacity: .5;
+    }
+    .rail-mark:hover .rail-tick, .rail-mark:focus-visible .rail-tick { opacity: 1; }
+    .rail-preview {
+      display: none; position: absolute; left: 22px; top: -10px;
+      width: min(520px, 60vw);
+      background: var(--user-card);
+      border: 1px solid var(--user-card-border);
+      border-radius: 14px;
+      box-shadow: var(--user-card-shadow);
+      padding: 14px 18px;
+    }
+    .rail-mark:hover .rail-preview, .rail-mark:focus-visible .rail-preview {
+      display: block;
+    }
+    .rail-preview-text { font-weight: 600; font-size: 14px; color: var(--text); }
+    .rail-preview-time {
+      margin-top: 6px; font-size: 11.5px; color: var(--muted);
+      font-family: ui-monospace, monospace;
+    }
+    .rail-preview-errors {
+      margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--error);
+    }
+    .rail-preview-reply {
+      margin: 8px 0 0; padding: 0 0 0 10px;
+      border-left: 2px solid var(--border);
+      color: var(--muted); font-size: 12.5px; line-height: 1.45;
+    }
+    .card.user.auto-continue, .card.user.delegated {
+      border-left-color: var(--muted);
+    }
+    .card.user.auto-continue > .card-body, .card.user.delegated > .card-body {
+      color: var(--muted);
+    }
+    .card.assistant { border-left-color: var(--assistant); }
+    .card.tool { border-left-color: var(--tool); }
+    .card.tool.error { border-left-color: var(--error); background: var(--notice-error-bg); }
+    .card.runtime { border-left-color: var(--runtime); }
+    /* plan checklists — shared by `plan` tool calls and plan-cadence reminders:
+       icon + numbered title rows, statuses as classes, delta chips for what
+       changed against the previous plan call, ghost rows for dropped steps. */
+    .plan-steps { margin: 8px 0 0; padding: 0; font-size: 12.5px; list-style: none; }
+    .plan-step { margin: 3px 0; display: flex; align-items: baseline; gap: 7px; }
+    .plan-step .step-icon {
+      flex: 0 0 auto; width: 15px; text-align: center;
+      font-size: 12px; color: var(--muted);
+    }
+    .plan-step.completed .step-icon { color: var(--added); }
+    .plan-step.in_progress .step-icon { color: var(--accent); }
+    .plan-step.dropped .step-icon { color: var(--error); }
+    /* a status this build does not know renders as its literal word */
+    .plan-step .step-status {
+      flex: 0 0 auto; font-family: ui-monospace, monospace; font-size: 11px;
+      color: var(--muted); border: 1px solid var(--border);
+      border-radius: 4px; padding: 0 5px;
+    }
+    .plan-step .step-num {
+      flex: 0 0 auto; color: var(--muted);
+      font-family: ui-monospace, monospace; font-size: 11.5px;
+    }
+    .plan-step .step-title { min-width: 0; overflow-wrap: anywhere; }
+    .plan-step.completed .step-title { color: var(--muted); text-decoration: line-through; }
+    .plan-step.in_progress .step-title { font-weight: 600; }
+    .plan-step.dropped .step-title { color: var(--muted); text-decoration: line-through; opacity: .75; }
+    .plan-step .step-delta {
+      flex: 0 0 auto; font-size: 10px; text-transform: uppercase; letter-spacing: .4px;
+      border: 1px solid var(--border); border-radius: 999px; padding: 0 6px;
+      line-height: 1.6; color: var(--muted); background: var(--panel-2);
+      align-self: center;
+    }
+    .step-delta.step-delta-done { color: var(--added); border-color: var(--added); }
+    .step-delta.step-delta-started { color: var(--accent); border-color: var(--accent); }
+    .step-delta.step-delta-new { color: var(--runtime); border-color: var(--runtime); }
+    .step-delta.step-delta-reopened,
+    .step-delta.step-delta-dropped { color: var(--error); border-color: var(--error); }
+
+    /* plan progress meter: proportional fill + completed/total tally; the fill
+       goes green only when the plan is fully completed */
+    .plan-progress { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
+    .plan-progress-track {
+      flex: 0 1 220px; height: 6px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); overflow: hidden;
+    }
+    .plan-progress-fill {
+      height: 100%; border-radius: 999px; background: var(--accent);
+      transition: width .2s ease;
+    }
+    .plan-progress-fill.complete { background: var(--added); }
+    .plan-progress-count {
+      font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted);
+    }
+    .plan-rewrite-note { color: var(--muted); font-size: 11px; font-style: italic; margin: 2px 0; }
+
+    /* folded plan calls: a per-step status ribbon next to the tool name, so the
+       plan's shape reads at a glance while every card stays collapsed */
+    .plan-ribbon {
+      display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: middle;
+    }
+    .plan-ribbon-seg {
+      width: 9px; height: 7px; border-radius: 2px;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .plan-ribbon-seg.completed { background: var(--added); border-color: var(--added); }
+    .plan-ribbon-seg.in_progress { background: var(--accent); border-color: var(--accent); }
+    .plan-args { margin: 2px 0 0; }
+    .plan-cleared { color: var(--muted); font-style: italic; font-size: 12px; }
+
+    /* goal notices: the standing goal is the payload — shown as a marked
+       block — while the fixed assessment boilerplate folds away beneath it */
+    .goal-text {
+      display: flex; gap: 8px; align-items: baseline;
+      margin: 2px 0; padding: 8px 10px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-left: 3px solid var(--runtime); border-radius: 6px;
+    }
+    .goal-icon { flex: 0 0 auto; }
+    .goal-text-body {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px; font-weight: 600; min-width: 0;
+    }
+    .goal-boilerplate { margin-top: 6px; }
+    .goal-boilerplate > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+    .goal-boilerplate .content { color: var(--muted); }
+    .card.goal-blocked { border-left-color: var(--error); background: var(--notice-error-bg); }
+    .card.goal-unblocked { border-left-color: var(--added); }
+    .goal-cleared-note { color: var(--muted); font-style: italic; font-size: 12px; }
+    .card.summary { border-left-color: var(--summary); background: var(--summary-bg); }
+    .card.terminal { border-left-color: var(--terminal); }
+    .card.system { border-left-color: var(--muted); }
+    .card-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: .6px;
+      color: var(--muted); margin-bottom: 6px; cursor: default;
+    }
+    .card-seq { font-family: ui-monospace, monospace; margin-right: 8px; opacity: .7; }
+    .card-step {
+      font-family: ui-monospace, monospace;
+      margin-left: 8px;
+      opacity: .75;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .card-ts { font-family: ui-monospace, monospace; margin-left: 8px; opacity: .55; font-weight: normal; }
+    .content {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+    }
+    /* Static workspace-file projections used by standalone exports. The
+       original fence remains in the embedded JSONL; this card carries no
+       local path action and never loads workspace bytes. */
+    .workspace-file-card {
+      display: flex; align-items: center; gap: 8px;
+      width: min(100%, 520px); min-width: 0;
+      margin: 8px 0; padding: 7px 10px;
+      border: 1px solid var(--border); border-radius: 4px;
+      background: var(--panel-2); color: var(--text); text-align: left;
+    }
+    .workspace-file-card-static { cursor: default; }
+    iframe.workspace-artifact {
+      display: block;
+      width: 100%;
+      height: 420px;
+      margin: 8px 0;
+      border: 0;
+      background: transparent;
+    }
+    .workspace-file-glyph {
+      display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+      width: 16px; height: 16px;
+      color: var(--accent);
+    }
+    .workspace-file-glyph svg {
+      width: 16px; height: 16px;
+    }
+    .workspace-file-glyph.spreadsheet { color: #18a058; }
+    .workspace-file-glyph.document,
+    .workspace-file-glyph.text { color: #4b82d9; }
+    .workspace-file-glyph.presentation { color: #d97831; }
+    .workspace-file-glyph.image { color: #8a68c7; }
+    .workspace-file-glyph.pdf { color: #c34f5d; }
+    .workspace-file-glyph.archive { color: #a17b26; }
+    .workspace-file-glyph.code { color: #2c9a94; }
+    .workspace-file-copy { display: grid; min-width: 0; gap: 2px; }
+    .workspace-file-name {
+      min-width: 0; overflow: hidden; color: var(--text);
+      font-size: 14px; font-weight: 600; text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .workspace-file-kind { color: var(--muted); font-size: 12px; }
+    .empty { color: var(--muted); font-style: italic; }
+
+    /* assistant reasoning + tool calls */
+    .reasoning { margin: 0 0 8px; }
+    .reasoning > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+    .reasoning .content { color: var(--muted); }
+    .tool-calls { margin-top: 8px; }
+    .tool-call { border: 1px dashed var(--border); border-radius: 6px; padding: 6px 10px; margin-top: 6px; }
+    .tool-call-name { font-size: 13px; }
+    .tool-call-brief { color: var(--muted); font-family: ui-monospace, monospace; font-size: 12px; }
+    details.tool-call > summary.tool-call-name { cursor: pointer; }
+    details.tool-call[open] > summary.tool-call-name { margin-bottom: 4px; }
+    .tool-call-args { margin: 0; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); }
+
+    /* friendly tool-args: one key: value row per field, values shown verbatim */
+    .tool-call-args-rendered { margin: 0; font-size: 12px; }
+    .arg-field { margin: 3px 0; }
+    .arg-key { color: var(--accent); font-family: ui-monospace, monospace; font-size: 12px; font-weight: 600; }
+    .arg-key::after { content: ": "; color: var(--muted); font-weight: 400; }
+    .arg-value-inline { font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+    .arg-value {
+      margin: 3px 0 0; padding: 6px 8px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px;
+      white-space: pre-wrap; word-break: break-word;
+      font-family: ui-monospace, monospace; font-size: 12px;
+    }
+    /* MoonBit source uses the editor lexer and its Monaco token color ids. */
+    .moonbit-source .mtk1 { color: var(--text); }
+    .moonbit-source .mtk3 { color: var(--token-keyword); }
+    .moonbit-source .mtk4 { color: var(--token-variable); }
+    .moonbit-source .mtk5 { color: var(--token-string); }
+    .moonbit-source .mtk6 { color: var(--token-number); }
+    .moonbit-source .mtk7 { color: var(--token-comment); }
+    .moonbit-source .mtk8 { color: var(--token-punctuation); }
+    .moonbit-source .mtk9 { color: var(--token-type); }
+    .moonbit-source .mtk10 { color: var(--token-function); }
+    .moonbit-source .mtk11 { color: var(--token-string-escape); }
+    .moonbit-source .mtk12 { color: var(--token-regexp); }
+    .moonbit-source .mtk13 { color: var(--token-invalid); }
+    .read-moonbit-output { display: block; }
+    .read-moonbit-line, .moonbit-line {
+      display: grid; grid-template-columns: max-content minmax(0, 1fr);
+      column-gap: 1ch; align-items: start;
+    }
+    .read-moonbit-gutter, .moonbit-gutter {
+      color: var(--muted); text-align: right; white-space: pre; user-select: none;
+    }
+    .read-moonbit-code, .moonbit-code {
+      min-width: 0; color: var(--text); font: inherit;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .moonbit-skip { color: var(--muted); }
+    .read-moonbit-status {
+      display: block; color: var(--muted);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    /* nested args: objects/arrays recurse into indented rows, not a JSON blob */
+    .arg-object { margin: 2px 0 2px 2px; padding-left: 8px; border-left: 1px solid var(--border); }
+    .arg-array { margin: 2px 0 2px 2px; }
+    .arg-item {
+      margin: 3px 0; padding: 1px 0 1px 8px;
+      border-left: 2px solid var(--border);
+    }
+
+    /* synthesized `generated_diff`: colored per-line diff (+ added, - removed) */
+    .diff-block {
+      margin: 3px 0 0; padding: 4px 8px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px;
+      font-family: ui-monospace, monospace; font-size: 12px;
+    }
+    .diff-add, .diff-del, .diff-ctx { white-space: pre-wrap; word-break: break-word; }
+    .diff-add { color: var(--added, #1a8f63); }
+    .diff-del { color: var(--error); }
+    .diff-ctx { color: var(--muted); }
+
+    /* tool-args toggle: friendly form by default, raw JSON under .show-original */
+    .tool-call-args-original { display: none; }
+    .session-view.show-original .tool-call-args-original { display: block; }
+    .session-view.show-original .tool-call-args-rendered { display: none; }
+
+    /* a tool call whose result failed: tint its border so it stands out, and let
+       errors-only keep the assistant card that holds it. */
+    .tool-call-failed { border-color: var(--error); }
+    .tool-call-escalated { border-color: var(--accent); }
+
+    /* call <-> result pairing: the same `call N` chip on a tool call and its
+       result, each an anchor that jumps to its partner. When one assistant turn
+       fires several tool calls, this is what ties each result card back to the
+       call that produced it. */
+    .tool-link {
+      font-family: ui-monospace, monospace; font-size: 11px;
+      color: var(--accent); text-decoration: none; margin-left: 8px;
+      text-transform: none; letter-spacing: 0; opacity: .85; white-space: nowrap;
+    }
+    .tool-link:hover { text-decoration: underline; opacity: 1; }
+    /* subagent chip on explore/review result cards: navigates (via #s=) to
+       the child's own session; the inline transcript nests the child's raw
+       log inside the parent card, visually set off by an accent rail. */
+    .subrun-link {
+      font-family: ui-monospace, monospace; font-size: 11px;
+      color: var(--accent); text-decoration: none; margin-left: 8px;
+      text-transform: none; letter-spacing: 0; opacity: .85; white-space: nowrap;
+    }
+    .subrun-link:hover { text-decoration: underline; opacity: 1; }
+    .subrun-transcript {
+      margin-top: 10px; border-left: 3px solid var(--accent);
+      padding-left: 10px; background: var(--panel-2); border-radius: 4px;
+    }
+    .subrun-transcript-label {
+      cursor: pointer; font-size: 12px; color: var(--muted);
+      padding: 6px 4px; user-select: none;
+    }
+    .subrun-transcript-body { padding: 4px 6px 8px; }
+    .subrun-transcript-body .log { margin: 0; }
+    /* a subagent session nested under its parent in the sidebar */
+    .session-item.session-child { margin-left: 14px; opacity: .9; }
+    /* highlight the call/result you jumped to via a pairing chip (the class
+       form is what the click handler sets — it cannot use location.hash,
+       which carries the viewer's s/v/seq position state) */
+    .tool-call:target, .card:target,
+    .tool-call.jump-target, .card.jump-target {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+
+    /* folded tool-result cards: the label is the toggle, body hides until clicked */
+    details.card > summary.card-label { cursor: pointer; }
+    details.card > summary.card-label:hover { color: var(--text); }
+    .tool-flag {
+      color: var(--error); font-weight: 700; margin-right: 8px;
+      text-transform: none; letter-spacing: 0;
+    }
+
+    /* badges */
+    .badge {
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px;
+    }
+    .badge-finished { background: var(--badge-finished-bg); color: var(--badge-finished-fg); }
+    .badge-aborted { background: var(--badge-aborted-bg); color: var(--badge-aborted-fg); }
+    .badge-interrupted { background: var(--badge-interrupted-bg); color: var(--badge-interrupted-fg); }
+    .badge-failed { background: var(--badge-failed-bg); color: var(--badge-failed-fg); }
+
+    .empty-state { color: var(--muted); margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/viz_app.js"></script>
+  <script>
+    // A pairing chip (`.tool-link`) lives inside a <summary>, so a bare click on
+    // it would both navigate AND toggle the enclosing <details>. Cancel the
+    // default (which suppresses the fold toggle and the native jump) when the
+    // target anchor exists, then highlight + scroll ourselves. The highlight is
+    // a `jump-target` class rather than `location.hash` — the hash carries the
+    // viewer's s/v/seq position state, which a bare `#tool-result-N` assignment
+    // would wipe (the scrollspy re-records seq= right after the jump scrolls).
+    // Delegated on document, so it survives the app's virtual-DOM re-renders.
+    // Rabbita captures ordinary links and prevents their browser default before
+    // the event reaches document. This handler therefore identifies its own
+    // `.tool-link` first instead of treating `defaultPrevented` as a veto.
+    // Missing targets fall through to Rabbita's link handling.
+    document.addEventListener("click", function (e) {
+      // Leave modified / non-primary clicks to the browser (open-in-new-tab etc.).
+      if (e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!(e.target instanceof Element)) return;
+      var link = e.target.closest("a.tool-link");
+      if (!link) return;
+      var href = link.getAttribute("href") || "";
+      if (href.charAt(0) !== "#") return;
+      var el = document.getElementById(href.slice(1));
+      if (!el) return;
+      e.preventDefault();
+      document.querySelectorAll(".jump-target").forEach(function (old) {
+        old.classList.remove("jump-target");
+      });
+      el.classList.add("jump-target");
+      el.scrollIntoView({ block: "center" });
+    });
+  </script>
+</body>
+</html>

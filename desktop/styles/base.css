@@ -1,0 +1,657 @@
+
+* {
+  outline: none !important;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  /* The app shell never scrolls as a whole; scrolling is delegated to
+     the inner panes. Without this, any sub-pixel overflow bubbles to the
+     body and shows redundant window-level scrollbars. */
+  overflow: hidden;
+}
+
+/* The fixed shell must not be a scroll container. Unlike hidden, clip also
+   prevents focus/scroll-into-view from moving the whole app when a contained
+   transcript row briefly contributes a few pixels of overflow. Inner panes
+   still own their scrolling. */
+#app {
+  overflow: clip;
+}
+
+/* Mobile browsers grow and shrink the viewport as their toolbars
+   collapse; the dynamic unit tracks the real visible height so the
+   composer stays glued to the bottom instead of floating mid-page. */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #app {
+    height: 100dvh;
+  }
+}
+
+body {
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-relaxed);
+  letter-spacing: -0.01em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+input,
+textarea {
+  background-color: transparent;
+}
+
+::placeholder {
+  color: var(--color-text-placeholder);
+  opacity: 1;
+}
+
+.input-surface,
+.field-surface {
+  background-color: var(--color-bg-canvas);
+}
+
+.field-surface {
+  border-radius: var(--radius-control);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+}
+
+.card-surface {
+  background: var(--color-bg-canvas);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.search-field > input {
+  flex: 1;
+  border: none;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+}
+
+:where(
+  input[data-focus-owner],
+  input[data-focus-target],
+  textarea[data-focus-owner],
+  textarea[data-focus-target]
+) {
+  min-width: 0;
+  padding: 0.75em 0.75em;
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-md);
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+}
+
+/* Code-bearing content follows the same stack as the editor and terminal,
+   while ordinary application controls continue to inherit the sans stack. */
+code,
+pre,
+kbd,
+samp,
+.tool-diff {
+  font-family: var(--font-family-mono);
+  font-weight: 400;
+}
+
+/* Every app-owned select uses the same popup surface and option semantics.
+   Reusing one scoped anchor name gives each select a private positioning seam;
+   its top-layer menu escapes pane clipping without exposing unique CSS names
+   to callers. */
+.custom-select {
+  anchor-scope: --custom-select-trigger;
+  position: relative;
+  min-width: 0;
+}
+
+.custom-select-button {
+  anchor-name: --custom-select-trigger;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.custom-select-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.custom-select-menu {
+  position: fixed;
+  position-anchor: --custom-select-trigger;
+  position-visibility: anchors-visible;
+  position-area: block-end span-inline-end;
+  position-try-order: most-block-size;
+  position-try-fallbacks: flip-block;
+  inset: auto;
+  z-index: var(--z-menu);
+  /* 100% is the chosen position-area block, keeping overflow on one side of
+     the trigger instead of shifting the anchored box across it. */
+  max-height: min(360px, calc(100dvh - 24px), calc(100% - 12px));
+  margin: 6px 0 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain none;
+}
+
+/* Action menus and selects share visual treatment, not value-selection state. */
+.menu-surface,
+[id="conversation-transfer:actions"] {
+  --menu-surface-padding: 5px;
+  padding: var(--menu-surface-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.menu-surface.custom-select-menu {
+  background: var(--color-bg-select-option);
+}
+
+[id="conversation-transfer:actions"] {
+  min-width: 140px;
+}
+
+.custom-select-menu:popover-open,
+.custom-select-group,
+.menu-surface[data-slot="select-content"] > [data-slot="select-viewport"] {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.custom-select-group + .custom-select-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.custom-select-group-label,
+.custom-select-heading {
+  padding: 5px 9px 4px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.menu-option,
+[id="conversation-transfer:actions"] .action-menu-item {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-option {
+  --menu-option-padding: 0.7em 9px;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  padding: var(--menu-option-padding);
+}
+
+.custom-select-option {
+  padding-block: 0.45em;
+}
+
+[id="conversation-transfer:actions"] .action-menu-item {
+  grid-template-columns: 16px minmax(0, 1fr);
+}
+
+.menu-option.selected:not(.custom-select-option),
+[id="conversation-transfer:actions"] .action-menu-item:focus-visible {
+  background: var(--color-bg-subtle);
+}
+
+.menu-option:not(:disabled, [aria-disabled="true"]):hover,
+[id="conversation-transfer:actions"] .action-menu-item:not(:disabled, [aria-disabled="true"]):hover {
+  background-image: var(--hover-layer);
+}
+
+.custom-select-option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.custom-select-option-check {
+  color: var(--color-accent);
+  font-size: var(--font-size-md);
+  line-height: 1;
+  text-align: center;
+}
+
+.custom-select-option-text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.custom-select-option-description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+::selection {
+  background: var(--color-text-selection);
+}
+
+html {
+  font-size: var(--font-size-base);
+  scrollbar-color: var(--color-scrollbar-thumb) transparent;
+}
+
+/* scrollbar-width is not inherited. Apply it to every scroller, including
+   the probe that measures --scrollbar-lane, without overriding local hides. */
+* {
+  scrollbar-width: thin;
+}
+
+/* Controls set --icon-size on the wrapper; SVG and font icons share it. */
+.icon {
+  display: inline-flex;
+  flex: none;
+  width: var(--icon-size, var(--icon-lg));
+  height: var(--icon-size, var(--icon-lg));
+}
+.icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.icon > .codicon {
+  font-size: var(--icon-size, var(--icon-lg));
+}
+.codicon-arrow-left::before {
+  content: "\ea9b";
+}
+.codicon-arrow-right::before {
+  content: "\ea9c";
+}
+.codicon-bell::before {
+  content: "\eaa2";
+}
+.codicon-circle-small-filled::before {
+  content: "\eb8a";
+}
+.codicon-stop-circle::before {
+  content: "\eba5";
+}
+.codicon-chip::before {
+  content: "\ec19";
+}
+.codicon-vm-connect::before {
+  content: "\eba9";
+}
+.codicon-plug::before {
+  content: "\eb2d";
+}
+
+/* Shared by the composer's running mark and live sub-run marks. */
+@keyframes lane-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@keyframes pulseDot {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-text-secondary) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes spinRunDot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Animate opening progress, not the saved pane dimensions, so dragging does
+   not start a transition. Non-inheriting properties isolate nested panes. */
+@property --sidebar-open-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --editor-open-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --editor-expand-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --terminal-open-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.resize-handle:is(:hover, [data-resizing]),
+.review-split-handle:focus-visible {
+  background: linear-gradient(var(--color-accent), var(--color-accent)) center /
+    var(--resize-handle-line-size, 2px 100%) no-repeat;
+}
+
+/* Resize handlers prevent selection at mousedown. Global user-select changes
+   make long transcripts expensive to resize even with offscreen rows skipped. */
+html[data-resizing="col"] {
+  cursor: col-resize;
+}
+
+html[data-resizing="row"] {
+  cursor: row-resize;
+}
+
+/* Suppress viewer mouse hit testing during divider drags to avoid geometry
+   reads after size writes. Include descendants that re-enable pointer events,
+   but leave Desktop's divider handles interactive. */
+html[data-resizing] :is(.viewer-stack, .viewer-stack *) {
+  pointer-events: none !important;
+}
+
+/* Share the CSS row size with Proton. The length registration exposes the
+   resolved font-relative value to the titlebar subscription through CSSOM. */
+@property --app-header-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 49px;
+}
+
+:root {
+  --app-header-height: calc(var(--font-size-base) * 39 / 14);
+}
+
+.app {
+  /* Vertical and horizontal resize handles share one hit-area size per axis.
+     Component styles consume the dimension that matches their seam. */
+  --resize-handle-width: 6px;
+  --resize-handle-height: 6px;
+  --conversation-width: 820px;
+  --sidebar-mode-padding: calc(var(--titlebar-control-gap) / 2);
+  --sidebar-mode-height: calc(
+    var(--titlebar-control-size) + 2 * var(--sidebar-mode-padding)
+  );
+  /* Match the space below the vertically centered switch. */
+  --sidebar-header-inset: max(
+    0px,
+    (var(--topbar-height) - var(--sidebar-mode-height)) / 2
+  );
+  --sidebar-mode-width: calc(
+    2 * var(--titlebar-control-size) + var(--titlebar-control-gap) +
+      2 * var(--sidebar-mode-padding)
+  );
+  --sidebar-min-width: max(
+    calc(1rem * 220 / 15),
+    calc(
+      var(--sidebar-toggle-reserved-width) + var(--sidebar-mode-width) +
+        var(--sidebar-header-inset) + 1px /* sidebar border */
+    )
+  );
+  --sidebar-column-width: calc(
+    clamp(
+      var(--sidebar-min-width),
+      var(--sidebar-width, calc(1rem * 264 / 15)),
+      calc(1rem * 480 / 15)
+    ) * var(--sidebar-open-progress)
+  );
+  --sidebar-drawer-width: min(calc(1rem * 320 / 15), 86vw);
+  --titlebar-icon-size: var(--icon-md);
+  --titlebar-control-size: calc(var(--titlebar-icon-size) * 24 / 14);
+  --titlebar-control-gap: calc(var(--titlebar-icon-size) * 4 / 14);
+  --topbar-inline-padding: calc(var(--font-size-base) * 18 / 14);
+  /* The native inset is occupied by caption buttons, not visible spacing. */
+  --panel-toggle-inline-inset: max(
+    var(--topbar-inline-padding),
+    calc(var(--native-titlebar-right, 0px) + var(--titlebar-control-block-inset))
+  );
+  --panel-toggle-reserved-width: calc(
+    var(--panel-toggle-inline-inset) + var(--titlebar-control-size) +
+      var(--titlebar-control-gap)
+  );
+  --topbar-height: max(var(--app-header-height), var(--native-titlebar-height, 0px));
+  --titlebar-section-divider: inset 0 -1px var(--color-seam);
+  --titlebar-control-block-inset: max(
+    0px,
+    (var(--topbar-height) - var(--titlebar-control-size)) / 2
+  );
+  --sidebar-toggle-inline-inset: max(
+    var(--titlebar-control-block-inset),
+    var(--native-titlebar-left, 0px)
+  );
+  --sidebar-toggle-trailing-gap: calc(var(--titlebar-control-gap) * 3);
+  --sidebar-toggle-reserved-width: calc(
+    var(--sidebar-toggle-inline-inset) + var(--titlebar-control-size) +
+      var(--sidebar-toggle-trailing-gap)
+  );
+  --main-titlebar-leading-inset: max(
+    var(--topbar-inline-padding),
+    calc(var(--sidebar-toggle-reserved-width) - var(--sidebar-column-width))
+  );
+  display: grid;
+  grid-template-columns: var(--sidebar-column-width) minmax(0, 1fr);
+  /* Track #app's content box (which already accounts for any scrollbar)
+     rather than 100vh, so the two height bases can't disagree. */
+  height: 100%;
+  min-height: 0;
+  transition: --sidebar-open-progress var(--drawer-duration)
+    var(--drawer-easing);
+}
+
+/* Keep the sidebar mounted to preserve scroll position; hide it after the
+   column finishes collapsing. */
+.app.sidebar-collapsed {
+  --sidebar-open-progress: 0;
+}
+.app.sidebar-collapsed > aside {
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: var(--drawer-duration);
+}
+
+/* Windows uses Proton's actual row height after DIP and zoom rounding. */
+html.native-titlebar-custom .app {
+  --topbar-height: var(--native-titlebar-height);
+  --titlebar-section-divider: none;
+}
+
+/* CEF is clipped out of the caption buttons. Draw one divider at the first
+   row below their rectangle, where the page can paint the whole width. */
+html.native-titlebar-custom .app::after {
+  content: "";
+  position: fixed;
+  inset-block-start: var(--topbar-height);
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--color-seam);
+  pointer-events: none;
+  z-index: var(--z-titlebar-control);
+}
+
+/* Proton's overlay titlebar extends the page into window chrome.
+   Empty chrome drags the native window; every interactive descendant opts
+   back out. Keep these declarations in CSS so newly rendered headers and
+   controls receive them without a JavaScript scan. */
+html.native-titlebar-overlay .app .sidebar-header,
+html.native-titlebar-overlay .app .topbar,
+html.native-titlebar-overlay .app .editor-tabsbar {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+html.native-titlebar-overlay .app
+  :is(.sidebar-header, .topbar, .editor-tabsbar)
+  :is(
+    button,
+    a,
+    input,
+    textarea,
+    select,
+    [role="button"],
+    [contenteditable="true"],
+    .editor-tab,
+    .dock-menu
+  ) {
+  -webkit-app-region: no-drag;
+}
+
+/* Keep the viewer mounted in a zero-width track while the editor is closed. */
+.content {
+  --main-titlebar-trailing-inset: calc(
+    var(--topbar-inline-padding) +
+    (var(--panel-toggle-reserved-width) - var(--topbar-inline-padding)) *
+    (1 - var(--editor-open-progress))
+  );
+
+  --editor-restored-width: clamp(360px, var(--editor-width, 50%), calc(100% - 240px));
+  /* Expansion fills the remainder beyond the saved width. Closing scales
+     the resulting column to zero without changing the saved drag size. */
+  --editor-column-width: calc(
+    (var(--editor-restored-width) +
+      (100% - var(--editor-restored-width)) * var(--editor-expand-progress)) *
+      var(--editor-open-progress)
+  );
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--editor-column-width);
+  grid-template-rows:
+    minmax(0, 1fr)
+    calc(
+      clamp(180px, var(--terminal-height, 38%), calc(100% - 180px)) *
+        var(--terminal-open-progress)
+    );
+  min-width: 0;
+  min-height: 0;
+  transition:
+    --editor-open-progress var(--drawer-duration) var(--drawer-easing),
+    --editor-expand-progress var(--drawer-duration) var(--drawer-easing),
+    --terminal-open-progress var(--drawer-duration) var(--drawer-easing);
+}
+
+/* Office pages need more horizontal room than a source-code pane. A saved
+   drag width still wins, and the conversation retains its existing floor. */
+.content:has(> .editor.office-reading) {
+  --editor-restored-width: clamp(360px, var(--editor-width, 64%), calc(100% - 240px));
+}
+
+.content.terminal-open {
+  --terminal-open-progress: 1;
+}
+.content > main {
+  grid-row: 1;
+  grid-column: 1;
+}
+.content > .editor {
+  grid-row: 1 / -1;
+  grid-column: 2;
+}
+
+.content.panel-open {
+  --editor-open-progress: 1;
+}
+
+/* Expanded: keep the conversation mounted in a zero-width track and hand the
+   whole content area to the editor. The saved --editor-width is untouched, so
+   restoring returns to the user's previous split. */
+.content.panel-open.panel-expanded {
+  --editor-expand-progress: 1;
+}
+
+/* Expansion must retain space for the shell's leading titlebar controls. */
+.content.panel-expanded .editor-tabsbar {
+  padding-inline-start: var(--main-titlebar-leading-inset);
+}
+
+/* App chrome glyphs from the bundled Codicon font. */
+.codicon-account::before {
+  content: "\eb99";
+}
+.codicon-browser::before {
+  content: "\eaae";
+}
+.codicon-link::before {
+  content: "\eb15";
+}
+.codicon-pulse::before {
+  content: "\eb31";
+}
+.codicon-repo::before {
+  content: "\ea62";
+}
+.codicon-save::before {
+  content: "\eb4b";
+}
+.codicon-settings::before {
+  content: "\eb52";
+}

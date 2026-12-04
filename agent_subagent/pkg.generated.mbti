@@ -1,0 +1,69 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_subagent"
+
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/agent_runtime",
+  "moonbitlang/openseek/agent_subrun",
+  "moonbitlang/openseek/agent_tool/bgjobs",
+  "moonbitlang/openseek_protocol",
+}
+
+// Values
+pub fn brief_workspace(@openseek_protocol.SubagentWorkspace) -> String?
+
+pub fn describe_outcome(@openseek_protocol.SubagentOutcome) -> String
+
+pub fn describe_workspace(@openseek_protocol.SubagentWorkspace) -> String?
+
+pub fn describe_worktree(@openseek_protocol.Worktree) -> String
+
+pub fn unreported_directory_workers(Array[@openseek_protocol.JobRecord], notified~ : (String) -> Bool) -> Array[String]
+
+// Errors
+
+// Types and methods
+type Launcher
+pub fn Launcher::Launcher(@agent_runtime.AgentTaskScope, runtime~ : @bgjobs.BgJobRuntime, children~ : @agent_subrun.ChildSession, program~ : String, args~ : Array[String], cwd? : String, env? : Map[String, String], result_dir~ : String, max_live? : Int32, max_workers? : Int32, delivery_timeout_ms? : Int32) -> Self
+pub fn Launcher::available_workers(Self) -> Int32
+pub async fn Launcher::close_owner(Self, String) -> Unit
+pub fn Launcher::live(Self) -> Int32
+pub fn Launcher::max_live(Self) -> Int32
+pub fn Launcher::owns(Self, String, String) -> Bool
+pub fn Launcher::pinned(Self, String) -> Bool
+pub async fn Launcher::recover(Self) -> Array[(String, @openseek_protocol.Worktree)]
+pub fn Launcher::report(Self, String) -> @json.Json?
+pub fn Launcher::reported(Self, Array[String]) -> Unit
+pub async fn Launcher::send(Self, String, String) -> SendResult
+pub async fn Launcher::start(Self, kind~ : String, input~ : @json.Json, label~ : String, max_steps? : Int32, launch~ : @openseek_protocol.SubagentLaunch, validate~ : (@json.Json) -> Result[@json.Json, String], workplace? : Workplace, worktree_base? : String) -> StartResult
+pub fn Launcher::started_by(Self, String) -> Int32
+pub fn Launcher::subagent(Self, String) -> @openseek_protocol.SubagentInfo?
+
+pub(all) enum SendResult {
+  Sent(receipt~ : String)
+  NotReady
+  Ended
+  Unknown
+  Invalid(String)
+}
+
+pub(all) struct Slice {
+  name : String
+  allowed_paths : Array[String]
+}
+
+pub(all) enum StartResult {
+  Started(job_id~ : String, session~ : String)
+  Busy
+  WorkersBusy(Int32)
+  Unavailable(String)
+}
+
+pub(all) enum Workplace {
+  Worktree(Slice)
+  Directory(String)
+}
+
+// Type aliases
+
+// Traits

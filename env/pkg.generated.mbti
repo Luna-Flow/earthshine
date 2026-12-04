@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/env"
+
+import {
+  "moonbitlang/core/async/os_error",
+}
+
+// Values
+pub fn current_exe() -> String raise @os_error.OsError
+
+pub fn current_exe_dir() -> String raise @os_error.OsError
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

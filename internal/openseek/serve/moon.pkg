@@ -1,0 +1,32 @@
+import {
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/openseek/agent_session/prediction",
+  "moonbitlang/openseek/deepseek/client",
+  "moonbitlang/openseek/cli",
+  "moonbitlang/openseek/agent",
+  "moonbitlang/openseek/agent_runtime",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/agent_subrun",
+  "moonbitlang/core/argparse",
+  "moonbitlang/async",
+  "moonbitlang/core/async" @core_async,
+  "moonbitlang/async/fs",
+  "moonbitlang/openseek/agent_session/compact",
+  "moonbitlang/openseek_protocol/emit",
+  "moonbitlang/core/env",
+  "moonbitlang/openseek/internal/openseek/execution",
+  "moonbitlang/jsonl",
+  "moonbitlang/openseek/internal/openseek/options",
+  "moonbitlang/openseek_protocol" @protocol,
+  "moonbitlang/openseek/internal/openseek/setup",
+  "moonbitlang/async/stdio",
+  "moonbitlang/openseek/agent_session/store",
+}
+
+warnings = "+unnecessary_annotation"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

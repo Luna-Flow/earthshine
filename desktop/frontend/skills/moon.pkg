@@ -1,0 +1,28 @@
+import {
+  "moonbit-community/rui",
+  "moonbitlang/core/immut/vector",
+  "openseek_desktop/frontend/i18n",
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/clipboard",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/dom",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/js",
+  "openseek_desktop/commands",
+  "openseek_desktop/protocol",
+  "openseek_desktop/frontend/icons",
+  "openseek_desktop/frontend/cloud_client",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/frontend/markdown",
+  "openseek_desktop/frontend/ui",
+  "openseek_desktop/frontend/select_control",
+  "openseek_desktop/frontend/source_selector",
+  "openseek_desktop/frontend/action_menu",
+}
+
+supported_targets = "js"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "openseek_desktop/frontend/interop",
+} for "test"

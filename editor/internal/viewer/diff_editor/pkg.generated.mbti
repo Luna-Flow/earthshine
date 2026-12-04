@@ -1,0 +1,258 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/internal/viewer/diff_editor"
+
+import {
+  "moonbit-community/rabbita/dom",
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/base/browser",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/internal/viewer/code_editor_widget",
+  "moonbitlang/editor/viewer/common/diff",
+  "moonbitlang/editor/viewer/common/model",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct DiffEditorEditors {
+  original : @code_editor_widget.CodeEditorWidget
+  modified : @code_editor_widget.CodeEditorWidget
+  owned_services : @code_editor_widget.CodeEditorServices?
+  model_pair_commit : DiffEditorModelPairCommitBarrier
+  mut disposed : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DiffEditorLayout {
+  SideBySide
+  Inline
+}
+
+pub struct DiffEditorLayoutState {
+  mut options : DiffEditorOptions
+  mut width : Double
+  mut actual_layout : DiffEditorLayout
+  mut split_ratio : Double
+}
+pub fn DiffEditorLayoutState::pane_widths(Self) -> (Double, Double)
+
+pub(all) struct DiffEditorModelData {
+  original : @model.TextModel
+  modified : @model.TextModel
+}
+
+type DiffEditorModelPairCommitBarrier
+
+pub(all) struct DiffEditorOptions {
+  layout : DiffEditorLayout
+  automatic_inline : Bool
+  automatic_inline_width : Double
+  sash_enabled : Bool
+  split_ratio : Double
+  diff_word_wrap : DiffWordWrap
+  overview_ruler : Bool
+  render_indicators : Bool
+  render_markdown_comments : Bool
+  handle_mouse_wheel : Bool
+  ignore_trim_whitespace : Bool
+}
+pub fn DiffEditorOptions::DiffEditorOptions(layout? : DiffEditorLayout, automatic_inline? : Bool, automatic_inline_width? : Double, sash_enabled? : Bool, split_ratio? : Double, diff_word_wrap? : DiffWordWrap, overview_ruler? : Bool, render_indicators? : Bool, render_markdown_comments? : Bool, handle_mouse_wheel? : Bool, ignore_trim_whitespace? : Bool) -> Self
+pub fn DiffEditorOptions::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DiffEditorRevealEvent {
+  modified_range : @common.Range
+}
+
+pub struct DiffEditorViewModel {
+  mut provider : &@diff.DocumentDiffProvider
+  mut provider_subscription : @common.Disposable?
+  mut model : DiffEditorModelData?
+  model_subscriptions : Array[@common.Disposable]
+  mut options : @diff.DocumentDiffOptions
+  mut state : DiffEditorViewModelState
+  mut current_diff : @diff.DocumentDiff?
+  mut generation : Int32
+  immediate : @browser.RunOnceScheduler
+  content_debounce : @browser.RunOnceScheduler
+  did_change_model : @common.Emitter[Unit]
+  did_update : @common.Emitter[Unit]
+  mut disposed : Bool
+  // private fields
+}
+pub fn DiffEditorViewModel::DiffEditorViewModel(&@diff.DocumentDiffProvider, options? : @diff.DocumentDiffOptions, schedule_timeout? : (() -> Unit, Int32) -> @common.Disposable) -> Self
+pub fn DiffEditorViewModel::dispose(Self) -> Unit
+pub fn DiffEditorViewModel::get_diff(Self) -> @diff.DocumentDiff?
+pub fn DiffEditorViewModel::get_failure_diagnostic(Self) -> String?
+pub fn DiffEditorViewModel::get_model(Self) -> DiffEditorModelData?
+pub fn DiffEditorViewModel::get_state(Self) -> DiffEditorViewModelState
+pub fn DiffEditorViewModel::is_diff_up_to_date(Self) -> Bool
+pub fn DiffEditorViewModel::on_did_update_diff(Self, () -> Unit) -> @common.Disposable
+pub fn DiffEditorViewModel::set_model(Self, DiffEditorModelData?) -> DiffEditorModelData?
+pub fn DiffEditorViewModel::set_provider(Self, &@diff.DocumentDiffProvider) -> Unit
+pub fn DiffEditorViewModel::update_options(Self, @diff.DocumentDiffOptions) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DiffEditorViewModelState {
+  NoModel
+  Pending
+  Ready
+  Failed
+}
+
+pub struct DiffEditorWidget {
+  host : @dom.Element
+  root : @dom.Element
+  panes : @dom.Element
+  original_host : @dom.Element
+  modified_host : @dom.Element
+  sash : @dom.Element
+  overview_root : @dom.Element
+  overview_viewport : @dom.Element
+  status : @dom.Element
+  live_region : @dom.Element
+  editors : DiffEditorEditors
+  view_model : DiffEditorViewModel
+  mut editor_options : @code_editor_widget.CodeEditorOptions
+  mut options : DiffEditorOptions
+  layout_state : DiffEditorLayoutState
+  pointer_monitor : @browser.GlobalPointerMoveMonitor
+  lifetime : Array[@common.Disposable]
+  mut resize_observer : @common.Disposable?
+  mut original_overview_ruler : @code_editor_widget.CodeEditorOverviewRuler?
+  mut modified_overview_ruler : @code_editor_widget.CodeEditorOverviewRuler?
+  mut original_decoration_ids : Array[String]
+  mut modified_decoration_ids : Array[String]
+  mut original_alignment_zone_ids : Array[String]
+  mut modified_alignment_zone_ids : Array[String]
+  mut inline_deleted_zones : Array[InlineDeletedZone]
+  mut original_alignment_geometry : PaneGeometrySnapshot?
+  mut modified_alignment_geometry : PaneGeometrySnapshot?
+  mut diff_state : DiffState?
+  did_change_content_height : @common.Emitter[Double]
+  did_reveal_change : @common.Emitter[DiffEditorRevealEvent]
+  mut last_published_content_height : Double?
+  mut pending_reveal_first_diff_generation : Int32?
+  mut pending_reveal_last_diff_generation : Int32?
+  mut reconciling_generation : Int32
+  mut is_reconciling : Bool
+  layout_render_waiters : Array[@common.Disposable]
+  mut layout_render_generation : Int32
+  mut layout_render_remaining : Int32
+  mut pending_layout_modified_viewport : @code_editor_widget.StableCodeEditorViewportState?
+  mut has_valid_layout_box : Bool
+  mut inline_original_strip_width : Double
+  mut pending_original_scroll_top_echo : Double?
+  mut pending_original_scroll_left_echo : Double?
+  mut pending_modified_scroll_top_echo : Double?
+  mut pending_modified_scroll_left_echo : Double?
+  mut disposed : Bool
+  // private fields
+}
+pub fn DiffEditorWidget::create(@dom.Element, services? : @code_editor_widget.CodeEditorServices, editor_options? : @code_editor_widget.CodeEditorOptions, options? : DiffEditorOptions, &@diff.DocumentDiffProvider) -> Self
+pub fn DiffEditorWidget::dispose(Self) -> Unit
+pub fn DiffEditorWidget::focus(Self) -> Unit
+pub fn DiffEditorWidget::get_active_hunk_index(Self) -> Int32?
+pub fn DiffEditorWidget::get_content_height(Self) -> Double
+pub fn DiffEditorWidget::get_diff(Self) -> @diff.DocumentDiff?
+pub fn DiffEditorWidget::get_hunk_viewport_bounds(Self, Int32) -> (Double, Double)?
+pub fn DiffEditorWidget::get_hunks(Self) -> Array[DiffHunk]
+pub fn DiffEditorWidget::get_layout(Self) -> DiffEditorLayout
+pub fn DiffEditorWidget::get_max_scroll_left(Self) -> Double
+pub fn DiffEditorWidget::get_model(Self) -> DiffEditorModelData?
+pub fn DiffEditorWidget::get_modified_vertical_reveal_bounds(Self, @common.Range) -> (Double, Double)?
+pub fn DiffEditorWidget::is_diff_up_to_date(Self) -> Bool
+pub fn DiffEditorWidget::layout(Self) -> Unit
+pub fn DiffEditorWidget::on_did_change_active_hunk(Self, (Int32?) -> Unit) -> @common.Disposable
+pub fn DiffEditorWidget::on_did_change_content_height(Self, (Double) -> Unit) -> @common.Disposable
+pub fn DiffEditorWidget::on_did_reveal_change(Self, (DiffEditorRevealEvent) -> Unit) -> @common.Disposable
+pub fn DiffEditorWidget::on_did_update_diff(Self, () -> Unit) -> @common.Disposable
+pub fn DiffEditorWidget::reveal_first_diff(Self) -> Unit
+pub fn DiffEditorWidget::reveal_last_diff(Self) -> Unit
+pub fn DiffEditorWidget::reveal_next_change(Self) -> Bool
+pub fn DiffEditorWidget::reveal_next_change_without_wrap(Self) -> Bool
+pub fn DiffEditorWidget::reveal_previous_change(Self) -> Bool
+pub fn DiffEditorWidget::reveal_previous_change_without_wrap(Self) -> Bool
+pub fn DiffEditorWidget::select_hunk(Self, Int32) -> Unit
+pub fn DiffEditorWidget::set_diff_provider(Self, &@diff.DocumentDiffProvider) -> Unit
+pub fn DiffEditorWidget::set_hunk_action_renderer(Self, ((Int32) -> @dom.Element?)?) -> Unit
+pub fn DiffEditorWidget::set_line_action(Self, ((Bool, Int32) -> Unit)?, allowed? : (Bool, Int32) -> Bool) -> Unit
+pub fn DiffEditorWidget::set_line_widgets(Self, Array[DiffLineWidget]) -> Unit
+pub fn DiffEditorWidget::set_model(Self, DiffEditorModelData?) -> DiffEditorModelData?
+pub fn DiffEditorWidget::set_scroll_left(Self, Double) -> Unit
+pub fn DiffEditorWidget::update_options(Self, @code_editor_widget.CodeEditorOptions, DiffEditorOptions) -> Unit
+
+pub(all) struct DiffHunk {
+  members : Array[@diff.DetailedLineRangeMapping]
+  // private fields
+}
+
+pub(all) struct DiffLineWidget {
+  original : Bool
+  line : Int32
+  node : @dom.Element
+  on_layout : ((Double, Double, Double)?) -> Unit
+}
+
+pub struct DiffMapping {
+  kind : @diff.DocumentDiffChangeKind
+  line_range_mapping : @diff.DetailedLineRangeMapping
+}
+
+pub struct DiffState {
+  mappings : Array[DiffMapping]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DiffWordWrap {
+  Inherit
+  Off
+}
+
+type InlineDeletedZone
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ManagedAlignmentSpacer {
+  after_line_number : Int32
+  height_in_px : Double
+}
+
+pub struct ManagedAlignmentSpacers {
+  original : Array[ManagedAlignmentSpacer]
+  modified : Array[ManagedAlignmentSpacer]
+}
+pub fn ManagedAlignmentSpacers::modified(Self) -> Array[ManagedAlignmentSpacer]
+pub fn ManagedAlignmentSpacers::original(Self) -> Array[ManagedAlignmentSpacer]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PaneForeignZoneHeight {
+  after_line_number : Int32
+  height_in_px : Double
+}
+
+pub struct PaneGeometrySnapshot {
+  line_height : Double
+  viewport_width : Double
+  line_heights : Array[Double]
+  line_max_columns : Array[Int32]?
+  foreign_zone_heights : Array[PaneForeignZoneHeight]
+  cumulative_pixels : Array[Double]
+}
+pub fn PaneGeometrySnapshot::PaneGeometrySnapshot(Int32, Double, model_line_heights? : Array[PaneModelLineHeight], hidden_lines? : Array[@common.LineRange], foreign_zone_heights? : Array[PaneForeignZoneHeight], line_max_columns? : Array[Int32], viewport_width? : Double) -> Self
+pub fn PaneGeometrySnapshot::content_height(Self) -> Double
+pub fn PaneGeometrySnapshot::foreign_zone_heights(Self) -> Array[PaneForeignZoneHeight]
+pub fn PaneGeometrySnapshot::line_count(Self) -> Int32
+pub fn PaneGeometrySnapshot::line_height(Self) -> Double
+pub fn PaneGeometrySnapshot::viewport_width(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PaneModelLineHeight {
+  line_number : Int32
+  height_in_px : Double
+}
+
+// Type aliases
+
+// Traits

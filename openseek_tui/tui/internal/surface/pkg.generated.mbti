@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek_tui/tui/internal/surface"
+
+import {
+  "moonbit-community/displaytext",
+  "moonbitlang/openseek_tui/tui/style",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type Cursor
+pub fn Cursor::Cursor(row~ : Int32, col~ : Int32) -> Self
+pub fn Cursor::col(Self) -> Int32
+pub fn Cursor::row(Self) -> Int32
+
+#derive(Eq)
+type Line
+pub fn Line::Line(Array[Span]) -> Self
+pub fn Line::spans(Self) -> Array[Span]
+pub fn Line::text(Self) -> String
+
+#derive(Eq)
+type Span
+pub fn Span::Span(@displaytext.DisplayText, style? : @style.Style) -> Self
+pub fn Span::style(Self) -> @style.Style
+pub fn Span::text(Self) -> String
+
+type Surface
+pub fn Surface::Surface(width~ : Int32, rows~ : Array[Line], cursor~ : Cursor) -> Self
+pub fn Surface::cursor(Self) -> Cursor
+pub fn Surface::height(Self) -> Int32
+pub fn Surface::line_at(Self, Int32) -> Line
+pub fn Surface::with_max_rows(Self, Int32) -> Self
+
+// Type aliases
+
+// Traits

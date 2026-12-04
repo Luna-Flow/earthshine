@@ -1,0 +1,21 @@
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/io" @async/io,
+  "moonbitlang/async/aqueue",
+  "moonbitlang/openseek_tui/tui/completion",
+  "moonbitlang/openseek_tui/tui/core",
+  "moonbitlang/openseek_tui/tui/doc",
+  "moonbitlang/openseek_tui/tui/internal/composer",
+  "moonbitlang/openseek_tui/tui/internal/history",
+  "moonbitlang/openseek_tui/tui/internal/render",
+  "moonbitlang/openseek_tui/tui/internal/surface",
+  "moonbitlang/openseek_tui/tui/internal/task",
+  "moonbitlang/openseek_tui/tui/internal/viewport",
+  "moonbitlang/openseek_tui/tui/slash",
+  "moonbit-community/tty",
+  "moonbit-community/tty/input" @tty/input,
+}
+
+supported_targets = "+native+wasm"
+
+warnings = "+missing_doc+test_unqualified_package+unnecessary_annotation+unnecessary_view_op+ambiguous_range_direction+unqualified_local_using"

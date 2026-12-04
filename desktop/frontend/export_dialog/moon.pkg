@@ -1,0 +1,29 @@
+import {
+  "moonbit-community/rui",
+  "openseek_desktop/frontend/cloud",
+  "moonbitlang/editor/base/browser" @base_browser,
+  "moonbitlang/async/http",
+  "moonbitlang/core/encoding/utf8",
+  "moonbit-community/rabbita/dom",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/account_failure",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/dialog",
+  "moonbit-community/rabbita/clipboard",
+  "moonbit-community/rabbita/js",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/frontend/icons",
+  "openseek_desktop/commands",
+  "openseek_desktop/protocol",
+}
+
+supported_targets = "js"
+
+import {
+  "moonbitlang/core/async",
+} for "wbtest"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

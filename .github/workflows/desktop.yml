@@ -1,0 +1,166 @@
+name: Desktop
+
+# The browser packager reads Editor packages and assets, shared engine
+# protocols, and tool output views directly from this checkout.
+on:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "github_workspace/**"
+      - "moon_workspace/**"
+      - "connectors/**"
+      - "editor/**"
+      - "indexeddb/**"
+      - "protocol/**"
+      - "share/artifact/**"
+      - "agent_tool/edit_diff/**"
+      - "agent_tool/mbtx/html/**"
+      - "jsonrpc/**"
+      - "viz_export/**"
+      - "moon.mod"
+      - "moon.work"
+      - ".github/actions/setup-moonbit/**"
+      - ".github/actions/setup-proton/**"
+      - ".github/workflows/desktop.yml"
+      - ".github/workflows/desktop-release.yml"
+
+# Validate before merging; a newer PR head supersedes its older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The Windows package job lives in desktop-windows.yml.
+
+  # The window host is the only module that depends on Proton, so it builds in
+  # its own desktop/app/moon.work and is checked here rather than by the root
+  # workspace gates in ci.yml. Its other members are covered there.
+  desktop-app:
+    name: desktop app (Linux, native)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up MoonBit
+        uses: ./.github/actions/setup-moonbit
+        with:
+          working-directory: desktop/app
+
+      - name: Set up Proton runtime
+        uses: ./.github/actions/setup-proton
+
+      # Moon path arguments select single packages, so list the host's own;
+      # keep this list in step with `app_packages` in desktop/justfile.
+      - name: Check, format, and test the window host
+        working-directory: desktop/app
+        run: |
+          packages=(. internal/cdp internal/extension)
+          moon check "${packages[@]}" --target native --deny-warn
+          moon fmt --check "${packages[@]}"
+          moon info "${packages[@]}"
+          untracked_mbti="$(git ls-files --others --exclude-standard -- '*.mbti')"
+          if [ -n "$untracked_mbti" ] ||
+            ! git diff --quiet --ignore-blank-lines -- '*.mbti'; then
+            git status --short -- '*.mbti'
+            git diff --ignore-blank-lines -- '*.mbti'
+            exit 1
+          fi
+          moon test "${packages[@]}" --target native
+
+  # Run E2E for the workflow's full path scope, including shared packages and
+  # dependency pins, so their integration is checked before merging.
+  desktop-e2e:
+    name: desktop e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      # Keep this version in sync with desktop/e2e/package.json and its lockfile.
+      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.60.0-noble
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up MoonBit
+        uses: ./.github/actions/setup-moonbit
+        with:
+          working-directory: desktop
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/e2e/package-lock.json
+
+      - name: Check and test Desktop build and release scripts
+        working-directory: desktop
+        run: |
+          node --check package/build.mjs
+          node --check scripts/release.mjs
+          node --test \
+            pwa/sw.test.mjs \
+            package/resources.test.mjs \
+            package/notarization.test.mjs \
+            package/office_fonts.test.mjs \
+            package/office_pdf.test.mjs \
+            package/precompress.test.mjs \
+            scripts/release.test.mjs
+
+      - name: Install E2E dependencies
+        working-directory: desktop/e2e
+        run: npm ci
+
+      - name: Pull preinstalled Playwright browsers
+        run: docker pull "$PLAYWRIGHT_IMAGE"
+
+      - name: Build browser application and IndexedDB contracts
+        working-directory: desktop
+        # The Moon entrypoint remains a compatibility CLI. The browser build
+        # never touches the window host, so CI calls the build program directly.
+        # Each isolated test page loads this bundle, so use the smaller
+        # production build instead of repeatedly transferring debug output.
+        run: |
+          node package/build.mjs browser --release
+          moon test ../indexeddb --target js --build-only --include-skipped
+
+      - name: Run Desktop E2E tests
+        working-directory: desktop/e2e
+        env:
+          OPENSEEK_DESKTOP_BROWSER_BASE_URL: http://127.0.0.1:5175
+        # Keep native compilation on the runner: the browser image has no C
+        # development toolchain. Tests reuse this server over the host network.
+        run: |
+          setsid moon run --target native --release ../../scripts/serve-static.mbtx ../dist/browser 5175 &
+          server_pid=$!
+          trap 'kill -- "-$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 120 --retry-connrefused --retry-delay 1 \
+            --output /dev/null "$OPENSEEK_DESKTOP_BROWSER_BASE_URL/index.html"
+          docker run --rm --init --ipc=host --network host \
+            --env CI=true \
+            --env OPENSEEK_DESKTOP_BROWSER_BASE_URL \
+            --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            --workdir "$GITHUB_WORKSPACE/desktop/e2e" \
+            "$PLAYWRIGHT_IMAGE" npm test
+
+      # Failed tests' screenshots and page snapshots are the only record of
+      # why they failed.
+      - name: Upload Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-playwright-report
+          path: |
+            desktop/e2e/playwright-report
+            desktop/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7

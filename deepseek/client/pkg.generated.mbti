@@ -1,0 +1,77 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/deepseek/client"
+
+import {
+  "moonbitlang/async/http",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/deepseek",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror FileUploadError {
+  UnsupportedImageFormat
+  ImageTooLarge(bytes~ : Int32, limit~ : Int32)
+  InvalidFilename
+  InvalidExpirySeconds(Int32)
+  InvalidTimeoutMs(Int32)
+  UnsupportedApiUrl
+  HttpStatus(Int32, String)
+  MalformedResponseJson(@json.ParseError)
+  InvalidResponseShape(@json.JsonDecodeError)
+  UnexpectedFileObject(String)
+  UnexpectedFilePurpose(String)
+  MissingFileId
+  MissingFilename
+  FileByteCountMismatch(expected~ : Int32, actual~ : Double)
+  InvalidCreatedAt(Double)
+  InvalidExpiresAt(Double)
+  MissingExpiresAt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror HttpError {
+  HttpError(status~ : Int32, body~ : String, detail~ : String)
+}
+
+#derive(@debug.Debug)
+pub(all) suberror ImageRequestError {
+  UnsupportedProvider
+}
+
+// Types and methods
+#derive(@debug.Debug)
+pub struct Client {
+  model : @deepseek.Model
+  api_url : String
+  thinking : @deepseek.ThinkingMode
+  retry_attempts : Int32
+  retry_backoff_ms : Int32
+  idle_timeout_ms : Int32
+  telemetry_headers : Map[@http.CaseInsensitiveString, String]
+  // private fields
+}
+pub fn Client::Client(api_key~ : String, model? : @deepseek.Model, api_url? : String, thinking? : @deepseek.ThinkingMode, retry_attempts? : Int32, retry_backoff_ms? : Int32, idle_timeout_ms? : Int32, telemetry_headers? : Map[@http.CaseInsensitiveString, String]) -> Self
+pub async fn Client::chat(Self, Array[@deepseek.ChatMessage], tools? : Array[@deepseek.ToolDefinition], response_format? : @deepseek.ResponseFormat, max_tokens? : Int32, stream? : StreamHandler) -> @deepseek.ChatResponse
+pub fn Client::context_window(Self) -> Int32
+pub fn Client::supports_image_input(Self) -> Bool
+pub async fn Client::upload_image(Self, Bytes, filename~ : String, expires_after_seconds? : Int32, timeout_ms? : Int32) -> UploadedFile
+
+type StreamHandler
+pub fn StreamHandler::StreamHandler(on_content_delta~ : async (String) -> Unit, on_reasoning_delta? : async (String) -> Unit, on_retry? : (Int32, Int32, String) -> Unit) -> Self
+
+#derive(@debug.Debug)
+pub struct UploadedFile {
+  id : String
+  bytes : Int64
+  created_at : Int64
+  filename : String
+  expires_at : Int64?
+}
+
+// Type aliases
+
+// Traits

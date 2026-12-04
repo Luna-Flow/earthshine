@@ -1,0 +1,90 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/internal/viewer/markdown_viewer"
+
+import {
+  "moonbit-community/rabbita/dom",
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/internal/viewer/contrib/references/browser",
+  "moonbitlang/editor/platform/log",
+  "moonbitlang/editor/viewer/common/agent_feedback_api",
+  "moonbitlang/editor/viewer/common/editor_api",
+  "moonbitlang/editor/viewer/common/languages",
+  "moonbitlang/editor/viewer/common/localization",
+  "moonbitlang/editor/viewer/common/markers",
+  "moonbitlang/editor/viewer/common/model",
+  "moonbitlang/editor/viewer/common/navigation_api",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum MarkdownResourceKind {
+  OrdinaryMarkdown
+  MoonBitMarkdown
+}
+
+type MarkdownViewerServices
+pub fn MarkdownViewerServices::MarkdownViewerServices(localization? : @localization.Localization, languages? : @languages.LanguageHandle, markers? : @markers.MarkerDecorationsSource, agent_feedback? : @agent_feedback_api.AgentFeedbackHandle, location_opener? : @navigation_api.LocationOpenerHandle, text_model_resolver? : @navigation_api.TextModelResolverHandle, resource_path_label? : (@common.Uri) -> String?, preview_factory? : @browser.ReferencesPeekPreviewFactory, launch_async_task? : (async () -> Unit noraise) -> Unit, log_service? : @log.LogHandle) -> Self
+pub fn MarkdownViewerServices::dispose(Self) -> Unit
+pub fn MarkdownViewerServices::languages(Self) -> @languages.LanguageHandle
+pub fn MarkdownViewerServices::launch_async_task(Self, async () -> Unit noraise) -> Unit
+pub fn MarkdownViewerServices::location_opener(Self) -> @navigation_api.LocationOpenerHandle?
+pub fn MarkdownViewerServices::log_service(Self) -> @log.LogHandle
+pub fn MarkdownViewerServices::marker_decorations(Self) -> @markers.MarkerDecorationsHandle
+pub fn MarkdownViewerServices::preview_factory(Self) -> @browser.ReferencesPeekPreviewFactory?
+pub fn MarkdownViewerServices::text_model_resolver(Self) -> @navigation_api.TextModelResolverHandle?
+
+type MarkdownViewerWidget
+pub fn MarkdownViewerWidget::collapsed_sections(Self) -> Array[Int32]
+pub fn MarkdownViewerWidget::create(@dom.Element, services? : MarkdownViewerServices, options? : MarkdownViewerWidgetOptions) -> Self
+pub fn MarkdownViewerWidget::dispose(Self) -> Unit
+pub fn MarkdownViewerWidget::focus(Self) -> Unit
+pub fn MarkdownViewerWidget::get_container_dom_node(Self) -> @dom.Element
+pub fn MarkdownViewerWidget::get_content_height(Self) -> Double
+pub fn MarkdownViewerWidget::get_content_width(Self) -> Double
+pub fn MarkdownViewerWidget::get_dom_node(Self) -> @dom.Element?
+pub fn MarkdownViewerWidget::get_id(Self) -> String
+pub fn MarkdownViewerWidget::get_model(Self) -> MarkdownViewerWidgetModel?
+pub fn MarkdownViewerWidget::get_options(Self) -> MarkdownViewerWidgetOptions
+pub fn MarkdownViewerWidget::has_text_focus(Self) -> Bool
+pub fn MarkdownViewerWidget::layout(Self) -> Unit
+pub fn MarkdownViewerWidget::on_did_change_content_size(Self, () -> Unit) -> @common.Disposable
+pub fn MarkdownViewerWidget::on_did_change_model(Self, (@editor_api.ModelChangedEvent) -> Unit) -> @common.Disposable
+pub fn MarkdownViewerWidget::on_did_change_model_content(Self, (@model.ModelContentChangedEvent) -> Unit) -> @common.Disposable
+pub fn MarkdownViewerWidget::on_did_dispose(Self, () -> Unit) -> @common.Disposable
+pub fn MarkdownViewerWidget::on_did_scroll(Self, () -> Unit) -> @common.Disposable
+pub fn MarkdownViewerWidget::restore_view_state(Self, MarkdownViewerWidgetViewState?) -> Unit
+pub fn MarkdownViewerWidget::reveal_source_offset(Self, Int32) -> Unit
+pub fn MarkdownViewerWidget::save_view_state(Self) -> MarkdownViewerWidgetViewState?
+pub fn MarkdownViewerWidget::set_model(Self, MarkdownViewerWidgetModel?) -> MarkdownViewerWidgetModel?
+pub fn MarkdownViewerWidget::toggle_section_at(Self, Int32) -> Bool
+pub fn MarkdownViewerWidget::update_options(Self, MarkdownViewerWidgetOptions) -> Unit
+
+#derive(@debug.Debug)
+pub(all) struct MarkdownViewerWidgetModel {
+  model : @model.TextModel
+  resource_kind : MarkdownResourceKind
+}
+pub fn MarkdownViewerWidgetModel::MarkdownViewerWidgetModel(@model.TextModel, MarkdownResourceKind) -> Self
+
+#derive(Eq, @debug.Debug)
+type MarkdownViewerWidgetOptions
+pub fn MarkdownViewerWidgetOptions::MarkdownViewerWidgetOptions(theme? : String, placeholder? : String, show_unused? : Bool) -> Self
+pub fn MarkdownViewerWidgetOptions::default() -> Self
+pub fn MarkdownViewerWidgetOptions::placeholder(Self) -> String
+pub fn MarkdownViewerWidgetOptions::show_unused(Self) -> Bool
+pub fn MarkdownViewerWidgetOptions::theme(Self) -> String
+pub fn MarkdownViewerWidgetOptions::with_placeholder(Self, String) -> Self
+pub fn MarkdownViewerWidgetOptions::with_show_unused(Self, Bool) -> Self
+pub fn MarkdownViewerWidgetOptions::with_theme(Self, String) -> Self
+
+#derive(Eq, @debug.Debug)
+type MarkdownViewerWidgetViewState
+
+// Type aliases
+
+// Traits

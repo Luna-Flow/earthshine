@@ -1,0 +1,54 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/internal/viewer/browser/testing"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/viewer/common/model",
+}
+
+// Values
+pub fn on_did_build_view_model(String, (ViewModelBuiltObservation) -> Unit) -> @common.Disposable
+
+pub fn on_did_render_model(String, (ModelRenderedObservation) -> Unit) -> @common.Disposable
+
+pub fn on_did_resolve_hover(String, (HoverResolvedObservation) -> Unit) -> @common.Disposable
+
+pub fn publish_hover_resolved(String, HoverResolvedObservation) -> Unit
+
+pub fn publish_model_rendered(String, ModelRenderedObservation) -> Unit
+
+pub fn publish_view_model_built(String, ViewModelBuiltObservation) -> Unit
+
+pub fn register_viewer(String, set_hidden_areas~ : (Array[@common.Range], String?, Bool) -> Unit) -> @common.Disposable
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct HoverResolvedObservation {
+  ok : Bool
+  revision : String
+}
+
+#derive(@debug.Debug)
+pub(all) struct ModelRenderedObservation {
+  model : @model.TextModel
+  line_count : Int32
+  rendered_lines : Int32
+  patch_ms : Double
+  fresh : Bool
+}
+
+#derive(@debug.Debug)
+pub(all) struct ViewModelBuiltObservation {
+  model : @model.TextModel
+  line_count : Int32
+  token_count : Int32
+  tokenize_ms : Double
+  build_ms : Double
+}
+
+// Type aliases
+
+// Traits

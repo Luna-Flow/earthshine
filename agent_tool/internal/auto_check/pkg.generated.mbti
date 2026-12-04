@@ -1,0 +1,93 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/internal/auto_check"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub async fn append_summary(String, String) -> String
+
+pub async fn check(String, project_timeout_ms? : Int32) -> CheckOutcome
+
+pub async fn check_cwd(String) -> String?
+
+pub async fn check_identity(String) -> String?
+
+pub async fn content_parse_errors(String, String) -> ParseGate?
+
+pub async fn count_errors(String) -> CheckErrors?
+
+pub fn format_parse_gate_errors(String, String, Array[ParseGateError]) -> Array[String]
+
+pub fn gate_paths(String, String) -> Array[String]
+
+pub fn introduced(CheckErrors, CheckErrors) -> Introduced
+
+pub async fn package_graph(String) -> PackageGraph?
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) struct CheckErrors {
+  error_count : Int32
+  warning_count : Int32
+  errors : Array[ErrorSite]
+  warnings : Array[ErrorSite]
+  truncated : Bool
+}
+pub fn CheckErrors::first_errors(Self) -> Array[String]
+pub fn CheckErrors::merged(Self, Self) -> Self
+pub fn CheckErrors::summary_json(Self) -> @json.Json
+pub fn CheckErrors::to_json(Self) -> @json.Json
+
+pub(all) enum CheckOutcome {
+  NotApplicable
+  Unavailable(String)
+  Failed(Int32, CheckErrors, String)
+  Checked(CheckErrors)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ErrorSite {
+  path : String?
+  loc : String
+  code : Int32?
+  message : String
+}
+pub fn ErrorSite::identity(Self) -> String
+pub fn ErrorSite::line(Self) -> String
+pub fn ErrorSite::to_json(Self) -> @json.Json
+
+pub(all) struct Introduced {
+  errors : Array[ErrorSite]
+  warnings : Array[ErrorSite]
+  complete : Bool
+}
+
+#derive(@debug.Debug)
+pub(all) struct PackageGraph {
+  dirs : Array[String?]
+  edges : Array[(Int32, Int32)]
+}
+pub fn PackageGraph::depends_on(Self, Int32, Array[Int32]) -> Bool
+pub fn PackageGraph::package_of(Self, String) -> Int32?
+
+#derive(@debug.Debug)
+pub(all) struct ParseGate {
+  errors : Array[ParseGateError]
+  truncated : Bool
+}
+
+#derive(@debug.Debug)
+pub(all) struct ParseGateError {
+  loc : String
+  message : String
+  context : String
+}
+
+// Type aliases
+
+// Traits

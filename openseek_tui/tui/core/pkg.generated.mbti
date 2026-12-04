@@ -1,0 +1,58 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek_tui/tui/core"
+
+import {
+  "moonbit-community/displaytext",
+  "moonbitlang/core/debug",
+  "moonbitlang/openseek_tui/tui/doc",
+}
+
+// Values
+pub let prompt_prefix : @displaytext.DisplayText
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Event {
+  Queue(Input)
+  Steer(Input)
+  SlashCommand(name~ : String, arguments~ : String)
+  Interrupt
+  Quit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Input {
+  Prompt(String)
+  Command(String)
+  Notice(String)
+}
+pub fn Input::prefix(Self) -> @displaytext.DisplayText
+pub fn Input::text(Self) -> String
+
+#derive(@debug.Debug)
+type ToolCall
+pub fn ToolCall::ToolCall(@doc.Text, status? : ToolStatus, details? : Array[@doc.Text]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ToolStatus {
+  Completed
+  Failed
+}
+
+#derive(@debug.Debug)
+pub(all) enum TranscriptItem {
+  Input(Input)
+  Response(String)
+  ToolCall(ToolCall)
+  Notice(ToolCall)
+  Thought(ToolCall)
+  Error(String)
+}
+pub fn TranscriptItem::to_doc(Self) -> @doc.Doc
+pub impl @doc.ToDoc for TranscriptItem
+
+// Type aliases
+
+// Traits

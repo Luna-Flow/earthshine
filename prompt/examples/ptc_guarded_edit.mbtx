@@ -1,0 +1,63 @@
+---
+// One guarded edit from a script. The host checks the tree before and
+// after the write and restores the file unless the warning total decreases
+// without increasing the reported error total; the script reads the
+// outcome from `result.data` instead of parsing prose. Arguments:
+// <path> <old_string> <new_string> [<start_line>]. Verified end to end by
+// a host-backed test that runs it through the real sandbox and host.
+import {
+  "moonbitlang/openseek_tools@0.4.2",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+---
+
+///|
+fn main {
+  let args = @env.args()[1:]
+  guard args is [path, old_string, new_string, ..] else {
+    fail(
+      "usage: ptc_guarded_edit.mbtx <path> <old_string> <new_string> [<start_line>]",
+    )
+  }
+  let start_line : Int32 = match args {
+    [_, _, _, line, ..] =>
+      @string.from_str(line) catch {
+        _ => fail("start_line must be an integer")
+      }
+    _ => 1
+  }
+  // Require no error-count increase and a net decrease in warning count.
+  let result = @openseek_tools.call("edit", {
+    "path": path,
+    "start_line": start_line,
+    "old_string": old_string,
+    "new_string": new_string,
+    "revert_if_error_delta_greater_or_equal": 1,
+    "revert_if_warning_delta_greater_or_equal": 0,
+  })
+  // A tool error is a result (`is_error` set, `content` explains). Only a
+  // transport failure raises, and a mutation may already have happened
+  // then, so a script never retries one blindly.
+  match result.data {
+    Some(
+      {
+        "outcome": "applied",
+        "check": { "warning_count": Number(warnings, ..), .. },
+        ..
+      },
+    ) => println("applied; \{warnings} warning(s) remain")
+    Some({ "outcome": "applied", .. }) => println("applied")
+    // A revert whose restore failed (a concurrent save, an IO error) leaves
+    // the file in an unknown state: report that first, with the host's
+    // explanation, never as an ordinary revert.
+    Some({ "outcome": "reverted", "restore_failed": true, .. }) =>
+      println("reverted but NOT restored: \{result.content}")
+    Some({ "outcome": "reverted", .. }) => println(result.content)
+    Some({ "outcome": String(outcome), .. }) =>
+      println("\{outcome}: \{result.content}")
+    _ => println("no data: \{result.content}")
+  }
+  // Only what the script prints reaches the model; the nested call itself is
+  // kept in the transcript. Every call finishes before main returns.
+}

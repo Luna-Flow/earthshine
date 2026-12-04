@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/shell_exec"
+
+import {
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/debug",
+  "moonbitlang/openseek/agent_runtime",
+}
+
+// Values
+pub let default_hard_cap : Int32
+
+// Errors
+
+// Types and methods
+type DisplayTail
+pub fn DisplayTail::snapshot(Self) -> DisplayTailSnapshot
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DisplayTailSnapshot {
+  text : String
+  truncated : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub enum ExecStatus {
+  Running
+  Backgrounded
+  Exited(Int32)
+  Killed
+}
+
+type ShellExecution
+pub fn ShellExecution::background(Self) -> Bool
+pub fn ShellExecution::cwd(Self) -> String?
+pub async fn ShellExecution::discard(Self) -> Unit
+pub fn ShellExecution::exit_code(Self) -> Int32?
+pub fn ShellExecution::finished_at_ms(Self) -> Int64?
+pub fn ShellExecution::had_invalid_utf8(Self) -> Bool
+pub fn ShellExecution::head(Self) -> String
+pub fn ShellExecution::kill_for_time_limit(Self) -> Unit
+pub fn ShellExecution::killed_by_output_limit(Self) -> Bool
+pub fn ShellExecution::killed_by_time_limit(Self) -> Bool
+pub fn ShellExecution::last_output_at_ms(Self) -> Int64?
+pub async fn ShellExecution::materialize_output(Self) -> Unit
+pub fn ShellExecution::on_ending(Self, () -> Unit) -> Unit
+pub fn ShellExecution::output_bytes(Self) -> Int64
+pub fn ShellExecution::output_error(Self) -> String?
+pub fn ShellExecution::output_truncated(Self) -> Bool
+pub fn ShellExecution::over_inline_cap(Self) -> Bool
+pub async fn ShellExecution::read_all(Self) -> String
+pub async fn ShellExecution::read_tail(Self, Int32) -> String
+pub fn ShellExecution::request_stop(Self) -> Unit
+pub fn ShellExecution::seq(Self) -> Int32
+pub fn ShellExecution::size(Self) -> Int32
+pub fn ShellExecution::spill_path(Self) -> String?
+pub async fn ShellExecution::start(@agent_runtime.AgentTaskScope, program~ : String, args~ : Array[String], cwd? : String, stdin? : @process.ProcessInput, inline_cap? : Int32, hard_cap? : Int32, spill_path? : String, kill_when_full? : Bool, kill_at_hard_cap? : Bool, extra_env? : Map[String, String]) -> Self
+pub fn ShellExecution::started_at_ms(Self) -> Int64
+pub fn ShellExecution::status(Self) -> ExecStatus
+pub async fn ShellExecution::stop(Self) -> Bool
+pub fn ShellExecution::stop_cause(Self) -> StopCause?
+pub async fn ShellExecution::track_display_tail(Self, Array[(String, String)], Int32) -> DisplayTail
+pub async fn ShellExecution::wait(Self) -> Unit
+
+pub enum StopCause {
+  Requested
+  OutputLimit
+  TimeLimit
+  CaptureFailed(String)
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,549 @@
+.composer-goal.hidden {
+  display: none;
+}
+.composer-goal-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer-goal-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.composer-goal-action:hover:where(:not(:disabled)) {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+.composer-goal.editing .composer-goal-action {
+  color: var(--color-accent);
+}
+
+.composer-context {
+  display: grid;
+  width: 100%;
+  max-width: var(--conversation-width);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.composer-context:not(:empty) {
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.composer-context .composer-context-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  max-width: none;
+  margin: 0;
+  padding: var(--space-5) 1rem;
+  border: 0;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  box-shadow: none;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+.composer-feedback-message {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.composer-context .composer-context-row:is(.error, .blocked) {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+/* Grouping containers never draw another card around individual rows. */
+.composer-context :is(.pending-steers, .queued-inputs, .subrun-dock,
+  .shell-commands-running, .codex-pending) {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.composer-context :is(.pending-steers, .queued-inputs, .subrun-dock,
+  .shell-commands-running, .codex-pending):empty {
+  display: none;
+}
+
+.composer-context :is(.composer-notice-icon, .pending-steer-icon,
+  .queued-input-icon) {
+  color: var(--color-text-muted);
+}
+
+.composer-context-row:is(.error, .blocked) .composer-notice-icon {
+  color: inherit;
+}
+
+.subrun-mark {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  animation: lane-pulse 1.6s ease-in-out infinite;
+}
+
+.subrun-detail {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.composer-context .subrun-detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.subrun-name {
+  color: var(--color-text-secondary);
+}
+
+.composer-context .subrun-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.subrun-step {
+  flex: 0 0 auto;
+}
+
+.subrun-activity {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-context :is(.pending-steer-state, .queued-input-state) {
+  font-size: var(--font-size-sm);
+}
+
+.composer-context :is(.composer-notice-btn, .composer-approval-action,
+  .composer-goal-action, .codex-request-action) {
+  min-height: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  box-shadow: 0 1px 2px #0000000a;
+}
+
+.composer-context :is(.composer-notice-btn, .composer-approval-action,
+  .composer-goal-action, .codex-request-action):hover:not(:disabled) {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+
+.button.composer-context-action {
+  --button-color: var(--color-text-primary);
+  --button-border-color: var(--color-border);
+  --button-background: var(--color-bg-surface);
+  --button-hover-background: var(--hover-layer) var(--button-background);
+  box-shadow: 0 1px 2px #0000000a;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.composer-context :is(.composer-approval-allow, .codex-request-action-primary) {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.composer-context .composer-approval-question {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* Native disclosures preserve open state through unrelated model updates and
+   supply keyboard interaction without an extra component state machine. */
+.composer-context .composer-context-disclosure {
+  display: block;
+  padding: 0;
+}
+
+.composer-context-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 3rem;
+  padding: var(--space-5) 1rem;
+  border-radius: var(--radius-surface);
+  list-style: none;
+  cursor: pointer;
+}
+
+.composer-context-summary::-webkit-details-marker {
+  display: none;
+}
+
+.composer-context-summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--color-text-muted);
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.composer-context-disclosure[open] > .composer-context-summary::after {
+  transform: rotate(225deg) translate(-2px, -1px);
+}
+
+.composer-context-detail {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: 0 2rem 2rem;
+  max-height: 360px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.composer-context-detail .composer-approval-body {
+  margin: 0;
+}
+
+.composer-context-detail.followup-content {
+  display: block;
+  margin: 0 1rem 1rem;
+  padding: var(--space-4) var(--space-5);
+  max-height: 220px;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.composer-context :is(.pending-steer-icon, .queued-input-icon) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+
+.composer-context .codex-request-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.composer-context .composer-attachment-confirm {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.composer-context .composer-attachment-name {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.composer-context .composer-attachment-question {
+  flex: 1;
+  min-width: 120px;
+}
+
+.composer-context .composer-attachment-actions {
+  margin-left: auto;
+  gap: var(--space-3);
+}
+
+@container main-pane (max-width: 520px) {
+  .composer-context .composer-context-row {
+    flex-wrap: wrap;
+  }
+
+  .composer-context .composer-notice-text {
+    flex-basis: 160px;
+  }
+
+  .composer-context .queued-input-text {
+    flex-basis: 120px;
+  }
+}
+
+.user-question-region {
+  flex: 0 0 auto;
+  /* WebKit can collapse a stretched, scrollable auto grid row to zero.
+     Size from the card while retaining the viewport cap and scrolling. */
+  height: fit-content;
+  min-height: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  --conversation-inline-inset: 24px;
+  padding-inline: var(--conversation-inline-inset);
+}
+
+.user-question-region:empty,
+.user-question-footer:empty,
+.user-question-error:empty {
+  display: none;
+}
+
+.user-question-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--conversation-width);
+  margin: var(--space-4) auto;
+  padding: var(--space-5) 1rem;
+  border: 0;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+}
+
+.user-question-header,
+.user-question-heading,
+.user-question-response,
+.user-question-input,
+.user-question-actions {
+  display: flex;
+  align-items: center;
+}
+
+.user-question-header {
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+.user-question-heading {
+  gap: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.user-question-heading svg,
+.user-question-input svg,
+.user-question-close svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+}
+
+.user-question-field {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.user-question-title {
+  padding: 0;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: var(--space-4);
+}
+
+.user-question-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.user-question-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-question-option-text {
+  min-width: 0;
+  padding-top: var(--space-1);
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user-question-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0 var(--space-2);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-inline);
+  font-size: var(--font-size-sm);
+}
+
+.user-question-option:hover:not(:disabled) {
+  background-image: var(--hover-layer);
+}
+
+.user-question-option.selected {
+  background-color: var(--color-accent-soft);
+}
+
+.user-question-option.selected .user-question-number {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.user-question-response {
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.user-question-input {
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+}
+
+.user-question-answer {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-3) 0;
+  resize: none;
+  field-sizing: content;
+  min-height: 2.5rem;
+  max-height: 120px;
+  border: 0;
+  border-radius: var(--radius-surface);
+  line-height: var(--line-height-normal);
+}
+
+.user-question-actions {
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+
+.user-question-card :is(.icon-button, .user-question-option):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.user-question-error {
+  margin-top: var(--space-4);
+  color: var(--color-danger);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .user-question-card {
+    width: calc(100% - 16px);
+    margin: var(--space-4) auto;
+    padding: 1rem;
+  }
+  .user-question-response {
+    flex-wrap: wrap;
+  }
+  .user-question-input {
+    flex-basis: 100%;
+  }
+  .user-question-footer {
+    margin-left: auto;
+  }
+  .user-question-answer {
+    /* Keep mobile text large enough to avoid focus zoom, while honoring
+       larger application font settings. */
+    font-size: max(16px, var(--font-size-md));
+  }
+}
+
+.user-question-header-actions,
+.user-question-pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.user-question-pagination:empty {
+  display: none;
+}
+
+.user-question-previous .icon {
+  transform: rotate(90deg);
+}
+
+.user-question-next .icon {
+  transform: rotate(-90deg);
+}
+
+.user-question-progress {
+  min-width: 36px;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* The composer already owns the outer width and spacing for Codex requests. */
+.codex-pending .user-question-card {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.user-question-option-description {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+.user-question-option-description:empty {
+  display: none;
+}

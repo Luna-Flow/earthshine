@@ -1,0 +1,4 @@
+import {
+}
+
+warnings = "+unnecessary_annotation"

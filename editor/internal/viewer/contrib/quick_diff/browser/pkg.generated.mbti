@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/internal/viewer/contrib/quick_diff/browser"
+
+import {
+  "moonbitlang/editor/viewer/common/diff",
+  "moonbitlang/editor/viewer/common/model",
+}
+
+// Values
+pub fn changes_to_decorations(Array[@diff.DetailedLineRangeMapping]) -> Array[@model.ModelDeltaDecoration]
+
+pub fn compute_changes(Array[String], Array[String], ignore_trim_whitespace? : Bool) -> Array[@diff.DetailedLineRangeMapping]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,11 @@
+import {
+  "moonbitlang/editor/base/common",
+  "openseek_desktop/frontend/pathx",
+  "openseek_desktop/frontend/interop",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/crypto",
+}
+
+supported_targets = "js"
+
+warnings = "+missing_doc+test_unqualified_package+unnecessary_annotation+unnecessary_view_op+ambiguous_range_direction+unqualified_local_using"

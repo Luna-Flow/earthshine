@@ -1,0 +1,17 @@
+import {
+  "openseek_desktop/frontend/action_menu",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/transcript/component" @transcript_component,
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/sub",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/clipboard",
+  "moonbit-community/rabbita/dom",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/commands",
+  "openseek_desktop/frontend/cloud",
+  "openseek_desktop/protocol",
+  "moonbitlang/openseek_protocol" @wire,
+}
+
+supported_targets = "js"

@@ -1,0 +1,641 @@
+.selection-actions .action-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+  text-align: left;
+  cursor: pointer;
+}
+.selection-actions .action-menu-item:hover {
+  background-image: var(--hover-layer);
+}
+.selection-actions .action-menu-item:focus-visible {
+  outline: none;
+  background-color: var(--color-accent-soft);
+}
+.selection-actions .action-menu-item:is(:hover, :focus-visible) {
+  color: var(--color-accent);
+}
+.selection-actions .action-menu-item.destructive:focus-visible {
+  background-color: var(--color-danger-soft);
+}
+.selection-actions .action-menu-item.destructive:is(:hover, :focus-visible) {
+  color: var(--color-danger);
+}
+.selection-actions .action-menu-item > .icon {
+  color: var(--color-text-muted);
+}
+.selection-actions .action-menu-item:hover > .icon,
+.selection-actions .action-menu-item:focus-visible > .icon {
+  color: inherit;
+}
+.action-menu-icon-placeholder {
+  flex: 0 0 var(--icon-size);
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+/* Floating reply beside a fresh text selection. The action-menu module
+   anchors the surface's bottom centre above the selection, or its top centre
+   below when the selection is too close to the top of the viewport. */
+.selection-actions {
+  --icon-size: var(--icon-md);
+  position: fixed;
+  display: flex;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-overlay);
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  z-index: var(--z-menu);
+}
+.selection-actions.below {
+  transform: translate(-50%, 0);
+}
+.selection-actions > .action-menu-item {
+  width: auto;
+  justify-content: center;
+  padding: var(--space-2) var(--space-5);
+}
+.selection-actions.replying {
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(360px, calc(100vw - 20px));
+  padding: var(--space-5);
+  white-space: normal;
+}
+.selection-reply-quote {
+  display: -webkit-box;
+  flex: none;
+  margin: 0;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--color-divider);
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* The row holds a comment that grows with its lines. It is the one part of
+   the surface that gives way when the surface reaches its `max-height` (the
+   room between the selection and the viewport edge, set inline): the input
+   stretches to the row and scrolls, and the controls stay on the last line. */
+.selection-reply-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  /* A floor in place of the content-sized default, which would not shrink. */
+  min-height: 2.25rem;
+}
+.selection-reply-input {
+  field-sizing: content;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  max-height: 140px;
+  padding: var(--space-2) 0;
+  border: 0;
+  outline: none;
+  overflow-y: auto;
+  color: var(--color-text-primary);
+  font: inherit;
+  resize: none;
+}
+.selection-reply-batch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  /* As tall as the send button beside it, so the two share a centre line. */
+  min-height: 2.25rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.selection-reply-submit {
+  flex: none;
+}
+.selection-reply-note {
+  flex: none;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+}
+/* The quoted range, kept painted once focus is in the reply input. */
+::highlight(quote-reply) {
+  background-color: var(--color-text-selection);
+}
+
+.export-link-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+.export-status { margin-top: var(--space-5); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.export-status:empty { margin-top: 0; }
+.export-link-row input { flex: 1; min-width: 0; }
+.export-link-row .export-copy-success { --rui-button-fg: var(--color-success); }
+.export-error { color: var(--color-danger); }
+
+.downloads-status { margin: 0; color: var(--color-text-secondary); }
+.cloud-home-downloads {
+  width: min(26rem, 100%);
+  margin-top: var(--space-6);
+  text-align: left;
+}
+.downloads-version {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+.downloads-migration {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+.downloads-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.downloads-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+.downloads-platform {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.downloads-row:hover { background-image: var(--hover-layer); }
+.downloads-row:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+.downloads-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+.downloads-action > svg { flex: none; }
+.downloads-note { margin: var(--space-5) 0 0; font-size: var(--font-size-sm); }
+.downloads-note a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-accent);
+}
+/* Numbers hang beside each step's text, while an installer list under a
+   step spans the dialog's width so platform labels keep to one line. */
+.add-device-steps {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: add-device-step;
+}
+.add-device-steps > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  counter-increment: add-device-step;
+}
+.add-device-steps > li::before { content: counter(add-device-step) "."; }
+.add-device-steps > li > p { margin: 0; }
+.add-device-steps > li > :not(p) { grid-column: 1 / -1; }
+
+.notifications {
+  position: fixed;
+  z-index: var(--z-notification);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.notifications.corner-bottom-right {
+  right: 16px;
+  bottom: 16px;
+  align-items: flex-end;
+}
+.notifications.corner-bottom-left {
+  left: 16px;
+  bottom: 16px;
+  align-items: flex-start;
+}
+.notifications.corner-top-right {
+  right: 16px;
+  top: 16px;
+  align-items: flex-end;
+}
+.notifications.corner-top-left {
+  left: 16px;
+  top: 16px;
+  align-items: flex-start;
+}
+/* Host failures can include a full CLI help page. Scroll the diagnostics
+   instead of letting a bottom-anchored notice grow above the viewport. */
+.notification {
+  flex-shrink: 0;
+  max-height: min(240px, 35dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  cursor: pointer;
+  padding: var(--space-5) 1rem;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+  animation: notification-in 160ms ease-out;
+}
+@keyframes notification-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bridge-lost-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-connection-lost);
+  display: grid;
+  place-items: center;
+  padding: var(--space-7);
+  background: var(--color-backdrop);
+}
+.bridge-lost-card {
+  width: min(440px, 100%);
+  padding: var(--space-7);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-overlay);
+}
+.bridge-lost-title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.bridge-lost-body {
+  margin-top: var(--space-5);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+}
+
+.workspace-settings-identity {
+  margin: 0.5em 0 1.5em;
+  overflow-wrap: anywhere;
+}
+.workspace-settings-name {
+  font-weight: 500;
+}
+#workspace-settings-dialog .form-layout {
+  gap: 1.5em;
+}
+#workspace-settings-dialog .form-row {
+  flex-wrap: wrap;
+  gap: 0.75em;
+}
+#workspace-settings-dialog .form-row-text {
+  flex: 1 1 16em;
+}
+#workspace-settings-dialog .form-row-controls {
+  flex: 1 1 12em;
+  width: auto;
+  min-width: 0;
+}
+.workspace-settings-error {
+  margin-top: 1em;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+.update-status {
+  align-self: center;
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+}
+.update-status.update-error {
+  color: var(--color-danger);
+}
+
+.update-progress {
+  flex: 1 1 150px;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.update-progress-track {
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-control-surface);
+}
+.update-progress-fill {
+  width: var(--progress-width, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width 120ms linear;
+}
+.update-progress-fill.indeterminate {
+  width: 35%;
+  animation: update-progress-slide 1s ease-in-out infinite;
+}
+@keyframes update-progress-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+/* ---------- portal (the relay sign-in shell) ---------- */
+.portal {
+  height: 100%;
+  overflow: auto;
+  background: var(--color-bg-canvas);
+}
+.portal-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem var(--space-7) 4.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+.portal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.portal-header h1 {
+  margin: 0;
+  font-size: var(--font-size-title);
+}
+.portal-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  padding: 2rem;
+  margin-top: 8vh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+.portal-card h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+.portal-card p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+.portal-button-link {
+  display: inline-block;
+  padding: var(--space-4) 1rem;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  text-decoration: none;
+  font-size: var(--font-size-md);
+}
+.portal-button-link:hover {
+  background-image: var(--hover-layer);
+}
+
+/* ---------- unified file / workspace-symbol Quick Open ---------- */
+.quick-open-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 52px;
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.quick-open-input-wrap > .icon {
+  color: var(--color-text-muted);
+}
+
+.quick-open-input-wrap input {
+  flex: 1 1 auto;
+  padding: var(--space-5) 0;
+  border: 0;
+  font: var(--font-weight-regular) var(--font-size-md) /
+    var(--line-height-normal) var(--font-family-sans);
+}
+
+.quick-open-group-label {
+  padding: var(--space-5) 1rem var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.quick-open-list {
+  max-height: min(440px, calc(100vh - 190px));
+  overflow-y: auto;
+  padding: 0 var(--space-3) var(--space-4);
+  overscroll-behavior: contain;
+}
+
+.quick-open-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 42px;
+  padding: var(--space-4) var(--space-4);
+  border-radius: var(--radius-control);
+  color: color-mix(in srgb, var(--color-text-primary) 76%, transparent);
+  cursor: default;
+}
+
+.quick-open-row:hover {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+.quick-open-row.selected {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+.quick-open-kind {
+  flex: 0 0 18px;
+  width: 18px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lg);
+}
+
+.quick-open-row.selected .quick-open-kind,
+.quick-open-row:hover .quick-open-kind {
+  color: var(--color-accent);
+}
+
+.quick-open-row-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-5);
+}
+
+.quick-open-name {
+  min-width: 0;
+  max-width: 52%;
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: inherit;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-open-detail {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-open-empty {
+  min-height: 76px;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.quick-open-empty.error {
+  color: var(--color-danger);
+}
+
+/* The codicon font/base class ships in viewer.css. These are the symbol
+   codepoints of the desktop's codicon font; VS Code registers the alias names
+   with the same codepoint, so one rule groups each glyph. */
+.quick-open-kind.codicon-symbol-file::before {
+  content: "\eb60";
+}
+.quick-open-kind.codicon-symbol-module::before,
+.quick-open-kind.codicon-symbol-namespace::before,
+.quick-open-kind.codicon-symbol-package::before,
+.quick-open-kind.codicon-symbol-object::before {
+  content: "\ea8b";
+}
+.quick-open-kind.codicon-symbol-class::before {
+  content: "\eb5b";
+}
+.quick-open-kind.codicon-symbol-method::before,
+.quick-open-kind.codicon-symbol-function::before,
+.quick-open-kind.codicon-symbol-constructor::before {
+  content: "\ea8c";
+}
+.quick-open-kind.codicon-symbol-property::before {
+  content: "\eb65";
+}
+.quick-open-kind.codicon-symbol-field::before {
+  content: "\eb5f";
+}
+.quick-open-kind.codicon-symbol-enum::before {
+  content: "\ea95";
+}
+.quick-open-kind.codicon-symbol-interface::before {
+  content: "\eb61";
+}
+.quick-open-kind.codicon-symbol-variable::before {
+  content: "\ea88";
+}
+.quick-open-kind.codicon-symbol-constant::before {
+  content: "\eb5d";
+}
+.quick-open-kind.codicon-symbol-boolean::before,
+.quick-open-kind.codicon-symbol-null::before {
+  content: "\ea8f";
+}
+.quick-open-kind.codicon-symbol-string::before {
+  content: "\eb8d";
+}
+.quick-open-kind.codicon-symbol-number::before {
+  content: "\ea90";
+}
+.quick-open-kind.codicon-symbol-array::before {
+  content: "\ea8a";
+}
+.quick-open-kind.codicon-symbol-key::before {
+  content: "\ea93";
+}
+.quick-open-kind.codicon-symbol-enum-member::before {
+  content: "\eb5e";
+}
+.quick-open-kind.codicon-symbol-struct::before {
+  content: "\ea91";
+}
+.quick-open-kind.codicon-symbol-event::before {
+  content: "\ea86";
+}
+.quick-open-kind.codicon-symbol-operator::before {
+  content: "\eb64";
+}
+.quick-open-kind.codicon-symbol-type-parameter::before {
+  content: "\ea92";
+}
+.quick-open-kind.codicon-symbol-misc::before {
+  content: "\eb63";
+}
+
+.session-import-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-5) var(--space-5);
+  align-items: stretch;
+  margin-top: var(--space-7);
+}
+.session-import-actions > button:first-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.session-import-status { min-height: 24px; margin-top: var(--space-5); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.session-import-status:empty { display: none; }

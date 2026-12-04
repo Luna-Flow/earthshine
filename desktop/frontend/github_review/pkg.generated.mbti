@@ -1,0 +1,90 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/github_review"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/debug",
+  "moonbitlang/github_workspace/types",
+  "openseek_desktop/frontend/github",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn composer(locale~ : @i18n.Locale, State, @cmd.Emit[Msg], @protocol.GithubDraftTarget, Bool) -> @html.Html
+
+pub fn reconcile(@cmd.Emit[Msg], State, @github.State, String?) -> (@cmd.Cmd, State)
+
+pub fn status_view(locale~ : @i18n.Locale, State, @cmd.Emit[Msg], Bool, Array[@types.GithubReviewThread], Array[@protocol.GithubDraftTarget], update_pr~ : @cmd.Cmd, updating~ : Bool, current~ : @github.State) -> @html.Html
+
+pub fn thread_view(locale~ : @i18n.Locale, State, @cmd.Emit[Msg], @types.GithubReviewThread) -> @html.Html
+
+pub fn toolbar(locale~ : @i18n.Locale, State, @cmd.Emit[Msg], current~ : @github.State) -> @html.Html
+
+pub fn update(@cmd.Emit[Msg], Msg, State, current~ : @github.State) -> (@cmd.Cmd, State)
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Failure {
+  Remote(String)
+  EarlierRevision
+  LineOutsideDiff
+  WrongDraftPullRequest
+  StorageUnavailable
+  RestoreDraftsFailed(String)
+  SaveDraftsFailed(String)
+}
+
+pub(all) enum Msg {
+  CheckAvailability
+  Toggle
+  Refresh
+  Loaded(Int32, Result[@types.GithubReviewReply, String], Result[Array[@protocol.GithubDraft], Failure])
+  FileLoaded(Int32, String, Result[@types.GithubReviewFileReply, String])
+  Compose(@protocol.GithubDraftTarget)
+  Edit(@protocol.GithubDraftTarget, String)
+  Cancel(@protocol.GithubDraftTarget)
+  Send(@protocol.GithubDraftTarget)
+  DeleteRequested(String)
+  DeleteCancelled
+  DeleteConfirmed(String)
+  Resolve(String, Bool)
+  Expand(String)
+  Mutated(Int32, @types.GithubReviewAction, @protocol.GithubDraft?, Result[@types.GithubReviewMutationReply, String], Result[Unit, Failure])
+  StorageSaved(String, Result[Unit, Failure])
+}
+
+#derive(Eq)
+pub(all) struct State {
+  checkout : @github.CheckoutScope?
+  path : String?
+  refresh_pending : Bool
+  enabled : Bool
+  epoch : Int32
+  loading : Bool
+  review : @types.GithubReview?
+  file : Result[@types.GithubReviewFile?, String]?
+  files : Array[(String, @types.GithubReviewFile?)]
+  file_epoch : Int32
+  file_loading : Bool
+  error : String?
+  drafts : Array[@protocol.GithubDraft]
+  active : @protocol.GithubDraftTarget?
+  expanded : Array[String]
+  deleting : String?
+  busy : Bool
+  mutation_epoch : Int32
+  mutation_error : Failure?
+  storage_error : Failure?
+}
+pub fn State::comment_count(Self, String) -> Int32
+pub fn State::draft_body(Self, @protocol.GithubDraftTarget) -> String
+pub fn State::empty() -> Self
+pub fn State::reset_checkout(Self) -> Self
+
+// Type aliases
+
+// Traits

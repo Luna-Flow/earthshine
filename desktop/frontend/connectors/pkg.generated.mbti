@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/connectors"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/openseek_connectors/types",
+  "openseek_desktop/frontend/i18n",
+}
+
+// Values
+pub fn update(@cmd.Emit[Msg], Msg, State, cloud_token? : String, open_external~ : (String) -> @cmd.Cmd) -> (@cmd.Cmd, State)
+
+pub fn view(@cmd.Emit[Msg], State, @i18n.Locale, cloud? : Bool) -> @html.Html
+
+// Errors
+
+// Types and methods
+pub(all) enum Msg {
+  Refresh
+  Connect(String)
+  Disconnect(String)
+  Cancel
+  Poll(Int32, String, String)
+  Received(Int32, String?, @types.ConnectorReply)
+}
+
+#derive(Eq)
+type State
+pub fn State::empty() -> Self
+pub fn State::is_empty(Self) -> Bool
+
+// Type aliases
+
+// Traits

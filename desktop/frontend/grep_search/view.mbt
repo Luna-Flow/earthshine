@@ -1,0 +1,1007 @@
+///|
+const SearchInputId : String = "workspace-search-input"
+
+///|
+pub fn focus_query_after_render() -> @cmd.Cmd {
+  @cmd.custom_cmd(
+    _ => {
+      if @dom.document().get_element_by_id(SearchInputId).to_option()
+        is Some(input) {
+        if input.to_html_element() is Some(element) {
+          element.focus()
+        }
+      }
+    },
+    kind=@cmd.after_render,
+  )
+}
+
+///|
+priv struct FileGroup {
+  path : String
+  matches : Array[SearchResultItem]
+  count : Int32
+}
+
+///|
+fn grouped_matches(matches : Array[SearchResultItem]) -> Array[FileGroup] {
+  let groups : Array[FileGroup] = []
+  let indexes : Map[String, Int32] = Map([])
+  for result in matches {
+    match indexes.get(result.path) {
+      Some(index) => {
+        let group = groups[index]
+        let rows = group.matches
+        rows.push(result)
+        groups[index] = {
+          ..group,
+          matches: rows,
+          count: group.count + result.ranges.length(),
+        }
+      }
+      None => {
+        indexes[result.path] = groups.length()
+        groups.push({
+          path: result.path,
+          matches: [result],
+          count: result.ranges.length(),
+        })
+      }
+    }
+  }
+  groups
+}
+
+///|
+/// Preserve each file's complete occurrence count while taking only the
+/// matching lines currently admitted to the DOM. This is deliberately a view
+/// budget: Host search semantics and the 20,000-result ceiling remain intact.
+fn visible_file_groups(
+  items : Array[SearchResultItem],
+  budget : Int32,
+) -> Array[FileGroup] {
+  let visible : Array[FileGroup] = []
+  let mut remaining = budget.max(0)
+  for group in grouped_matches(items) {
+    guard remaining > 0 else { break }
+    let rows = group.matches.iter().take(remaining).to_array()
+    visible.push({ ..group, matches: coalesce_results(rows), })
+    remaining -= rows.length()
+  }
+  visible
+}
+
+///|
+fn file_label(path : String) -> (String, String) {
+  match [..path.split("/")] {
+    [] => (path, "")
+    [last] => (last.to_owned(), "")
+    [.. parents, last] =>
+      (last.to_owned(), parents.map(part => part.to_owned()).join("/"))
+  }
+}
+
+///|
+fn toggle_button(
+  label : String,
+  title : String,
+  pressed : Bool,
+  command : @cmd.Cmd,
+) -> @html.Html {
+  @html.button(
+    class=if pressed { "search-option pressed" } else { "search-option" },
+    title~,
+    attrs=@html.Attrs::build()
+      .aria_pressed(pressed.to_string())
+      .on_click(_ => command),
+    label,
+  )
+}
+
+///|
+/// VS Code's `Codicon.wholeWord` (CC BY 4.0). Unlike a plain `ab` label, the
+/// glyph carries the baseline bracket that identifies whole-word matching and
+/// occupies the same 16 x 16 optical box as the other product icons.
+fn icon_whole_word() -> @html.Html {
+  @svg.svg(
+    width=16,
+    height=16,
+    view_box="0 0 16 16",
+    attrs=@svg.Attrs::build().fill("currentColor"),
+    [
+      @svg.path(
+        d="M15.5 12.5C15.776 12.5 16 12.724 16 13V13.5C16 14.327 15.327 15 14.5 15H1.5C0.673 15 0 14.327 0 13.5V13C0 12.724 0.224 12.5 0.5 12.5C0.776 12.5 1 12.724 1 13V13.5C1 13.775 1.224 14 1.5 14H14.5C14.776 14 15 13.775 15 13.5V13C15 12.724 15.224 12.5 15.5 12.5Z",
+      ),
+      @svg.path(
+        attrs=@svg.Attrs::build().fill_rule("evenodd").clip_rule("evenodd"),
+        d="M4.8584 5.6709C6.16516 5.73603 6.94308 6.48734 6.99707 7.69922L7 7.83594V11.5107C6.996 11.7596 6.80919 11.9649 6.56836 11.998L6.5 12.0029C6.24709 12.0029 6.038 11.8152 6.00488 11.5713L6 11.5029V11.4326C5.341 11.8096 4.73199 12.0029 4.16699 12.0029C2.941 12.0029 2 11.1399 2 9.83594C2.00003 8.68597 2.79247 7.83185 4.10645 7.67285C4.7283 7.59793 5.35918 7.64552 5.99902 7.81348C5.99202 7.07548 5.62762 6.70995 4.80762 6.66895C4.16686 6.637 3.7161 6.72717 3.45215 6.91211C3.22615 7.07111 2.91386 7.01604 2.75586 6.79004C2.5969 6.56404 2.65194 6.25174 2.87793 6.09375C3.31692 5.78579 3.91404 5.65006 4.66699 5.66406L4.8584 5.6709ZM5.79688 8.81836C5.25888 8.67037 4.73558 8.62843 4.22559 8.69043C3.40389 8.79054 2.99902 9.22747 2.99902 9.86035C2.99917 10.5911 3.47413 11.0273 4.16602 11.0273C4.62001 11.0273 5.17799 10.8168 5.83398 10.3848L5.99902 10.2725V8.87891L5.79688 8.81836Z",
+      ),
+      @svg.path(
+        attrs=@svg.Attrs::build().fill_rule("evenodd").clip_rule("evenodd"),
+        d="M9.55078 2.00586C9.78578 2.02986 9.97307 2.21715 9.99707 2.45215C10 2.46907 10 2.48601 10 2.50293V6.60254C10.418 6.22566 10.9371 6.00293 11.5 6.00293C12.881 6.00293 14 7.34596 14 9.00293C14 10.6599 12.881 12.0029 11.5 12.0029C10.9371 12.0029 10.418 11.7802 10 11.4033V11.5029C10 11.7619 9.80278 11.974 9.55078 12C9.53385 12.003 9.51693 12.0029 9.5 12.0029C9.224 12.0029 9 11.7789 9 11.5029V2.50293C9 2.486 9.00095 2.46907 9.00293 2.45215C9.02793 2.20015 9.241 2.00293 9.5 2.00293C9.51692 2.00293 9.53386 2.00388 9.55078 2.00586ZM11.4355 7.00391C11.0307 7.03208 10.5769 7.31545 10.29 7.82227C10.1232 8.12611 10.018 8.49479 10.002 8.89453C9.99995 8.92952 10 8.96597 10 9.00195C10 9.03795 10.001 9.07438 10.002 9.10938C10.018 9.50814 10.1222 9.87582 10.2891 10.1797C10.576 10.6875 11.0307 10.9728 11.4355 11C11.4565 11.002 11.478 11.002 11.5 11.002C11.522 11.002 11.5435 11.001 11.5645 11C11.9693 10.9728 12.424 10.6875 12.7109 10.1797C12.8778 9.87582 12.982 9.50814 12.998 9.10938C13 9.07438 13 9.03795 13 9.00195C13 8.96597 12.999 8.92952 12.998 8.89453C12.982 8.49479 12.8768 8.12611 12.71 7.82227C12.4231 7.31545 11.9693 7.03109 11.5645 7.00391C11.5435 7.00191 11.522 7.00195 11.5 7.00195C11.478 7.00195 11.4565 7.00291 11.4355 7.00391Z",
+      ),
+    ],
+  )
+}
+
+///|
+fn whole_word_toggle_button(
+  title : String,
+  pressed : Bool,
+  command : @cmd.Cmd,
+) -> @html.Html {
+  @html.button(
+    class=if pressed { "search-option pressed" } else { "search-option" },
+    title~,
+    attrs=@html.Attrs::build()
+      .aria_label(title)
+      .aria_pressed(pressed.to_string())
+      .on_click(_ => command),
+    [icon_whole_word()],
+  )
+}
+
+///|
+fn submit_search_on_enter(
+  event : @dom.KeyboardEvent,
+  emit : @cmd.Emit[Msg],
+) -> @cmd.Cmd {
+  if event.key() == "Enter" && !event.shift_key() && !event.is_composing() {
+    event.prevent_default()
+    emit(Submit)
+  } else {
+    @cmd.none
+  }
+}
+
+///|
+fn query_key_attrs(
+  locale~ : @i18n.Locale = English,
+  emit : @cmd.Emit[Msg],
+) -> @html.Attrs {
+  @html.Attrs::build()
+  .id(SearchInputId)
+  .aria_label(ui(locale, SearchLabel))
+  .aria_keyshortcuts("Meta+Shift+F Control+Shift+F")
+  .data_set("focus-owner", "")
+  .on_keydown(event => submit_search_on_enter(event, emit))
+}
+
+///|
+/// The mode selector, modeled on semgrep's two search engines: plain text/grep
+/// matching versus structural MoonBit code patterns. Switching modes retires
+/// the armed query and its results via the generation fence.
+fn mode_control(
+  locale~ : @i18n.Locale = English,
+  mode : Mode,
+  emit : @cmd.Emit[Msg],
+) -> @html.Html {
+  @html.div(class="search-mode", [
+    @html.button(
+      class=if mode is Text {
+        "search-mode-button pressed"
+      } else {
+        "search-mode-button"
+      },
+      attrs=@html.Attrs::build()
+        .aria_label(ui(locale, TextSearch))
+        .aria_pressed((mode is Text).to_string())
+        .on_click(_ => emit(ModeChanged(Text))),
+      ui(locale, TextLabel),
+    ),
+    @html.button(
+      class=if mode is Semantic {
+        "search-mode-button pressed"
+      } else {
+        "search-mode-button"
+      },
+      attrs=@html.Attrs::build()
+        .aria_label(ui(locale, CodeSearch))
+        .aria_pressed((mode is Semantic).to_string())
+        .on_click(_ => emit(ModeChanged(Semantic))),
+      ui(locale, CodeLabel),
+    ),
+  ])
+}
+
+///|
+/// The mode-specific query options.
+fn mode_options(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  emit : @cmd.Emit[Msg],
+) -> @html.Html {
+  if page.mode is Text {
+    @html.div(class="search-mode-options", [
+      toggle_button(
+        "Aa",
+        ui(locale, MatchCase),
+        page.text.case_sensitive,
+        emit(ToggleCaseSensitive),
+      ),
+      whole_word_toggle_button(
+        ui(locale, WholeWord),
+        page.text.whole_word,
+        emit(ToggleWholeWord),
+      ),
+      toggle_button(
+        ".*",
+        ui(locale, RegularExpression),
+        page.text.regex,
+        emit(ToggleRegex),
+      ),
+    ])
+  } else {
+    @html.nothing
+  }
+}
+
+///|
+fn pattern_repair_control(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  emit : @cmd.Emit[Msg],
+) -> @html.Html {
+  let requested = page.pattern_repair_phase is PatternRepairRequested
+  let label = if requested {
+    ui(locale, RepairingPattern)
+  } else {
+    ui(locale, FixPattern)
+  }
+  @html.button(
+    class=if requested {
+      "search-option pattern-repair-button is-loading"
+    } else {
+      "search-option pattern-repair-button"
+    },
+    title=label,
+    attrs=@html.Attrs::build()
+      .aria_label(label)
+      .aria_busy(requested.to_string())
+      .disabled(requested)
+      .on_click(_ => emit(FixPattern)),
+    @icons.icon(@icons.icon_sparkle),
+  )
+}
+
+///|
+/// Select recovery copy from the closed repair state. Unavailable messages are
+/// Host-controlled setup guidance (for example, a missing API key), so retain
+/// them instead of replacing the user's recovery action with generic advice.
+fn pattern_repair_failure_label(locale~ : @i18n.Locale, page : Page) -> String {
+  match page.pattern_repair_phase {
+    PatternRepairInputRequired => ui(locale, PatternRepairInputRequiredLabel)
+    PatternRepairUnavailable =>
+      page.pattern_repair_message.unwrap_or(
+        ui(locale, PatternRepairUnavailableLabel),
+      )
+    PatternRepairTimedOut => ui(locale, PatternRepairTimedOutLabel)
+    PatternRepairValidationFailed =>
+      ui(locale, PatternRepairValidationFailedLabel)
+    _ => ui(locale, PatternRepairFailedLabel)
+  }
+}
+
+///|
+fn pattern_repair_details(locale~ : @i18n.Locale, page : Page) -> @html.Html {
+  let has_candidate = page.pattern_repair_candidate is Some(_)
+  let has_diagnostic = page.pattern_repair_phase
+    is PatternRepairValidationFailed &&
+    page.pattern_repair_message is Some(_)
+  guard has_candidate || has_diagnostic || !page.pattern_repair_trace.is_empty() else {
+    return @html.nothing
+  }
+  let candidate = match page.pattern_repair_candidate {
+    Some(candidate) =>
+      @html.div(class="search-pattern-repair-candidate", [
+        @html.p(ui(locale, PatternRepairCandidateLabel)),
+        @html.pre(class="search-pattern-repair-candidate-value", candidate),
+      ])
+    None => @html.nothing
+  }
+  let diagnostic = if page.pattern_repair_phase is PatternRepairValidationFailed {
+    match page.pattern_repair_message {
+      Some(diagnostic) =>
+        @html.pre(class="search-pattern-repair-diagnostic", diagnostic)
+      None => @html.nothing
+    }
+  } else {
+    @html.nothing
+  }
+  let trace = if page.pattern_repair_trace.is_empty() {
+    @html.nothing
+  } else {
+    let rows = page.pattern_repair_trace.map(item => @html.li(item))
+    @html.div(class="search-pattern-repair-trace", [
+      @html.p(ui(locale, PatternRepairTraceLabel)),
+      @html.ol(class="search-pattern-repair-trace-list", rows),
+    ])
+  }
+  @html.details(class="search-pattern-repair-details", [
+    @html.summary(ui(locale, ShowPatternRepairDetails)),
+    candidate,
+    diagnostic,
+    trace,
+  ])
+}
+
+///|
+fn pattern_repair_notice(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+) -> @html.Html {
+  if page.pattern_repair_phase is PatternRepairRequested {
+    @html.div(
+      class="search-pattern-repair-status",
+      attrs=@html.Attrs::build().role("status").aria_live("polite"),
+      [
+        @html.span(class="search-pattern-repair-orbit", "✦"),
+        @html.span(ui(locale, ThinkingLabel)),
+        @html.span(class="search-pattern-repair-dots", "···"),
+      ],
+    )
+  } else if page.pattern_repair_phase
+    is (PatternRepairInputRequired
+    | PatternRepairUnavailable
+    | PatternRepairTimedOut
+    | PatternRepairValidationFailed
+    | PatternRepairFailed) {
+    @html.div(class="search-pattern-repair-status error", [
+      @html.span(
+        attrs=@html.Attrs::build().role("alert"),
+        pattern_repair_failure_label(locale~, page),
+      ),
+      pattern_repair_details(locale~, page),
+    ])
+  } else {
+    @html.nothing
+  }
+}
+
+///|
+fn highlighted_preview(
+  line : SearchPreviewLine,
+  slices : Array[(Int32, Int32)],
+) -> Array[@html.Html] {
+  let children : Array[@html.Html] = []
+  let mut cursor = 0
+  for (start, end) in slices {
+    if end <= cursor {
+      continue
+    }
+    let start = start.max(cursor)
+    if start > cursor {
+      children.push(@html.span(line.text[cursor:start].to_owned()))
+    }
+    children.push(
+      @html.span(
+        class="search-match-highlight",
+        line.text[start:end].to_owned(),
+      ),
+    )
+    cursor = end
+  }
+  if cursor < line.text.length() {
+    children.push(@html.span(line.text[cursor:].to_owned()))
+  }
+  if children.is_empty() {
+    children.push(@html.span(line.text))
+  }
+  children
+}
+
+///|
+fn result_row(
+  locale~ : @i18n.Locale = English,
+  result : SearchResultItem,
+  open_match : (String, @common.Range) -> @cmd.Cmd,
+) -> @html.Html {
+  let children : Array[@html.Html] = []
+  for line in result.preview {
+    let slices = line.highlight_slices(result.ranges)
+    let target = result.target_for_line(line.line)
+    children.push(
+      @html.button(
+        title=dynamic_text(
+          locale,
+          DOpenMatch(
+            result.path.to_string(),
+            target.start_line_number.to_string(),
+          ),
+        ),
+        on_click=open_match(result.path, target),
+        class=if slices.is_empty() {
+          "search-preview-line context"
+        } else {
+          "search-preview-line"
+        },
+        [
+          @html.span(class="search-result-line", "\{line.line}"),
+          @html.span(
+            class="search-result-preview",
+            highlighted_preview(line, slices),
+          ),
+        ],
+      ),
+    )
+  }
+  @html.div(class="search-result-row", children)
+}
+
+///|
+fn file_group_view(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  group : FileGroup,
+  emit : @cmd.Emit[Msg],
+  open_match : (String, @common.Range) -> @cmd.Cmd,
+) -> @html.Html {
+  let collapsed = page.collapsed.get(group.path).unwrap_or(false)
+  let (name, parent) = file_label(group.path)
+  let rows = if collapsed {
+    ([] : Array[@html.Html])
+  } else {
+    group.matches.map(result => result_row(locale~, result, open_match))
+  }
+  @html.div(class="search-file-group", [
+    @html.button(
+      class="search-file-header",
+      title=group.path,
+      attrs=@html.Attrs::build()
+        .aria_expanded((!collapsed).to_string())
+        .on_click(_ => emit(ToggleFile(group.path))),
+      [
+        @html.span(
+          class="search-file-chevron",
+          attrs=@html.Attrs::build().aria_hidden("true"),
+          @svg.svg(
+            width=12,
+            height=12,
+            view_box="0 0 12 12",
+            attrs=@svg.Attrs::build()
+              .fill("none")
+              .stroke("currentColor")
+              .stroke_width("1.5")
+              .stroke_linecap("round")
+              .stroke_linejoin("round"),
+            [
+              @svg.path(
+                d=if collapsed { "M4 2 8 6 4 10" } else { "M2 4 6 8 10 4" },
+              ),
+            ],
+          ),
+        ),
+        @html.span(class="search-file-name", name),
+        @html.span(class="search-file-parent", parent),
+        @html.span(class="search-file-count", "\{group.count}"),
+      ],
+    ),
+    @html.div(class="search-file-results", rows),
+  ])
+}
+
+///|
+fn search_message(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  emit : @cmd.Emit[Msg],
+) -> @html.Html? {
+  match page.phase {
+    Failed(code~, message~) => {
+      let heading = match code {
+        "invalid_regex" => ui(locale, InvalidRegex)
+        "invalid_glob" => ui(locale, InvalidGlob)
+        "permission_denied" => ui(locale, UnreadableWorkspace)
+        "rg_unavailable" => ui(locale, TextSearchUnavailable)
+        "invalid_pattern" => ui(locale, InvalidPattern)
+        "moongrep_unavailable" => ui(locale, SemanticUnavailable)
+        "invalid_request" => ui(locale, NothingToSearch)
+        _ => ui(locale, SearchFailed)
+      }
+      Some(
+        @html.div(
+          class="search-empty error",
+          attrs=@html.Attrs::build().role("alert"),
+          [
+            @html.div(class="search-empty-title", heading),
+            @html.div(class="search-empty-detail", [
+              @html.span(message.text(locale)),
+              if page.mode is Semantic &&
+                (code == "invalid_pattern" || code == "search_failed") {
+                @html.button(
+                  class="search-fix-pattern-link",
+                  on_click=emit(FixPattern),
+                  ui(locale, FixPattern),
+                )
+              } else {
+                @html.nothing
+              },
+            ]),
+          ],
+        ),
+      )
+    }
+    Ready if page.active_result_count() == 0 =>
+      Some(
+        @html.div(
+          class="search-empty",
+          attrs=@html.Attrs::build().role("status").aria_live("polite"),
+          ui(locale, NoMatches),
+        ),
+      )
+    Idle if page.text.query.is_empty() =>
+      Some(
+        @html.div(
+          class="search-empty",
+          match page.mode {
+            Text => ui(locale, TextSearchDescription)
+            Semantic => ui(locale, CodeSearchDescription)
+          },
+        ),
+      )
+    Idle if page.active_result_count() == 0 =>
+      Some(@html.div(class="search-empty", ui(locale, ResultsCleared)))
+    _ => None
+  }
+}
+
+///|
+fn search_body(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  emit : @cmd.Emit[Msg],
+  open_match : (String, @common.Range) -> @cmd.Cmd,
+) -> @html.Html {
+  let items = page.result_items()
+  let children : Array[@html.Html] = []
+  let busy = page.phase is Debouncing || page.phase is Loading
+  let summary = page.result_summary()
+  let file_count = page.active_file_count()
+  let result_word = if summary.match_count == 1 { "match" } else { "matches" }
+  let file_word = if file_count == 1 { "file" } else { "files" }
+  let summary_text = "\{summary.match_count} \{result_word} in \{file_count} \{file_word}"
+  children.push(
+    @html.div(
+      class="search-summary",
+      attrs=@html.Attrs::build().aria_live("polite").aria_busy(busy.to_string()),
+      if busy {
+        if page.mode is Semantic && !items.is_empty() {
+          summary_text + " so far…"
+        } else {
+          ui(locale, SearchingLabel)
+        }
+      } else {
+        summary_text
+      },
+    ),
+  )
+  let selected_count = page.selected.length()
+  if page.mode is Semantic {
+    let filtered = page.semantic_filter is SelectedSemanticResults
+    if selected_count > 0 || filtered {
+      children.push(
+        @html.div(class="search-selection-toolbar", [
+          @html.span("\{selected_count} selected"),
+          if filtered {
+            @html.button(
+              on_click=emit(SetSemanticResultFilter(AllSemanticResults)),
+              "Show all",
+            )
+          } else {
+            @html.button(
+              on_click=emit(SetSemanticResultFilter(SelectedSemanticResults)),
+              "Show selected",
+            )
+          },
+          @html.button(on_click=emit(ClearSelection), "Clear selection"),
+        ]),
+      )
+    }
+  }
+  if summary.limit_hit {
+    children.push(
+      @html.div(
+        class="search-truncated",
+        attrs=@html.Attrs::build().role("status"),
+        ui(locale, ResultLimit),
+      ),
+    )
+  }
+  if !busy && page.mode is Semantic && page.semantic.partial {
+    children.push(
+      @html.div(
+        class="search-truncated",
+        attrs=@html.Attrs::build().role("status"),
+        ui(locale, IncompleteResults),
+      ),
+    )
+  }
+  if search_message(locale~, page, emit) is Some(message) {
+    children.push(message)
+  }
+  // A diagnostic and retained results are independent: both engines can
+  // return useful matches before reporting a scan failure.
+  let filtered_hits = match page.semantic_filter {
+    AllSemanticResults => page.semantic.hits
+    SelectedSemanticResults =>
+      selected_semantic_hits(page.semantic.hits, page.selected)
+  }
+  if page.mode is Semantic {
+    for
+      group in visible_semantic_pattern_groups(
+        filtered_hits,
+        page.visible_lines,
+      ) {
+      children.push(
+        semantic_pattern_group_view(locale~, page, group, emit, open_match),
+      )
+    }
+  } else {
+    for group in visible_file_groups(items, page.visible_lines) {
+      children.push(file_group_view(locale~, page, group, emit, open_match))
+    }
+  }
+  // Pagination follows the visible selection filter in semantic mode.
+  let result_count = if page.mode is Semantic {
+    filtered_hits.length()
+  } else {
+    items.length()
+  }
+  let shown = page.visible_lines.min(result_count)
+  if shown < result_count {
+    let next = VisibleSearchLineStep.min(result_count - shown)
+    children.push(
+      @html.div(class="search-show-more", [
+        @html.button(
+          on_click=emit(ShowMore),
+          dynamic_text(locale, DMoreResults(next.to_string())),
+        ),
+        @html.div(
+          class="search-show-more-detail",
+          "\{shown} of \{result_count} results displayed",
+        ),
+      ]),
+    )
+  }
+  @html.div(class="search-results", children)
+}
+
+///|
+fn semantic_hit_view(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  hit : @protocol.SemanticSearchHit,
+  emit : @cmd.Emit[Msg],
+  open_match : (String, @common.Range) -> @cmd.Cmd,
+) -> @html.Html {
+  let key = semantic_hit_key(hit)
+  let selected = page.selected.contains(key)
+  @html.div(
+    class=if selected {
+      "search-semantic-hit selected"
+    } else {
+      "search-semantic-hit"
+    },
+    attrs=@html.Attrs::build().data_set("semantic-hit-key", key),
+    [
+      @html.div(
+        class="search-semantic-context",
+        // Keep the shared UTF-16 highlights and matched-source fallback while
+        // selection identifies each structural hit independently.
+        [result_row(locale~, SearchResultItem::from_semantic(hit), open_match)],
+      ),
+      @html.button(
+        class="search-semantic-select",
+        attrs=@html.Attrs::build()
+          .aria_label(if selected { "Deselect match" } else { "Select match" })
+          .aria_pressed(selected.to_string())
+          .on_click(_ => emit(ToggleSemanticHit(key))),
+        if selected {
+          "☑"
+        } else {
+          "☐"
+        },
+      ),
+    ],
+  )
+}
+
+///|
+/// The checkbox on a pattern or file header. It stops the click so the
+/// header's collapse toggle does not fire as well.
+fn semantic_group_select_view(
+  selected : Bool,
+  subject : String,
+  msg : Msg,
+  emit : @cmd.Emit[Msg],
+) -> @html.Html {
+  @html.span(
+    class="search-semantic-group-select",
+    attrs=@html.Attrs::build()
+      .aria_label(
+        if selected {
+          "Deselect \{subject}"
+        } else {
+          "Select \{subject}"
+        },
+      )
+      .aria_pressed(selected.to_string())
+      .on_click(event => {
+        event.stop_propagation()
+        emit(msg)
+      }),
+    if selected {
+      "☑"
+    } else {
+      "☐"
+    },
+  )
+}
+
+///|
+fn semantic_file_group_view(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  pattern : String,
+  group : SemanticGroup,
+  emit : @cmd.Emit[Msg],
+  open_match : (String, @common.Range) -> @cmd.Cmd,
+) -> @html.Html {
+  let path = group.key
+  let collapsed = page.collapsed
+    .get(semantic_file_key(pattern, path))
+    .unwrap_or(false)
+  let (name, parent) = file_label(path)
+  let rows = if collapsed {
+    ([] : Array[@html.Html])
+  } else {
+    group.hits.map(hit => {
+      semantic_hit_view(locale~, page, hit, emit, open_match)
+    })
+  }
+  @html.div(class="search-file-group", [
+    @html.button(
+      class="search-file-header",
+      title=path,
+      attrs=@html.Attrs::build()
+        .aria_expanded((!collapsed).to_string())
+        .on_click(_ => emit(ToggleFile(semantic_file_key(pattern, path)))),
+      [
+        @html.span(
+          class="search-file-chevron",
+          attrs=@html.Attrs::build().aria_hidden("true"),
+          if collapsed {
+            "›"
+          } else {
+            "⌄"
+          },
+        ),
+        @html.span(class="search-file-name", name),
+        @html.span(class="search-file-parent", parent),
+        @html.span(class="search-file-count", "\{group.count}"),
+        semantic_group_select_view(
+          page.semantic_group_selected(pattern~, path~),
+          "file",
+          ToggleSemanticGroup(pattern~, path=Some(path)),
+          emit,
+        ),
+      ],
+    ),
+    @html.div(class="search-file-results", rows),
+  ])
+}
+
+///|
+fn semantic_pattern_group_view(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  group : SemanticGroup,
+  emit : @cmd.Emit[Msg],
+  open_match : (String, @common.Range) -> @cmd.Cmd,
+) -> @html.Html {
+  let pattern = group.key
+  let collapsed = page.collapsed
+    .get(semantic_pattern_key(pattern))
+    .unwrap_or(false)
+  let files = if collapsed {
+    []
+  } else {
+    semantic_groups(group.hits, hit => hit.path).map(file => {
+      semantic_file_group_view(locale~, page, pattern, file, emit, open_match)
+    })
+  }
+  @html.div(class="search-semantic-pattern-group", [
+    @html.button(
+      class="search-semantic-pattern-header",
+      title=pattern,
+      attrs=@html.Attrs::build()
+        .aria_expanded((!collapsed).to_string())
+        .on_click(_ => emit(ToggleFile(semantic_pattern_key(pattern)))),
+      [
+        @html.span(
+          class="search-file-chevron",
+          attrs=@html.Attrs::build().aria_hidden("true"),
+          if collapsed {
+            "›"
+          } else {
+            "⌄"
+          },
+        ),
+        @html.span(class="search-semantic-pattern", pattern),
+        @html.span(class="search-file-count", "\{group.count}"),
+        semantic_group_select_view(
+          page.semantic_group_selected(pattern~),
+          "pattern",
+          ToggleSemanticGroup(pattern~, path=None),
+          emit,
+        ),
+      ],
+    ),
+    @html.div(class="search-semantic-pattern-results", files),
+  ])
+}
+
+///|
+fn page_view(
+  locale~ : @i18n.Locale = English,
+  page : Page,
+  semantic_enabled~ : Bool = true,
+  emit : @cmd.Emit[Msg],
+  open_match : (String, @common.Range) -> @cmd.Cmd,
+) -> @html.Html {
+  let details = if page.details_open {
+    let details : Array[@html.Html] = [
+      @html.label([
+        @html.span(ui(locale, IncludeFiles)),
+        @html.input(
+          class="field-surface",
+          input_type=@html.InputType::Text,
+          value=page.include_glob,
+          placeholder=ui(locale, IncludeExample),
+          on_input=emit.map(value => IncludeChanged(value)),
+          attrs=@html.Attrs::build()
+            .aria_label(ui(locale, IncludeFiles))
+            .data_set("focus-owner", ""),
+        ),
+      ]),
+      @html.label([
+        @html.span(ui(locale, ExcludeFiles)),
+        @html.input(
+          class="field-surface",
+          input_type=@html.InputType::Text,
+          value=page.exclude_glob,
+          placeholder=ui(locale, ExcludeExample),
+          on_input=emit.map(value => ExcludeChanged(value)),
+          attrs=@html.Attrs::build()
+            .aria_label(ui(locale, ExcludeFiles))
+            .data_set("focus-owner", ""),
+        ),
+      ]),
+    ]
+    @html.div(class="search-details", details)
+  } else {
+    @html.nothing
+  }
+  @html.div(class="workspace-search", [
+    @html.div(class="search-query-row", [
+      if semantic_enabled {
+        mode_control(locale~, page.mode, emit)
+      } else {
+        @html.nothing
+      },
+      if page.mode is Text {
+        @html.textarea(
+          class="field-surface",
+          value=page.text.query,
+          placeholder=ui(locale, SearchLabel),
+          on_input=emit.map(value => QueryChanged(value)),
+          attrs=query_key_attrs(locale~, emit),
+          "",
+        )
+      } else {
+        @html.textarea(
+          class="field-surface",
+          value=page.semantic.patterns[0],
+          placeholder="inspect($(x:arg))",
+          on_input=emit.map(value => PatternChanged(0, value)),
+          attrs=@html.Attrs::build()
+            .aria_label(ui(locale, PatternLabel))
+            .data_set("focus-owner", "")
+            .on_keydown(event => submit_search_on_enter(event, emit)),
+          "",
+        )
+      },
+      if page.mode is Semantic {
+        pattern_repair_control(locale~, page, emit)
+      } else {
+        @html.nothing
+      },
+      mode_options(locale~, page, emit),
+      @html.button(
+        class=if page.details_open {
+          "search-option pressed search-details-toggle"
+        } else {
+          "search-option search-details-toggle"
+        },
+        title=ui(locale, ToggleDetails),
+        attrs=@html.Attrs::build()
+          .aria_expanded(page.details_open.to_string())
+          .on_click(_ => emit(ToggleDetails)),
+        "…",
+      ),
+    ]),
+    if page.mode is Semantic {
+      let patterns : Array[@html.Html] = []
+      for index, pattern in page.semantic.patterns {
+        if index > 0 {
+          patterns.push(
+            @html.div(class="search-semantic-source", [
+              @html.textarea(
+                class="field-surface",
+                value=pattern,
+                placeholder="inspect($(x:arg))",
+                on_input=emit.map(value => PatternChanged(index, value)),
+                attrs=@html.Attrs::build()
+                  .aria_label(ui(locale, PatternLabel))
+                  .data_set("focus-owner", "")
+                  .on_keydown(event => submit_search_on_enter(event, emit)),
+                "",
+              ),
+              @html.button(on_click=emit(RemovePattern(index)), "−"),
+            ]),
+          )
+        }
+      }
+      @html.div(class="search-code-patterns", patterns)
+    } else {
+      @html.nothing
+    },
+    if page.mode is Semantic {
+      pattern_repair_notice(locale~, page)
+    } else {
+      @html.nothing
+    },
+    details,
+    @html.div(class="search-toolbar", [
+      @html.button(
+        title=ui(locale, RefreshLabel),
+        on_click=emit(Refresh),
+        ui(locale, RefreshLabel),
+      ),
+      @html.button(
+        title=ui(locale, ClearResults),
+        on_click=emit(ClearResults),
+        ui(locale, ClearLabel),
+      ),
+      @html.button(
+        title=ui(locale, CollapseAll),
+        on_click=emit(CollapseAll),
+        ui(locale, CollapseAll),
+      ),
+    ]),
+    search_body(locale~, page, emit, open_match),
+  ])
+}
+
+///|
+/// Search is composed into the file explorer beside its Files and Changes
+/// inventories. Fileeditor supplies the one active checkout projection.
+pub fn State::explorer_view(
+  locale~ : @i18n.Locale = English,
+  self : State,
+  input : Input,
+  emit : @cmd.Emit[Msg],
+  open_match : (String, @common.Range) -> @cmd.Cmd,
+) -> @html.Html {
+  match input.root {
+    Some(_) => page_view(locale~, self.page, emit, open_match)
+    None =>
+      @html.div(class="workspace-search search-no-workspace", [
+        @html.div(class="search-empty-title", ui(locale, NoCheckout)),
+        @html.div(
+          class="search-empty-detail",
+          ui(locale, OpenCheckoutDescription),
+        ),
+      ])
+  }
+}

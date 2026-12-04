@@ -1,0 +1,65 @@
+/* Ported from vscode/src/vs/editor/contrib/folding/browser/folding.css
+   (checked-in vscode submodule),
+   minus the `.monaco-editor` scope prefix (the viewer's convention) and the
+   `.monaco-reduce-motion` override (no reduce-motion root class). The
+   chevron nodes are the margin rows' `.cldr` divs
+   (`firstLineDecorationClassName`); the `⋯` is the `inline-folded`
+   after-content pseudo-element; `folded-background` is the whole-line
+   highlight. */
+
+.margin-view-overlays .codicon-folding-manual-collapsed,
+.margin-view-overlays .codicon-folding-manual-expanded,
+.margin-view-overlays .codicon-folding-expanded,
+.margin-view-overlays .codicon-folding-collapsed {
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.5s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 140%;
+  /* Keep the 16px folding target close to feedback, with 8px before code. */
+  left: auto !important;
+  right: 8px;
+  width: 16px !important;
+}
+
+/* `autoHideFoldIcon` marks collapsed chevrons under `Mouseover`: they reveal
+ * with the expanded ones on gutter hover, and the inline placeholder carries
+ * the folded state otherwise (a host deviation from VS Code). */
+.margin-view-overlays:hover .codicon,
+.margin-view-overlays .codicon.codicon-folding-collapsed:not(.autoHideFoldIcon),
+.margin-view-overlays .codicon.codicon-folding-manual-collapsed:not(.autoHideFoldIcon),
+.margin-view-overlays .codicon.alwaysShowFoldIcons {
+  opacity: 1;
+}
+
+.inline-folded:after,
+.inline-folded-body:after {
+  color: var(--vscode-editor-foldPlaceholderForeground);
+  margin: 0.1em 0.2em 0 0.2em;
+  content: "\22EF"; /* ellipses unicode character */
+  display: inline;
+  line-height: 1em;
+  cursor: pointer;
+}
+
+.inline-folded-body:after {
+  margin-left: 1ch;
+  content: "\2026  }";
+}
+
+/* A folded row is not a selection. The gutter and inline placeholder carry
+ * its state without painting a second selection-like band across the code. */
+.folded-background {
+  background-color: transparent;
+}
+
+.cldr.codicon.codicon-folding-expanded,
+.cldr.codicon.codicon-folding-collapsed,
+.cldr.codicon.codicon-folding-manual-expanded,
+.cldr.codicon.codicon-folding-manual-collapsed {
+  color: var(--vscode-editorGutter-foldingControlForeground) !important;
+  /* Keep the dedicated fold target above full-lane gutter decorations. */
+  z-index: 11;
+}

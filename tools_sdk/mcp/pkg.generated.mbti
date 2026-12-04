@@ -1,0 +1,51 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek_tools/mcp"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub async fn call(String, String, @json.Json) -> CallResult
+
+pub async fn search(query? : String, server? : String, limit? : Int32, offset? : Int32) -> SearchPage raise SearchError
+
+// Errors
+pub suberror SearchError {
+  SearchError(String)
+}
+pub impl Show for SearchError
+
+pub suberror TransportError {
+  TransportError(String)
+}
+pub impl Show for TransportError
+
+// Types and methods
+pub struct CallResult {
+  content : String
+  is_error : Bool
+  data : @json.Json?
+  images : Array[String]
+}
+
+pub struct SearchPage {
+  text : String
+  instructions : String?
+  tools : Array[Tool]
+  total : Int32
+  next_offset : Int32?
+}
+pub impl Show for SearchPage
+
+pub struct Tool {
+  server : String
+  name : String
+  description : String
+  input_schema : @json.Json
+  output_schema : @json.Json?
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,56 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/mcp/tools"
+
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/mcp",
+  "moonbitlang/openseek/mcp/config",
+  "moonbitlang/openseek_protocol",
+}
+
+// Values
+pub async fn call_tool(@mcp.McpClient, String, @json.Json, timeout_ms? : Int32) -> CallOutput
+
+pub fn catalog_items(Array[Server]) -> Array[@json.Json]
+
+pub async fn discover(String, @mcp.McpClient) -> Array[@mcp.McpTool]
+
+pub async fn settle(Array[Server], server? : String, timeout_ms? : Int32) -> Unit
+
+// Errors
+
+// Types and methods
+pub struct CallOutput {
+  content : String
+  images : Array[@openseek_protocol.Image]
+  is_error : Bool
+  data : @json.Json?
+}
+pub fn CallOutput::CallOutput(String, images? : Array[@openseek_protocol.Image], is_error? : Bool, data? : @json.Json) -> Self
+
+pub enum Connection {
+  Live(@mcp.McpClient)
+  NoTools
+  Failed(String)
+}
+
+type Server
+pub fn Server::Server(@async.TaskGroup, @config.McpServer, client_name~ : String, client_version~ : String, workspace_root? : String, discovery_timeout_ms? : Int32, on_change? : () -> Unit) -> Self
+pub async fn Server::call(Self, String, @json.Json, wait_ms? : Int32) -> CallOutput
+pub fn Server::config(Self) -> @config.McpServer
+pub async fn Server::settled(Self) -> ServerEntry
+pub fn Server::started(Self) -> Bool
+pub fn Server::try_wait(Self) -> ServerEntry?
+
+pub struct ServerEntry {
+  server : @config.McpServer
+  connection : Connection
+  instructions : String?
+  tools : Array[@mcp.McpTool]
+}
+pub async fn ServerEntry::call(Self, String, @json.Json, timeout_ms? : Int32) -> CallOutput
+
+// Type aliases
+
+// Traits

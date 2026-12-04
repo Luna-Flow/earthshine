@@ -1,0 +1,31 @@
+name: Tools SDK
+
+on:
+  pull_request:
+    paths:
+      - "desktop/.moonbit-version"
+      - "tools_sdk/**"
+      - ".github/actions/setup-moonbit/**"
+      - ".github/workflows/tools-sdk.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up MoonBit
+        uses: ./.github/actions/setup-moonbit
+      - run: moon -C tools_sdk check --target native --deny-warn
+      - run: moon -C tools_sdk test --target native
+      - run: moon -C tools_sdk test --target wasm
+      - run: moon -C tools_sdk fmt --check
+      - run: moon -C tools_sdk package

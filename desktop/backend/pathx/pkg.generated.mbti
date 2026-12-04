@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/pathx"
+
+// Values
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @moonbitlang/moon_workspace/pathx {type Absolute}
+
+pub using @moonbitlang/moon_workspace/pathx {type InvalidResourcePath}
+
+pub using @moonbitlang/moon_workspace/pathx {type Path}
+
+pub using @moonbitlang/moon_workspace/pathx {type Relative}
+
+pub using @moonbitlang/moon_workspace/pathx {type UnsupportedResourcePath}
+
+// Traits

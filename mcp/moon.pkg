@@ -1,0 +1,16 @@
+import {
+  "moonbitlang/openseek/mcp/wire",
+  "moonbitlang/openseek/jsonrpc",
+  "moonbitlang/openseek_protocol" @protocol,
+}
+
+import {
+  "moonbitlang/openseek/jsonrpc",
+  "moonbitlang/core/async",
+} for "test"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

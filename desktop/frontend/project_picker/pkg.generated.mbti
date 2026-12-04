@@ -1,0 +1,60 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/project_picker"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/sub",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+}
+
+// Values
+pub fn subscriptions(State?, @cmd.Emit[Msg]) -> @sub.Sub
+
+pub fn view(locale? : @i18n.Locale, @cmd.Emit[Msg], State?, location? : @html.Html) -> @html.Html
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Location {
+  Directory(String)
+  DriveList
+}
+
+#derive(Eq)
+pub(all) enum Msg {
+  Navigate(String)
+  Loaded(channel~ : @interop.ChannelId, location~ : Location, entries~ : Array[String], generation~ : Int32)
+  Failed(channel~ : @interop.ChannelId, message~ : String, generation~ : Int32)
+  EditPath
+  PathChanged(String)
+  MovePathSelection(Int32)
+  CompletePath
+  SubmitPath
+  CancelPathEdit
+  Escape
+  BeginCreateFolder
+  NewFolderNameChanged(String)
+  CancelCreateFolder
+  CreateFolder
+  Confirm
+  Close
+}
+
+pub enum Outcome {
+  Picked(@interop.ChannelId, String)
+  Failed(String)
+}
+
+#derive(Eq)
+type State
+pub fn State::channel(Self) -> @interop.ChannelId
+pub fn State::handle(locale? : @i18n.Locale, Self, @cmd.Emit[Msg], Msg) -> (@cmd.Cmd, Self?, Outcome?)
+pub fn State::open(@interop.ChannelId, @cmd.Emit[Msg]) -> (@cmd.Cmd, Self)
+pub fn State::request_generation(Self) -> Int32
+
+// Type aliases
+
+// Traits

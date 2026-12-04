@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/goal"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/agent_tool",
+}
+
+// Values
+pub fn decode_status(@json.Json) -> GoalStatus raise
+
+pub fn definition() -> @agent_tool.AgentToolDefinition
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub enum GoalStatus {
+  Met
+  Continuing(String)
+  Blocked(String)
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,47 @@
+import {
+  "moonbitlang/openseek_protocol" @protocol,
+  "moonbitlang/jsonl",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/agent_session/store",
+  "moonbitlang/openseek/agent_skill",
+  "moonbitlang/openseek/skill_library",
+  "moonbitlang/openseek_tui/cmd/tui/internal/command_context",
+  "moonbitlang/openseek_tui/cmd/tui/internal/event",
+  "moonbitlang/openseek_tui/cmd/tui/internal/process_tree",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek/cli",
+  "moonbitlang/openseek_tui/tui" @ui,
+  "moonbitlang/openseek_tui/tui/doc",
+  "moonbitlang/openseek_tui/tui/style",
+  "moonbit-community/displaytext",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/os_error",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "bobzhang/open_in_browser",
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/env",
+  "moonbitlang/x/path",
+}
+
+import {
+  "moonbitlang/openseek/testkit/filesystem" @vfs,
+} for "wbtest"
+
+warnings = "+missing_doc+test_unqualified_package+unnecessary_annotation+unnecessary_view_op+ambiguous_range_direction+unqualified_local_using"
+
+supported_targets = "+native+wasm"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+    "moonbitlang/core/async/os_error",
+    "moonbitlang/core/async/process",
+    "moonbitlang/core/async/stdio",
+  ],
+)

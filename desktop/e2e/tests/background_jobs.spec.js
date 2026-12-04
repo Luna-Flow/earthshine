@@ -1,0 +1,345 @@
+import { test, expect } from './support/test.js';
+import { readFileSync } from 'node:fs';
+import { BackgroundJobsHarness } from './support/background_jobs_harness.js';
+
+let app;
+test.afterEach(async () => { if (app) await app.cleanup(); app = null; });
+
+async function mount(page) {
+  app = new BackgroundJobsHarness(page);
+  await app.install(); await app.goto(); await app.openSession(); await app.openJobs();
+  await expect(page.getByRole('region', { name: 'Job output' })).toContainText('ready 你好🙂');
+}
+
+async function expandHistory(page) {
+  const toggle = page.locator('.jobs-history-toggle');
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+}
+
+test('real background output follows, pauses, resumes, copies its file and stops', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await mount(page);
+  await expect(page.locator('.jobs-id').first()).toHaveText('bg-…456789ab');
+  await expect(page.locator('.jobs-id').first()).toHaveAttribute('title', app.liveId);
+  await page.getByRole('button', { name: 'Copy job ID', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(app.liveId);
+  const output = page.getByRole('region', { name: 'Job output' });
+  app.write('stdout without newline'); app.write('\nstderr captured\n', true);
+  await expect(output).toContainText('stdout without newline');
+  await expect(output).toContainText('stderr captured');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  app.write('while paused\n');
+  await expect.poll(() => readFileSync(app.livePath, 'utf8')).toContain('while paused');
+  await expect(output).not.toContainText('while paused');
+  await page.getByRole('button', { name: 'Follow output', exact: true }).click();
+  await expect(output).toContainText('while paused');
+  await page.getByRole('button', { name: 'Copy path', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(app.livePath);
+  await page.getByRole('button', { name: 'Copy tail command', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("'\\''");
+  app.write(Array.from({ length: 150 }, (_, i) => `build step ${i} passed\n`).join(''));
+  await expect(output).toContainText('build step 149 passed');
+  await expect.poll(() => output.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(25);
+  await output.evaluate(el => { el.scrollTop = 0; });
+  await expect(page.getByRole('button', { name: 'Follow output', exact: true })).toBeVisible();
+  const top = await output.evaluate(el => el.scrollTop);
+  app.write('new output while reading earlier lines\n');
+  await expect.poll(() => readFileSync(app.livePath, 'utf8')).toContain('new output while reading');
+  await expect.poll(() => output.evaluate(el => el.scrollTop)).toBe(top);
+
+  // Page reconnect recovers retained job identity and folded history.
+  app.write('persist across reconnect\n');
+  await expect.poll(() => readFileSync(app.livePath, 'utf8')).toContain('persist across reconnect');
+  await page.reload(); await app.openSession(); await app.openJobs();
+  await expect(output).toContainText('persist across reconnect');
+  await expect(page.getByRole('button', { name: /Earlier failing test run/ })).toHaveCount(0);
+  await expandHistory(page);
+  await expect(page.getByRole('button', { name: /Earlier failing test run/ })).toBeVisible();
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByRole('button', { name: 'Stop job', exact: true }).click();
+  await expect(page.locator('.jobs-detail-title')).toContainText('Stopped');
+  await expect(page.getByRole('button', { name: 'Stop job', exact: true })).toHaveCount(0);
+  expect(app.requests.filter(request => request.method === 'jobs.stop').map(request => request.params.generation)).toEqual(['runtime-new']);
+  expect(readFileSync(app.livePath, 'utf8')).toContain('stderr captured');
+  const stop = app.requests.find(r => r.method === 'jobs.stop');
+  expect(stop.params).toMatchObject({ scope: { session: 'session-1', workspace: '/workspace' }, generation: 'runtime-new', job_id: app.liveId });
+  expect(app.requests.filter(r => r.method === 'jobs.read').every(r => r.params.limit <= 65536)).toBe(true);
+});
+
+test('historical selection rejects late reads, reports errors and fits a narrow panel', async ({ page }) => {
+  await mount(page);
+  app.rpcDelays.set('jobs.read', 1200);
+  app.write('must stay with the live job\n');
+  await expect.poll(() => app.requests.filter(r => r.method === 'jobs.read').length).toBeGreaterThan(1);
+  app.rpcDelays.delete('jobs.read');
+  await expandHistory(page);
+  await page.getByRole('button', { name: /Earlier failing test run/ }).click();
+  const output = page.getByRole('region', { name: 'Job output' });
+  await expect(output).toContainText('old failed job output');
+  await expect(page.locator('.jobs-detail-title')).toContainText('Failed · exit 7');
+  await expect(page.getByRole('button', { name: 'Stop job', exact: true })).toHaveCount(0);
+  await page.waitForTimeout(1400); // The deliberately delayed obsolete reply must arrive.
+  await expect(output).not.toContainText('must stay with the live job');
+  app.rpcErrors.set('jobs.read', 'Output file is missing: ENOENT');
+  await page.getByRole('button', { name: 'Reload tail', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Output file is missing');
+  await expect(page.locator('.jobs-output-note')).toHaveText('Output unavailable · reload to retry.');
+  app.rpcErrors.delete('jobs.read');
+  await page.getByRole('button', { name: 'Reload tail', exact: true }).click();
+  await expect(output).toContainText('old failed job output');
+  await page.setViewportSize({ width: 1000, height: 850 });
+  await expect.poll(() => page.locator('.jobs-panel').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Copy tail command', exact: true })).toBeInViewport();
+});
+
+test('a controllable job without a log still exposes Stop and its full ID', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  app = new BackgroundJobsHarness(page);
+  app.jobs[0].output_path = null;
+  app.jobs[0].job.output_file = null;
+  await app.install(); await app.goto(); await app.openSession(); await app.openJobs();
+  await expect(page.getByRole('button', { name: 'Copy path', exact: true })).toHaveCount(0);
+  await expect(page.locator('.jobs-output-note')).toHaveText('No retained log file for this job.');
+  await page.getByRole('button', { name: 'Copy job ID', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(app.liveId);
+  await expect(page.getByRole('region', { name: 'Job output' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Stop job', exact: true }).click();
+  await expect(page.locator('.jobs-detail-title')).toContainText('Stopped');
+  expect(app.requests.filter(request => request.method === 'jobs.stop').map(request => request.params.generation)).toEqual(['runtime-new']);
+});
+
+test('UUID suffix collisions expand labels while selection and copying retain full IDs', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  app = new BackgroundJobsHarness(page);
+  const otherId = '0194e3c1-2346-7abc-8def-abcd456789ab';
+  const other = app.view('runtime-new', otherId, app.oldPath, { kind: 'exited', code: 0 });
+  other.job.description = 'Same short suffix';
+  app.jobs.push(other);
+  await app.install(); await app.goto(); await app.openSession(); await app.openJobs();
+  await expect(page.locator('.jobs-id')).toHaveText(['bg-…0123456789ab', 'bg-1', 'bg-…abcd456789ab']);
+  await expandHistory(page);
+  await page.getByRole('button', { name: /Same short suffix/ }).click();
+  await expect(page.getByRole('region', { name: 'Job output' })).toContainText('old failed job output');
+  await page.getByRole('button', { name: 'Copy job ID', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(otherId);
+  expect(app.requests.some(r => r.method === 'jobs.read' && r.params.target.job_id === otherId)).toBe(true);
+  await page.setViewportSize({ width: 1000, height: 850 });
+  await expect.poll(() => page.locator('.jobs-panel').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Copy job ID', exact: true })).toBeInViewport();
+});
+
+test('groups lifecycle states and defaults to an active job even after newer history', async ({ page }) => {
+  app = new BackgroundJobsHarness(page);
+  const live = app.jobs[0];
+  const fixtures = [
+    ['completed', { kind: 'exited', code: 0 }, 'Completed'],
+    ['stopped', { kind: 'stopped', reason: 'user' }, 'Stopped'],
+    ['interrupted', { kind: 'interrupted' }, 'Interrupted'],
+    ['limited', { kind: 'stopped', reason: 'time_limit' }, 'Stopped · time limit reached'],
+    ['stopping', { kind: 'stopping' }, 'Stopping…'],
+  ];
+  for (const [id, state] of fixtures) {
+    const view = app.view('runtime-new', id, app.oldPath, state);
+    view.job.description = `Lifecycle ${id}`;
+    // Even a controllable stopping job must not offer a second stop request.
+    view.controllable = state.kind === 'stopping';
+    app.jobs.push(view);
+  }
+  app.jobs.splice(0, 1); app.jobs.splice(1, 0, live);
+  await app.install(); await app.goto(); await app.openSession(); await app.openJobs();
+  await expect(page.getByRole('region', { name: 'Job output' })).toContainText('ready 你好🙂');
+  const active = page.getByRole('group', { name: 'In progress', exact: true });
+  const history = page.getByRole('group', { name: 'History', exact: true });
+  await expect(active.locator('.jobs-row')).toHaveCount(2);
+  await expect(history.locator('.jobs-row')).toHaveCount(5);
+  expect(await page.locator('.jobs-group').evaluateAll(groups => groups.map(el => el.getAttribute('aria-label')))).toEqual(['In progress', 'History']);
+  await expect(page.locator('.jobs-history-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await expandHistory(page);
+  for (const [id, , label] of fixtures) {
+    await page.getByRole('button', { name: new RegExp(`Lifecycle ${id}`) }).click();
+    await expect(page.locator('.jobs-detail-title')).toContainText(label);
+    if (id === 'stopping') {
+      await expect(page.getByRole('button', { name: 'Stopping…', exact: true })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    } else {
+      await expect(page.locator('.jobs-output-note')).toHaveText('Output ended');
+      await expect(page.getByRole('button', { name: /^(Stop job|Pause|Follow output)$/ })).toHaveCount(0);
+      if (id === 'interrupted') {
+        await expect(page.locator('.jobs-detail')).toContainText('End time unavailable');
+        await expect(page.locator('.jobs-detail')).not.toContainText('Running for');
+      }
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1000, height: 850 });
+  await page.getByRole('button', { name: /Lifecycle limited/ }).click();
+  await expect.poll(() => page.locator('.jobs-panel, .jobs-row, .jobs-status').evaluateAll(elements => elements.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+  expect(app.requests.filter(r => r.method === 'jobs.stop')).toHaveLength(0);
+});
+
+test('completion drains paused output then stops log polling while history stays fresh', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await mount(page);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  app.write('x'.repeat(65536 * 9) + '\nCOMPLETED WHILE PAUSED\n');
+  app.child.stdin.end();
+  const output = page.getByRole('region', { name: 'Job output' });
+  await expect(page.locator('.jobs-detail-title')).toContainText('Completed');
+  await expect(page.getByRole('group', { name: 'In progress', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'History', exact: true }).locator('.jobs-row.selected')).toContainText('Watch build output');
+  await expect(output).toContainText('COMPLETED WHILE PAUSED');
+  await expect(page.locator('.jobs-output-note')).toContainText('Output ended');
+  await expect(page.getByRole('button', { name: /^(Stop job|Pause|Follow output)$/ })).toHaveCount(0);
+  const timing = page.locator('.jobs-detail-meta').filter({ hasText: 'Ended' });
+  const finalTiming = await timing.textContent();
+  expect(finalTiming).toContain('Total');
+  const reads = app.requests.filter(r => r.method === 'jobs.read').length;
+  const lists = app.requests.filter(r => r.method === 'jobs.list').length;
+  await expect.poll(() => app.requests.filter(r => r.method === 'jobs.list').length).toBeGreaterThan(lists + 1);
+  expect(app.requests.filter(r => r.method === 'jobs.read')).toHaveLength(reads);
+  await expect(timing).toHaveText(finalTiming);
+  await page.getByRole('button', { name: 'Copy tail command', exact: true }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).not.toContain(' -f ');
+  await page.getByRole('button', { name: 'Reload tail', exact: true }).click();
+  await expect(output).toContainText('COMPLETED WHILE PAUSED');
+  await expect(page.locator('.jobs-output-note')).toContainText('Output ended');
+  expect(app.requests.filter(r => r.method === 'jobs.read').length).toBeGreaterThan(reads);
+  await page.setViewportSize({ width: 1000, height: 850 });
+  await expect.poll(() => page.locator('.jobs-panel').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test('history stays folded by default while active jobs remain visible across refreshes', async ({ page }) => {
+  await mount(page);
+  const toggle = page.locator('.jobs-history-toggle');
+  const active = page.getByRole('group', { name: 'In progress', exact: true });
+  const oldJob = page.getByRole('button', { name: /Earlier failing test run/ });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(active.getByRole('button', { name: /Watch build output/ })).toBeVisible();
+  await expect(oldJob).toHaveCount(0);
+  await page.locator('.jobs-panel').getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.focus(); await page.keyboard.press('Enter');
+  await expect(oldJob).toBeVisible();
+  const lists = app.requests.filter(r => r.method === 'jobs.list').length;
+  await expect.poll(() => app.requests.filter(r => r.method === 'jobs.list').length).toBeGreaterThan(lists);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await oldJob.click();
+  await expect(page.getByRole('region', { name: 'Job output' })).toContainText('old failed job output');
+  await toggle.click();
+  await expect(oldJob).toHaveCount(0);
+  await expect(active.getByRole('button', { name: /Watch build output/ })).toBeVisible();
+  await active.getByRole('button', { name: /Watch build output/ }).click();
+  // A completing selection remains readable without opening its History group.
+  await page.getByRole('button', { name: 'Stop job', exact: true }).click();
+  await expect(page.locator('.jobs-detail-title')).toContainText('Stopped');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('background program calls update live and retain edit diffs after reload', async ({ page }) => {
+  app = new BackgroundJobsHarness(page);
+  const job = app.jobs[0].job;
+  job.data = { ptc_calls: [
+    { name: 'edit', arguments: { path: 'note.txt', start_line: 1, old_string: 'before', new_string: 'after' }, status: 'running' },
+  ] };
+  await app.install(); await app.goto(); await app.openSession(); await app.openJobs();
+  const trace = page.locator('.job-program-calls');
+  await trace.locator(':scope > summary').click();
+  await expect(trace.locator('.tool-status-spinner')).toBeVisible();
+  job.data.ptc_calls[0].status = 'done';
+  job.data.ptc_calls[0].result = { content: 'Updated note.txt', is_error: false };
+  job.revision++;
+  await page.locator('.jobs-panel').getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(trace.getByRole('img', { name: 'Tool succeeded' })).toBeVisible();
+  await expect(trace.locator('.tool-status-spinner')).toHaveCount(0);
+  await page.reload(); await app.openSession(); await app.openJobs();
+  await trace.locator(':scope > summary').click();
+  const edit = trace.locator('details.tool-call').first();
+  await edit.locator(':scope > summary').click();
+  await expect(edit).toContainText('before');
+  await expect(edit).toContainText('after');
+  await expect(edit.getByRole('img', { name: 'Tool succeeded' })).toBeVisible();
+  job.cleanup_error = 'PTC script exited with unfinished tool calls';
+  job.state = { kind: 'exited', code: 0 };
+  job.revision++;
+  await page.locator('.jobs-panel').getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(page.locator('.jobs-detail-title')).toContainText('Failed · cleanup incomplete');
+  await expect(page.getByRole('alert')).toContainText('unfinished tool calls');
+  job.cleanup_error = null;
+  job.state = { kind: 'interrupted' };
+  job.data.ptc_calls[0] = { name: 'edit', arguments: { path: 'note.txt' }, status: 'running' };
+  job.revision++;
+  await page.reload(); await app.openSession(); await app.openJobs();
+  await expandHistory(page);
+  await page.getByRole('button', { name: /Watch build output/ }).click();
+  await trace.locator(':scope > summary').click();
+  await expect(trace.getByRole('img', { name: 'Tool failed' })).toBeVisible();
+  await expect(trace.locator('.tool-status-spinner')).toHaveCount(0);
+});
+
+test('subagent and worker jobs read as agents with outcome, spend, transcript, and worktree status', async ({ page }) => {
+  app = new BackgroundJobsHarness(page);
+  const live = app.view('runtime-new', 'agent-live', app.oldPath, { kind: 'running' });
+  live.job.command = 'openseek run --kind explore --session session-1-sr-1';
+  live.job.subagent = {
+    kind: 'explore', label: 'where is the parser built?', session: 'session-1-sr-1',
+    launch: { kind: 'direct' }, workspace: { kind: 'in_place' },
+  };
+  const done = app.view('runtime-new', 'agent-done', app.oldPath, { kind: 'exited', code: 0 });
+  done.job.command = 'openseek run --kind review --session session-1-sr-2';
+  done.job.subagent = {
+    kind: 'review', label: 'audit the CSV change', session: 'session-1-sr-2',
+    launch: { kind: 'direct' }, workspace: { kind: 'in_place' },
+    outcome: { kind: 'captured' },
+    usage: { kind: 'known', steps: 12, prompt_tokens: 1000, completion_tokens: 200, source: 'result' },
+    report: { kind: 'stored' },
+  };
+  const worktree = (state) => ({
+    name: 'csv-quotes', path: '/work/demo/.worktrees/csv-quotes',
+    branch: 'openseek/csv-quotes--1a2b3c4d-sr-3', base: '5e1f0a7', allowed_paths: ['src/csv'], state,
+  });
+  const committed = app.view('runtime-new', 'agent-worker', app.oldPath, { kind: 'exited', code: 0 });
+  committed.job.command = 'openseek run --kind worker --session session-1-sr-3';
+  committed.job.subagent = {
+    kind: 'worker', label: 'handle escaped quotes', session: 'session-1-sr-3',
+    launch: { kind: 'direct' },
+    workspace: { kind: 'worktree', worktree: worktree({ kind: 'committed', commit: '9c41d2e8f0b7a6c5d4e3f2a1b0c9d8e7f6a5b4c3' }) },
+    outcome: { kind: 'captured' },
+    usage: { kind: 'known', steps: 21, prompt_tokens: 3000, completion_tokens: 400, source: 'result' },
+    report: { kind: 'stored' },
+  };
+  const rejected = app.view('runtime-new', 'agent-stray', app.oldPath, { kind: 'exited', code: 0 });
+  rejected.job.command = 'openseek run --kind worker --session session-1-sr-4';
+  rejected.job.subagent = {
+    kind: 'worker', label: 'rename the reader', session: 'session-1-sr-4',
+    launch: { kind: 'direct' },
+    workspace: { kind: 'worktree', worktree: { ...worktree({ kind: 'unmergeable', defects: ['out-of-scope changes (allowed: src/csv): src/main.mbt'] }), name: 'reader', path: '/work/demo/.worktrees/reader', branch: 'openseek/reader--1a2b3c4d-sr-4' } },
+    outcome: { kind: 'captured' },
+    report: { kind: 'stored' },
+  };
+  app.jobs.splice(0, app.jobs.length, live, done, committed, rejected);
+  await app.install(); await app.goto(); await app.openSession(); await app.openJobs();
+  const active = page.getByRole('group', { name: 'In progress', exact: true });
+  await expect(active.locator('.jobs-row')).toHaveCount(1);
+  await expect(active.locator('.jobs-command')).toHaveText('explore: where is the parser built?');
+  await expandHistory(page);
+  const history = page.getByRole('group', { name: 'History', exact: true });
+  const reviewRow = history.locator('.jobs-row', { hasText: 'review: audit the CSV change' });
+  await expect(reviewRow.locator('.jobs-command')).toHaveText('review: audit the CSV change');
+  await expect(reviewRow.locator('.jobs-status')).toHaveText('Reported');
+  await expect(reviewRow.locator('.jobs-row-meta')).toContainText('12 steps · 1200 tokens');
+  await reviewRow.click();
+  const detail = page.locator('.jobs-detail');
+  await expect(detail).toContainText('Session: session-1-sr-2');
+  await expect(page.getByRole('button', { name: 'Open transcript', exact: true })).toBeVisible();
+
+  await history.locator('.jobs-row', { hasText: 'worker: handle escaped quotes' }).click();
+  await expect(detail).toContainText('Worktree csv-quotes · branch openseek/csv-quotes--1a2b3c4d-sr-3');
+  await expect(detail.locator('.jobs-worktree-state')).toHaveText('Worktree: committed 9c41d2e8f0 on its branch, ready to take');
+  await expect(detail).toContainText('/work/demo/.worktrees/csv-quotes');
+  await expect(page.getByRole('button', { name: 'Copy worktree path', exact: true })).toBeVisible();
+  await history.locator('.jobs-row', { hasText: 'worker: rename the reader' }).click();
+  await expect(detail.locator('.jobs-worktree-state')).toHaveText('Worktree: not mergeable; kept for inspection');
+  await expect(detail.locator('.jobs-worktree-reason')).toHaveText('out-of-scope changes (allowed: src/csv): src/main.mbt');
+  await page.emulateMedia({ colorScheme: 'dark' });
+});

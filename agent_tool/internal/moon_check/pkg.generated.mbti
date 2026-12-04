@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/internal/moon_check"
+
+// Values
+pub const MaxOutputChars : Int32 = 12000
+
+pub const TimeoutMs : Int32 = 30000
+
+pub fn format_output(Int32?, String, Bool) -> String
+
+pub async fn nearest_project_dir(String) -> String?
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

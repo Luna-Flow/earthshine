@@ -1,0 +1,19 @@
+import {
+  "moonbitlang/editor/base/browser" @base_browser,
+  "openseek_desktop/uri",
+  "openseek_desktop/frontend/i18n",
+  "moonbitlang/core/async",
+  "moonbit-community/rabbita/dom",
+  "moonbit-community/rabbita/js",
+  "moonbitlang/core/deque",
+  "moonbitlang/core/json",
+  "moonbitlang/editor/base/common",
+  "openseek_desktop/commands",
+  "openseek_desktop/protocol",
+}
+
+supported_targets = "js"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

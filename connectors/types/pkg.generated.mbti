@@ -1,0 +1,57 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek_connectors/types"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ConnectorAuthorization {
+  attempt : String
+  url : String
+  code : String?
+}
+pub impl @json.FromJson for ConnectorAuthorization
+pub impl @json.ToJson for ConnectorAuthorization
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConnectorInfo {
+  id : String
+  name : String
+  skill : String
+  source : String
+  auth : String
+  connected : Bool
+  error : String?
+}
+pub impl @json.FromJson for ConnectorInfo
+pub impl @json.ToJson for ConnectorInfo
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConnectorReply {
+  connectors : Array[ConnectorInfo]
+  authorization : ConnectorAuthorization?
+  error : String?
+}
+pub fn ConnectorReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ConnectorReply
+pub impl @json.ToJson for ConnectorReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConnectorRequest {
+  id : String
+  attempt : String?
+}
+pub fn ConnectorRequest::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ConnectorRequest
+pub impl @json.ToJson for ConnectorRequest
+
+// Type aliases
+
+// Traits

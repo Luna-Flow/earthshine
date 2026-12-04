@@ -1,0 +1,113 @@
+///|
+/// `ReviewReport` is the stable, versioned contract returned by every review
+/// front-end (the headless `--review` CLI today; TUI / MCP later) and consumed
+/// by external agents that dispatch a review to OpenSeek. The JSON shape is the
+/// integration boundary, so it is kept deliberately flat and string-typed.
+
+///|
+/// A single review finding at an optional source location.
+#derive(Debug, Eq, ToJson, FromJson)
+struct Finding {
+  file : String
+  line : Int32?
+  severity : String
+  category : String
+  title : String
+  detail : String
+  suggestion : String?
+}
+
+///|
+/// The change set the review covered.
+#derive(Debug, Eq, ToJson, FromJson)
+struct ReviewScope {
+  base : String
+  head : String
+  files : Array[String]
+}
+
+///|
+/// Deterministic preflight signals that ground the review in the compiler/tests
+/// rather than model opinion.
+#derive(Debug, Eq, ToJson, FromJson)
+struct ReviewStats {
+  files_reviewed : Int32
+  findings : Int32
+  build : String
+  tests : String
+}
+
+///|
+/// The full review report. Abstract: the representation stays inside this
+/// package; callers reach it through the accessors and JSON contract below.
+#derive(Debug, Eq, ToJson, FromJson)
+struct ReviewReport {
+  schema_version : Int32
+  scope : ReviewScope
+  findings : Array[Finding]
+  summary : String
+  stats : ReviewStats
+}
+
+///|
+/// The schema version this build emits and accepts.
+let current_schema_version : Int32 = 1
+
+///|
+/// Allowed severity values, ordered most to least severe.
+fn severities() -> Array[String] {
+  ["blocker", "high", "medium", "low", "nit"]
+}
+
+///|
+/// Parse a report from JSON, returning the report or a human-readable error.
+pub fn ReviewReport::parse(json : Json) -> Result[ReviewReport, String] {
+  let report : ReviewReport = @json.from_json(json) catch {
+    e => return Err("invalid review report JSON: \{e}")
+  }
+  Ok(report)
+}
+
+///|
+/// Validate a report against the contract. Returns the list of problems; an
+/// empty list means the report is valid. The `submit_review` tool uses this to
+/// reject malformed model output and ask for a retry.
+pub fn ReviewReport::validate(self : ReviewReport) -> Array[String] {
+  let problems : Array[String] = []
+  if self.schema_version != current_schema_version {
+    problems.push(
+      "schema_version must be \{current_schema_version}, got \{self.schema_version}",
+    )
+  }
+  if self.summary.is_blank() {
+    problems.push("summary must not be empty")
+  }
+  let allowed = severities()
+  for finding in self.findings {
+    if !allowed.contains(finding.severity) {
+      problems.push(
+        "finding '\{finding.title}': invalid severity '\{finding.severity}'",
+      )
+    }
+    if finding.file == "" {
+      problems.push("a finding has an empty file path")
+    }
+    if finding.title == "" {
+      problems.push("a finding has an empty title")
+    }
+    if finding.category == "" {
+      problems.push("finding '\{finding.title}': empty category")
+    }
+    if finding.detail == "" {
+      problems.push("finding '\{finding.title}': empty detail")
+    }
+  }
+  problems
+}
+
+///|
+test "parse reports an error on malformed json" {
+  guard ReviewReport::parse(null) is Err(_) else {
+    fail("expected parse error")
+  }
+}

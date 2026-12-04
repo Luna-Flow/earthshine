@@ -1,0 +1,83 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/viewer/common/diff"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/viewer/common/model",
+}
+
+// Values
+pub fn get_line_document_diff_provider() -> LineDocumentDiffProvider
+
+pub fn normalize_and_validate_document_diff(DocumentDiff, @model.TextSnapshot, @model.TextSnapshot) -> DocumentDiff?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DetailedLineRangeMapping {
+  original : @common.LineRange
+  modified : @common.LineRange
+  inner_changes : Array[RangeMapping]?
+}
+pub fn DetailedLineRangeMapping::DetailedLineRangeMapping(@common.LineRange, @common.LineRange, Array[RangeMapping]?) -> Self
+pub fn DetailedLineRangeMapping::get_inner_changes(Self) -> Array[(@common.Range, @common.Range)]?
+pub fn DetailedLineRangeMapping::line_mapping(Self) -> LineRangeMapping
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DocumentDiff {
+  changes : Array[DocumentDiffChange]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DocumentDiffChange {
+  kind : DocumentDiffChangeKind
+  mapping : DetailedLineRangeMapping
+}
+pub fn DocumentDiffChange::DocumentDiffChange(DetailedLineRangeMapping, kind? : DocumentDiffChangeKind) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DocumentDiffChangeKind {
+  Visible
+  Ignored
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DocumentDiffOptions {
+  ignore_trim_whitespace : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub struct LineDocumentDiffProvider {
+  _unit : Unit
+}
+pub fn LineDocumentDiffProvider::LineDocumentDiffProvider() -> Self
+pub fn LineDocumentDiffProvider::compute_diff(Self, @model.TextSnapshot, @model.TextSnapshot, DocumentDiffOptions) -> DocumentDiff
+pub fn LineDocumentDiffProvider::equal(Self, Self) -> Bool
+pub fn LineDocumentDiffProvider::not_equal(Self, Self) -> Bool
+pub fn LineDocumentDiffProvider::on_did_change(Self, () -> Unit) -> @common.Disposable
+pub fn LineDocumentDiffProvider::to_repr(Self) -> @debug.Repr
+pub impl DocumentDiffProvider for LineDocumentDiffProvider
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LineRangeMapping {
+  original : @common.LineRange
+  modified : @common.LineRange
+}
+pub fn LineRangeMapping::LineRangeMapping(@common.LineRange, @common.LineRange) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RangeMapping {
+  original : @common.Range
+  modified : @common.Range
+}
+pub fn RangeMapping::RangeMapping(@common.Range, @common.Range) -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait DocumentDiffProvider {
+  fn compute_diff(Self, @model.TextSnapshot, @model.TextSnapshot, DocumentDiffOptions) -> DocumentDiff raise
+  fn on_did_change(Self, () -> Unit) -> @common.Disposable
+}

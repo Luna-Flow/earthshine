@@ -1,0 +1,73 @@
+import {
+  "tonyfettes/url",
+  "openseek_desktop/backend/internal/session_import",
+  "moonbitlang/x/crypto",
+  "moonbitlang/core/encoding/base64",
+  "moonbitlang/x/uuid" @x_uuid,
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/async/os_error",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek/deepseek/client",
+  "moonbitlang/openseek/agent_session/log" @session_log,
+  "moonbitlang/openseek/workspace_file_ref",
+  "moonbitlang/openseek/agent_session/store",
+  "moonbitlang/openseek/viz_export",
+  "moonbitlang/openseek_protocol" @wire,
+  "moonbitlang/jsonl",
+  "openseek_desktop/backend/internal/env",
+  "openseek_desktop/backend/internal/message_receipts",
+  "openseek_desktop/backend/internal/fsx",
+  "moonbitlang/openseek/atomic_file" @openseek/atomic_file,
+  "openseek_desktop/backend/internal/files",
+  "openseek_desktop/backend/internal/home",
+  "openseek_desktop/backend/moonbit",
+  "openseek_desktop/backend/mcp",
+  "openseek_desktop/backend/pathx",
+  "openseek_desktop/backend/internal/processx",
+  "openseek_desktop/protocol",
+  "openseek_desktop/backend/internal/search",
+  "openseek_desktop/backend/internal/session_record",
+  "openseek_desktop/backend/internal/session_store",
+  "moonbitlang/openseek/skill_library",
+  "openseek_desktop/backend/internal/subrun",
+  "openseek_desktop/backend/internal/workflow",
+  "openseek_desktop/backend/uuid",
+  "openseek_desktop/backend/internal/worktree",
+  "openseek_desktop/backend/internal/workspaces",
+  "openseek_desktop/backend/resources",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/env" @sys,
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "tonyfettes/xlog",
+}
+
+import {
+  "moonbitlang/core/async/socket",
+  "openseek_desktop/backend/internal/gitx",
+  "openseek_desktop/backend/internal/work_dir",
+} for "wbtest"
+
+import {
+  "moonbitlang/openseek_protocol/command_context",
+} for "test"
+
+warnings = "+test_unqualified_package+unnecessary_annotation+unnecessary_view_op+ambiguous_range_direction+unqualified_local_using"
+
+supported_targets = "+native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+    "moonbitlang/core/async/http",
+    "moonbitlang/core/async/os_error",
+    "moonbitlang/core/async/process",
+    "moonbitlang/core/async/socket",
+  ],
+)

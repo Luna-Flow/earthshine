@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/eval/prompt_task/harness"
+
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/deepseek",
+}
+
+// Values
+pub async fn analyze_run(String) -> EvalReport
+
+pub async fn analyze_suite(String) -> SuiteReport
+
+pub fn default_toml_validation_probes() -> Array[ValidationProbeSpec]
+
+pub fn manifest_path(String) -> String
+
+pub async fn run_experiments(Config) -> RunManifest
+
+pub async fn run_suite(SuiteConfig) -> SuiteManifest
+
+pub async fn suite_config_from_file(String, api_key~ : String, out_dir~ : String, repo_root~ : String, engine~ : String, system_prompt_file~ : String, system_prompt_addendum_file~ : String) -> SuiteConfig
+
+pub async fn suite_manifest_exists(String) -> Bool
+
+pub fn suite_manifest_path(String) -> String
+
+// Errors
+
+// Types and methods
+pub struct Config {
+  api_key : String
+  model : @deepseek.Model
+  runs : Int32
+  concurrency : Int32
+  min_successes : Int32
+  max_steps : Int32
+  prompt_label : String
+  task_file : String
+  system_prompt_file : String
+  // private fields
+}
+pub fn Config::Config(api_key~ : String, model~ : @deepseek.Model, problem_id~ : String, runs~ : Int32, concurrency~ : Int32, min_successes~ : Int32, max_steps~ : Int32, out_dir~ : String, repo_root~ : String, engine? : String, prompt_label~ : String, task_file~ : String, validation_probes~ : Array[ValidationProbeSpec], system_prompt_file~ : String, system_prompt_addendum_file~ : String) -> Self
+
+type EvalReport
+pub fn EvalReport::failure_message(Self) -> String
+pub fn EvalReport::markdown(Self) -> String
+pub fn EvalReport::passed(Self) -> Bool
+
+#derive(@json.ToJson)
+pub struct RunManifest {
+  out_dir : String
+  // private fields
+}
+
+type SuiteConfig
+
+#derive(@json.ToJson)
+pub struct SuiteManifest {
+  out_dir : String
+  // private fields
+}
+
+type SuiteReport
+pub fn SuiteReport::failure_message(Self) -> String
+pub fn SuiteReport::markdown(Self) -> String
+pub fn SuiteReport::passed(Self) -> Bool
+
+#derive(@json.ToJson)
+type ValidationProbeSpec
+
+// Type aliases
+
+// Traits

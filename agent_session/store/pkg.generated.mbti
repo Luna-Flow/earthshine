@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_session/store"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek_protocol",
+}
+
+// Values
+
+// Errors
+pub suberror TitleBackfillError {
+  TitleBackfillError(title~ : String, cause~ : Error)
+}
+
+// Types and methods
+pub(all) enum SessionClaim {
+  Claimed(token~ : String)
+  Taken
+}
+
+#derive(@debug.Debug)
+type SessionListing
+pub fn SessionListing::first_prompt(Self) -> String
+pub fn SessionListing::id(Self) -> @agent_session.SessionId
+pub fn SessionListing::last_active_unix_seconds(Self) -> Int64?
+pub fn SessionListing::title(Self) -> String?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionModel {
+  model : @deepseek.Model
+  thinking : @deepseek.ThinkingMode
+}
+pub impl @json.ToJson for SessionModel
+
+#derive(@debug.Debug)
+type SessionStore
+pub fn SessionStore::SessionStore(String) -> Self
+pub async fn SessionStore::accept_claim(Self, @agent_session.SessionId, String) -> Unit
+pub async fn SessionStore::append(Self, @agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session
+pub async fn SessionStore::artifact_dir(Self, @agent_session.SessionId) -> String
+pub async fn SessionStore::backfill_title(Self, @agent_session.SessionId) -> String?
+pub fn SessionStore::base_prompt_file(Self, @agent_session.SessionId) -> String raise
+pub async fn SessionStore::claim(Self, @agent_session.SessionId) -> SessionClaim
+pub async fn SessionStore::compact(Self, @agent_session.Session, content~ : String, from_sequence~ : Int32, to_sequence~ : Int32) -> @agent_session.Session
+pub async fn SessionStore::create(Self, @agent_session.Session) -> Unit
+pub async fn SessionStore::exists(Self, @agent_session.SessionId) -> Bool
+pub async fn SessionStore::fork(Self, @agent_session.SessionId, @agent_session.SessionId, through? : Int32, system_prompt~ : String, base_prompt? : String, notice? : String) -> @agent_session.Session
+pub fn SessionStore::inbox_path(Self, @agent_session.SessionId) -> String raise
+pub fn SessionStore::job_logs_dir(Self, @agent_session.SessionId) -> String raise
+pub async fn SessionStore::latest(Self) -> @agent_session.SessionId?
+pub async fn SessionStore::list(Self) -> Array[@agent_session.SessionId]
+pub async fn SessionStore::listings(Self) -> Array[SessionListing]
+pub async fn SessionStore::load(Self, @agent_session.SessionId) -> @agent_session.Session
+pub async fn SessionStore::model(Self, @agent_session.SessionId) -> SessionModel?
+pub async fn SessionStore::prediction(Self, @agent_session.SessionId) -> @openseek_protocol.PredictionRecord?
+pub async fn SessionStore::read_base_prompt(Self, @agent_session.SessionId) -> String?
+pub fn SessionStore::report_file(Self, @agent_session.SessionId) -> String raise
+pub fn SessionStore::root(Self) -> String
+pub async fn SessionStore::save_model(Self, @agent_session.SessionId, SessionModel) -> Unit
+pub async fn SessionStore::save_prediction(Self, @agent_session.Session, @openseek_protocol.PredictionRecord) -> Unit
+pub async fn SessionStore::save_report(Self, @agent_session.SessionId, @json.Json) -> Unit
+pub async fn SessionStore::scratch_dir(Self, @agent_session.SessionId) -> String
+pub fn SessionStore::session_file(Self, @agent_session.SessionId) -> String raise
+pub async fn SessionStore::set_title(Self, @agent_session.SessionId, String) -> Unit
+pub async fn SessionStore::settle_claim(Self, @agent_session.SessionId) -> Unit
+pub async fn SessionStore::title(Self, @agent_session.SessionId) -> String?
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,23 @@
+import {
+  "moonbitlang/moon_workspace/language" @workspace_ide,
+  "openseek_desktop/backend/internal/work_dir",
+  "openseek_desktop/backend/moonbit",
+  "openseek_desktop/backend/pathx",
+  "moonbitlang/core/async/fs",
+}
+
+import {
+  "moonbitlang/core/async",
+  "openseek_desktop/backend/internal/fsx",
+  "openseek_desktop/backend/internal/processx",
+  "openseek_desktop/backend/internal/search",
+} for "wbtest"
+
+supported_targets = "+native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+  ],
+)

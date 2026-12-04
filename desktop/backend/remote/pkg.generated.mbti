@@ -1,0 +1,32 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/remote"
+
+import {
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/io",
+  "openseek_desktop/backend/api",
+}
+
+// Values
+pub async fn serve_app_server(@api.ApiState, &@io.BinaryReader, &@io.BinaryWriter) -> Unit
+
+// Errors
+
+// Types and methods
+pub struct LocalConsole {
+  server : @http.Server
+  name : String
+  // private fields
+}
+pub async fn LocalConsole::bind(port~ : Int32, account_origin? : String) -> Self
+pub fn LocalConsole::entry_url(Self) -> String
+pub fn LocalConsole::origin(Self) -> String
+pub async fn LocalConsole::run(Self, @api.ApiState, root~ : String, entry~ : String) -> Unit
+
+type RelayActor
+pub fn RelayActor::RelayActor(@api.ApiState, announce~ : (String) -> Unit) -> Self
+pub async fn RelayActor::run(Self) -> Unit
+
+// Type aliases
+
+// Traits

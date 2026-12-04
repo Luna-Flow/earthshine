@@ -1,0 +1,12 @@
+import {
+  "moonbitlang/core/encoding/base64",
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/core/json",
+}
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+} for "test"
+
+warnings = "+unnecessary_annotation"

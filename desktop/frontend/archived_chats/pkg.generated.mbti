@@ -1,0 +1,66 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/archived_chats"
+
+import {
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/debug",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/sidebar/conversation",
+}
+
+// Values
+pub fn component(@rabbita.Val[@i18n.Locale], @rabbita.Val[Array[Group]], Actions) -> @rabbita.Val[@html.Html]
+
+pub fn text(@i18n.Locale, Message) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Actions {
+  open : (@conversation.Id) -> @cmd.Cmd
+  restore : (@conversation.Id) -> @cmd.Cmd
+  delete : (@conversation.Id) -> @cmd.Cmd
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Group {
+  kind : GroupKind
+  rows : Array[@conversation.Input]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GroupKind {
+  Chats
+  Project(String)
+  Other
+}
+
+pub(all) enum Message {
+  Title
+  Description
+  ArchivedCount(Int32)
+  Filter
+  Chats
+  Other
+  Empty
+  NoMatches
+  Restore
+  Delete
+  CloudBadge
+  CodexBadge
+}
+
+pub enum Msg {
+  QueryChanged(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct State {
+  query : String
+}
+
+// Type aliases
+
+// Traits

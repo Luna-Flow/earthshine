@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek_tui/tui/completion"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn completion_item_matches(Array[CompletionItem], String) -> Array[CompletionItem]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+type CompletionItem
+pub fn CompletionItem::CompletionItem(label~ : String, insert_text? : String, description? : String) -> Self
+pub fn CompletionItem::description(Self) -> String
+pub fn CompletionItem::insert_text(Self) -> String
+pub fn CompletionItem::label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+type Model
+pub fn Model::closed() -> Self
+pub fn Model::is_open(Self) -> Bool
+pub fn Model::items(Self) -> Array[CompletionItem]
+pub fn Model::open(items~ : Array[CompletionItem], selected? : Int32) -> Self
+pub fn Model::selected(Self) -> Int32
+
+// Type aliases
+
+// Traits

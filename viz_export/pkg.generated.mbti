@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/viz_export"
+
+// Values
+
+// Errors
+
+// Types and methods
+type Session
+pub fn Session::Session(key~ : String, id~ : String, root~ : String, root_label~ : String, is_marker~ : Bool, last_active~ : Double?, first_prompt~ : String, events~ : String, artifacts? : Map[String, String]) -> Self
+
+type StandaloneExport
+pub fn StandaloneExport::StandaloneExport(String, String) -> Self
+pub fn StandaloneExport::json(Self, Array[Session]) -> String
+pub fn StandaloneExport::render(Self, Array[Session]) -> String raise
+pub fn StandaloneExport::render_json(Self, String) -> String raise
+
+// Type aliases
+
+// Traits

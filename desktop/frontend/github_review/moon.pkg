@@ -1,0 +1,24 @@
+import {
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/github",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/dom",
+  "moonbitlang/editor/base/browser" @base_browser,
+  "moonbitlang/core/json",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/js",
+  "openseek_desktop/protocol",
+  "openseek_desktop/commands",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/frontend/icons",
+}
+
+supported_targets = "js"
+
+import {
+  "moonbitlang/core/async",
+} for "wbtest"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

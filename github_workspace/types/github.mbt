@@ -1,0 +1,141 @@
+///|
+#derive(Eq, Debug)
+pub(all) enum GithubListKind {
+  CreatedByMe
+  AllOpen
+  Issues
+}
+
+///|
+pub impl FromJson for GithubListKind with fn from_json(json, path) {
+  match json {
+    String("created_by_me") => CreatedByMe
+    String("all_open") => AllOpen
+    String("issues") => Issues
+    _ => raise JsonDecodeError((path, "expected GitHub list kind"))
+  }
+}
+
+///|
+pub impl ToJson for GithubListKind with fn to_json(self) {
+  match self {
+    CreatedByMe => "created_by_me"
+    AllOpen => "all_open"
+    Issues => "issues"
+  }
+}
+
+///|
+#derive(Eq, Debug)
+pub(all) struct GithubListPayload {
+  cwd : String
+  kind : GithubListKind
+  limit : Int32
+}
+
+///|
+pub impl FromJson for GithubListPayload with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "GitHub list payload")
+  {
+    cwd: object.required_string("cwd"),
+    kind: @json.from_json(
+      object.required_json("kind"),
+      path=path.add_key("kind"),
+    ),
+    limit: object.required_int("limit"),
+  }
+}
+
+///|
+pub impl ToJson for GithubListPayload with fn to_json(self) {
+  { "cwd": self.cwd, "kind": self.kind.to_json(), "limit": self.limit }
+}
+
+///|
+#derive(Eq, Debug)
+pub(all) struct GithubItem {
+  number : Int32
+  title : String
+  url : String
+  author : String?
+  avatar_url : String?
+  draft : Bool
+}
+
+///|
+pub impl FromJson for GithubItem with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "GitHub item")
+  {
+    number: object.required_int("number"),
+    title: object.required_string("title"),
+    url: object.required_string("url"),
+    author: object.optional_string("author"),
+    avatar_url: object.optional_string("avatar_url"),
+    draft: object.required_bool("draft"),
+  }
+}
+
+///|
+pub impl ToJson for GithubItem with fn to_json(self) {
+  let fields : Map[String, Json] = {
+    "number": Json(self.number),
+    "title": Json(self.title),
+    "url": Json(self.url),
+    "draft": Json(self.draft),
+  }
+  if self.author is Some(author) {
+    fields["author"] = Json(author)
+  }
+  if self.avatar_url is Some(url) {
+    fields["avatar_url"] = Json(url)
+  }
+  Json(fields)
+}
+
+///|
+#derive(Eq, Debug)
+pub(all) struct GithubListReply {
+  repository : String
+  repository_url : String
+  items : Array[GithubItem]
+  has_more : Bool
+  avatar_error : String?
+}
+
+///|
+pub impl FromJson for GithubListReply with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "GitHub list reply")
+  {
+    repository: object.required_string("repository"),
+    repository_url: object.required_string("repository_url"),
+    items: object.required_array_of("items"),
+    has_more: object.required_bool("has_more"),
+    avatar_error: object.optional_string("avatar_error"),
+  }
+}
+
+///|
+pub impl ToJson for GithubListReply with fn to_json(self) {
+  let fields : Map[String, Json] = {
+    "repository": Json(self.repository),
+    "repository_url": Json(self.repository_url),
+    "items": Json(self.items),
+    "has_more": Json(self.has_more),
+  }
+  if self.avatar_error is Some(error) {
+    fields["avatar_error"] = Json(error)
+  }
+  Json(fields)
+}
+
+///|
+pub extend GithubListKind with ToJson::{to_json}
+
+///|
+pub extend GithubListPayload with ToJson::{to_json}
+
+///|
+pub extend GithubItem with ToJson::{to_json}
+
+///|
+pub extend GithubListReply with ToJson::{to_json}

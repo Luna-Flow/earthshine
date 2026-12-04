@@ -1,0 +1,202 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/internal/viewer/contrib/hover"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/internal/viewer/markdown",
+  "moonbitlang/editor/language",
+  "moonbitlang/editor/viewer/common/languages",
+  "moonbitlang/editor/viewer/common/markers",
+  "moonbitlang/editor/viewer/common/model",
+  "moonbitlang/editor/viewer/common/view_model",
+}
+
+// Values
+pub fn compare_hover_parts(HoverPart, HoverPart) -> Int32
+
+pub fn compute_hover_positions(@common.Range, Array[HoverPositionPart], Int32) -> (@common.Position, @common.Position)
+
+pub let hover_first_wait_ms : Int32
+
+pub let hover_loading_message_ms : Int32
+
+pub let hover_multi_cursor_modifier : MultiCursorModifier
+
+pub fn hover_part_range(HoverPart) -> @common.Range
+
+pub let hover_second_wait_ms : Int32
+
+pub let hover_sticky_debug : Bool
+
+pub fn mouse_within_element(Double, Double, Double, Double, Double, Double) -> Bool
+
+pub fn render_hover_code_block(@markdown.MarkdownCodeBlock, String?) -> String
+
+pub fn should_keep_current_hover(Bool, Bool, Bool) -> Bool
+
+pub fn should_keep_hover_widget_visible(Bool) -> Bool
+
+pub fn should_reschedule_hover(Bool, Bool, Int32) -> Bool
+
+pub fn should_show_hover(HoverEnabled, MultiCursorModifier, EventModifiers) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct ComputedHover {
+  parts : Array[HoverPart]
+  // private fields
+}
+
+type ContentHoverComputer
+pub fn ContentHoverComputer::ContentHoverComputer(HoverParticipantServices) -> Self
+pub async fn ContentHoverComputer::compute_async(Self, @model.TextModel, HoverAnchor, token? : @language.CancellationToken, is_current? : () -> Bool) -> ComputedHover? noraise
+pub async fn ContentHoverComputer::compute_async_each(Self, @model.TextModel, HoverAnchor, token? : @language.CancellationToken, is_current? : () -> Bool, run_tasks? : async (Array[async () -> Unit]) -> Unit, emit~ : (Array[HoverPart]) -> Unit) -> Unit noraise
+pub fn ContentHoverComputer::compute_sync(Self, @model.TextModel, HoverAnchor) -> ComputedHover?
+pub fn ContentHoverComputer::create_loading_message(Self, HoverAnchor) -> HoverPart?
+pub fn ContentHoverComputer::participants(Self) -> Array[HoverParticipantHandle]
+
+#derive(@debug.Debug)
+type EventModifiers
+pub fn EventModifiers::EventModifiers(Bool, Bool, Bool) -> Self
+pub fn EventModifiers::none() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HoverAnchor {
+  HoverRangeAnchor(priority~ : Int32, range~ : @common.Range, initial_mouse_pos_x~ : Double?, initial_mouse_pos_y~ : Double?)
+  HoverForeignElementAnchor(priority~ : Int32, owner~ : HoverParticipantOwner, injected_text_index~ : Int32, range~ : @common.Range, initial_mouse_pos_x~ : Double?, initial_mouse_pos_y~ : Double?, supports_marker_hover~ : Bool)
+}
+pub fn HoverAnchor::equal(Self, Self) -> Bool
+pub fn HoverAnchor::not_equal(Self, Self) -> Bool
+pub fn HoverAnchor::priority(Self) -> Int32
+pub fn HoverAnchor::to_repr(Self) -> @debug.Repr
+
+#derive(Eq)
+pub struct HoverController {
+  anchor : HoverAnchor?
+  operation : HoverOperation
+  view : HoverView?
+  // private fields
+}
+pub fn HoverController::cancel_operation_preserving_view(Self) -> Self
+pub fn HoverController::cleared(Self) -> Self
+pub fn HoverController::empty() -> Self
+pub fn HoverController::highlight_decorations(Self) -> Array[@model.ModelDeltaDecoration]
+pub fn HoverController::is_complete(Self) -> Bool
+pub fn HoverController::op_async_done_request(Self, HoverRequestStamp, @model.TextModel?, Int32) -> Self
+pub fn HoverController::op_async_item_request(Self, HoverRequestStamp, @model.TextModel?, Int32, Array[HoverPart]) -> Self
+pub fn HoverController::op_trigger_async_request(Self, HoverRequestStamp, @model.TextModel?, Int32) -> (Bool, Self)
+pub fn HoverController::op_trigger_loading_request(Self, HoverRequestStamp, @model.TextModel?, Int32) -> Self
+pub fn HoverController::op_trigger_sync_request(Self, HoverRequestStamp, @model.TextModel?, Int32, Array[HoverPart]) -> Self
+pub fn HoverController::request_stamp(Self, @model.TextModel, @language.CancellationToken) -> HoverRequestStamp
+pub fn HoverController::start_showing_or_update_hover(Self, HoverAnchor, Bool, show_at_position? : @common.Position, mode? : HoverStartMode, source? : HoverStartSource, should_focus? : Bool, live_widget_visible? : Bool) -> (HoverEffect, Self)
+pub fn HoverController::widget_view_with_loading(Self, HoverPart?) -> HoverWidgetView?
+
+#derive(Eq, @debug.Debug)
+type HoverDebouncer
+pub fn HoverDebouncer::HoverDebouncer(default_delay_ms? : Int32) -> Self
+pub fn HoverDebouncer::cancel(Self) -> Self
+pub fn HoverDebouncer::schedule(Self, HoverOperationOptions, delay_ms? : Int32) -> (Int32, Self)
+pub fn HoverDebouncer::take(Self, Int32) -> (HoverOperationOptions?, Self)
+
+pub(all) enum HoverEffect {
+  HoverNoEffect
+  HoverScheduleDelayed(Int32)
+  HoverRunAsyncAndSync(Int32)
+}
+
+type HoverEnabled
+
+#derive(Eq, @debug.Debug)
+pub struct HoverOperation {
+  token : Int32
+  options : HoverOperationOptions?
+  // private fields
+}
+pub fn HoverOperation::shows_loading_message(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub struct HoverOperationOptions {
+  source : HoverStartSource
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HoverPart {
+  MarkdownHover(range~ : @common.Range, contents~ : Array[@language.HoverContent], ordinal~ : Int32)
+  MarkerHover(range~ : @common.Range, marker~ : @markers.Marker)
+  LoadingHover(range~ : @common.Range, message~ : String)
+}
+
+pub struct HoverParticipantHandle {
+  suggest_hover_anchor : ((@view_model.InjectedText?, @common.Range, Double?, Double?) -> HoverAnchor?)?
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+type HoverParticipantOwner
+pub fn HoverParticipantOwner::HoverParticipantOwner() -> Self
+
+pub(all) struct HoverParticipantServices {
+  languages : @languages.LanguageHandle
+  marker_decorations : @markers.MarkerDecorationsHandle
+}
+
+pub(all) struct HoverPositionPart {
+  range : @common.Range
+  force_show_at_range : Bool
+}
+
+type HoverRequestStamp
+pub fn HoverRequestStamp::cancellation_token(Self) -> @language.CancellationToken
+pub fn HoverRequestStamp::generation(Self) -> Int32
+pub fn HoverRequestStamp::is_current(Self, @model.TextModel?, Int32) -> Bool
+pub fn HoverRequestStamp::model(Self) -> @model.TextModel
+
+pub struct HoverSettings {
+  enabled : HoverEnabled
+  sticky : Bool
+  hiding_delay : Int32
+}
+pub fn HoverSettings::defaults() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HoverStartMode {
+  HoverStartDelayed
+  HoverStartImmediate
+}
+pub fn HoverStartMode::equal(Self, Self) -> Bool
+pub fn HoverStartMode::not_equal(Self, Self) -> Bool
+pub fn HoverStartMode::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HoverStartSource {
+  HoverStartMouse
+  HoverStartClick
+  HoverStartKeyboard
+}
+pub fn HoverStartSource::equal(Self, Self) -> Bool
+pub fn HoverStartSource::not_equal(Self, Self) -> Bool
+pub fn HoverStartSource::to_repr(Self) -> @debug.Repr
+
+#derive(Eq)
+type HoverView
+
+#derive(Eq)
+pub struct HoverWidgetView {
+  anchor_range : @common.Range
+  parts : Array[HoverPart]
+}
+
+type MouseCloserState
+pub fn MouseCloserState::MouseCloserState() -> Self
+pub fn MouseCloserState::is_mouse_getting_closer(Self, Double, Double, Double, Double, Double, Double) -> Bool
+pub fn MouseCloserState::reset(Self) -> Unit
+
+type MultiCursorModifier
+
+// Type aliases
+
+// Traits

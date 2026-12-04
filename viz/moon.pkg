@@ -1,0 +1,24 @@
+import {
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/agent_session/log" @session_log,
+  "moonbitlang/openseek/agent_tool/edit_diff",
+  "moonbitlang/openseek/agent_tool/plan/steps",
+  "moonbitlang/openseek/agent_tool/mbtx/html" @read_html,
+  "moonbitlang/openseek/deepseek",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/js",
+  "moonbit-community/rabbita/svg",
+  "moonbitlang/core/immut/vector",
+  "moonbitlang/core/json",
+  "moonbitlang/editor/syntax",
+  "moonbitlang/editor/syntax/lang_javascript",
+  "moonbitlang/editor/syntax/lang_json",
+  "moonbitlang/editor/syntax/lang_moon_config",
+  "moonbitlang/editor/syntax/lang_moonbit",
+  "moonbitlang/editor/viewer/html" @syntax_html,
+  "moonbitlang/openseek/workspace_file_ref",
+}
+
+warnings = "+unnecessary_annotation"
+
+supported_targets = "js"

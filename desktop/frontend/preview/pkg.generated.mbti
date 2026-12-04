@@ -1,0 +1,113 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/preview"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/editor/base/common",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub const AddressInputId : String = "browser-address-input"
+
+pub fn annotation_button(locale~ : @i18n.Locale, Annotation, @cmd.Emit[AnnotationMsg]) -> @html.Html
+
+pub fn annotation_view(locale~ : @i18n.Locale, Annotation, @cmd.Emit[AnnotationMsg]) -> @html.Html
+
+pub fn close_page(State, Int32) -> State
+
+pub fn failure_view(PageState) -> @html.Html
+
+pub fn host_of(String) -> String?
+
+pub fn is_loopback(String) -> Bool
+
+pub fn is_web_url(String) -> Bool
+
+pub fn navigate(State, Int32, String) -> State
+
+pub fn normalize_url(String) -> String?
+
+pub fn open_page(State, url? : String, cloud_preview? : Bool) -> (State, Int32)
+
+pub fn page(State, Int32) -> PageState?
+
+pub fn page_label(PageState, locale? : @i18n.Locale) -> String
+
+pub fn toolbar_view(locale? : @i18n.Locale, PageState, ToolbarActions) -> @html.Html
+
+pub fn update(Msg, State) -> State
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Annotation {
+  Idle
+  Selecting
+  Failed(String)
+}
+
+pub(all) enum AnnotationMsg {
+  Start
+  Cancel
+  Picked(request~ : String, Result[@protocol.BrowserPickReply, String])
+}
+
+#derive(Eq)
+type FileObservation
+
+pub(all) enum Msg {
+  InputChanged(id~ : Int32, value~ : String)
+  Navigated(id~ : Int32, url~ : String)
+  LoadingChanged(id~ : Int32, loading~ : Bool)
+  TitleUpdated(id~ : Int32, title~ : String)
+  LoadFailed(id~ : Int32, url~ : String, text~ : String)
+  ReloadFailed(id~ : Int32, url~ : String, message~ : String)
+}
+
+#derive(Eq)
+pub(all) struct PageState {
+  url : String?
+  input : String
+  title : String
+  loading : Bool
+  failure : String?
+  cloud_preview : Bool
+}
+
+#derive(Eq)
+pub(all) struct Rect {
+  x : Int32
+  y : Int32
+  width : Int32
+  height : Int32
+}
+
+#derive(Eq)
+pub(all) struct State {
+  pages : Map[Int32, PageState]
+  next_id : Int32
+  files : Map[Int32, FileObservation]
+}
+pub fn State::empty() -> Self
+pub fn State::files_to_check(Self) -> Array[@common.Uri]
+pub fn State::local_files(Self) -> Array[@common.Uri]
+pub fn State::observe_file(Self, @common.Uri, @protocol.FileSignature) -> Self
+pub fn State::take_file_reloads(Self) -> (Self, Array[Int32])
+
+pub(all) struct ToolbarActions {
+  input : @cmd.Emit[String]
+  submit : @cmd.Cmd
+  back : @cmd.Cmd
+  forward : @cmd.Cmd
+  reload : @cmd.Cmd
+  open_external : @cmd.Cmd
+  annotate : @html.Html
+}
+
+// Type aliases
+
+// Traits

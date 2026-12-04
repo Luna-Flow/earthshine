@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/connectors"
+
+import {
+  "moonbitlang/moon_workspace/pathx",
+  "moonbitlang/openseek_connectors",
+}
+
+// Values
+pub fn create(@pathx.Path?) -> @openseek_connectors.Service
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @openseek_connectors {type Service}
+
+// Traits

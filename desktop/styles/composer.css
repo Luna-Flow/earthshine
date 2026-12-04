@@ -1,0 +1,1296 @@
+
+.composer {
+  --composer-padding-inline: var(--conversation-padding-inline);
+  --conversation-inline-inset: var(--composer-padding-inline);
+  position: relative;
+  background: var(--color-bg-canvas);
+  /* No leading inset: the first row starts on the fade's opaque edge, so the
+     transcript's last line dissolves into the card instead of into a strip of
+     empty canvas. */
+  padding: 0 var(--composer-padding-inline) var(--space-4);
+}
+
+/* Fade the clipped transcript edge with an overlay: the positioned transcript
+   would paint over a sibling's box-shadow. */
+.composer::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: var(--space-6);
+  background: linear-gradient(to top, var(--color-bg-canvas), transparent);
+  pointer-events: none;
+}
+
+.archived-read-only-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  max-width: var(--conversation-width);
+  margin: 0 auto;
+  border: 1px solid transparent;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--shadow-surface);
+}
+
+.archived-read-only-text {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.archived-read-only-restore {
+  flex: none;
+  border-color: var(--color-border);
+  background: var(--color-bg-canvas);
+  padding: var(--space-2) var(--space-5);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.archived-read-only-restore:hover:not(:disabled) {
+  background-image: var(--hover-layer);
+}
+
+/* At the terminal's maximum height, `main` is only 180px tall. Bound the
+   complete composer to the space below the topbar. Overflow remains visible
+   here so completion and git menus can open above the composer. */
+.content.terminal-open .composer {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100cqh - var(--topbar-height));
+  padding: 0 var(--composer-padding-inline) var(--space-2);
+}
+
+/* Notices and banners give up space before the input does. Keeping
+   their scrollbar on this dedicated wrapper leaves the composer itself
+   unclipped, so menus anchored inside composer-inner can still open upward. */
+.content.terminal-open .composer-context {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.content.terminal-open .composer-context:not(:empty) {
+  margin-bottom: var(--space-2);
+}
+
+/* The inline message editor shares the composer's field surface. */
+.composer-inner,
+.composer-surface {
+  --composer-border-width: 1px;
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  /* A narrow editor split must size the card from its pane, not from the
+     textarea placeholder or the actions' combined intrinsic width. */
+  width: 100%;
+  min-width: 0;
+  max-width: var(--conversation-width);
+  margin: 0 auto;
+  border: var(--composer-border-width) solid var(--color-border);
+  border-radius: var(--radius-surface);
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--shadow-surface);
+}
+
+.composer-inner {
+  --composer-inset: var(--space-2);
+  /* The hover fill follows the frame's corner at the button's inset. */
+  --composer-control-radius: max(
+    0px,
+    calc(var(--radius-composer) - var(--composer-inset) - var(--composer-border-width))
+  );
+  --composer-control-size: 2.25rem;
+  background-color: var(--color-composer-bg);
+  border-color: var(--color-composer-border);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  border-radius: var(--radius-composer);
+  gap: 0 var(--space-2);
+  padding: var(--composer-inset);
+}
+
+/* Fixed columns: the attachment slot collapses when attaching is unavailable,
+   and the draft must keep the flexible column regardless. */
+.composer-inner > .composer-add {
+  grid-column: 1;
+}
+.composer-inner > .composer-input {
+  grid-column: 2;
+}
+.composer-inner > .composer-actions {
+  grid-column: 3;
+}
+
+/* Give running-turn actions a separate row in narrow panes. Spanning the
+   flexible column lets the follow-up label shrink instead of widening the card. */
+@container main-pane (width < 520px) {
+  .composer-inner:has(> .composer-actions :is(.stop-button, .composer-followup:not(:empty))) {
+    row-gap: var(--space-3);
+
+    & > .composer-input {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      padding-inline: var(--space-3);
+    }
+    & > .composer-add {
+      grid-row: 2;
+    }
+    & > .composer-actions {
+      grid-column: 2 / -1;
+      grid-row: 2;
+      justify-self: end;
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+
+  .content.terminal-open
+    .composer-inner:has(> .composer-actions :is(.stop-button, .composer-followup:not(:empty))) {
+    grid-template-rows: minmax(var(--composer-control-size), 1fr) auto;
+    min-height: 6.25rem;
+
+    &:has(.mention-tray:not(:empty)) {
+      grid-template-rows: minmax(4.5rem, 1fr) auto;
+      min-height: 8.25rem;
+    }
+  }
+}
+
+.composer :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.composer-input {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Grid items otherwise keep their min-content width and let a content-sized
+     textarea paint through the card when the conversation pane is narrow. */
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Keep comfortable left inset when no attachment button precedes the draft. */
+.composer-inner:has(> .composer-add:empty) > .composer-input {
+  padding-inline-start: var(--space-3);
+}
+
+/* Keep a single-line draft usable beside a tall terminal; long drafts scroll
+   inside the input rather than pushing the composer out of the pane. */
+.content.terminal-open .composer-inner {
+  flex: 0 1 auto;
+  grid-template-rows: minmax(var(--composer-control-size), 1fr);
+  min-height: calc(
+    var(--composer-control-size) + 2 * var(--composer-inset) + 2 * var(--composer-border-width)
+  );
+  width: 100%;
+}
+
+.content.terminal-open .composer-inner:has(.mention-tray:not(:empty)) {
+  grid-template-rows: minmax(4.5rem, 1fr);
+  min-height: 5.75rem;
+}
+
+.content.terminal-open .composer-input {
+  /* Fill the card's row so the textarea, not the card, absorbs the shrink,
+     and keep the draft's last line beside the buttons. */
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.content.terminal-open .composer-toolbar {
+  flex: none;
+}
+
+.content.terminal-open .composer-input > .mention-tray {
+  flex: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.content.terminal-open .composer-input > .mention-tray .mention-chip {
+  flex: none;
+}
+
+.content.terminal-open .composer-input > textarea {
+  flex: 0 1 auto;
+}
+
+.mention-tray {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.mention-tray:empty {
+  display: none;
+}
+.mention-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 260px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+}
+/* Wraps the glyph+label: a plain span for a chip with no jump target, or
+   a reset `<button>` (same layout) for one that opens the editor panel
+   at a resolved location. */
+.mention-body,
+.mention-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.mention-jump {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.mention-jump:hover .mention-label {
+  text-decoration: underline;
+}
+.mention-glyph {
+  flex: none;
+  font-family: var(--font-family-sans);
+  font-weight: 600;
+  opacity: 0.75;
+}
+.mention-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-family-sans);
+}
+.mention-remove {
+  --icon-size: var(--icon-sm);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-accent);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+}
+.mention-remove:hover:not(:disabled) {
+  background-image: var(--hover-layer);
+}
+/* Sent mentions have no remove button, so their padding is symmetric. */
+.user-bubble .mention-tray {
+  margin: 0 0 var(--space-3);
+}
+.user-bubble .mention-chip {
+  padding: var(--space-1) var(--space-4);
+}
+
+.completion-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  overflow: hidden;
+  z-index: 20;
+}
+.completion-hint {
+  padding: var(--space-2) var(--space-4) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+.completion-list {
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.completion-item {
+  display: flex;
+  align-items: baseline;
+  font-size: var(--font-size-sm);
+}
+.completion-label {
+  flex: none;
+}
+.completion-detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.completion-empty {
+  padding: var(--space-4) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.composer-notice-icon {
+  --icon-size: var(--icon-md);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.composer-notice-text {
+  flex: 1;
+  min-width: 0;
+}
+.composer-notice-btn {
+  flex: none;
+  border-color: var(--color-border);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+.composer-notice-btn:not(:disabled):hover {
+  background-image: var(--hover-layer);
+}
+
+.composer-approval-tool {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.composer-approval-full {
+  display: block;
+}
+.composer-approval-question {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+/* viewer_theme.css supplies source-token colors. Keep the complete program
+   scrollable so approvals never hide part of the proposed operation. */
+.composer-approval-body {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) var(--space-5);
+  max-height: 220px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.composer-approval-message {
+  font-family: inherit;
+}
+.composer-approval-action {
+  flex: none;
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+.composer-approval-action:not(:disabled):hover {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+/* Refusing permission is not a destructive action; distinguish allow by weight
+   rather than giving refusal a danger color. */
+.composer-approval-allow {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.composer-approval-state {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.pending-steers,
+.queued-inputs {
+  border-radius: var(--radius-surface);
+}
+.pending-steer-icon {
+  color: var(--color-text-secondary);
+  flex: none;
+}
+.pending-steer-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pending-steer-state {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.queued-input-icon {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.queued-input-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.queued-input-state {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+.queued-input-state.pending {
+  animation: caretBlink 1.4s steps(1) infinite;
+}
+.queued-input-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+.queued-input-action {
+  --icon-size: var(--icon-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  padding: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+
+  &.danger {
+    --queued-action-hover-color: var(--color-danger);
+  }
+}
+.queued-input-action:hover:where(:not(:disabled)) {
+  background-image: var(--hover-layer);
+  color: var(--queued-action-hover-color, var(--color-text-primary));
+}
+.queued-input-action.active {
+  background-color: var(--color-hover-subtle);
+  color: var(--color-accent);
+}
+.queued-input-action:focus-visible {
+  outline: 1px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.composer textarea,
+.composer-textarea {
+  field-sizing: content;
+  width: 100%;
+  min-height: 2em;
+  max-height: 13em;
+  overflow-y: auto;
+  border: 0;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  resize: none;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-relaxed);
+  letter-spacing: normal;
+}
+
+.composer-input > textarea {
+  --composer-input-padding-block: max(
+    0px,
+    calc((var(--composer-control-size) - 1lh) / 2)
+  );
+  min-height: var(--composer-control-size);
+  padding: var(--composer-input-padding-block) 0;
+  background-color: transparent;
+
+  &::placeholder {
+    color: var(--color-composer-placeholder);
+  }
+}
+
+/* Menus measure against the toolbar's width, not their trigger's width. */
+.composer-toolbar {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  /* Auto margins stop a flex column from stretching it, and its inline-size
+     containment would then shrink it to nothing; size it like the card. */
+  width: 100%;
+  max-width: var(--conversation-width);
+  min-width: 0;
+  margin: var(--space-2) auto 0;
+  padding: 0 var(--space-2);
+}
+
+.composer-toolbar:not(:has(> .composer-status > *)) {
+  display: none;
+}
+
+/* Each group shares the row with the other and with a resizable side panel,
+   so its chips shrink and clip their own label. Clipping is theirs and never
+   this group's: `overflow` here would also cut off the popovers they anchor. */
+.composer-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The auto margin keeps the group at the right end even when a narrow
+   toolbar wraps it onto its own line, where its leftward menus fit. */
+.composer-status-trailing {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.composer-worktree {
+  --icon-size: var(--icon-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-control-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  white-space: nowrap;
+}
+button.composer-worktree {
+  cursor: pointer;
+}
+button.composer-worktree:hover:where(:not(:disabled)) {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+.composer-worktree.on {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.composer-toolbar :is(
+  .composer-model,
+  .composer-git-button,
+  .composer-worktree
+) {
+  height: 2.25em;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.composer-toolbar .composer-worktree.on {
+  border-color: var(--color-accent-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.composer-toolbar :is(.composer-model-glyph, .composer-model-chevron) {
+  display: none;
+}
+
+.composer-toolbar .composer-model {
+  padding: 0 var(--space-3);
+}
+
+.composer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+}
+
+:is(.composer-add, .composer-actions) > .icon-button {
+  --icon-button-size: var(--composer-control-size);
+  border-radius: var(--composer-control-radius);
+  color: light-dark(var(--color-text-secondary), var(--color-text-primary));
+
+  &:hover:not(:disabled) {
+    color: var(--color-text-primary);
+  }
+}
+
+.composer-actions .icon-button:disabled {
+  color: var(--color-text-muted);
+}
+
+.composer-followup {
+  display: flex;
+  min-width: 0;
+}
+
+.composer-followup:empty,
+.composer-followup .composer-model-glyph {
+  display: none;
+}
+
+.composer-followup .composer-model {
+  background: transparent;
+}
+
+/* Do not establish a containing block here: .composer-git-menu must measure
+   against .composer-toolbar. */
+.composer-git {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.composer-git-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  box-sizing: border-box;
+  /* `.composer-git` is the shrinking flex item; follow its assigned width so
+     the button label cannot overflow while its popover stays unclipped. */
+  width: 100%;
+  height: 2.5em;
+  max-width: 220px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-control-surface);
+  padding: 0 0.75em;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.composer-git-button.open {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+.composer-git-button:hover:not(:disabled) {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+.composer-git-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Size the icon span, not the SVG inside it: `.icon` is a sized flex box
+   whose SVG fills it, so shrinking only the SVG leaves it parked at the box's
+   top edge instead of on the text's centre line. */
+.composer-git-glyph {
+  --icon-size: var(--icon-sm);
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+/* Glyph color represents CI status, not the pull request's lifecycle state. */
+.composer-git-button.passed .composer-git-glyph,
+.composer-git-glyph.passed {
+  color: var(--color-success);
+}
+.composer-git-button.failed .composer-git-glyph,
+.composer-git-glyph.failed {
+  color: var(--color-danger);
+}
+.composer-git-button.pending .composer-git-glyph,
+.composer-git-glyph.pending {
+  color: var(--color-warning);
+}
+.composer-git-button.none .composer-git-glyph,
+.composer-git-glyph.none {
+  color: var(--color-text-muted);
+}
+
+/* Limit width to the toolbar, not the viewport: the editor can narrow the
+   conversation even in a wide window, and main clips overflowing menus. */
+.composer-git-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: min(420px, 100%);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  z-index: var(--z-menu);
+}
+.composer-git-row,
+.composer-git-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.composer-git-link:hover {
+  background-image: var(--hover-layer);
+}
+.composer-git-key {
+  flex: none;
+  width: 62px;
+  color: var(--color-text-muted);
+}
+.composer-git-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+}
+.composer-git-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--color-text-muted);
+}
+.composer-git-out {
+  --icon-size: var(--icon-sm);
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--color-text-muted);
+}
+.composer-git-rule {
+  height: 1px;
+  margin: var(--space-2) var(--space-4);
+  background: var(--color-divider);
+}
+.composer-git-diff {
+  display: inline-flex;
+  gap: var(--space-3);
+  flex: none;
+}
+.composer-git-clean {
+  color: var(--color-text-muted);
+}
+.composer-diff-added,
+.composer-diff-removed {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.composer-diff-added {
+  color: var(--color-success);
+}
+.composer-diff-removed {
+  color: var(--color-danger);
+}
+
+/* Model and reasoning use the same custom picker. The wrapper keeps the popup
+   outside the clipped pill; its button follows the control's own type size. */
+.composer-picker {
+  display: inline-flex;
+  flex: 0 1 auto;
+}
+.composer-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  box-sizing: border-box;
+  height: 2.5em;
+  max-width: 220px;
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-control);
+  margin: 0;
+  padding: 0 0.75em;
+  background: var(--color-control-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer-model.open {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+.composer-model:hover:not(:disabled) {
+  background-image: var(--hover-layer);
+  color: var(--color-text-primary);
+}
+.composer-model-glyph,
+.composer-model-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.composer-model-glyph {
+  --icon-size: var(--icon-md);
+}
+.composer-model-glyph,
+.composer-model-label {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  line-height: 1;
+}
+.composer-model-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer-model-chevron {
+  width: 5px;
+  height: 5px;
+  margin: calc(-1 * var(--space-2)) var(--space-1) 0 var(--space-2);
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+/* Container units keep the top-layer menu sized to a chat column narrowed by
+   the editor panel. Shared anchor positioning prefers below and flips when
+   needed. */
+.composer-picker-menu {
+  width: max-content;
+  min-width: min(170px, calc(100cqi - 20px));
+  max-width: min(340px, calc(100cqi - 20px));
+}
+
+/* The reasoning chip follows the model chip. Right anchoring makes its short
+   menu grow back toward the composer's safe left edge on narrow layouts. */
+.composer-picker-right .composer-picker-menu {
+  position-area: block-end span-inline-start;
+}
+
+/* Both pickers sit at the toolbar's right end, so their menus grow left. */
+.composer-status-trailing .composer-picker-menu {
+  position-area: block-end span-inline-start;
+}
+
+.composer-picker .custom-select-option {
+  font-size: var(--font-size-sm);
+}
+
+.icon-button {
+  --icon-button-size: calc(var(--font-size-base) * 30 / 14);
+  display: grid;
+  place-items: center;
+  width: var(--icon-button-size);
+  min-width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
+  padding: 0;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+}
+.icon-button:not(:disabled):hover {
+  background-image: var(--hover-layer);
+}
+
+.icon-button.icon-button-compact {
+  --icon-button-size: calc(var(--font-size-base) * 24 / 14);
+  border-radius: var(--radius-control);
+}
+
+.composer-image {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+}
+.composer-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-surface);
+}
+.composer-image-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.composer-image-remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.composer-add {
+  display: inline-flex;
+  flex: none;
+}
+.composer-add:empty {
+  display: none;
+}
+.composer-image-notice {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.composer-image-notice.error {
+  color: var(--color-danger);
+}
+
+.composer-attachment-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid transparent;
+  background: var(--color-control-surface);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-sm);
+}
+.composer-attachment-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.composer-attachment-question {
+  color: var(--color-text-muted);
+}
+.composer-attachment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+/* Selected review changes share the draft's mention tray and anchor to the
+   complete composer, so neither long paths nor a narrow pane clip the popup. */
+.composer-changes {
+  min-width: 0;
+}
+
+.changes-chip .mention-jump {
+  gap: var(--space-3);
+}
+
+.changes-chevron {
+  --icon-size: var(--icon-sm);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.changes-chip [aria-expanded="true"] .changes-chevron .icon {
+  transform: rotate(180deg);
+}
+
+.composer-changes-popup {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  right: 0;
+}
+
+.changes-popup {
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  max-height: min(580px, 65vh);
+  min-height: 0;
+  padding: var(--space-6) var(--space-6) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-surface), 0 8px 30px #0002;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+}
+
+/* Historical snapshots use the same surface in the top layer so the
+   transcript scroller cannot clip it. Each message scopes its own anchor. */
+.message-changes {
+  anchor-scope: --message-changes-trigger;
+  min-width: 0;
+}
+
+.message-changes .mention-jump {
+  anchor-name: --message-changes-trigger;
+}
+
+.message-changes-popup {
+  display: none;
+  position: fixed;
+  position-anchor: --message-changes-trigger;
+  position-visibility: anchors-visible;
+  position-area: block-end span-inline-start;
+  position-try-order: most-block-size;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  inset: auto;
+  margin: var(--space-5) 0;
+  width: min(640px, 100cqw, calc(100dvw - 32px));
+  max-height: min(580px, calc(100dvh - 32px), calc(100% - 20px));
+}
+
+.message-changes-popup:popover-open {
+  display: flex;
+}
+
+.changes-popup-header, .changes-popup-heading, .changes-popup-footer,
+.changes-excerpt-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.changes-popup-header {
+  justify-content: space-between;
+}
+
+.changes-popup-heading {
+  font-size: var(--font-size-emphasis);
+}
+
+.changes-popup-subtitle, .changes-directory {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.changes-popup-subtitle {
+  margin: var(--space-4) 0 var(--space-5);
+}
+
+.changes-popup-files {
+  overflow-y: auto;
+  min-height: 0;
+  border-top: 1px solid var(--color-divider);
+  overscroll-behavior: contain;
+}
+
+.changes-file {
+  padding-bottom: var(--space-5);
+}
+
+.changes-file-header {
+  display: grid;
+  grid-template-columns: var(--icon-sm) minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: var(--space-5);
+  width: 100%;
+  border: 0;
+  padding: var(--space-5) 0;
+  background: none;
+  color: inherit;
+  line-height: var(--line-height-normal);
+  text-align: left;
+  cursor: pointer;
+}
+
+.changes-file-header > .changes-chevron {
+  /* Align with the filename's line box, not the two-line path block. */
+  height: 1lh;
+}
+
+.changes-file-header[aria-expanded="false"] .changes-chevron .icon {
+  transform: rotate(-90deg);
+}
+
+.changes-file-path {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.changes-file-path > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.changes-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.changes-count.added {
+  color: var(--color-success);
+}
+
+.changes-count.removed {
+  color: var(--color-danger);
+}
+
+.changes-excerpt {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  padding: var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.changes-excerpt-header {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-sm);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.changes-range {
+  flex: 1;
+  font-weight: 600;
+}
+
+.changes-open, .changes-remove, .changes-close, .changes-popup-footer button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  padding: var(--space-1);
+}
+
+.changes-open {
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.changes-remove, .changes-close {
+  display: inline-flex;
+  flex: none;
+}
+
+.changes-preview {
+  --editor-font-family: var(--font-family-mono);
+  --editor-font-size: var(--font-size-xs);
+  --editor-line-height: calc(22 / 12);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+}
+
+.changes-popup-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--color-divider);
+  padding: var(--space-5) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.composer-changes-popup::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  background: var(--color-bg-surface);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  transform: rotate(45deg);
+}
+
+.changes-chip .mention-jump {
+  text-decoration: none;
+}
+
+.composer-inner:has(> .composer-input.shell-mode) {
+  border-color: var(--color-accent-border);
+}
+
+.composer-input.shell-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-4);
+}
+
+.composer-input.shell-mode > .mention-tray {
+  grid-column: 1 / -1;
+}
+
+.composer-input.shell-mode > .mention-tray:empty {
+  display: none;
+}
+
+/* A textarea cannot style individual characters. Clip two background layers
+   to its glyphs to color the leading !; local attachment follows text scrolling. */
+.composer-input.shell-mode > textarea {
+  font-family: var(--font-family-mono);
+  color: transparent;
+  caret-color: var(--color-text-primary);
+  background-image:
+    linear-gradient(var(--color-danger), var(--color-danger)),
+    linear-gradient(var(--color-text-primary), var(--color-text-primary));
+  background-size: 1ch calc(var(--composer-input-padding-block) + 1lh), auto;
+  background-repeat: no-repeat;
+  background-attachment: local;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.composer-input.shell-mode > textarea::selection {
+  color: var(--color-text-primary);
+}
+
+.composer-mode-chip {
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.6;
+  user-select: none;
+}
+
+.shell-commands-running {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.shell-command-state {
+  color: var(--color-text-muted);
+}
+

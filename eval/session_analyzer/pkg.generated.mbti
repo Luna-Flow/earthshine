@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/eval/session_analyzer"
+
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/agent_session",
+}
+
+// Values
+pub fn analyze_session(@agent_session.Session) -> EvalResult
+
+pub fn transcript_text(@agent_session.Session) -> String
+
+// Errors
+
+// Types and methods
+pub struct EvalResult {
+  session_id : String
+  success : Bool
+  reason : String
+  steps : Int32
+  tool_results : Int32
+  tool_errors : Int32
+  runtime_notices : Int32
+  finished : Bool
+  finish_message : String
+  terminal_status : String
+  terminal_message : String
+}
+pub fn EvalResult::html(Self) -> String
+pub fn EvalResult::markdown(Self) -> String
+pub fn EvalResult::to_json(Self) -> @json.Json
+pub async fn EvalResult::write_files(Self, String) -> Unit
+
+// Type aliases
+
+// Traits

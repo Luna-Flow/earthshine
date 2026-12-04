@@ -1,0 +1,34 @@
+_build/
+dist/
+target/
+# The resource tree a package build stages here. Anchored: other directories
+# of this name are source.
+/seekmoon/
+.ninja_log
+.ninja_deps
+.tmp/
+.mooncakes/
+node_modules/
+.DS_Store
+
+# Proton native runtime assembled by `proton_cli setup` (CEF framework +
+# helpers + libproton); hundreds of MB, downloaded/generated, never committed.
+.proton/
+.cef-cache/
+
+# Local dependencies and reports produced by the Desktop Playwright suite.
+e2e/node_modules/
+e2e/playwright-report/
+e2e/test-results/
+
+# Project config a development package is built from, derived from the
+# checked-in one at packaging time. It has to live here rather than under
+# target/, because a project config's relative paths resolve against its own
+# directory.
+/proton.project.dev.json
+/proton.project.windows-*.json
+# The empty file redirected into one-shot child runs as stdin. It normally
+# lives in the per-user runtime dir; with no runtime dir (tests, and any bare
+# invocation) `prepare_engine_stdin` falls back to `<program>.stdin` beside the
+# program, which lands here.
+*.stdin

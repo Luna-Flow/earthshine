@@ -1,0 +1,41 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/internal/git"
+
+import {
+  "moonbitlang/github_workspace/types",
+  "moonbitlang/moon_workspace/pathx",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub async fn branch(@protocol.GitBranchPayload) -> @types.GitBranchReply
+
+pub async fn changes(@protocol.GitChangesPayload) -> @protocol.GitChangesReply
+
+pub async fn commit_changes(@protocol.GitCommitChangesPayload) -> @protocol.GitCommitChangesReply
+
+pub async fn history(@protocol.GitHistoryPayload) -> @protocol.GitHistoryReply
+
+pub async fn original_file(@protocol.GitOriginalFilePayload) -> @protocol.GitOriginalFileReply
+
+pub fn parse_diff_name_status_z(String) -> Array[@protocol.GitChange]
+
+pub async fn revision_commit(@pathx.Absolute, String) -> String?
+
+pub fn single_line(String) -> String
+
+pub fn valid_commit_identity(String) -> Bool
+
+// Errors
+pub suberror GitError {
+  InvalidRequest(String)
+  Failed(String)
+  Stale(String)
+}
+pub impl Show for GitError
+
+// Types and methods
+
+// Type aliases
+
+// Traits

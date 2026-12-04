@@ -1,0 +1,60 @@
+name: Android
+
+# The debug APK build wraps the Desktop browser bundle in an Android WebView
+# shell. Gradle copies that bundle in as static assets and then lints and
+# unit-tests only the Kotlin side, so frontend regressions are caught by the
+# Linux desktop e2e job instead. Pull requests run this workflow only when they
+# change the Android project, the packager that shapes the bundle, the release
+# scripts it tests, or the toolchain.
+on:
+  pull_request:
+    paths:
+      - "android/**"
+      - "desktop/package/**"
+      - "desktop/scripts/**"
+      - "desktop/.moonbit-version"
+      - ".github/actions/setup-android/**"
+      - ".github/actions/setup-moonbit/**"
+      - ".github/workflows/android.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Android SDK
+        uses: ./.github/actions/setup-android
+
+      - name: Test release publisher
+        run: node --test desktop/scripts/release.test.mjs
+
+      - name: Set up MoonBit
+        uses: ./.github/actions/setup-moonbit
+
+      # No production signing credentials are exposed to pull requests.
+      - name: Build debug APK, lint and test native code
+        run: node android/build.mjs
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoonBit365-android-debug-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

@@ -1,0 +1,298 @@
+/*
+ * Theme bridge for the embedded readonly editor.
+ *
+ * The published moonbitlang/editor package contains the reusable viewer CSS
+ * but deliberately excludes its reference shell, so the desktop owns this
+ * bridge. The viewer paints exclusively through the `--vscode-*` custom
+ * properties below (VS Code's `--vscode-<id>` convention with `.` replaced
+ * by `-`); binding them to the app design tokens (styles/tokens.css) makes
+ * the viewer follow the app palette — and its light/dark switch —
+ * automatically. Keep the variable list aligned with the editor source
+ * repository's internal/shell/workbench/theme.css when updating the
+ * dependency; shell-only variables the bundled viewer never reads (sideBar,
+ * titleBar, tree, list focus) are deliberately omitted.
+ *
+ * Syntax highlighting is the exception: the app palette has no token colors,
+ * so the `--vscode-token-*` block starts from VS Code's Dark Modern / Light
+ * Modern themes (MIT licensed), with contrast adjustments for app surfaces:
+ *   - extensions/theme-defaults/themes/dark_modern.json, light_modern.json
+ *   - src/vs/platform/theme/common/colors/*.ts
+ * Those are the only values that still need the [data-theme="light"] block;
+ * everything token-bound flips with the app theme on its own.
+ */
+
+.editor-shell,
+.moonbit-source,
+.composer-approval-body,
+.changes-preview {
+  /* Base text and chrome. */
+  --vscode-foreground: var(--color-text-primary);
+  --vscode-icon-foreground: var(--color-text-secondary);
+  --vscode-descriptionForeground: var(--color-text-secondary);
+  --vscode-focusBorder: var(--color-focus-ring);
+  --vscode-widget-border: var(--color-border);
+  /* Floating widgets and menu items round like the app's own controls. */
+  --vscode-cornerRadius-medium: var(--radius-control);
+  --vscode-cornerRadius-large: var(--radius-surface);
+
+  /* The context menu mirrors the app menus (.action-menu,
+     .completion-menu): surface panel, hairline border, accent-soft
+     selection. */
+  --vscode-menu-background: var(--color-bg-surface);
+  --vscode-menu-foreground: var(--color-text-primary);
+  --vscode-menu-selectionBackground: var(--color-accent-soft);
+  --vscode-menu-selectionForeground: var(--color-accent);
+  --vscode-menu-separatorBackground: var(--color-border);
+  --vscode-menu-border: var(--color-border);
+
+  /* Right-panel-only changes belong in .viewer-host (styles/file_panel.css);
+     this default also affects inline snippets and overlays. */
+  --vscode-editor-background: var(--color-bg-surface);
+  --vscode-editorLineNumber-foreground: var(--color-text-muted);
+  --vscode-editorLineNumber-activeForeground: var(--color-text-secondary);
+  --vscode-editorCursor-foreground: var(--color-text-primary);
+  --vscode-editor-selectionBackground: var(--color-text-selection);
+  --vscode-editor-hoverHighlightBackground: color-mix(
+    in srgb,
+    var(--color-accent) 12%,
+    transparent
+  );
+  /* The reveal flash (go-to line, peek result click) keeps VS Code's yellow
+     convention so it reads apart from the accent-tinted fold and hover
+     ranges. Dark derives from the app's gold warning token; the light block
+     keeps the transcribed lemon literal — a tint of the light ochre warning
+     turns tan and reads muddy on the paper surface. */
+  --vscode-editor-rangeHighlightBackground: color-mix(
+    in srgb,
+    var(--color-warning) 18%,
+    transparent
+  );
+  /* Symbol-navigation flash: VS Code's registry orange. editor.findMatch*
+     stay unset so the references peek keeps its designed fallback chain
+     (selected matches derive from the peek match color below). */
+  --vscode-editor-symbolHighlightBackground: #ea5c0055;
+  --vscode-editor-symbolHighlightBorder: transparent;
+  --vscode-editor-foldBackground: color-mix(
+    in srgb,
+    var(--color-accent) 12%,
+    transparent
+  );
+  --vscode-editor-foldPlaceholderForeground: var(--color-text-muted);
+  --vscode-editorGutter-foldingControlForeground: var(
+    --vscode-icon-foreground
+  );
+  /* A neutral wash follows the app's light/dark palette automatically. */
+  --vscode-editor-lineHighlightBackground: color-mix(
+    in srgb,
+    var(--color-text-primary) 5%,
+    transparent
+  );
+  --vscode-editor-lineHighlightBorder: transparent;
+  --vscode-editorWhitespace-foreground: color-mix(
+    in srgb,
+    var(--color-text-muted) 45%,
+    transparent
+  );
+  --vscode-editorLink-activeForeground: var(--color-accent);
+  /* One step below the documentation prose (`--color-text-secondary`), so a
+     lens reads as a footnote rather than part of the doc above it. */
+  --vscode-editorCodeLens-foreground: var(--color-text-muted);
+  --vscode-editorWarning-foreground: var(--color-warning);
+  --vscode-editorError-foreground: var(--color-danger);
+  --vscode-editorInfo-foreground: var(--color-accent);
+  --vscode-editorHint-foreground: var(--color-text-muted);
+  /* editorError/Warning/Info/Hint.border are null in VS Code's normal
+     (non-HC) themes, so they stay unset here too — the visible squiggle is
+     the runtime inline-SVG background computed from the *-foreground tokens
+     above (viewer/common/markers/squiggly_theme.mbt), not this border rule.
+     The border-double/dotted CSS in markers.css is a faithful copy of the HC
+     fallback and is correctly inert (this viewer has no high-contrast
+     theme). */
+
+  /* Diff hierarchy follows VS Code's normal-theme registry defaults. Text
+     highlights sit above a separate 20%-alpha whole-line wash; the gutter
+     inherits that line color rather than introducing a stronger third fill. */
+  --vscode-diffEditor-removedTextBackground: #ff000033;
+  --vscode-diffEditor-insertedTextBackground: #9ccc2c33;
+  --vscode-diffEditor-removedLineBackground: #ff000033;
+  --vscode-diffEditor-insertedLineBackground: #9bb95533;
+  --vscode-diffEditorGutter-removedLineBackground: var(
+    --vscode-diffEditor-removedLineBackground
+  );
+  --vscode-diffEditorGutter-insertedLineBackground: var(
+    --vscode-diffEditor-insertedLineBackground
+  );
+  --vscode-diffEditor-diagonalFill: #cccccc33;
+  --vscode-diffEditor-border: var(--color-border);
+  --vscode-diffEditorOverview-background: #ffffff03;
+
+  /* References/definition peek. The tinted peek editor keeps VS Code's
+     intent through the app's accent-soft wash. */
+  --vscode-peekView-border: var(--color-accent);
+  --vscode-peekViewTitle-background: var(--color-bg-subtle);
+  --vscode-peekViewTitleLabel-foreground: var(--color-text-primary);
+  --vscode-peekViewTitleDescription-foreground: var(--color-text-secondary);
+  --vscode-peekViewResult-background: var(--color-bg-subtle);
+  --vscode-peekViewResult-lineForeground: var(--color-text-secondary);
+  --vscode-peekViewResult-fileForeground: var(--color-text-primary);
+  --vscode-peekViewResult-selectionBackground: var(--color-accent-soft);
+  --vscode-peekViewResult-selectionForeground: var(--color-text-primary);
+  /* Match highlights keep VS Code's vivid transcribed literals (registry
+     orange; the peek editor's light value comes from light_modern.json) —
+     see the reveal-flash note above for why warning tints don't work. */
+  --vscode-peekViewResult-matchHighlightBackground: #ea5c0055;
+  --vscode-peekViewEditor-background: var(--color-accent-soft);
+  --vscode-peekViewEditorGutter-background: var(--color-accent-soft);
+  --vscode-peekViewEditor-matchHighlightBackground: #ff8f0099;
+  --vscode-peekViewEditor-matchHighlightBorder: transparent;
+
+  /* Hover cards, peek widgets, and the agent-feedback dialogs share the app
+     popover recipe: surface panel with a hairline border. */
+  --vscode-editorHoverWidget-background: var(--color-bg-surface);
+  --vscode-editorHoverWidget-foreground: var(--color-text-primary);
+  --vscode-editorHoverWidget-border: var(--color-border);
+  --vscode-editorWidget-background: var(--color-bg-surface);
+  --vscode-editorWidget-foreground: var(--color-text-primary);
+  --vscode-editorWidget-border: var(--color-border);
+
+  /* Forms inside viewer widgets mirror the app controls: bordered surface
+     inputs, accent-filled primary button, subtle-filled secondary. The
+     shared button border stays transparent so the accent fill reads like
+     .button.primary. */
+  --vscode-input-background: var(--color-bg-surface);
+  --vscode-input-foreground: var(--color-text-primary);
+  --vscode-input-border: var(--color-border);
+  --vscode-input-placeholderForeground: var(--color-text-placeholder);
+  --vscode-inputValidation-infoBorder: var(--color-accent);
+  --vscode-button-background: var(--color-accent);
+  --vscode-button-foreground: var(--color-on-accent);
+  --vscode-button-hoverBackground: var(--hover-layer) var(--vscode-button-background);
+  --vscode-button-border: transparent;
+  --vscode-button-secondaryBackground: var(--color-bg-subtle);
+  --vscode-button-secondaryForeground: var(--color-text-primary);
+  --vscode-button-secondaryHoverBackground: var(--hover-layer) var(--vscode-button-secondaryBackground);
+  --feedback-accept-hover-background: var(--hover-layer) var(--vscode-charts-purple, #b180d7);
+
+  /* Gutter decorations: comment ranges/glyphs (agent feedback) and the
+     quick-diff change bars. */
+  --vscode-editorGutter-commentRangeForeground: var(--color-hover-subtle);
+  --vscode-editorGutter-commentGlyphForeground: var(--color-text-secondary);
+  --vscode-editorGutter-addedBackground: var(--color-success);
+  --vscode-editorGutter-modifiedBackground: var(--color-accent);
+  --vscode-editorGutter-deletedBackground: var(--color-danger);
+
+  /* Toolbars, links, badges, lists. */
+  --vscode-toolbar-hoverBackground: var(--color-hover-subtle);
+  --vscode-toolbar-activeBackground: color-mix(
+    in srgb,
+    var(--color-text-primary) 14%,
+    transparent
+  );
+  --vscode-textLink-foreground: var(--color-accent);
+  --vscode-textLink-activeForeground: var(--color-accent);
+  --vscode-textCodeBlock-background: var(--color-bg-subtle);
+  --vscode-badge-background: var(--color-accent-soft);
+  --vscode-badge-foreground: var(--color-accent);
+  --vscode-list-hoverBackground: var(--color-hover-subtle);
+  --vscode-list-activeSelectionBackground: var(--color-accent-soft);
+  --vscode-list-activeSelectionForeground: var(--color-accent);
+
+  /* Keep the translucent thumb over the track when the hover layer is painted. */
+  --vscode-scrollbarSlider-background: color-mix(
+    in srgb,
+    var(--color-text-muted) 45%,
+    transparent
+  );
+  --vscode-scrollbarSlider-hoverBackground: var(--hover-layer) var(--vscode-scrollbarSlider-background);
+  --vscode-scrollbarSlider-activeBackground: color-mix(
+    in srgb,
+    var(--color-text-muted) 80%,
+    transparent
+  );
+
+  /* Per-theme leftovers (Dark Modern defaults; the shell's default theme is
+     dark). Shadows stay black-based rather than token-derived — a
+     text-colored shadow would glow in dark mode. shadow-lg follows the app
+     overlay shadow, which tokens.css already themes. */
+  --vscode-widget-shadow: rgb(0 0 0 / 36%);
+  --vscode-shadow-hover: rgb(0 0 0 / 36%);
+  --vscode-shadow-lg: var(--shadow-overlay);
+  --vscode-editorUnnecessaryCode-opacity: 1;
+
+  /* `editor.foreground` (color id 1, the Plain token) is a theme color, so it
+     lives here with the other syntax values rather than in the app palette:
+     Dark Modern's default foreground. The light block below carries Light
+     Modern's. */
+  --vscode-editor-foreground: #cccccc;
+
+  --vscode-token-keyword: #569cd6;
+  --vscode-token-variable: #9cdcfe;
+  --vscode-token-string: #ce9178;
+  --vscode-token-number: #b5cea8;
+  --vscode-token-comment: #6a9955;
+  --vscode-token-punctuation: #cccccc;
+  --vscode-token-function: #dcdcaa;
+  --vscode-token-type: #4ec9b0;
+  --vscode-token-string-escape: #d7ba7d;
+  --vscode-token-regexp: #df8585;
+  --vscode-token-invalid: #ff7272;
+
+  /* VS Code editor defaults on macOS: 12px Menlo, 1.5x line height. The app
+     stylesheet loads after this one and rebinds the fonts to the app tokens
+     (tokens.css `.editor-shell` block); these serve any host that loads the
+     viewer without the app stylesheet. */
+  --editor-font-family: Menlo, Monaco, "Courier New", monospace;
+  --monaco-monospace-font: var(--editor-font-family);
+  --editor-font-size: 12px;
+  /* Keep in sync with the viewer's editor line height. */
+  --editor-line-height: 18px;
+  --ui-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Ubuntu",
+    "Droid Sans", sans-serif;
+  --ui-font-size: 13px;
+}
+
+/* These viewer states own their base fill even while the pointer is over them. */
+.moonbit-viewer-reference-results-row[aria-selected="true"]:hover,
+.agent-feedback-widget-item.focused:hover,
+.moonbit-viewer-markdown-diagram-controls button.active:hover {
+  background-image: var(--hover-layer);
+}
+
+/* Unused code remains distinct through a neutral color instead of fading
+   every syntax token, which can make an entire expression unreadable. */
+:where(.editor-shell, .moonbit-source, .composer-approval-body, .changes-preview)
+  .moonbit-viewer.showUnused .squiggly-inline-unnecessary {
+  color: var(--color-text-muted);
+}
+
+.editor-shell[data-theme="light"],
+:root[data-theme="light"] .moonbit-source,
+:root[data-theme="light"] .composer-approval-body,
+:root[data-theme="light"] .changes-preview {
+  /* Light Modern syntax palette plus the highlight and shadow literals whose
+     light values differ; the token-bound variables above follow the app
+     theme by themselves. */
+  --vscode-editor-rangeHighlightBackground: #fdff0033;
+  /* Light Modern raises only inserted inline text to 25%; deletion and both
+     whole-line washes remain at 20%. */
+  --vscode-diffEditor-insertedTextBackground: #9ccc2c40;
+  --vscode-diffEditor-diagonalFill: #22222233;
+  --vscode-diffEditorOverview-background: #00000008;
+  --vscode-peekViewEditor-matchHighlightBackground: #f5d802de;
+  --vscode-widget-shadow: rgb(0 0 0 / 16%);
+  --vscode-shadow-hover: rgb(0 0 0 / 16%);
+
+  --vscode-editor-foreground: #3b3b3b;
+
+  --vscode-token-keyword: #0000ff;
+  --vscode-token-variable: #001080;
+  --vscode-token-string: #a31515;
+  --vscode-token-number: #086b45;
+  --vscode-token-comment: #008000;
+  --vscode-token-punctuation: #3b3b3b;
+  --vscode-token-function: #795e26;
+  --vscode-token-type: #1c647c;
+  --vscode-token-string-escape: #c00000;
+  --vscode-token-regexp: #811f3f;
+  --vscode-token-invalid: #cd3131;
+}

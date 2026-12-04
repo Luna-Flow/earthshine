@@ -1,0 +1,56 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/mcp/config"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn decode(@json.Json, env? : Map[String, String]) -> Array[McpServer] raise
+
+pub fn merge(Array[Array[McpServer]]) -> Array[McpServer]
+
+// Errors
+pub suberror ConfigError {
+  Invalid(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct AuthorizationCodeConfig {
+  issuer : String
+  scopes : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DeviceOAuthConfig {
+  client_id : String
+  device_authorization_endpoint : String
+  token_endpoint : String
+  scopes : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HeadersHelperCommand {
+  command : String
+  arguments : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum McpServer {
+  Stdio(name~ : String, command~ : String, args~ : Array[String], env~ : Map[String, String])
+  Http(name~ : String, url~ : String, headers~ : Map[String, String], headers_helper~ : HeadersHelperCommand?, oauth~ : OAuthConfig?)
+}
+pub fn McpServer::name(Self) -> String
+pub fn McpServer::target(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OAuthConfig {
+  DeviceCode(DeviceOAuthConfig)
+  AuthorizationCode(AuthorizationCodeConfig)
+}
+
+// Type aliases
+
+// Traits

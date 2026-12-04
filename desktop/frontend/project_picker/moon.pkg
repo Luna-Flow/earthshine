@@ -1,0 +1,21 @@
+import {
+  "moonbit-community/rui",
+  "moonbit-community/rabbita/dialog",
+  "openseek_desktop/frontend/i18n",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/dom",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/js",
+  "moonbit-community/rabbita/sub",
+  "openseek_desktop/commands",
+  "openseek_desktop/protocol",
+  "openseek_desktop/frontend/icons",
+  "openseek_desktop/frontend/interop",
+}
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "openseek_desktop/frontend/interop",
+} for "test"
+
+supported_targets = "js"

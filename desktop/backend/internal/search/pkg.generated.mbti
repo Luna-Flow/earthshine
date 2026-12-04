@@ -1,0 +1,82 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/internal/search"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/moon_workspace/pathx",
+  "openseek_desktop/backend/moonbit",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub const MoongrepPackageCoordinate : String = "moonbit-community/moongrep@0.3.12"
+
+pub async fn cancel_search_files(FileSearchService, @protocol.CancelSearchFilesPayload) -> @protocol.EmptyReply
+
+pub async fn cancel_search_semantic(SemanticSearchService, @protocol.CancelSearchSemanticPayload) -> @protocol.EmptyReply
+
+pub async fn cancel_search_text(TextSearchService, @protocol.CancelSearchTextPayload) -> @protocol.EmptyReply
+
+pub async fn cancel_session_search(SessionSearchService, @protocol.CancelSessionSearchPayload) -> @protocol.EmptyReply
+
+pub async fn clear_file_search_cache(FileSearchService, @protocol.ClearFileSearchCachePayload) -> @protocol.EmptyReply
+
+pub fn moongrep_args(Array[String]) -> Array[String]
+
+pub async fn search_files(FileSearchService, @pathx.Absolute, @protocol.SearchFilesPayload) -> @protocol.SearchFilesReply
+
+pub async fn search_semantic(SemanticSearchService, @pathx.Absolute, @protocol.SearchSemanticPayload, @moonbit.MoonxProvider) -> @protocol.SearchSemanticReply
+
+pub async fn search_session_bodies(@moonbit.MoonxProvider, Array[SessionSearchStore], query~ : String, max_sessions? : Int32) -> SessionBodySearchResult
+
+pub async fn search_text(@moonbit.MoonxProvider, TextSearchService, @pathx.Absolute, @protocol.SearchTextPayload) -> @protocol.SearchTextReply
+
+// Errors
+#derive(@debug.Debug)
+pub suberror SearchError {
+  EmptyCacheKey
+  CacheRootMismatch
+  IndexingFailed(String)
+  RankingFailed(String)
+}
+
+// Types and methods
+type FileSearchService
+pub fn FileSearchService::FileSearchService() -> Self
+pub async fn FileSearchService::run(Self) -> Unit
+
+type SemanticSearchService
+pub fn SemanticSearchService::SemanticSearchService() -> Self
+pub async fn SemanticSearchService::run(Self, async (@protocol.Notification) -> Unit) -> Unit
+
+pub(all) struct SessionBodyHit {
+  workspace : String
+  archived : Bool
+  session : String
+  excerpt : @protocol.SessionSearchExcerpt
+}
+
+pub(all) struct SessionBodySearchResult {
+  hits : Array[SessionBodyHit]
+  has_more : Bool
+  error : @protocol.SessionSearchError?
+}
+
+type SessionSearchService
+pub fn SessionSearchService::SessionSearchService() -> Self
+pub async fn SessionSearchService::execute(Self, Int32, async () -> @protocol.SessionSearchReply) -> @protocol.SessionSearchReply
+pub async fn SessionSearchService::run(Self) -> Unit
+
+pub(all) struct SessionSearchStore {
+  workspace : String
+  sessions_dir : @pathx.Absolute
+  archived : Bool
+}
+
+type TextSearchService
+pub fn TextSearchService::TextSearchService() -> Self
+pub async fn TextSearchService::run(Self) -> Unit
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/openseek_protocol" @protocol,
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/core/immut/vector",
+  "moonbitlang/core/json",
+  "moonbitlang/x/time",
+}
+
+warnings = "+unnecessary_annotation"

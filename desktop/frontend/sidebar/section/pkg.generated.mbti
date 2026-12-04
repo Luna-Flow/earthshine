@@ -1,0 +1,93 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/sidebar/section"
+
+import {
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/debug",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/frontend/sidebar/conversation",
+  "openseek_desktop/frontend/sidebar/project",
+}
+
+// Values
+pub fn component(@rabbita.Val[Input], Actions, @rabbita.Val[@i18n.Locale], @rabbita.Val[@conversation.Search]) -> @rabbita.Val[RenderedSection]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Action {
+  title : String
+  disabled : Bool
+  intent : Intent
+}
+
+pub(all) struct Actions {
+  run : (Intent) -> @cmd.Cmd
+  project : @project.Actions
+  conversation : @conversation.Actions
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConversationGroup {
+  id : String
+  label : String
+  action : Action?
+  conversations : Array[@conversation.Input]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Entry {
+  Project(@project.Input)
+  Conversation(@conversation.Input)
+  ConversationGroup(ConversationGroup)
+  Placeholder(Placeholder)
+}
+pub fn Entry::conversations(Self) -> Array[@conversation.Input]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Input {
+  id : String
+  project_row_scope : String?
+  action : Action?
+  secondary_actions : Array[SecondaryAction]
+  entries : Array[Entry]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Intent {
+  PickProject(@interop.ChannelId)
+  NewWorkConversation
+  NewCloudConversation
+  ImportCloudConversation
+  CloudSignIn
+  CancelCloudSignIn
+  RefreshCloudConversations
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Placeholder {
+  id : String
+  label : String
+  class_name : String
+  nested : Bool
+  action : Action?
+}
+
+#derive(Eq)
+pub(all) struct RenderedSection {
+  tools : @html.Html
+  row : (String, @html.Html)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SecondaryAction {
+  ImportConversation(disabled~ : Bool)
+}
+
+// Type aliases
+
+// Traits

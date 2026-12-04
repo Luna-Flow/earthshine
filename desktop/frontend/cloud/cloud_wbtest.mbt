@@ -1,0 +1,457 @@
+///|
+test "Cloud history reads message metadata without unused IDs or outcomes" {
+  let history = decode_history({
+    "session": { "events": [] },
+    "messages": [
+      {
+        "task_id": "task-a",
+        "kind": "user",
+        "data": { "content": "hello" },
+        "created_at": 1234,
+      },
+    ],
+    "generating": false,
+  })
+  assert_eq(history.messages[0].task_id, "task-a")
+  assert_eq(history.messages[0].created_at, 1234)
+  let event = decode_event({
+    "session_id": "session-a",
+    "task_id": "task-b",
+    "seq": 1,
+    "kind": "assistant_message",
+    "data": { "content": "您好" },
+  })
+  assert_eq(event.seq, 1)
+  assert_eq(event.task_id, "task-b")
+  let invalid = try {
+    ignore(
+      decode_history({
+        "session": { "events": [] },
+        "messages": [],
+        "generating": "false",
+        "outcome": null,
+      }),
+    )
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(invalid)
+}
+
+///|
+test "SSE dispatches only complete events and preserves multiline data" {
+  let parser = @cloud_client.SseParser::new()
+  assert_true(parser.line(": keepalive") is None)
+  assert_true(parser.line("event: assistant_message\r") is None)
+  assert_true(parser.line("data: {\"content\":\"您好 🌙\",\r") is None)
+  assert_true(parser.line("data: \"ok\":true}\r") is None)
+  assert_eq(
+    parser.line("\r"),
+    Some(("assistant_message", "{\"content\":\"您好 🌙\",\n\"ok\":true}")),
+  )
+  assert_true(parser.line("") is None)
+}
+
+///|
+test "Cloud list preserves nullable and long backend titles" {
+  let title = "A backend title that must remain complete even when the sidebar displays an ellipsis instead of the whole sentence"
+  let sessions = decode_sessions({
+    "sessions": [
+      { "id": "empty", "title": null, "updated_at": 1, "generating": false },
+      {
+        "id": "titled",
+        "title": Json(title),
+        "updated_at": 2,
+        "generating": true,
+      },
+    ],
+  })
+  assert_true(sessions[0].title is None)
+  assert_eq(sessions[1].title, Some(title))
+}
+
+///|
+fn live_test_session() -> Session {
+  {
+    id: "session",
+    title: None,
+    updated_at: None,
+    pull_requests: [],
+    generating: false,
+    archived: false,
+    approval: "ask",
+    model: @deepseek.V4Flash,
+    thinking: @protocol.ThinkingHigh,
+  }
+}
+
+///|
+test "Busy cannot allow another send before authoritative history recovers" {
+  let emit : @cmd.Emit[Msg] = _ => @cmd.none
+  let state = {
+    ..State::empty(),
+    user_id: Some("user"),
+    epoch: 1,
+    sessions: [live_test_session()],
+  }
+  let (opened, _, _) = update(
+    state,
+    Open("session"),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  let request = opened.conversations["session"].request
+  let (loaded, _, _) = update(
+    opened,
+    Loaded(1, "session", request, {
+      prediction: None,
+      session: native_document([]),
+      etag: None,
+      offset: None,
+      messages: [],
+      generating: false,
+    }),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  let loaded = loaded.replace("session", {
+    ..loaded.conversations["session"],
+    last_seq: Some(0),
+  })
+  let owner = @interop.Cloud(account="user", session="session")
+  let draft : @composer.Draft = { task: "question", images: [], mentions: [], }
+  let (sending, _, _) = update(
+    loaded,
+    Submit(owner, draft),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  let (busy, _, _) = update(
+    sending,
+    SendFailed(1, "session", sending.sequence, Busy),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  let (failed, _, _) = update(
+    busy,
+    LoadFailed(1, "session", busy.sequence, Http(503)),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  let (blocked, _, _) = update(
+    failed,
+    Submit(owner, draft),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  assert_true(blocked.conversations["session"].history_required)
+  assert_false(blocked.conversations["session"].sending)
+  assert_eq(blocked.sequence, failed.sequence)
+  let (recovered, _, _) = update(
+    blocked,
+    Loaded(1, "session", blocked.sequence, {
+      prediction: None,
+      session: native_document([]),
+      etag: None,
+      offset: None,
+      messages: [],
+      generating: false,
+    }),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  let (accepted, _, _) = update(
+    recovered,
+    Submit(owner, draft),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  assert_true(accepted.conversations["session"].sending)
+}
+
+///|
+test "history recovery clears a send error only when the pending submission was admitted" {
+  let emit : @cmd.Emit[Msg] = _ => @cmd.none
+  let errors : Array[Failure] = [Http(422), Unreachable]
+  for error in errors {
+    for admitted in [false, true] {
+      let state = {
+        ..State::empty(),
+        user_id: Some("user"),
+        epoch: 1,
+        sessions: [live_test_session()],
+        conversations: Map([
+          (
+            "session",
+            {
+              ..Conversation::empty(),
+              loading: false,
+              history_required: false,
+              last_seq: Some(0),
+            },
+          ),
+        ]),
+      }
+      let owner = @interop.Cloud(account="user", session="session")
+      let draft : @composer.Draft = { task: "hello", images: [], mentions: [], }
+      let (sending, _, _) = update(
+        state,
+        Submit(owner, draft),
+        emit,
+        token="ts_fixture",
+        navigation=0,
+      )
+      let (failed, _, _) = update(
+        sending,
+        SendFailed(1, "session", sending.sequence, error),
+        emit,
+        token="ts_fixture",
+        navigation=0,
+      )
+      let history : History = {
+        prediction: None,
+        session: native_document([]),
+        etag: None,
+        offset: None,
+        messages: if admitted {
+          [
+            {
+              task_id: "new-task",
+              kind: "user",
+              data: { "content": "hello" },
+              engine_sequence: None,
+              created_at: 100,
+            },
+          ]
+        } else {
+          []
+        },
+        generating: false,
+      }
+      let (recovered, _, _) = update(
+        failed,
+        Loaded(1, "session", failed.sequence, history),
+        emit,
+        token="ts_fixture",
+        navigation=0,
+      )
+      let conversation = recovered.conversations["session"]
+      assert_true(
+        conversation.pending is None && !conversation.history_required,
+      )
+      assert_eq(conversation.submission_sequence, if admitted { 1 } else { 0 })
+      let expected_notice = if admitted {
+        None
+      } else {
+        Some(Notice::Failure(error))
+      }
+      assert_true(conversation.notice == expected_notice)
+      assert_true(
+        conversation.items(English).any(item => item.kind is Failure(_)) ==
+        !admitted,
+      )
+      let (retry, _, _) = update(
+        recovered,
+        Submit(owner, draft),
+        emit,
+        token="ts_fixture",
+        navigation=0,
+      )
+      assert_true(retry.conversations["session"].sending)
+      assert_true(retry.conversations["session"].notice is None)
+    }
+  }
+}
+
+///|
+test "Cloud text previews stay response-scoped and terminal events fence late deltas" {
+  let emit : @cmd.Emit[Msg] = _ => @cmd.none
+  let state = {
+    ..State::empty(),
+    user_id: Some("user"),
+    epoch: 1,
+    sessions: [live_test_session()],
+    conversations: Map([
+      (
+        "session",
+        {
+          ..Conversation::empty(),
+          loading: false,
+          history_required: false,
+          last_seq: Some(0),
+        },
+      ),
+    ]),
+  }
+  let owner = @interop.Cloud(account="user", session="session")
+  let (sending, _, _) = update(
+    state,
+    Submit(owner, { task: "hello", images: [], mentions: [], }),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  let advance = (state : State, seq : Int32, kind : String, data : Json) => {
+    state.progress_test_event(seq, kind, data)
+  }
+
+  let started = advance(sending, 1, "task_started", {})
+  let first = advance(started, 2, "assistant_delta", { "content": "你" })
+  let second = advance(first, 3, "assistant_delta", { "content": "好 🌙" })
+  assert_eq(first.conversations["session"].live.response, Some("你"))
+  assert_eq(second.conversations["session"].live.response, Some("你好 🌙"))
+  assert_eq(
+    first.conversations["session"].document.events.unwrap_or([]).length(),
+    second.conversations["session"].document.events.unwrap_or([]).length(),
+  )
+  let full = advance(second, 4, "assistant_message", {
+    "content": "你好 🌙",
+  })
+  assert_true(full.conversations["session"].live.response is None)
+  let full = metadata_update(
+    full,
+    Loaded(1, "session", full.conversations["session"].request, {
+      prediction: None,
+      generating: true,
+      session: native_document([
+        { "kind": "user", "payload": { "content": "hello" } },
+        { "kind": "assistant", "payload": { "content": "你好 🌙" } },
+      ]),
+      etag: None,
+      offset: None,
+      messages: [
+        {
+          task_id: "task",
+          kind: "user",
+          data: { "content": "hello" },
+          engine_sequence: Some(1),
+          created_at: 1,
+        },
+        {
+          task_id: "task",
+          kind: "assistant_message",
+          data: { "content": "你好 🌙" },
+          engine_sequence: None,
+          created_at: 2,
+        },
+      ],
+    }),
+  )
+  assert_true(
+    full.conversations["session"].items(English)[1].kind
+    is Assistant(prose=Some("你好 🌙"), ..),
+  )
+  let tool = advance(full, 5, "tool_call", {
+    "id": "call",
+    "name": "read",
+    "arguments": "{}",
+  })
+  let result = advance(tool, 6, "tool_result", {
+    "tool_call_id": "call",
+    "tool_name": "read",
+    "content": "ok",
+    "is_error": false,
+  })
+  let unfinished = advance(result, 7, "assistant_delta", {
+    "content": "unfinished step",
+  })
+  let step = advance(unfinished, 8, "step", { "step": 2 })
+  assert_true(step.conversations["session"].live.response is None)
+  assert_eq(
+    step.conversations["session"].document.events.unwrap_or([]).length(),
+    unfinished.conversations["session"].document.events.unwrap_or([]).length(),
+  )
+  let failed_attempt = advance(step, 9, "assistant_delta", {
+    "content": "discarded",
+  })
+  let retry = advance(failed_attempt, 10, "stream_retry", {
+    "attempt": 2,
+    "max_attempts": 3,
+    "reason": "fixture",
+  })
+  assert_true(retry.conversations["session"].live.response is None)
+  let replacement = advance(retry, 11, "assistant_delta", {
+    "content": "replacement",
+  })
+  assert_eq(
+    replacement.conversations["session"].live.response,
+    Some("replacement"),
+  )
+  let completed = advance(replacement, 12, "assistant_message", {
+    "content": "replacement",
+  })
+  let ended = advance(completed, 13, "task_finished", {
+    "status": "completed",
+    "result": { "output": { "answer": "replacement" } },
+  })
+  assert_true(ended.conversations["session"].live.response is None)
+  let late = advance(ended, 14, "assistant_delta", { "content": "late" })
+  assert_false(late.conversations["session"].generating)
+  assert_true(late.conversations["session"].live.response is None)
+  let stream = StreamLease::new()
+  let observing = replacement.replace("session", {
+    ..replacement.conversations["session"],
+    stream: Some(stream),
+  })
+  let (disconnected, _, _) = update(
+    observing,
+    WatchEnded(1, "session", stream, Some(Unreachable)),
+    emit,
+    token="ts_fixture",
+    navigation=0,
+  )
+  assert_true(disconnected.conversations["session"].live.response is None)
+}
+
+///|
+test "desktop Cloud sending waits for client MCP readiness and fences old sockets" {
+  let base = controls_fixture()
+  let base = { ..base, client_tools: true, }
+  let original = base.conversations["session"]
+  let outgoing : PendingCommand = {
+    request: base.sequence + 1,
+    input: Prompt(
+      draft={ task: "Hello", mentions: [], images: [], },
+      attachments=[],
+      content=@wire.Content([Text("Hello")]),
+    ),
+  }
+  let conversation = {
+    ..original,
+    last_seq: Some(1),
+    outgoing: Some(outgoing),
+  }
+  let state = base.replace("session", conversation)
+  let emit : @cmd.Emit[Msg] = _ => @cmd.none
+  let (held, _) = state.send_pending("session", Some("token"), emit)
+  assert_true(held.conversations["session"].outgoing is Some(_))
+  assert_false(held.conversations["session"].sending)
+  let (ready, _, _) = update(
+    state,
+    ClientToolsReady(state.epoch, "session", true),
+    emit,
+    token="token",
+    navigation=0,
+    client_tools=true,
+  )
+  assert_true(ready.conversations["session"].outgoing is None)
+  assert_true(ready.conversations["session"].sending)
+  let (stale, _, _) = update(
+    state,
+    ClientToolsReady(state.epoch - 1, "session", true),
+    emit,
+    token="token",
+    navigation=0,
+    client_tools=true,
+  )
+  assert_true(stale == state)
+}

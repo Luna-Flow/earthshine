@@ -1,0 +1,11 @@
+/* Development loads the production cascade before adding one repository-only
+   font URL override. Production bundles frontend/build/viewer.css directly, so the
+   override below can never leak into a distributable stylesheet. */
+@import url("../frontend/build/viewer.css");
+
+/* The upstream codicon sheet uses the packaged root path `/codicon.ttf`.
+   Point the same family at its source file when the repository is the root. */
+@font-face {
+  font-family: "codicon";
+  src: url("../../editor/viewer/browser/view/codicon/codicon.ttf") format("truetype");
+}

@@ -1,0 +1,10 @@
+import {
+  "openseek_desktop/frontend/action_menu",
+  "openseek_desktop/frontend/i18n",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "openseek_desktop/frontend/labels",
+  "moonbitlang/core/debug",
+}
+
+supported_targets = "js"

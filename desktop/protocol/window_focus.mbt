@@ -1,0 +1,24 @@
+///|
+/// Native Browser focus is window-local. An absent id means no Browser tab
+/// owns focus; query failures are reported separately as command failures.
+#derive(Debug, Eq)
+pub(all) struct AppFocusedBrowserReply {
+  id : Int32?
+}
+
+///|
+pub impl FromJson for AppFocusedBrowserReply with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "focused Browser reply")
+  { id: object.optional_int("id"), }
+}
+
+///|
+pub impl ToJson for AppFocusedBrowserReply with fn to_json(self) {
+  match self.id {
+    Some(id) => { "id": Json(id) }
+    None => Json::empty_object()
+  }
+}
+
+///|
+pub extend AppFocusedBrowserReply with ToJson::{to_json}

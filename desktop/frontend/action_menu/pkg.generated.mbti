@@ -1,0 +1,101 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/action_menu"
+
+import {
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "openseek_desktop/frontend/i18n",
+}
+
+// Values
+pub fn button_attrs(String, align_right? : Bool, open_upward? : Bool) -> @html.Attrs
+
+pub fn[Input : Eq] component(@rabbita.Val[Input], (Input, String) -> Definition?, on_open_change? : @cmd.Emit[Bool]) -> @rabbita.Val[@html.Html]
+
+pub fn content_attrs(String) -> @html.Attrs
+
+pub fn content_region(String, @html.Html) -> @html.Html
+
+pub fn context_attrs(String) -> @html.Attrs
+
+pub fn context_component(@rabbita.Val[@i18n.Locale], @rabbita.Val[ContextInput], ContextActions) -> @rabbita.Val[@html.Html]
+
+pub fn dropdown(String, Definition, class~ : String, @html.Html) -> @rabbita.Val[@html.Html]
+
+pub fn row_context(@rabbita.Val[RowContext]) -> @rabbita.Val[@html.Html]
+
+pub fn[T : Eq] selection_component(@rabbita.Val[@i18n.Locale], @rabbita.Val[T?], (QuoteReply[T]) -> @cmd.Cmd) -> @rabbita.Val[@html.Html]
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub(all) enum ClientPlatform {
+  Web
+  MacOS
+  Windows
+  Linux
+}
+
+pub(all) struct ContextActions {
+  open_link : (String) -> @cmd.Cmd
+  open_external_link : (String) -> @cmd.Cmd
+  open_file : (String) -> @cmd.Cmd
+  reveal_file : (String) -> @cmd.Cmd
+  share_file : (String) -> @cmd.Cmd
+  preview_file : (String) -> @cmd.Cmd
+  download_file : (String) -> @cmd.Cmd
+}
+
+#derive(Eq)
+pub(all) struct ContextInput {
+  platform : ClientPlatform
+  scope : String
+  open_web_links_in_app : Bool
+  reveal_files : Bool
+  preview_files : Bool
+  share_files : Bool
+  download_files : Bool
+  downloading : Bool
+}
+
+pub(all) struct Definition {
+  label : String
+  entries : Array[Entry]
+}
+
+pub(all) enum Entry {
+  Action(Item)
+  Separator
+}
+
+pub(all) struct Item {
+  label : String
+  title : String
+  icon : @html.Html?
+  enabled : Bool
+  destructive : Bool
+  command : @cmd.Cmd
+}
+
+pub(all) struct QuoteReply[T] {
+  target : T
+  quote : String
+  comment : String
+  send : Bool
+  accepted : @cmd.Cmd
+  declined : @cmd.Cmd
+}
+
+pub(all) struct RowContext {
+  target : String
+  revision : String
+  content : @html.Html
+  definition : Definition?
+}
+pub impl Eq for RowContext
+
+// Type aliases
+
+// Traits

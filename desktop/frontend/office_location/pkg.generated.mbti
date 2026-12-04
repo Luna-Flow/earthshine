@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/office_location"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn citation_destination(String, String) -> String
+
+pub fn parse(String) -> Reference?
+
+pub fn reveal(String, Target) -> Bool
+
+pub fn wait_for_layout(String, Target, () -> Unit) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Reference {
+  path : String
+  target : Target
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Target {
+  PdfPage(Int32)
+  WordHeading(String)
+  WordParagraph(String)
+  ExcelRange(sheet~ : String, range~ : String)
+  PowerPointSlide(Int32)
+}
+
+// Type aliases
+
+// Traits

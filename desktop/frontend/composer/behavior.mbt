@@ -1,0 +1,137 @@
+// Generic composer input behavior. Callers keep their result rows and send
+// protocol; this package owns trigger parsing and menu selection.
+
+///|
+/// A live completion token at the end of a composer draft. The marker is `/`
+/// for a whole-draft command or one of the inline markers accepted by the
+/// caller. The text before an inline token is retained verbatim for insertion.
+priv struct Trigger {
+  marker : String
+  query : String
+  draft_without_token : String
+}
+
+///|
+/// Parse the completion grammar used by conversation composers. Slash
+/// commands only apply to the whole draft; `$`, `#`, and `@` are trailing,
+/// whitespace-delimited tokens, with the caller selecting which inline
+/// markers it supports.
+fn Trigger::parse(text : String, inline_markers~ : String) -> Trigger? {
+  if text =~ (re"^/", after=query) && query =~ re"^[^[:space:]]*$" {
+    return Some({
+      marker: "/",
+      query: query.to_owned(),
+      draft_without_token: "",
+    })
+  }
+  // The trailing anchor skips earlier marker text. The boundary check rejects
+  // a marker embedded in a word without consuming whitespace that accepting
+  // the completion must preserve.
+  guard text =~ (re"[$#@][^[:space:]]*$" as token, before=draft) &&
+    (draft.is_empty() || draft =~ re"[[:space:]]$") &&
+    token =~ (re"^[$#@]" as marker, after=query) else {
+    return None
+  }
+  let marker = "\{marker}"
+  guard inline_markers.contains(marker) else { return None }
+  Some({
+    marker,
+    query: query.to_owned(),
+    draft_without_token: draft.to_owned(),
+  })
+}
+
+///|
+fn Trigger::marker(self : Trigger) -> String {
+  self.marker
+}
+
+///|
+fn Trigger::query(self : Trigger) -> String {
+  self.query
+}
+
+///|
+fn Trigger::draft_without_token(self : Trigger) -> String {
+  self.draft_without_token
+}
+
+///|
+/// Whether a result row survives this trigger's query. A blank query keeps
+/// every row; otherwise any supplied field may contain it, case-insensitively.
+fn Trigger::matches(self : Trigger, fields : Array[String]) -> Bool {
+  let query = self.query.trim().to_lower()
+  if query.is_empty() {
+    return true
+  }
+  fields.any(field => field.to_lower().contains(query))
+}
+
+///|
+/// The application-independent part of an open completion menu. The component
+/// keeps its result type and provider kind; this value owns selection, loading,
+/// and the exact draft prefix restored when a row is accepted.
+priv struct Menu[T] {
+  items : Array[T]
+  selected : Int32
+  loading : Bool
+  draft_without_token : String
+}
+
+///|
+fn[T] Menu::Menu(
+  items : Array[T],
+  loading~ : Bool,
+  draft_without_token~ : String,
+) -> Menu[T] {
+  { items, selected: 0, loading, draft_without_token, }
+}
+
+///|
+fn[T] Menu::selected(self : Menu[T]) -> Int32 {
+  self.selected
+}
+
+///|
+fn[T] Menu::loading(self : Menu[T]) -> Bool {
+  self.loading
+}
+
+///|
+fn[T] Menu::draft_without_token(self : Menu[T]) -> String {
+  self.draft_without_token
+}
+
+///|
+fn[T] Menu::get(self : Menu[T], index : Int32) -> T? {
+  self.items.get(index)
+}
+
+///|
+fn[T] Menu::iter2(self : Menu[T]) -> Iter2[Int32, T] {
+  self.items.iter2()
+}
+
+///|
+/// Move the highlighted row by `delta`, wrapping at both ends. An empty menu
+/// is left unchanged so keyboard navigation remains safe while loading.
+fn[T] Menu::shifted(self : Menu[T], delta : Int32) -> Menu[T] {
+  let count = self.items.length()
+  if count == 0 {
+    return self
+  }
+  { ..self, selected: (self.selected + delta + count) % count, }
+}
+
+///|
+fn[T] Menu::current(self : Menu[T]) -> T? {
+  self.items.get(self.selected)
+}
+
+///|
+impl[T : Eq] Eq for Menu[T] with fn equal(a, b) {
+  a.items == b.items &&
+  a.selected == b.selected &&
+  a.loading == b.loading &&
+  a.draft_without_token == b.draft_without_token
+}

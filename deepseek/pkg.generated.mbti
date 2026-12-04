@@ -1,0 +1,143 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/deepseek"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const CustomApiKeyEnv : String = "OPENSEEK_API_KEY"
+
+pub fn encode_chat_request(tools? : Array[ToolDefinition], thinking? : ThinkingMode, stream? : Bool, response_format? : ResponseFormat, model? : Model, Array[ChatMessage]) -> @json.Json raise ChatMessageError
+
+pub fn openrouter_encode_chat_request(model~ : DsVariant, thinking~ : ThinkingMode, tools? : Array[ToolDefinition], stream? : Bool, response_format? : ResponseFormat, Array[ChatMessage]) -> @json.Json raise ChatMessageError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror ChatMessageError {
+  FileContentNotAllowed(Role)
+  EmptyFileId
+  ImageContentNotAllowed(Role)
+  EmptyImageUrl
+}
+
+// Types and methods
+#derive(@debug.Debug)
+pub struct ChatMessage {
+  role : Role
+  content : Content
+  tool_calls : Array[ToolCall]
+  reasoning_content : String?
+}
+pub fn ChatMessage::ChatMessage(Role, content~ : Array[ContentPart], tool_calls? : Array[ToolCall], reasoning_content? : String) -> Self
+
+#derive(@debug.Debug)
+pub struct ChatResponse {
+  content : String
+  reasoning_content : String
+  tool_calls : Array[ToolCall]
+  usage : Usage
+}
+pub impl @json.FromJson for ChatResponse
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Content(Array[ContentPart])
+pub fn Content::contains(Self, StringView) -> Bool
+pub fn Content::is_text_only(Self) -> Bool
+pub fn Content::iter(Self) -> Iter[ContentPart]
+pub fn Content::text(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ContentPart {
+  Text(String)
+  File(file_id~ : String)
+  ImageUrl(url~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DsVariant {
+  V4Flash
+  V4Pro
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlmVariant {
+  G53
+  G53Flash
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum KimiVariant {
+  K27Code
+  K27CodeHighSpeed
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Model {
+  Deepseek(DsVariant)
+  Kimi(KimiVariant)
+  Glm(GlmVariant)
+  Custom(String, context_window~ : Int32)
+}
+pub fn Model::api_key_env(Self) -> String
+pub fn Model::context_window(Self) -> Int32
+pub fn Model::output(Self, &Logger) -> Unit
+pub fn Model::parse(String, context_window? : Int32) -> Self raise
+pub fn Model::to_string(Self) -> String
+pub impl Show for Model
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ResponseFormat {
+  JsonObject
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Role {
+  System
+  User
+  Assistant
+  Tool(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ThinkingMode {
+  No
+  High
+  Max
+}
+pub fn ThinkingMode::output(Self, &Logger) -> Unit
+pub fn ThinkingMode::parse(String) -> Self raise
+pub fn ThinkingMode::to_string(Self) -> String
+pub impl Show for ThinkingMode
+
+#derive(@debug.Debug)
+pub struct ToolCall {
+  id : String
+  name : String
+  arguments : String
+}
+pub fn ToolCall::ToolCall(id~ : String, name~ : String, arguments~ : String) -> Self
+
+#derive(@debug.Debug)
+pub struct ToolDefinition {
+  name : String
+  description : String
+  parameters : @json.Json
+  strict : Bool
+}
+pub fn ToolDefinition::ToolDefinition(String, String, @json.Json, strict? : Bool) -> Self
+
+#derive(@debug.Debug, @json.ToJson)
+pub struct Usage {
+  prompt_tokens : Int32
+  completion_tokens : Int32
+  total_tokens : Int32
+  prompt_cache_hit_tokens : Int32
+  prompt_cache_miss_tokens : Int32
+}
+pub impl @json.FromJson for Usage
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,103 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/session_changes"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/debug",
+  "moonbitlang/github_workspace/types",
+  "openseek_desktop/frontend/github",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn rows(locale? : @i18n.Locale, @interop.ConversationIdentity, Checkout?, State, @cmd.Emit[Msg]) -> Array[@html.Html]
+
+pub fn summary(locale? : @i18n.Locale, @interop.ConversationIdentity, Checkout?, State) -> String?
+
+pub fn update(@cmd.Emit[Msg], Msg, State, account? : @protocol.AccountSession) -> (@cmd.Cmd, State)
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Checkout {
+  branch : String
+  pull_request : PullRequest?
+  diff : Diff?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Diff {
+  added : Int32
+  removed : Int32
+  files : Int32
+  partial : Bool
+}
+
+#derive(Eq)
+pub struct Lookup {
+  generation : Int32
+  summary : PullRequest?
+}
+
+pub(all) enum Msg {
+  Opened(@interop.ConversationIdentity)
+  Changed(@interop.ConversationIdentity)
+  Listed(serial~ : Int32, Result[@protocol.SessionArtifacts, String])
+  MergedToggled(@interop.ConversationIdentity)
+  Remove(@interop.ConversationIdentity, @protocol.SessionArtifact)
+  RemoveAll(@interop.ConversationIdentity, Array[@protocol.SessionArtifact])
+  Removed(@interop.ConversationIdentity, @protocol.SessionArtifact, Result[@protocol.SessionArtifacts, String])
+  Summarized(key~ : String, generation~ : Int32, Result[@types.GitPullRequest?, String])
+  BatchLookup(host~ : @github.GithubHost, urls~ : Array[String], force~ : Bool)
+  BatchSummarized(@interop.ConversationIdentity?, Result[@protocol.GithubPullRequestSummariesReply, String])
+  RecordSummary(PullRequest)
+}
+
+#derive(Eq)
+pub enum Phase {
+  Unchecked
+  Checking
+  Loaded(Array[@protocol.SessionArtifact])
+  Reloading(Array[@protocol.SessionArtifact])
+  CheckFailed(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PullRequest {
+  number : Int32
+  title : String
+  state : PullRequestState
+  url : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PullRequestState {
+  Open
+  Draft
+  Merged
+  Closed
+}
+pub fn PullRequestState::label(Self, locale? : @i18n.Locale) -> String
+
+#derive(Eq)
+pub struct State {
+  conversation : @interop.ConversationIdentity?
+  phase : Phase
+  serial : Int32
+  removing : Array[@protocol.SessionArtifact]
+  remove_error : String?
+  merged_open : Bool
+  lookups : Map[String, Lookup]
+  generation : Int32
+}
+pub fn State::initial() -> Self
+pub fn State::phase_for(Self, @interop.ConversationIdentity) -> Phase
+pub fn State::summary(Self, String, owner? : @interop.ConversationIdentity) -> PullRequest?
+
+// Type aliases
+
+// Traits

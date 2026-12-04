@@ -1,0 +1,418 @@
+///|
+/// One named measurement, already rendered to display text — the shared cell
+/// format for report summaries and per-row metric columns.
+struct Metric {
+  name : String
+  value : String
+}
+
+///|
+/// Build a metric. `value` is display text: format numbers before
+/// constructing so the report layer never guesses precision.
+pub fn Metric::Metric(name~ : String, value~ : String) -> Metric {
+  { name, value, }
+}
+
+///|
+/// One trial's row in an eval report: which case (`name`) and repetition
+/// (`index`), whether it passed, the failure `reason` ("ok" when it passed),
+/// non-fatal `warnings`, its `metrics` cells, and the path of its full
+/// transcript log when one was kept.
+pub struct ReportRow {
+  priv index : Int32
+  priv name : String
+  success : Bool
+  priv reason : String
+  priv warnings : String
+  priv metrics : Array[Metric]
+  priv details : Array[Metric]
+  priv log_path : String
+}
+
+///|
+/// Build a report row; everything beyond identity and the verdict is
+/// optional. `reason` defaults to "ok" so passing rows read uniformly.
+pub fn ReportRow::ReportRow(
+  index~ : Int32,
+  name~ : String,
+  success~ : Bool,
+  reason~ : String = "ok",
+  warnings~ : String = "",
+  metrics~ : Array[Metric] = [],
+  details~ : Array[Metric] = [],
+  log_path~ : String = "",
+) -> ReportRow {
+  { index, name, success, reason, warnings, metrics, details, log_path, }
+}
+
+///|
+/// A complete eval run's results: a `title`, run-level `summary` metrics, the
+/// ordered `metric_columns` every row renders under, and one `ReportRow` per
+/// trial. Renders to markdown for humans and JSON for tooling.
+pub struct Report {
+  priv title : String
+  priv summary : Array[Metric]
+  priv metric_columns : Array[String]
+  rows : Array[ReportRow]
+}
+
+///|
+/// Build a report. `metric_columns` names and orders the per-row metric
+/// cells; rows supply values for those names via their `metrics`.
+pub fn Report::Report(
+  title~ : String,
+  summary~ : Array[Metric] = [],
+  metric_columns~ : Array[String] = [],
+  rows~ : Array[ReportRow] = [],
+) -> Report {
+  { title, summary, metric_columns, rows, }
+}
+
+///|
+/// Render the report as a human-facing markdown document: title, summary
+/// bullets, the trial table, and a log-paths section when any row kept one.
+pub fn Report::markdown(self : Report) -> String {
+  let lines : Array[String] = ["# \{self.title}", ""]
+  for metric in self.summary {
+    lines.push("- \{metric.name}: `\{metric.value}`")
+  }
+  if self.summary.length() > 0 {
+    lines.push("")
+  }
+  lines.push(table_header(self.metric_columns))
+  lines.push(table_divider(self.metric_columns))
+  for row in self.rows {
+    lines.push(row.markdown_row(self.metric_columns))
+  }
+  fn section(title : String, body : Array[String]) -> Unit {
+    if body.length() > 0 {
+      lines.push("")
+      lines.push("## \{title}")
+      lines.push("")
+      lines.append(body)
+    }
+  }
+
+  section("Trial Details", detail_section_lines(self.rows))
+  section("Logs", log_section_lines(self.rows))
+  "\{lines.join("\n")}\n"
+}
+
+///|
+/// Render the report as JSON for tooling (diffing runs, dashboards), with
+/// the success count precomputed alongside the raw rows.
+fn Report::to_json(self : Report) -> Json {
+  {
+    "title": self.title,
+    "summary": ([ for metric in self.summary => metric.to_json() ] : Json),
+    "metric_columns": self.metric_columns,
+    "successes": self.successes(),
+    "rows": ([ for row in self.rows => row.to_json() ] : Json),
+  }
+}
+
+///|
+/// Render the report as a standalone HTML document for browser inspection.
+pub fn Report::html(self : Report) -> String {
+  let out = StringBuilder()
+  out.write_string("<!doctype html>\n<html><head><meta charset=\"utf-8\">")
+  out.write_string(
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+  )
+  out.write_string("<title>")
+  out.write_string(escape_html(self.title))
+  out.write_string("</title>")
+  out.write_string(
+    "<style>:root{color-scheme:light;--bg:#f7f9fb;--panel:#fff;--text:#1f2328;--muted:#59636e;--line:#d0d7de;--line-soft:#eaeef2;--good:#116329;--bad:#cf222e;--accent:#0969da;--warn:#9a6700}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;font-size:14px;line-height:1.45}main{max-width:1440px;margin:0 auto;padding:28px 24px 44px}h1{margin:0 0 16px;font-size:28px;line-height:1.15}h2{margin:28px 0 12px;font-size:18px}.summary{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;margin:12px 0 20px}.metric,.trial-card{background:var(--panel);border:1px solid var(--line);border-radius:8px}.metric{padding:9px 10px;min-width:140px;max-width:420px}.summary>.metric{flex:1 1 150px}.summary>.metric:last-child{flex-basis:320px}.metric-name{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.metric code,.detail-list code,td code,.logs code{background:#f6f8fa;border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;white-space:pre-wrap;overflow-wrap:anywhere}.table-wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line-soft);padding:8px 10px;text-align:left;vertical-align:top}th{background:#f6f8fa;color:#3f4852;font-weight:650;white-space:nowrap}tbody tr:last-child td{border-bottom:0}.pass{color:var(--good);font-weight:700}.fail{color:var(--bad);font-weight:700}.reason-cell,.warning-cell{max-width:360px;overflow-wrap:anywhere}.trial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}.trial-card{padding:14px}.trial-card header{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}.trial-card h3{margin:0;font-size:16px}.badge{border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}.badge.pass{background:#dafbe1}.badge.fail{background:#ffebe9}.detail-list{display:grid;grid-template-columns:minmax(120px,180px) 1fr;gap:6px 12px;margin:0}.detail-list dt{color:var(--muted);font-weight:650}.detail-list dd{margin:0;min-width:0}.detail-list dd.long{white-space:pre-wrap;overflow-wrap:anywhere}.detail-list dd.long code{display:block;max-height:180px;overflow:auto}.logs{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px}.logs ul{margin:8px 0 0;padding-left:20px}@media(max-width:720px){main{padding:20px 14px}.summary>.metric{flex-basis:100%;max-width:none}.trial-grid{grid-template-columns:1fr}.detail-list{grid-template-columns:1fr}.detail-list dt{margin-top:6px}}</style>",
+  )
+  out <+
+    $|</head><body><main><h1>\{escape_html(self.title)}</h1>
+  if self.summary.length() > 0 {
+    out <+
+      $|<div class="summary">
+    for metric in self.summary {
+      out <+
+        $|<div class="metric"><div class="metric-name">\{escape_html(metric.name)}</div><code>\{escape_html(metric.value)}</code></div>
+    }
+    out <+
+      $|</div>
+  }
+  out <+
+    $|<div class="table-wrap"><table><thead><tr>
+  for column in table_columns(self.metric_columns) {
+    out <+
+      $|<th>\{escape_html(column)}</th>
+  }
+  out <+
+    $|</tr></thead><tbody>
+  for row in self.rows {
+    out <+
+      $|<tr><td>\{row.index}</td><td><code>\{escape_html(row.name)}</code></td><td class="\{row.verdict()}">\{row.verdict()}</td>
+    for column in self.metric_columns {
+      out <+
+        $|<td>\{escape_html(row.metric_value(column))}</td>
+    }
+    out <+
+      $|<td class="reason-cell">\{escape_html(short_cell(row.reason))}</td><td class="warning-cell">\{escape_html(short_cell(row.warnings))}</td></tr>
+  }
+  out <+
+    $|</tbody></table></div>
+  if self.rows.any(row => row.has_details()) {
+    out <+
+      $|<section><h2>Trial Details</h2><div class="trial-grid">
+    for row in self.rows {
+      if row.has_details() {
+        out <+
+          $|<article class="trial-card"><header><h3>Trial \{row.index}: <code>\{escape_html(row.name)}</code></h3><span class="badge \{row.verdict()}">\{row.verdict()}</span></header><dl class="detail-list">
+        write_html_detail(out, "Reason", row.reason, long=true)
+        if row.warnings != "" {
+          write_html_detail(out, "Warnings", row.warnings, long=true)
+        }
+        for detail in row.details {
+          write_html_detail(
+            out,
+            detail.name,
+            detail.value,
+            long=detail.value.length() > 80,
+          )
+        }
+        out <+
+          $|</dl></article>
+      }
+    }
+    out <+
+      $|</div></section>
+  }
+  if self.rows.any(row => row.log_path != "") {
+    out <+
+      $|<section class="logs"><h2>Logs</h2><ul>
+    for row in self.rows {
+      if row.log_path != "" {
+        out <+
+          $|<li><code>\{escape_html(row.name)}</code> trial \{row.index}: <code>\{escape_html(row.log_path)}</code></li>
+      }
+    }
+    out <+
+      $|</ul></section>
+  }
+  out <+ "</main></body></html>\n"
+  out.to_string()
+}
+
+///|
+/// Write already-rendered report artifacts under `out_dir`, creating it as
+/// needed. `html` is optional for older runners that only render markdown and
+/// JSON.
+pub async fn write_files(
+  out_dir : String,
+  markdown : String,
+  json : Json,
+  html~ : String = "",
+) -> Unit {
+  let _ = @fs.mkdir(out_dir, recursive=true) catch { _ => () }
+  @fs.write_text(
+    "\{out_dir}/report.json",
+    json.stringify(),
+    create_mode=CreateOrTruncate,
+  )
+  @fs.write_text("\{out_dir}/report.md", markdown, create_mode=CreateOrTruncate)
+  if html != "" {
+    @fs.write_text("\{out_dir}/report.html", html, create_mode=CreateOrTruncate)
+  }
+}
+
+///|
+fn Metric::to_json(self : Metric) -> Json {
+  { "name": self.name, "value": self.value }
+}
+
+///|
+fn ReportRow::to_json(self : ReportRow) -> Json {
+  {
+    "index": self.index,
+    "name": self.name,
+    "success": self.success,
+    "reason": self.reason,
+    "warnings": self.warnings,
+    "metrics": ([ for metric in self.metrics => metric.to_json() ] : Json),
+    "details": ([ for metric in self.details => metric.to_json() ] : Json),
+    "log_path": self.log_path,
+  }
+}
+
+///|
+fn table_columns(metric_columns : Array[String]) -> Array[String] {
+  ["#", "Case", "Result", ..metric_columns, "Reason", "Warnings"]
+}
+
+///|
+fn table_header(metric_columns : Array[String]) -> String {
+  "| \{table_columns(metric_columns).join(" | ")} |"
+}
+
+///|
+fn table_divider(metric_columns : Array[String]) -> String {
+  "| \{Array::make(metric_columns.length() + 5, "---").join(" | ")} |"
+}
+
+///|
+fn ReportRow::markdown_row(
+  self : ReportRow,
+  metric_columns : Array[String],
+) -> String {
+  let cells : Array[String] = [
+    self.index.to_string(),
+    "`\{escape_table_cell(self.name)}`",
+    self.verdict(),
+  ]
+  for column in metric_columns {
+    cells.push(escape_table_cell(self.metric_value(column)))
+  }
+  cells.push(escape_table_cell(short_cell(self.reason)))
+  cells.push(escape_table_cell(short_cell(self.warnings)))
+  "| \{cells.join(" | ")} |"
+}
+
+///|
+/// The row's verdict as display text, shared by every renderer.
+fn ReportRow::verdict(self : ReportRow) -> String {
+  if self.success {
+    "pass"
+  } else {
+    "fail"
+  }
+}
+
+///|
+fn ReportRow::metric_value(self : ReportRow, column : String) -> String {
+  // `find_first` keeps the loop's first-match semantics for duplicate names.
+  self.metrics
+  .iter()
+  .find_first(metric => metric.name == column)
+  .map_or("", metric => metric.value)
+}
+
+///|
+fn log_section_lines(rows : Array[ReportRow]) -> Array[String] {
+  [
+    for row in rows if row.log_path != "" => {
+      "- `\{row.name}` trial \{row.index}: `\{row.log_path}`"
+    }
+  ]
+}
+
+///|
+fn detail_section_lines(rows : Array[ReportRow]) -> Array[String] {
+  let lines : Array[String] = []
+  for row in rows {
+    if row.has_details() {
+      if lines.length() > 0 {
+        lines.push("")
+      }
+      lines.push("### Trial \{row.index}: `\{row.name}`")
+      lines.push("")
+      lines.push("- result: `\{row.verdict()}`")
+      lines.push("- reason:")
+      append_markdown_code_block(lines, row.reason)
+      if row.warnings != "" {
+        lines.push("- warnings:")
+        append_markdown_code_block(lines, row.warnings)
+      }
+      for detail in row.details {
+        lines.push("- \{detail.name}:")
+        append_markdown_code_block(lines, detail.value)
+      }
+    }
+  }
+  lines
+}
+
+///|
+fn ReportRow::has_details(self : ReportRow) -> Bool {
+  self.details.length() > 0 || self.reason != "ok" || self.warnings != ""
+}
+
+///|
+fn write_html_detail(
+  out : StringBuilder,
+  name : String,
+  value : String,
+  long~ : Bool,
+) -> Unit {
+  out.write_string("<dt>")
+  out.write_string(escape_html(name))
+  out.write_string("</dt><dd")
+  if long {
+    out.write_string(" class=\"long\"")
+  }
+  out.write_string("><code>")
+  out.write_string(escape_html(value))
+  out.write_string("</code></dd>")
+}
+
+///|
+fn short_cell(text : String) -> String {
+  let squashed = text
+    .replace_all(old="\r\n", new="\n")
+    .replace_all(old="\n", new=" ")
+    .trim()
+  let out = StringBuilder()
+  for char in squashed; count = 0 {
+    if count >= 96 {
+      out.write_string("...")
+      break
+    }
+    out.write_char(char)
+    continue count + 1
+  }
+  out.to_string()
+}
+
+///|
+fn append_markdown_code_block(lines : Array[String], text : String) -> Unit {
+  let fence = markdown_fence(text)
+  lines.push("")
+  lines.push("  \{fence}text")
+  let normalized = text
+    .replace_all(old="\r\n", new="\n")
+    .replace_all(old="\r", new="\n")
+  for line in normalized.split("\n") {
+    lines.push("  \{line}")
+  }
+  lines.push("  \{fence}")
+}
+
+///|
+fn markdown_fence(text : String) -> String {
+  let longest = for char in text; current = 0, longest = 0 {
+    if char == '`' {
+      let next = current + 1
+      continue next, if next > longest { next } else { longest }
+    } else {
+      continue 0, longest
+    }
+  } nobreak {
+    longest
+  }
+  let length = if longest >= 3 { longest + 1 } else { 3 }
+  "`".repeat(length)
+}
+
+///|
+/// Make free text safe inside a markdown table cell: escape `|` and flatten
+/// newlines to spaces. Failure reasons quote arbitrary model and tool
+/// output, which would otherwise break the table layout.
+fn escape_table_cell(text : String) -> String {
+  text
+  |> String::replace_all(old="|", new="\\|")
+  |> String::replace_all(old="\n", new=" ")
+}
+
+///|
+fn escape_html(text : String) -> String {
+  text
+  |> String::replace_all(old="&", new="&amp;")
+  |> String::replace_all(old="<", new="&lt;")
+  |> String::replace_all(old=">", new="&gt;")
+  |> String::replace_all(old="\"", new="&quot;")
+}

@@ -1,0 +1,58 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/downloads"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/debug",
+  "openseek_desktop/frontend/i18n",
+}
+
+// Values
+pub const ManifestPath : String = "/desktop/releases/latest.json"
+
+pub const ReleasesUrl : String = "https://github.com/moonbitlang/openseek/releases/latest"
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub enum Model {
+  Idle
+  Loading
+  Ready(version~ : String, page_url~ : String, targets~ : Array[Target])
+  Unavailable
+}
+pub fn Model::Model() -> Self
+pub fn Model::add_device_dialog(Self, @i18n.Locale) -> @html.Html
+pub fn Model::dialog(Self, @i18n.Locale) -> @html.Html
+pub fn Model::list(Self, @i18n.Locale) -> @html.Html
+pub fn Model::load(@cmd.Cmd) -> (@cmd.Cmd, Self)
+pub fn Model::open(Self, @cmd.Cmd) -> (@cmd.Cmd, Self)
+pub fn Model::open_add_device(Self, @cmd.Cmd) -> (@cmd.Cmd, Self)
+pub fn Model::update(Msg) -> Self
+
+pub(all) enum Msg {
+  Fetched(status~ : Int32, body~ : String)
+  FetchFailed
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Os {
+  MacOS
+  Windows
+  Linux
+  Android
+}
+
+#derive(Eq)
+pub struct Target {
+  os : Os
+  label : String
+  url : String
+  size : Int64?
+}
+
+// Type aliases
+
+// Traits

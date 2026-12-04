@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/editor/base/browser" @browser_api,
+  "moonbitlang/editor/tests/browser/moonbit/support",
+  "moonbit-community/rabbita/dom" @rdom,
+}
+
+supported_targets = "js"

@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/internal/workspace_path"
+
+// Values
+pub fn is_under_workspace_root(String, String) -> Bool
+
+pub fn join_child(String, String) -> String
+
+pub fn join_child_preserving_separator(String, String) -> String
+
+pub fn parent_dir(String) -> String?
+
+pub fn parent_dir_preserving_separators(String) -> String?
+
+pub fn path_basename(String) -> String
+
+pub fn resolve(String, String) -> String
+
+pub fn resolve_cwd(String, String?) -> String?
+
+pub fn strip_trailing_slash(String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

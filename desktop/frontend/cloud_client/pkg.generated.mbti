@@ -1,0 +1,93 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/cloud_client"
+
+import {
+  "moonbitlang/async/http",
+  "moonbitlang/core/json",
+  "moonbitlang/moon_workspace/types",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn check_status(Int32) -> Unit raise RequestError
+
+pub let cloud_origin : String
+
+pub async fn create_preview(String, String, String) -> String
+
+pub async fn download_file(String, String, String) -> Bytes
+
+pub async fn file_signature(String, String, String, cached? : String) -> @protocol.FileSignature
+
+pub async fn file_unchanged(String, String, String, String) -> Bool
+
+pub async fn import_attachment(String, String, @protocol.AttachmentSource) -> @protocol.ImportAttachmentReply
+
+pub async fn materialize_semantic_selection(String, String, @protocol.MaterializeSemanticSelectionPayload) -> @protocol.MaterializeSemanticSelectionReply
+
+pub async fn prepare_attachment(String, String, @protocol.AttachmentSource) -> @protocol.PrepareAttachmentReply
+
+pub async fn read_directory(String, String, String) -> @protocol.ReadDirReply
+
+pub async fn read_file(String, String, String, allow_large? : Bool) -> @protocol.ReadFileReply
+
+pub async fn read_file_index(String, String) -> Array[String]
+
+pub async fn read_moonide_source(String, String, String, allow_large? : Bool) -> @protocol.ReadFileReply
+
+pub async fn request(String, String, @http.RequestMethod, token? : String, body? : @json.Json) -> @json.Json
+
+pub async fn skills_catalog(String) -> @protocol.SkillsCatalogReply
+
+pub async fn skills_content(String, @protocol.InstallSkillPayload) -> @protocol.SkillContentReply
+
+pub async fn skills_install(String, @protocol.InstallSkillPayload) -> @protocol.InstallSkillReply
+
+pub async fn skills_installed(String) -> @protocol.InstalledSkillsReply
+
+pub async fn skills_installed_content(String, String) -> @protocol.SkillContentReply
+
+pub async fn skills_set_enabled(String, @protocol.SetSkillEnabledPayload) -> @protocol.SetSkillEnabledReply
+
+pub async fn skills_uninstall(String, String) -> @protocol.UninstallSkillReply
+
+pub async fn watch_files(String, String, String?, (@http.Client) -> Unit, () -> Bool, (Array[@types.FsEventPayload]?) -> Unit, published? : (String, Array[@types.LspDiagnostic]) -> Unit) -> Unit
+
+// Errors
+pub(all) suberror RequestError {
+  RequestError(Failure)
+}
+
+// Types and methods
+#derive(Eq)
+pub(all) struct Access {
+  token : String
+  epoch : Int32
+}
+
+#derive(Eq)
+pub(all) enum Failure {
+  Unauthorized
+  Busy
+  Http(Int32)
+  Unreachable
+  Malformed
+  ExportUnavailable
+  ServiceNotConfigured
+  SignInFailed(String)
+  RemoteMessage(String)
+  InvalidImage
+}
+pub fn Failure::text(Self, @i18n.Locale) -> String
+
+pub struct SseParser {
+  mut event : String
+  mut data : Array[String]
+}
+pub fn SseParser::line(Self, String) -> (String, String)?
+pub fn SseParser::new() -> Self
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,98 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/pdf_capture/internal/selection"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn bitmap_placement(Array[LayerTransform], Rect, Point, Point, Rect, Double) -> BitmapPlacement
+
+pub fn drag_rect(Point, Point, selecting~ : Bool) -> Rect?
+
+pub fn hit_target(Array[Target], Point) -> Target?
+
+pub fn output_size(Rect, Array[Double]) -> Output?
+
+pub fn png_within_limit(String) -> Bool
+
+pub fn targets(Array[TextRun], Structure?, Rect) -> Array[Target]
+
+pub fn vertical_text(Double, Double, Double) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct BitmapPlacement {
+  opacity : Double
+  linear : LinearTransform
+  origin : Point
+}
+
+pub(all) struct LayerTransform {
+  linear : LinearTransform
+  opacity : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LinearTransform {
+  a : Double
+  b : Double
+  c : Double
+  d : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Output {
+  scale : Double
+  width : Double
+  height : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Point {
+  x : Double
+  y : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rect {
+  x : Double
+  y : Double
+  width : Double
+  height : Double
+}
+pub fn Rect::clamp_point(Self, Point) -> Point
+pub fn Rect::contains(Self, Point, inclusive~ : Bool) -> Bool
+pub fn Rect::intersection(Self, Self) -> Self?
+pub fn Rect::mapped(Self, from~ : Self, to~ : Self) -> Self
+pub fn Rect::translated(Self, Point) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Structure {
+  role : String?
+  content_id : String?
+  children : Array[Structure]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Target {
+  bounds : Rect
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TextRun {
+  bounds : Rect
+  index : Int32
+  text : String
+  font : String
+  marked_id : String?
+  has_eol : Bool
+  vertical : Bool
+}
+
+// Type aliases
+
+// Traits

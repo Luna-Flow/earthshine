@@ -1,0 +1,15 @@
+import {
+  "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek/agent_tool/bgjobs",
+}
+
+import {
+  "moonbitlang/openseek/agent_runtime",
+  "moonbitlang/core/async",
+} for "test"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

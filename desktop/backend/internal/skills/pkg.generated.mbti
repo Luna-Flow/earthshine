@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/internal/skills"
+
+import {
+  "moonbitlang/openseek/skill_library",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub async fn catalog() -> @protocol.SkillsCatalogReply
+
+pub async fn content(@protocol.InstallSkillPayload) -> @protocol.SkillContentReply
+
+pub async fn install(@skill_library.BuiltinSkills, @protocol.InstallSkillPayload, () -> Unit) -> @protocol.InstallSkillReply
+
+pub async fn installed(@skill_library.BuiltinSkills) -> @protocol.InstalledSkillsReply
+
+pub async fn installed_content(@protocol.UninstallSkillPayload) -> @protocol.SkillContentReply
+
+pub async fn set_enabled(@protocol.SetSkillEnabledPayload, () -> Unit) -> @protocol.SetSkillEnabledReply
+
+pub async fn uninstall(@protocol.UninstallSkillPayload, () -> Unit) -> @protocol.UninstallSkillReply
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

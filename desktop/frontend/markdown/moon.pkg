@@ -1,0 +1,19 @@
+import {
+  "openseek_desktop/frontend/office_location",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/uri",
+  "moonbit-community/cmark/cmark",
+  "moonbit-community/rabbita/clipboard",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/dom",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/js",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/viewer/common/math",
+  "moonbitlang/editor/viewer" @editor_viewer,
+  "moonbitlang/editor/viewer/html" @syntax_html,
+  "moonbitlang/openseek/workspace_file_ref",
+  "openseek_desktop/frontend/icons",
+}
+
+supported_targets = "js"

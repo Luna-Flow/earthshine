@@ -1,0 +1,26 @@
+import {
+  "moonbitlang/editor/internal/viewer/contrib/agent_feedback/browser" @feedback_widget,
+  "moonbitlang/editor/viewer/common/localization",
+  "moonbitlang/editor/base/common" @base_common,
+  "moonbitlang/editor/language",
+  "moonbitlang/editor/platform/log",
+  "moonbitlang/editor/viewer/browser" @editor_browser,
+  "moonbitlang/editor/internal/viewer/code_editor_widget" @code_widget,
+  "moonbitlang/editor/internal/viewer/diff_editor",
+  "moonbitlang/editor/internal/viewer/markdown_viewer",
+  "moonbitlang/editor/viewer/common/config",
+  "moonbitlang/editor/viewer/common/editor_api",
+  "moonbitlang/editor/viewer/common/core",
+  "moonbitlang/editor/viewer/common/diff",
+  "moonbitlang/editor/viewer/common/model",
+  "moonbitlang/editor/viewer/common/agent_feedback_api",
+  "moonbitlang/editor/viewer/common/navigation_api",
+  "moonbitlang/editor/viewer/common/quick_diff_api",
+  "moonbitlang/editor/internal/viewer/markdown" @markdown_core,
+  "moonbitlang/editor/internal/viewer/browser/markdown" @browser_markdown,
+  "moonbitlang/editor/viewer/common/languages",
+  "moonbitlang/editor/viewer/common/markers",
+  "moonbit-community/rabbita/dom" @rdom,
+}
+
+supported_targets = "js"

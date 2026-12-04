@@ -1,0 +1,92 @@
+///|
+/// A controlled switch; the caller supplies its state and handles activation.
+pub fn switch_control(
+  enabled~ : Bool,
+  label~ : String,
+  on_click~ : @cmd.Cmd,
+  disabled~ : Bool = false,
+  title? : String,
+) -> @html.Html {
+  @html.button(
+    class="switch-control",
+    type_="button",
+    title=title.unwrap_or(label),
+    disabled~,
+    on_click~,
+    attrs=@html.Attrs::build()
+      .role("switch")
+      .aria_label(label)
+      .aria_checked(enabled.to_string()),
+    @html.span(class="switch-control-track", ""),
+  )
+}
+
+///|
+/// A form row: name and optional description on the left, the control
+/// on the right. `stack=true` drops the control below the text at full
+/// width instead, for free-form fields (URLs, keys) that a narrow right
+/// column would squeeze.
+///
+/// `desc_invalid=true` marks the description as a rejection rather than the
+/// standing hint: it renders in the danger color and announces itself, so a
+/// value the form refused cannot be mistaken for help text.
+pub fn form_row(
+  name : String,
+  controls : Array[@html.Html],
+  desc? : String,
+  stack~ : Bool = false,
+  hidden~ : Bool = false,
+  desc_invalid~ : Bool = false,
+) -> @html.Html {
+  let text : Array[@html.Html] = [@html.div(class="form-row-label", name)]
+  if desc is Some(desc) && !desc.is_empty() {
+    if desc_invalid {
+      text.push(
+        @html.div(
+          class="form-row-description danger",
+          attrs=@html.Attrs::build().role("alert"),
+          desc,
+        ),
+      )
+    } else {
+      text.push(@html.div(class="form-row-description", desc))
+    }
+  }
+  @html.div(
+    class=if stack { "form-row stack" } else { "form-row" },
+    attrs=@html.Attrs::build().hidden(hidden),
+    [
+      @html.div(class="form-row-text", text),
+      @html.div(class="form-row-controls", controls),
+    ],
+  )
+}
+
+///|
+/// A titled section whose content shares a card surface.
+pub fn[C : @html.IsChildren] form_section(
+  icon? : () -> @html.Html,
+  title : String,
+  rows : C,
+  actions~ : Array[@html.Html] = [],
+) -> @html.Html {
+  @html.section(
+    class="form-section",
+    attrs=@html.Attrs::build().aria_label(title),
+    [
+      @html.div(
+        class="form-section-header",
+        [
+          ..icon.map_or([], image => [@icons.icon(image)]),
+          @html.h2(title),
+          if actions.is_empty() {
+            @html.nothing
+          } else {
+            @html.div(class="form-section-actions", actions)
+          },
+        ],
+      ),
+      @html.div(class="form-section-body card-surface", rows),
+    ],
+  )
+}

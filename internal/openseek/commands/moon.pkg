@@ -1,0 +1,34 @@
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/async",
+  "moonbitlang/openseek/cli",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/mcp/config" @mcpconfig,
+  "moonbitlang/openseek/mcp/tools" @mcptools,
+  "moonbitlang/openseek/internal/openseek/options",
+  "moonbitlang/openseek/internal/openseek/setup",
+  "moonbitlang/openseek/version",
+  "moonbitlang/openseek/agent_session/store",
+  "moonbitlang/openseek_protocol/command_context",
+  "moonbitlang/x/time",
+  "moonbitlang/openseek/internal/workspace_path",
+}
+
+import {
+  "moonbitlang/openseek/testkit/filesystem" @vfs,
+  "moonbitlang/openseek/internal/openseek/testkit",
+} for "wbtest"
+
+warnings = "+unnecessary_annotation"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+  ],
+)

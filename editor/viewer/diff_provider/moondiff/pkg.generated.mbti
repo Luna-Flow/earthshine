@@ -1,0 +1,87 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/viewer/diff_provider/moondiff"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/viewer/common/diff",
+  "moonbitlang/editor/viewer/common/model",
+}
+
+// Values
+pub fn compute_sectioned_semantic_review_plan(String, String, MoonDiffMode, old_name? : String, new_name? : String, ignore_comments? : Bool, ignore_tests? : Bool) -> SectionedSemanticReviewPlan?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum MoonDiffMode {
+  Line
+  Token
+  Tree
+}
+
+#derive(Eq, @debug.Debug)
+pub struct MoonFragmentDiffProvider {
+  document : @diff.DocumentDiff
+}
+pub fn MoonFragmentDiffProvider::MoonFragmentDiffProvider(@diff.DocumentDiff) -> Self
+pub fn MoonFragmentDiffProvider::as_document_diff_provider(Self) -> &@diff.DocumentDiffProvider
+pub impl @diff.DocumentDiffProvider for MoonFragmentDiffProvider
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SectionedSemanticReviewPlan {
+  requested : MoonDiffMode
+  status : SemanticReviewStatus
+  reordered : Bool
+  main_sections : Array[SemanticReviewSection]
+  deleted_sections : Array[SemanticReviewSection]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SemanticReviewDiff {
+  Line
+  Fragment(@diff.DocumentDiff)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticReviewSection {
+  key : String
+  identity : Int32?
+  kind : SemanticReviewSectionKind
+  old_range : SemanticReviewSourceRange?
+  new_range : SemanticReviewSourceRange?
+  old_context : String?
+  new_context : String?
+  fallbacks : Array[String]
+  original_source : String
+  modified_source : String
+  diff : SemanticReviewDiff
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SemanticReviewSectionKind {
+  Whole
+  Matched
+  Deleted
+  Inserted
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticReviewSourceRange {
+  start_line_number : Int32
+  line_count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SemanticReviewStatus {
+  Identical
+  Changed
+  Reordered
+  NoStructuralChanges
+  IgnoredOnly
+}
+
+// Type aliases
+
+// Traits

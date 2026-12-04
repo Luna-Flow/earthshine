@@ -1,0 +1,411 @@
+/* Whole-line Markdown is mounted as ordinary ViewZone content. Projection
+ * owns source-line removal; these rules never hide or overlay model text.
+ * ViewZones owns vertical position and measured height, while the Markdown
+ * contribution pins horizontal geometry to the visible editor viewport. */
+.moonbit-viewer-markdown-comment {
+  position: relative;
+  box-sizing: border-box;
+  overflow-x: clip;
+  /* The full-scroll-height .view-lines plane is z-index 1. Keep caller-owned
+   * Markdown input above it, but below editor cursors (4) and widgets (50+). */
+  z-index: 2;
+  /* Prose annotates the code below it; the signature stays the brightest
+   * element on the row. */
+  color: var(--vscode-descriptionForeground, var(--vscode-editor-foreground));
+  background: var(--vscode-editor-background);
+  font-family: var(--ui-font-family, var(--editor-font-family));
+  font-size: var(--editor-font-size);
+  line-height: 1.5;
+}
+
+/* Vertical and trailing padding belong to the measured inner target, so
+ * offsetHeight includes every content-space contribution used for ViewZone
+ * relayout. The leading edge stays flush with the editor's source rail; the
+ * trailing reserve keeps every rendered block clear of its source control. */
+.moonbit-viewer-markdown-comment-content {
+  box-sizing: border-box;
+  /* The pinned outer already ends at the vertical scrollbar rail. */
+  width: 100%;
+  /* The trailing reserve varies with the block's controls; the item divider
+   * always ends at the base reserve so every divider has the same length. */
+  --moonbit-markdown-comment-base-reserve: 40px;
+  --moonbit-markdown-comment-trailing-reserve: var(
+    --moonbit-markdown-comment-base-reserve
+  );
+  /* The leading separator's air lives in padding, not margins, so the
+   * measured offsetHeight carries it. */
+  padding: 6px var(--moonbit-markdown-comment-trailing-reserve) 4px 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.moonbit-viewer-markdown-comment-body {
+  min-width: 0;
+}
+
+.moonbit-viewer-markdown-comment-preview {
+  display: none;
+}
+
+.moonbit-viewer-markdown-comment-source {
+  display: none;
+}
+
+.moonbit-viewer-markdown-comment[data-documentation-foldable="true"]
+  .moonbit-viewer-markdown-comment-content {
+  /* Keep the ellipsized preview clear of the hover/focus-revealed accessible
+   * toggle pinned to the top-right corner. */
+  --moonbit-markdown-comment-trailing-reserve: 68px;
+}
+
+.moonbit-viewer-markdown-comment[data-documentation-foldable="true"][data-documentation-expanded="false"]
+  .moonbit-viewer-markdown-comment-full {
+  display: none;
+}
+
+.moonbit-viewer-markdown-comment[data-documentation-foldable="true"][data-documentation-expanded="false"]
+  .moonbit-viewer-markdown-comment-preview {
+  display: block;
+}
+
+/* Folding changes content and geometry, not prose contrast. Inherit the same
+ * foreground as full and single-line documentation on the shared surface. */
+
+.moonbit-viewer-markdown-comment-preview > :not(hr) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moonbit-viewer-markdown-comment-preview > :not(hr):last-child::after {
+  content: " \2026";
+  color: var(--vscode-editor-foldPlaceholderForeground, currentColor);
+}
+
+.moonbit-viewer-markdown-comment[data-source-visible="true"][data-documentation-foldable]
+  :is(
+    .moonbit-viewer-markdown-comment-full,
+    .moonbit-viewer-markdown-comment-preview
+  ) {
+  display: none;
+}
+
+.moonbit-viewer-markdown-comment[data-source-visible="true"]
+  .moonbit-viewer-markdown-comment-source {
+  display: block;
+}
+
+.moonbit-viewer-markdown-comment[data-source-visible="true"]
+  .moonbit-viewer-markdown-comment-content {
+  --moonbit-markdown-comment-trailing-reserve: var(
+    --moonbit-markdown-comment-base-reserve
+  );
+}
+
+/* Source mode temporarily suppresses documentation folding controls while
+ * retaining the fold state that will be restored on return to rendered mode. */
+.moonbit-viewer-markdown-comment[data-source-visible="true"]
+  .moonbit-viewer-markdown-comment-toggle,
+.moonbit-viewer-markdown-comment-margin[data-source-visible="true"]
+  .moonbit-viewer-markdown-comment-margin-toggle {
+  display: none;
+}
+
+.moonbit-viewer-markdown-comment-source-toggle,
+.moonbit-viewer-markdown-comment-toggle {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--vscode-descriptionForeground, var(--vscode-editor-foreground));
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.moonbit-viewer-markdown-comment-source-toggle {
+  /* Keep the 22px control top-aligned in ordinary blocks, but shrink and
+   * recenter it when a one-line separator ViewZone is shorter than that. */
+  top: max(0px, min(6px, calc((100% - 22px) / 2)));
+  right: 6px;
+  z-index: 2;
+  box-sizing: border-box;
+  min-width: 28px;
+  max-height: 100%;
+  padding: 0 4px;
+  font-family: var(--monaco-monospace-font, var(--editor-font-family));
+  font-size: 11px;
+}
+
+.moonbit-viewer-markdown-comment:hover .moonbit-viewer-markdown-comment-source-toggle,
+.moonbit-viewer-markdown-comment:focus-within .moonbit-viewer-markdown-comment-source-toggle {
+  opacity: 1;
+}
+
+.moonbit-viewer-markdown-comment-source-toggle:is(:hover, :focus-visible),
+.moonbit-viewer-markdown-comment-toggle:is(:hover, :focus-visible),
+.moonbit-viewer-markdown-comment[data-source-visible="true"]
+  .moonbit-viewer-markdown-comment-source-toggle {
+  opacity: 1;
+  color: var(--vscode-foreground, var(--vscode-editor-foreground));
+  background: var(--vscode-toolbar-hoverBackground, rgba(127, 127, 127, 0.18));
+}
+
+.moonbit-viewer-markdown-comment-source-toggle:focus-visible,
+.moonbit-viewer-markdown-comment-toggle:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, currentColor);
+  outline-offset: 1px;
+}
+
+/* The visible fold affordance lives in the gutter beside the code-folding
+ * chevrons; the margin plane is aria-hidden (Monaco parity), so this content
+ * button remains the keyboard and screen-reader control. Opacity keeps it
+ * focusable and hit-testable while invisible until pointer hover or keyboard
+ * focus reveals it. */
+.moonbit-viewer-markdown-comment-toggle {
+  top: 6px;
+  right: 40px;
+  z-index: 1;
+  width: 22px;
+  padding: 0;
+}
+
+.moonbit-viewer-markdown-comment-toggle[hidden] {
+  display: none;
+}
+
+/* The margin ViewZone node spans the entire gutter for the zone's height.
+ * The chevron shares the code-folding column, leaving 8px before content
+ * regardless of the feedback reservation. */
+.moonbit-viewer-markdown-comment-margin {
+  pointer-events: none;
+}
+
+.moonbit-viewer-markdown-comment-margin-toggle.codicon {
+  position: absolute;
+  /* Centered on the first prose line below the leading divider. */
+  top: 12px;
+  right: 8px;
+  /* The later `.margin-view-overlays` sibling otherwise paints above the
+   * zones container and intercepts the click. */
+  z-index: 1;
+  width: 16px;
+  max-width: 16px;
+  height: var(--editor-line-height, 18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 140%;
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+/* Match the code-folding reveal: chevrons surface while the pointer is over
+ * the gutter. A collapsed preview's trailing ellipsis carries its state. */
+.margin:hover .moonbit-viewer-markdown-comment-margin-toggle {
+  opacity: 1;
+}
+
+.moonbit-viewer-markdown-comment-margin-toggle.codicon[hidden] {
+  display: none;
+}
+
+.moonbit-viewer-markdown-comment-body > :first-child {
+  margin-top: 0;
+}
+
+.moonbit-viewer-markdown-comment-body > :last-child {
+  margin-bottom: 0;
+}
+
+.moonbit-viewer-markdown-comment-content p,
+.moonbit-viewer-markdown-comment-content ul,
+.moonbit-viewer-markdown-comment-content ol,
+.moonbit-viewer-markdown-comment-content blockquote,
+.moonbit-viewer-markdown-comment-content pre,
+.moonbit-viewer-markdown-comment-content .monaco-tokenized-source {
+  margin: 8px 0;
+}
+
+.moonbit-viewer-markdown-comment-content h1,
+.moonbit-viewer-markdown-comment-content h2,
+.moonbit-viewer-markdown-comment-content h3,
+.moonbit-viewer-markdown-comment-content h4,
+.moonbit-viewer-markdown-comment-content h5,
+.moonbit-viewer-markdown-comment-content h6 {
+  margin: 12px 0 6px;
+  color: var(--vscode-editor-foreground);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.moonbit-viewer-markdown-comment-content h1 {
+  font-size: 1.5em;
+}
+
+.moonbit-viewer-markdown-comment-content h2 {
+  font-size: 1.3em;
+}
+
+.moonbit-viewer-markdown-comment-content h3 {
+  font-size: 1.15em;
+}
+
+.moonbit-viewer-markdown-comment-content ul,
+.moonbit-viewer-markdown-comment-content ol {
+  padding-left: 24px;
+}
+
+.moonbit-viewer-markdown-comment-content li + li {
+  margin-top: 3px;
+}
+
+.moonbit-viewer-markdown-comment-content blockquote {
+  padding: 6px 10px;
+  border-left: 3px solid var(--vscode-focusBorder, currentColor);
+  border-radius: 0 4px 4px 0;
+  background: color-mix(
+    in srgb,
+    currentColor 7%,
+    var(--vscode-editor-background, #ffffff)
+  );
+  color: var(
+    --vscode-descriptionForeground,
+    var(--vscode-editor-foreground, #1f2328)
+  );
+}
+
+[data-theme="dark"]
+  .moonbit-viewer-markdown-comment-content
+  blockquote {
+  color: var(
+    --vscode-descriptionForeground,
+    var(--vscode-editor-foreground, #d4d4d4)
+  );
+  background: color-mix(
+    in srgb,
+    currentColor 7%,
+    var(--vscode-editor-background, #1e1e1e)
+  );
+}
+
+.moonbit-viewer-markdown-comment-content blockquote > :first-child {
+  margin-top: 0;
+}
+
+.moonbit-viewer-markdown-comment-content blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.moonbit-viewer-markdown-comment-content hr {
+  height: 1px;
+  margin: 10px 0;
+  border: 0;
+  background: color-mix(in srgb, var(--vscode-editor-foreground) 10%, transparent);
+}
+
+/* A leading item anchor is the item divider. It stands in for the hidden
+ * `///|` marker and the blank lines above it, so it draws a fainter stroke
+ * than interior rules and keeps only a compact gap before the prose. */
+.moonbit-viewer-markdown-comment-body > hr:first-child {
+  /* Extend through any extra control reserve so a foldable block's divider
+   * is as long as every other item's. */
+  margin-right: calc(
+    var(--moonbit-markdown-comment-base-reserve) -
+      var(--moonbit-markdown-comment-trailing-reserve)
+  );
+  margin-bottom: 6px;
+  background: color-mix(in srgb, var(--vscode-editor-foreground) 7%, transparent);
+}
+
+.moonbit-viewer-markdown-comment-body > hr:first-child + * {
+  margin-top: 0;
+}
+
+/* An undocumented item is the divider alone. */
+.moonbit-viewer-markdown-comment-body > hr:only-child {
+  margin-bottom: 0;
+}
+
+.moonbit-viewer-markdown-comment-content a {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: none;
+}
+
+.moonbit-viewer-markdown-comment-content a:hover {
+  color: var(--vscode-textLink-activeForeground);
+  text-decoration: underline;
+}
+
+.moonbit-viewer-markdown-comment-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+.moonbit-viewer-markdown-comment-content code,
+.moonbit-viewer-markdown-comment-content pre,
+.moonbit-viewer-markdown-comment-content .monaco-tokenized-source {
+  font-family: var(--monaco-monospace-font, var(--editor-font-family));
+}
+
+.moonbit-viewer-markdown-comment-content :not(pre) > code {
+  /* Monospace and a step above the muted prose set identifiers apart without
+   * a chip that disturbs the baseline. Halfway to the full foreground, and a
+   * notch smaller (monospace runs larger than sans at the same size), keeps
+   * them below the signature they describe. */
+  color: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 50%,
+    var(--vscode-descriptionForeground, var(--vscode-editor-foreground))
+  );
+  font-size: 0.92em;
+}
+
+.moonbit-viewer-markdown-comment-content pre,
+.moonbit-viewer-markdown-comment-content .monaco-tokenized-source {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: 3px;
+  background: var(--vscode-textCodeBlock-background);
+  color: var(--vscode-editor-foreground);
+  line-height: var(--editor-line-height);
+  tab-size: 4;
+}
+
+.moonbit-viewer-markdown-comment-content .monaco-tokenized-source {
+  white-space: pre;
+}
+
+.moonbit-viewer-markdown-comment-content pre code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: pre;
+}
+
+/* Tokenized code supplied by the shared renderer keeps the repository's
+ * global mtk color classes and editor token variables. */
+.moonbit-viewer-markdown-comment-content .view-line-content {
+  display: inline;
+  width: auto;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  white-space: inherit;
+}
+
+.moonbit-viewer-markdown-comment-content input[type="checkbox"] {
+  margin: 0 5px 0 0;
+  accent-color: var(--vscode-focusBorder);
+}

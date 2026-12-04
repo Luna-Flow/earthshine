@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/web_search"
+
+import {
+  "moonbitlang/openseek/agent_tool",
+}
+
+// Values
+pub fn definition(api_key~ : String, search_url? : String, max_results? : Int32, timeout_ms? : Int32) -> @agent_tool.AgentToolDefinition
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

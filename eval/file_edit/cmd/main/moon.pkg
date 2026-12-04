@@ -1,0 +1,13 @@
+import {
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek/eval/file_edit/harness",
+  "moonbitlang/core/argparse",
+  "moonbitlang/openseek/cli",
+  "moonbitlang/openseek/internal/openseek/options",
+}
+
+warnings = "+unnecessary_annotation"
+
+supported_targets = "+native"
+
+pkgtype(kind: "executable")

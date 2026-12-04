@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/internal/terminal"
+
+import {
+  "moonbitlang/moon_workspace/pathx",
+  "openseek_desktop/backend/moonbit",
+  "openseek_desktop/protocol",
+}
+
+// Values
+
+// Errors
+pub suberror TerminalError {
+  InvalidBase64Input
+  AmbiguousInput
+  NoWorkspace
+  EmptyCommand
+  ServiceClosed
+  CancelledByReconnect
+  SpawnFailed(String)
+  NotOpen(String)
+  WriteFailed(String)
+  ResizeFailed(String)
+}
+pub impl Show for TerminalError
+
+// Types and methods
+pub(all) enum TerminalPush {
+  Output(id~ : String, sequence~ : Int32, data~ : Bytes)
+  Exited(id~ : String, code~ : Int32)
+}
+
+type TerminalState
+pub fn TerminalState::TerminalState() -> Self
+pub fn TerminalState::ack(Self, id~ : String, sequence~ : Int32) -> Unit
+pub fn TerminalState::close(Self, id~ : String) -> Unit
+pub fn TerminalState::close_all(Self) -> Unit
+pub async fn TerminalState::input(Self, @protocol.TerminalInputPayload) -> Unit
+pub async fn TerminalState::open(Self, @protocol.TerminalOpenPayload, engine~ : String, runtime_dir? : @pathx.Path, source~ : @moonbit.ToolchainSource) -> @protocol.TerminalOpenReply
+pub fn TerminalState::resize(Self, id~ : String, cols~ : Int32, rows~ : Int32) -> Unit raise
+pub async fn TerminalState::run_pump(Self, async (TerminalPush) -> Unit) -> Unit
+pub fn TerminalState::shutdown(Self) -> Unit
+
+// Type aliases
+
+// Traits

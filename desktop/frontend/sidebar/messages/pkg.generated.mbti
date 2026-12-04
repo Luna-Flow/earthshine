@@ -1,0 +1,60 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/sidebar/messages"
+
+import {
+  "openseek_desktop/frontend/i18n",
+}
+
+// Values
+pub fn text(@i18n.Locale, Message) -> String
+
+// Errors
+
+// Types and methods
+pub(all) enum Message {
+  SearchConversations
+  NoMatchingConversations
+  Chats
+  CloudSignInHint
+  Projects
+  CurrentWorkspace
+  NewConversation
+  New
+  Import
+  ShowMore
+  ShowMoreChats
+  MoreActions
+  NewProjectConversation
+  ImportConversation
+  WorkspaceSettings
+  WorkspaceDefaults
+  DetachProject
+  DetachDescription
+  HideSidebar
+  ShowSidebar
+  ModeGroup
+  ModeChat
+  ModeWork
+  WorkspaceActions
+  ConversationActions
+  Skills
+  Scheduled
+  Settings
+  RefreshDevices
+  ChooseDevice
+  Cloud
+  NoDevicesOnline
+  Refresh
+  SignOut
+  DownloadApps
+  AddDevice
+  SearchingMessages
+  BodySearchUnavailable
+  SearchTitlesOnlyCloud
+  SearchCoverageCodexTitlesOnly
+  SearchMoreMatches
+}
+
+// Type aliases
+
+// Traits

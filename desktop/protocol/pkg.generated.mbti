@@ -1,0 +1,3452 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/protocol"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek_protocol",
+}
+
+// Values
+pub const CloudOrigin : String = "https://cloud.moonbit365.com"
+
+pub const DefaultCustomModelContextWindow : Int32 = 1_000_000
+
+pub const HostProtocolRevision : Int32 = 23
+
+pub const MaxCustomModelContextWindow : Int32 = 10_000_000
+
+pub const MaxCustomModels : Int32 = 50
+
+pub const MaxImageBytes : Int32 = 20971520
+
+pub const MinCustomModelContextWindow : Int32 = 1_024
+
+pub const SideChatTokenLength : Int32 = 8
+
+pub fn approval(String, allow~ : Bool) -> @openseek_protocol.Command
+
+pub fn cancel() -> @openseek_protocol.Command
+
+pub fn compact() -> @openseek_protocol.Command
+
+pub fn goal_clear() -> @openseek_protocol.Command
+
+pub fn goal_set(String, auto~ : Bool) -> @openseek_protocol.Command
+
+pub fn prompt(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
+
+pub fn side_chat_id(String, String) -> String
+
+pub fn split_side_chat_id(String) -> String?
+
+pub fn ssh_connection_arguments(String) -> Array[String] raise
+
+pub fn steer(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
+
+// Errors
+pub suberror SshCommandError {
+  SshCommandError(String)
+}
+
+// Types and methods
+#derive(Eq)
+pub(all) struct AccountSession {
+  token : String
+  user : AccountUser
+}
+pub fn AccountSession::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AccountSession
+pub impl @json.ToJson for AccountSession
+
+#derive(Eq)
+pub(all) struct AccountSessionReply {
+  session : AccountSession?
+}
+pub fn AccountSessionReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AccountSessionReply
+pub impl @json.ToJson for AccountSessionReply
+
+#derive(Eq)
+pub(all) struct AccountUser {
+  user_id : String
+  login : String
+  avatar_url : String
+}
+pub fn AccountUser::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AccountUser
+pub impl @json.ToJson for AccountUser
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentErrorPayload {
+  run_id : String?
+  message : String?
+  exit_code : Int32?
+  diagnostics : String?
+}
+pub fn AgentErrorPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AgentErrorPayload
+pub impl @json.ToJson for AgentErrorPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentEventPayload {
+  run_id : String?
+  session : String
+  event : @openseek_protocol.Event
+}
+pub fn AgentEventPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AgentEventPayload
+pub impl @json.ToJson for AgentEventPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApiBalance {
+  available : Bool
+  amounts : Array[ApiBalanceAmount]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApiBalanceAmount {
+  currency : String
+  amount : Double
+}
+pub fn ApiBalanceAmount::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApiBalanceAmount
+pub impl @json.ToJson for ApiBalanceAmount
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ApiBalanceReply {
+  BalanceReported(ApiBalance)
+  QuotaReported(ApiQuota)
+  BalanceUnsupported
+  BalanceFailed(String)
+}
+pub fn ApiBalanceReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApiBalanceReply
+pub impl @json.ToJson for ApiBalanceReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApiConnectionProbePayload {
+  revision : Int32
+  model : String?
+}
+pub impl @json.FromJson for ApiConnectionProbePayload
+pub impl @json.ToJson for ApiConnectionProbePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApiConnectionProbeReply {
+  error : String?
+}
+pub impl @json.FromJson for ApiConnectionProbeReply
+pub impl @json.ToJson for ApiConnectionProbeReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApiCreditBalance {
+  available_cny : Double
+  next_expires_at : String?
+}
+pub fn ApiCreditBalance::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApiCreditBalance
+pub impl @json.ToJson for ApiCreditBalance
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApiQuota {
+  enabled : Bool
+  credits : ApiCreditBalance?
+  windows : Array[ApiQuotaWindow]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ApiQuotaPeriod {
+  FiveHour
+  Weekly
+  Monthly
+  Total
+}
+pub fn ApiQuotaPeriod::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApiQuotaPeriod
+pub impl @json.ToJson for ApiQuotaPeriod
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApiQuotaWindow {
+  period : ApiQuotaPeriod
+  used : Double
+  limit : Double?
+}
+pub fn ApiQuotaWindow::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApiQuotaWindow
+pub impl @json.ToJson for ApiQuotaWindow
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AppFocusedBrowserReply {
+  id : Int32?
+}
+pub fn AppFocusedBrowserReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AppFocusedBrowserReply
+pub impl @json.ToJson for AppFocusedBrowserReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AppInfoReply {
+  version : String
+  console_url : String?
+}
+pub fn AppInfoReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AppInfoReply
+pub impl @json.ToJson for AppInfoReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AppSystemAppearanceReply {
+  dark : Bool
+}
+pub fn AppSystemAppearanceReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AppSystemAppearanceReply
+pub impl @json.ToJson for AppSystemAppearanceReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AppTitlebarStylePayload {
+  dark : Bool
+  height : Double
+  background_color : String
+  symbol_color : String
+}
+pub impl @json.FromJson for AppTitlebarStylePayload
+pub impl @json.ToJson for AppTitlebarStylePayload
+
+pub(all) struct AppTitlebarStyleReply {
+  custom_overlay : Bool
+}
+pub impl @json.FromJson for AppTitlebarStyleReply
+pub impl @json.ToJson for AppTitlebarStyleReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ApplyUpdateReply {
+  CloseWindow
+  RestartRequested
+  RetryRestart(reason~ : String)
+}
+pub fn ApplyUpdateReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApplyUpdateReply
+pub impl @json.ToJson for ApplyUpdateReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApprovalPayload {
+  id : String
+  allow : Bool
+  run_id : String?
+}
+pub fn ApprovalPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApprovalPayload
+pub impl @json.ToJson for ApprovalPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApprovalReply {
+  delivered : Bool
+}
+pub fn ApprovalReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApprovalReply
+pub impl @json.ToJson for ApprovalReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ApprovalSnapshot {
+  generation : Int32
+  approvals : Array[PendingApprovalPayload]
+}
+pub fn ApprovalSnapshot::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ApprovalSnapshot
+pub impl @json.ToJson for ApprovalSnapshot
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ArchiveNeedsForceReply {
+  worktree : String
+  dirty_paths : Array[String]
+  dirty_path_count : Int32
+}
+pub fn ArchiveNeedsForceReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ArchiveNeedsForceReply
+pub impl @json.ToJson for ArchiveNeedsForceReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ArchiveReply {
+  Archived(SessionsReply)
+  NeedsForce(ArchiveNeedsForceReply)
+}
+pub fn ArchiveReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ArchiveReply
+pub impl @json.ToJson for ArchiveReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ArchivedSessionPayload {
+  session : String
+  workspace : String
+}
+pub fn ArchivedSessionPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ArchivedSessionPayload
+pub impl @json.ToJson for ArchivedSessionPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AttachmentSource {
+  AttachmentPath(String)
+  AttachmentBytes(name~ : String, data_base64~ : String)
+}
+pub fn AttachmentSource::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AttachmentSource
+pub impl @json.ToJson for AttachmentSource
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthDevicePayload {
+  id : String
+  name : String
+  url : String
+}
+pub fn AuthDevicePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AuthDevicePayload
+pub impl @json.ToJson for AuthDevicePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthStatusPayload {
+  connected : Bool
+  server_url : String?
+  managed_by_env : Bool?
+  user : AuthUserPayload?
+  device : AuthDevicePayload?
+}
+pub fn AuthStatusPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AuthStatusPayload
+pub impl @json.ToJson for AuthStatusPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthUserPayload {
+  login : String
+  avatar_url : String
+}
+pub fn AuthUserPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for AuthUserPayload
+pub impl @json.ToJson for AuthUserPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowseDirectoryPayload {
+  path : String?
+}
+pub fn BrowseDirectoryPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowseDirectoryPayload
+pub impl @json.ToJson for BrowseDirectoryPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BrowseDirectoryReply {
+  Listing(path~ : String, parent~ : String?, entries~ : Array[String])
+  Drives(entries~ : Array[String])
+  BrowseError(String)
+}
+pub fn BrowseDirectoryReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowseDirectoryReply
+pub impl @json.ToJson for BrowseDirectoryReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserBoundsPayload {
+  id : Int32
+  x : Int32
+  y : Int32
+  width : Int32
+  height : Int32
+}
+pub fn BrowserBoundsPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserBoundsPayload
+pub impl @json.ToJson for BrowserBoundsPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserElement {
+  url : String
+  title : String
+  tag : String
+  selector : String?
+  text : String
+  html : String
+}
+pub fn BrowserElement::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserElement
+pub impl @json.ToJson for BrowserElement
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BrowserEventPayload {
+  OpenRequested(request~ : String, session~ : String, url~ : String)
+  CloudOpenRequested(account~ : String, request~ : String, session~ : String, url~ : String)
+  Navigated(id~ : Int32, url~ : String)
+  LoadingChanged(id~ : Int32, loading~ : Bool)
+  TitleUpdated(id~ : Int32, title~ : String)
+  LoadFailed(id~ : Int32, url~ : String, code~ : Int32, text~ : String)
+  RendererProcessTerminated(id~ : Int32, url~ : String, code~ : Int32, text~ : String)
+}
+pub fn BrowserEventPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserEventPayload
+pub impl @json.ToJson for BrowserEventPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserIdPayload {
+  id : Int32
+}
+pub fn BrowserIdPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserIdPayload
+pub impl @json.ToJson for BrowserIdPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserOpenPayload {
+  id : Int32
+  url : String
+  dark : Bool
+  session : String?
+  request : String?
+}
+pub fn BrowserOpenPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserOpenPayload
+pub impl @json.ToJson for BrowserOpenPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserPickPayload {
+  id : Int32
+  request : String
+}
+pub fn BrowserPickPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserPickPayload
+pub impl @json.ToJson for BrowserPickPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BrowserPickReply {
+  Selected(BrowserElement)
+  Cancelled
+}
+pub fn BrowserPickReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserPickReply
+pub impl @json.ToJson for BrowserPickReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserPreviewPayload {
+  id : Int32
+  path : String
+  root : String?
+  dark : Bool
+  session : String?
+}
+pub fn BrowserPreviewPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserPreviewPayload
+pub impl @json.ToJson for BrowserPreviewPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserThemePayload {
+  id : Int32
+  dark : Bool
+}
+pub fn BrowserThemePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserThemePayload
+pub impl @json.ToJson for BrowserThemePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BrowserVisiblePayload {
+  id : Int32
+  visible : Bool
+}
+pub fn BrowserVisiblePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BrowserVisiblePayload
+pub impl @json.ToJson for BrowserVisiblePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BuiltinSkillError {
+  registry : RegistrySkillIdentity
+  message : String
+}
+pub fn BuiltinSkillError::to_json(Self) -> @json.Json
+pub impl @json.FromJson for BuiltinSkillError
+pub impl @json.ToJson for BuiltinSkillError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CancelPayload {
+  run_id : String?
+}
+pub fn CancelPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CancelPayload
+pub impl @json.ToJson for CancelPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CancelReply {
+  run_id : String?
+}
+pub fn CancelReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CancelReply
+pub impl @json.ToJson for CancelReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CancelSearchFilesPayload {
+  cache_key : String
+  generation : Int32
+}
+pub fn CancelSearchFilesPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CancelSearchFilesPayload
+pub impl @json.ToJson for CancelSearchFilesPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CancelSearchSemanticPayload {
+  session_key : String
+  generation : Int32
+}
+pub fn CancelSearchSemanticPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CancelSearchSemanticPayload
+pub impl @json.ToJson for CancelSearchSemanticPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CancelSearchTextPayload {
+  session_key : String
+  generation : Int32
+}
+pub fn CancelSearchTextPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CancelSearchTextPayload
+pub impl @json.ToJson for CancelSearchTextPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CancelSessionSearchPayload {
+  generation : Int32
+}
+pub fn CancelSessionSearchPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CancelSessionSearchPayload
+pub impl @json.ToJson for CancelSessionSearchPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ChatWorkspaceRoot {
+  Ready(String)
+  Failed(String)
+}
+pub fn ChatWorkspaceRoot::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ChatWorkspaceRoot
+pub impl @json.ToJson for ChatWorkspaceRoot
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CheckUpdateReply {
+  UpToDate
+  Available(version~ : String, installable~ : Bool, unavailable_reason~ : String?)
+  ManualUpdate(version~ : String, download_url~ : String, message~ : String?)
+  Unreachable(reason~ : String)
+  Malformed(reason~ : String)
+  Broken(version~ : String, reason~ : String)
+  InstallInterrupted(version~ : String)
+}
+pub fn CheckUpdateReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CheckUpdateReply
+pub impl @json.ToJson for CheckUpdateReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CheckoutRemoval {
+  worktree : String
+  dirty_paths : Array[String]
+  dirty_path_count : Int32
+}
+pub fn CheckoutRemoval::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CheckoutRemoval
+pub impl @json.ToJson for CheckoutRemoval
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ClearFileSearchCachePayload {
+  cache_key : String
+}
+pub fn ClearFileSearchCachePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ClearFileSearchCachePayload
+pub impl @json.ToJson for ClearFileSearchCachePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CloudFileCache {
+  etag : String
+  data_base64 : String
+}
+pub fn CloudFileCache::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CloudFileCache
+pub impl @json.ToJson for CloudFileCache
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CloudFileDownloadPayload {
+  account : String
+  session : String
+  path : String
+  cached : CloudFileCache?
+}
+pub fn CloudFileDownloadPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CloudFileDownloadPayload
+pub impl @json.ToJson for CloudFileDownloadPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CloudFileDownloadReply {
+  Saved(path~ : String, revealed~ : Bool)
+  Failed(message~ : String)
+}
+pub fn CloudFileDownloadReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CloudFileDownloadReply
+pub impl @json.ToJson for CloudFileDownloadReply
+
+pub(all) enum CloudHistoryCacheAction {
+  List
+  SaveTitles(Map[String, String])
+  Read(session~ : String, view~ : CloudHistoryView)
+  Write(session~ : String, view~ : CloudHistoryView, page~ : CloudHistoryCachePage)
+  Remove(session~ : String)
+}
+
+pub(all) struct CloudHistoryCacheEntry {
+  session : String
+  title : String?
+}
+pub fn CloudHistoryCacheEntry::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CloudHistoryCacheEntry
+pub impl @json.ToJson for CloudHistoryCacheEntry
+
+pub(all) struct CloudHistoryCachePage {
+  session : SessionDocument
+  messages : Array[@json.Json]
+  prediction : @openseek_protocol.PredictionRecord?
+  offset : Int32?
+  etag : String?
+}
+pub fn CloudHistoryCachePage::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CloudHistoryCachePage
+pub impl @json.ToJson for CloudHistoryCachePage
+
+pub(all) enum CloudHistoryCacheReply {
+  Done
+  Page(CloudHistoryCachePage?)
+  Entries(Array[CloudHistoryCacheEntry])
+}
+pub fn CloudHistoryCacheReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CloudHistoryCacheReply
+pub impl @json.ToJson for CloudHistoryCacheReply
+
+pub(all) struct CloudHistoryCacheRequest {
+  token : String
+  action : CloudHistoryCacheAction
+}
+pub fn CloudHistoryCacheRequest::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CloudHistoryCacheRequest
+pub impl @json.ToJson for CloudHistoryCacheRequest
+
+#derive(Eq)
+pub(all) enum CloudHistoryView {
+  Minimal
+  Detail
+}
+pub fn CloudHistoryView::wire_name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CloudMcpRequest {
+  Dispatch(account~ : String, session~ : String, message~ : @json.Json)
+}
+pub fn CloudMcpRequest::account(Self) -> String
+pub fn CloudMcpRequest::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CloudMcpRequest
+pub impl @json.ToJson for CloudMcpRequest
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexAccountLoginCancelPayload {
+  login_id : String
+}
+pub fn CodexAccountLoginCancelPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexAccountLoginCancelPayload
+pub impl @json.ToJson for CodexAccountLoginCancelPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexAccountLoginStartPayload {
+  kind_ : String
+  use_hosted_login_success_page : Bool
+  app_brand : String
+}
+pub fn CodexAccountLoginStartPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexAccountLoginStartPayload
+pub impl @json.ToJson for CodexAccountLoginStartPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexAccountReadPayload {
+  refresh_token : Bool
+}
+pub fn CodexAccountReadPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexAccountReadPayload
+pub impl @json.ToJson for CodexAccountReadPayload
+
+#derive(Eq, @debug.Debug)
+pub struct CodexAccountReply {
+  account : @json.Json?
+  requires_openai_auth : Bool
+}
+pub fn CodexAccountReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexAccountReply
+pub impl @json.ToJson for CodexAccountReply
+
+pub struct CodexArchiveReply {
+  value : @json.Json
+}
+pub fn CodexArchiveReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexArchiveReply
+pub impl @json.ToJson for CodexArchiveReply
+
+pub(all) enum CodexCommandReply[Reply] {
+  CodexCommandSuccess(Reply)
+  CodexCommandError(String)
+}
+pub fn[Reply : @json.ToJson] CodexCommandReply::to_json(Self[Reply]) -> @json.Json
+pub impl[Reply : @json.FromJson] @json.FromJson for CodexCommandReply[Reply]
+pub impl[Reply : @json.ToJson] @json.ToJson for CodexCommandReply[Reply]
+
+#derive(Eq, @debug.Debug)
+pub struct CodexDataReply {
+  data : Array[@json.Json]
+  next_cursor : String?
+}
+pub fn CodexDataReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexDataReply
+pub impl @json.ToJson for CodexDataReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexDraftClosePayload {
+  draft_id : String
+}
+pub fn CodexDraftClosePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexDraftClosePayload
+pub impl @json.ToJson for CodexDraftClosePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexDraftOpenPayload {
+  draft_id : String
+  cwd : String
+}
+pub fn CodexDraftOpenPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexDraftOpenPayload
+pub impl @json.ToJson for CodexDraftOpenPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexDraftOpenReply {
+  draft_id : String
+  cwd : String
+  project_root : String
+}
+pub fn CodexDraftOpenReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexDraftOpenReply
+pub impl @json.ToJson for CodexDraftOpenReply
+
+#derive(Eq, @debug.Debug)
+pub struct CodexFileSearchPayload {
+  thread_id : String
+  cwd : String
+  query : String
+}
+pub fn CodexFileSearchPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexFileSearchPayload
+pub impl @json.ToJson for CodexFileSearchPayload
+
+pub(all) struct CodexFileSearchReply {
+  value : @json.Json
+}
+pub fn CodexFileSearchReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexFileSearchReply
+pub impl @json.ToJson for CodexFileSearchReply
+
+#derive(Eq, @debug.Debug)
+pub struct CodexLoginStartReply {
+  login_id : String
+  auth_url : String
+}
+pub fn CodexLoginStartReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexLoginStartReply
+pub impl @json.ToJson for CodexLoginStartReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexModelListPayload {
+  limit : Int32
+  include_hidden : Bool
+}
+pub fn CodexModelListPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexModelListPayload
+pub impl @json.ToJson for CodexModelListPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CodexPermissionMode {
+  RequestApproval
+  AutoReview
+  FullAccess
+}
+pub fn CodexPermissionMode::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexPermissionMode
+pub impl @json.ToJson for CodexPermissionMode
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexReviewStartPayload {
+  thread_id : String
+  target : CodexReviewTarget
+}
+pub fn CodexReviewStartPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexReviewStartPayload
+pub impl @json.ToJson for CodexReviewStartPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexReviewTarget {
+  kind_ : String
+}
+pub fn CodexReviewTarget::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexReviewTarget
+pub impl @json.ToJson for CodexReviewTarget
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexServerRequestRespondPayload {
+  response_token : String
+  request_id : @json.Json
+  result : @json.Json
+}
+pub fn CodexServerRequestRespondPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexServerRequestRespondPayload
+pub impl @json.ToJson for CodexServerRequestRespondPayload
+
+#derive(Eq, @debug.Debug)
+pub struct CodexServerRequestsReply {
+  data : Array[@json.Json]
+  generation : Int32
+}
+pub fn CodexServerRequestsReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexServerRequestsReply
+pub impl @json.ToJson for CodexServerRequestsReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexSkillsListPayload {
+  thread_id : String
+  cwd : String
+  force_reload : Bool
+}
+pub fn CodexSkillsListPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexSkillsListPayload
+pub impl @json.ToJson for CodexSkillsListPayload
+
+#derive(Eq, @debug.Debug)
+pub struct CodexStatusReply {
+  status : String
+  message : String?
+}
+pub fn CodexStatusReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexStatusReply
+pub impl @json.ToJson for CodexStatusReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexThreadArchivePayload {
+  thread_id : String
+  force : Bool
+}
+pub fn CodexThreadArchivePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexThreadArchivePayload
+pub impl @json.ToJson for CodexThreadArchivePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexThreadListPayload {
+  limit : Int32
+  archived : Bool
+  cursor : String?
+}
+pub fn CodexThreadListPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexThreadListPayload
+pub impl @json.ToJson for CodexThreadListPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexThreadPayload {
+  thread_id : String
+}
+pub fn CodexThreadPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexThreadPayload
+pub impl @json.ToJson for CodexThreadPayload
+
+#derive(Eq, @debug.Debug)
+pub struct CodexThreadReadPayload {
+  thread_id : String
+  include_turns : Bool?
+}
+pub fn CodexThreadReadPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexThreadReadPayload
+pub impl @json.ToJson for CodexThreadReadPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexThreadRenamePayload {
+  thread_id : String
+  name : String
+}
+pub fn CodexThreadRenamePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexThreadRenamePayload
+pub impl @json.ToJson for CodexThreadRenamePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexThreadReply {
+  thread : @json.Json
+}
+pub fn CodexThreadReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexThreadReply
+pub impl @json.ToJson for CodexThreadReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexThreadResumePayload {
+  thread_id : String
+  permission_mode : CodexPermissionMode
+}
+pub fn CodexThreadResumePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexThreadResumePayload
+pub impl @json.ToJson for CodexThreadResumePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexThreadStartPayload {
+  cwd : String?
+  model : String?
+  draft_id : String?
+  permission_mode : CodexPermissionMode
+}
+pub fn CodexThreadStartPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexThreadStartPayload
+pub impl @json.ToJson for CodexThreadStartPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexTurnInterruptPayload {
+  thread_id : String
+  turn_id : String
+}
+pub fn CodexTurnInterruptPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexTurnInterruptPayload
+pub impl @json.ToJson for CodexTurnInterruptPayload
+
+#derive(Eq, @debug.Debug)
+pub struct CodexTurnReply {
+  turn : @json.Json?
+  turn_id : String?
+}
+pub fn CodexTurnReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexTurnReply
+pub impl @json.ToJson for CodexTurnReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexTurnStartPayload {
+  thread_id : String
+  input : Array[@json.Json]
+  model : String?
+  effort : String?
+  cwd : String?
+  permission_mode : CodexPermissionMode
+}
+pub fn CodexTurnStartPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexTurnStartPayload
+pub impl @json.ToJson for CodexTurnStartPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CodexTurnSteerPayload {
+  thread_id : String
+  input : Array[@json.Json]
+  expected_turn_id : String
+}
+pub fn CodexTurnSteerPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CodexTurnSteerPayload
+pub impl @json.ToJson for CodexTurnSteerPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConnectedPayload {
+  protocol : Int32?
+}
+pub fn ConnectedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ConnectedPayload
+pub impl @json.ToJson for ConnectedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CreateDirectoryPayload {
+  parent : String
+  name : String
+}
+pub fn CreateDirectoryPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for CreateDirectoryPayload
+pub impl @json.ToJson for CreateDirectoryPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CustomModel {
+  id : String
+  label : String?
+  context_window : Int32
+}
+pub impl @json.FromJson for CustomModel
+pub impl @json.ToJson for CustomModel
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DiagnosticsPayload {
+  root : String
+  path : String
+  diagnostics : Array[@moonbitlang/moon_workspace/types.LspDiagnostic]
+}
+pub fn DiagnosticsPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for DiagnosticsPayload
+pub impl @json.ToJson for DiagnosticsPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DirEntry {
+  name : String
+  is_dir : Bool
+}
+pub fn DirEntry::to_json(Self) -> @json.Json
+pub impl @json.FromJson for DirEntry
+pub impl @json.ToJson for DirEntry
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DownloadUpdateAcceptedReply {
+  accepted : Bool
+}
+pub fn DownloadUpdateAcceptedReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for DownloadUpdateAcceptedReply
+pub impl @json.ToJson for DownloadUpdateAcceptedReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EmptyPayload {
+  NoPayload
+}
+pub fn EmptyPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for EmptyPayload
+pub impl @json.ToJson for EmptyPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EmptyReply {
+  Acknowledged
+}
+pub fn EmptyReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for EmptyReply
+pub impl @json.ToJson for EmptyReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ExternalLinkPayload {
+  url : String
+}
+pub fn ExternalLinkPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ExternalLinkPayload
+pub impl @json.ToJson for ExternalLinkPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FeedbackMetadata {
+  message : String
+  environment : Map[String, @json.Json]
+}
+pub impl @json.FromJson for FeedbackMetadata
+pub impl @json.ToJson for FeedbackMetadata
+
+pub struct FeedbackReceipt {
+  id : String
+}
+pub impl @json.FromJson for FeedbackReceipt
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FileSharePayload {
+  source : ReadFilePayload
+  idempotency_key : String
+  authorization : ShareAuthorization
+}
+pub fn FileSharePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for FileSharePayload
+pub impl @json.ToJson for FileSharePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FileSignature {
+  Missing
+  Present(String)
+  Failed(String)
+}
+pub fn FileSignature::to_json(Self) -> @json.Json
+pub impl @json.FromJson for FileSignature
+pub impl @json.ToJson for FileSignature
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FileStat {
+  path : String
+  signature : FileSignature
+}
+pub fn FileStat::to_json(Self) -> @json.Json
+pub impl @json.FromJson for FileStat
+pub impl @json.ToJson for FileStat
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FinishedPayload {
+  run_id : String
+  status : String
+  answer : String?
+  exit_code : Int32?
+}
+pub fn FinishedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for FinishedPayload
+pub impl @json.ToJson for FinishedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FsChangedPayload {
+  root : String
+  baseline : Bool
+  events : Array[@moonbitlang/moon_workspace/types.FsEventPayload]
+  generation : String
+}
+pub fn FsChangedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for FsChangedPayload
+pub impl @json.ToJson for FsChangedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FsWatchFailedPayload {
+  root : String
+  message : String
+  generation : String
+}
+pub fn FsWatchFailedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for FsWatchFailedPayload
+pub impl @json.ToJson for FsWatchFailedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitBranchPayload {
+  session : String
+  cwd : String?
+  base_hint : String?
+}
+pub fn GitBranchPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitBranchPayload
+pub impl @json.ToJson for GitBranchPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitChange {
+  path : String
+  original_path : String?
+  index_status : String
+  worktree_status : String
+  kind : String
+}
+pub fn GitChange::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitChange
+pub impl @json.ToJson for GitChange
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitChangesPayload {
+  session : String
+  workspace : String
+}
+pub fn GitChangesPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitChangesPayload
+pub impl @json.ToJson for GitChangesPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitChangesReply {
+  repository : Bool
+  head : String?
+  baseline : String?
+  changes : Array[GitChange]
+}
+pub fn GitChangesReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitChangesReply
+pub impl @json.ToJson for GitChangesReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitCommitChangesPayload {
+  session : String
+  workspace : String?
+  commit : String
+}
+pub fn GitCommitChangesPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitCommitChangesPayload
+pub impl @json.ToJson for GitCommitChangesPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitCommitChangesReply {
+  commit : String
+  parent : String?
+  changes : Array[GitHistoricalChange]
+}
+pub fn GitCommitChangesReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitCommitChangesReply
+pub impl @json.ToJson for GitCommitChangesReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitHistoricalChange {
+  path : String
+  original_path : String?
+  status : String
+  kind : String
+}
+pub fn GitHistoricalChange::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitHistoricalChange
+pub impl @json.ToJson for GitHistoricalChange
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitHistoryCommit {
+  id : String
+  parent_ids : Array[String]
+  subject : String
+  author : String
+  authored_at : String
+}
+pub fn GitHistoryCommit::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitHistoryCommit
+pub impl @json.ToJson for GitHistoryCommit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitHistoryPayload {
+  session : String
+  workspace : String
+  snapshot : GitHistorySnapshot?
+  skip : Int32
+  limit : Int32
+}
+pub fn GitHistoryPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitHistoryPayload
+pub impl @json.ToJson for GitHistoryPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitHistoryRef {
+  name : String
+  revision : String
+  kind : String
+}
+pub fn GitHistoryRef::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitHistoryRef
+pub impl @json.ToJson for GitHistoryRef
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitHistoryReply {
+  repository : Bool
+  snapshot : GitHistorySnapshot
+  commits : Array[GitHistoryCommit]
+  has_more : Bool
+}
+pub fn GitHistoryReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitHistoryReply
+pub impl @json.ToJson for GitHistoryReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitHistorySnapshot {
+  head : String?
+  branch : String?
+  refs : Array[GitHistoryRef]
+  tips : Array[String]
+}
+pub fn GitHistorySnapshot::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitHistorySnapshot
+pub impl @json.ToJson for GitHistorySnapshot
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitOriginalFilePayload {
+  session : String
+  workspace : String?
+  path : String
+  revision : String?
+}
+pub fn GitOriginalFilePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitOriginalFilePayload
+pub impl @json.ToJson for GitOriginalFilePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GitOriginalFileReply {
+  Missing
+  BinaryOriginal
+  OversizedOriginal
+  OriginalContent(String)
+}
+pub fn GitOriginalFileReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitOriginalFileReply
+pub impl @json.ToJson for GitOriginalFileReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GitPullRequestPayload {
+  session : String
+  cwd : String?
+  branch_hint : String?
+}
+pub fn GitPullRequestPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GitPullRequestPayload
+pub impl @json.ToJson for GitPullRequestPayload
+
+#derive(Eq)
+pub(all) struct GithubDraft {
+  target : GithubDraftTarget
+  body : String
+}
+pub fn GithubDraft::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubDraft
+pub impl @json.ToJson for GithubDraft
+
+#derive(Eq)
+pub(all) enum GithubDraftTarget {
+  Line(path~ : String, side~ : String, line~ : Int32, head~ : String)
+  Thread(thread~ : String, comment~ : String)
+}
+pub fn GithubDraftTarget::key(Self) -> String
+pub fn GithubDraftTarget::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubDraftTarget
+pub impl @json.ToJson for GithubDraftTarget
+
+#derive(Eq)
+pub(all) struct GithubDrafts {
+  url : String
+  drafts : Array[GithubDraft]
+}
+pub fn GithubDrafts::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubDrafts
+pub impl @json.ToJson for GithubDrafts
+
+pub(all) struct GithubDraftsKey {
+  url : String
+}
+pub fn GithubDraftsKey::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubDraftsKey
+pub impl @json.ToJson for GithubDraftsKey
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GithubPullRequestSummariesPayload {
+  urls : Array[String]
+}
+pub fn GithubPullRequestSummariesPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubPullRequestSummariesPayload
+pub impl @json.ToJson for GithubPullRequestSummariesPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GithubPullRequestSummariesReply {
+  pull_requests : Map[String, @moonbitlang/github_workspace/types.GitPullRequest]
+}
+pub fn GithubPullRequestSummariesReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubPullRequestSummariesReply
+pub impl @json.ToJson for GithubPullRequestSummariesReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GithubPullRequestSummaryPayload {
+  url : String
+}
+pub fn GithubPullRequestSummaryPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubPullRequestSummaryPayload
+pub impl @json.ToJson for GithubPullRequestSummaryPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GithubPullRequestSummaryReply {
+  pull_request : @moonbitlang/github_workspace/types.GitPullRequest?
+}
+pub fn GithubPullRequestSummaryReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubPullRequestSummaryReply
+pub impl @json.ToJson for GithubPullRequestSummaryReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GithubWorkspacePayload {
+  cwd : String
+}
+pub fn GithubWorkspacePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for GithubWorkspacePayload
+pub impl @json.ToJson for GithubWorkspacePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ImportAttachmentReply {
+  path : String
+}
+pub fn ImportAttachmentReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ImportAttachmentReply
+pub impl @json.ToJson for ImportAttachmentReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InstallSkillPayload {
+  module_name : String
+  version : String
+}
+pub fn InstallSkillPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for InstallSkillPayload
+pub impl @json.ToJson for InstallSkillPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InstallSkillReply {
+  SkillInstalled(InstalledSkill)
+  SkillInstallError(String)
+}
+pub fn InstallSkillReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for InstallSkillReply
+pub impl @json.ToJson for InstallSkillReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InstalledSkill {
+  id : String
+  name : String
+  description : String
+  source : String
+  registry : RegistrySkillIdentity?
+  enabled : Bool
+  builtin : Bool
+}
+pub fn InstalledSkill::to_json(Self) -> @json.Json
+pub impl @json.FromJson for InstalledSkill
+pub impl @json.ToJson for InstalledSkill
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InstalledSkillsReply {
+  InstalledSkills(Array[InstalledSkill], builtin_errors~ : Array[BuiltinSkillError])
+  InstalledSkillsError(String)
+}
+pub fn InstalledSkillsReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for InstalledSkillsReply
+pub impl @json.ToJson for InstalledSkillsReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobReadPayload {
+  target : JobTarget
+  offset : Int64?
+  limit : Int32
+}
+pub fn JobReadPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobReadPayload
+pub impl @json.ToJson for JobReadPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobReadReply {
+  text : String
+  start_offset : Int64
+  next_offset : Int64
+  size : Int64
+  more : Bool
+  output_path : String
+}
+pub fn JobReadReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobReadReply
+pub impl @json.ToJson for JobReadReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobStopReply {
+  outcome : @openseek_protocol.JobStopOutcome
+}
+pub fn JobStopReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobStopReply
+pub impl @json.ToJson for JobStopReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobTarget {
+  scope : JobsScope
+  generation : String
+  job_id : String
+}
+pub fn JobTarget::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobTarget
+pub impl @json.ToJson for JobTarget
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobView {
+  job : @openseek_protocol.JobRecord
+  output_path : String?
+  controllable : Bool
+  error : String?
+}
+pub fn JobView::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobView
+pub impl @json.ToJson for JobView
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobsListPayload {
+  scope : JobsScope
+  offset : Int32
+  selected : JobTarget?
+}
+pub fn JobsListPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobsListPayload
+pub impl @json.ToJson for JobsListPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobsListReply {
+  jobs : Array[JobView]
+  next_offset : Int32?
+  errors : Array[String]
+  selected : JobView?
+}
+pub fn JobsListReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobsListReply
+pub impl @json.ToJson for JobsListReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobsScope {
+  session : String
+  workspace : String?
+  archived : Bool
+}
+pub fn JobsScope::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobsScope
+pub impl @json.ToJson for JobsScope
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KnownRunPayload {
+  session : String
+  run_id : String?
+  submission_id : String?
+}
+pub fn KnownRunPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for KnownRunPayload
+pub impl @json.ToJson for KnownRunPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LoadSessionPayload {
+  session : String
+  workspace : String?
+}
+pub fn LoadSessionPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for LoadSessionPayload
+pub impl @json.ToJson for LoadSessionPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LoadSessionReply {
+  session : SessionDocument
+  watermark : Int32?
+  prediction : @openseek_protocol.PredictionRecord?
+}
+pub fn LoadSessionReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for LoadSessionReply
+pub impl @json.ToJson for LoadSessionReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MarketSkill {
+  name : String
+  module_name : String
+  version : String
+  description : String
+  author : String
+  repository : String
+}
+pub fn MarketSkill::to_json(Self) -> @json.Json
+pub impl @json.FromJson for MarketSkill
+pub impl @json.ToJson for MarketSkill
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MaterializeSemanticSelectionPayload {
+  root : String
+  artifact_id : String
+  patterns : Array[String]
+  include_glob : String
+  exclude_glob : String
+  matches : Array[SemanticSelectionMatch]
+}
+pub fn MaterializeSemanticSelectionPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for MaterializeSemanticSelectionPayload
+pub impl @json.ToJson for MaterializeSemanticSelectionPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MaterializeSemanticSelectionReply {
+  path : String
+  match_count : Int32
+  file_count : Int32
+}
+pub fn MaterializeSemanticSelectionReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for MaterializeSemanticSelectionReply
+pub impl @json.ToJson for MaterializeSemanticSelectionReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Notification {
+  PreviewOpen(PreviewOpenRequest)
+  UserQuestions(@openseek_protocol.UserQuestionSnapshot)
+  AgentApprovals(ApprovalSnapshot)
+  AgentConnected(ConnectedPayload)
+  AgentStarted(StartedPayload)
+  AgentEvent(AgentEventPayload)
+  AgentError(AgentErrorPayload)
+  AgentFinished(FinishedPayload)
+  AgentPrediction(PredictionReadyPayload)
+  SessionEvent(SessionCommitPayload)
+  SessionShareProgress(SessionShareProgress)
+  SubrunProgress(SubrunProgressPayload)
+  WorkflowEntry(WorkflowEntryPayload)
+  SessionChanged(SessionChangedPayload)
+  WorkspaceChanged(WorkspacesChangedPayload)
+  WorkspaceSettingsChanged(WorkspaceSettingsPayload)
+  WorktreeChanged(WorktreeChangedPayload)
+  SettingsChanged(SettingsStatusPayload)
+  SessionArtifactsChanged(SessionArtifactsChangedPayload)
+  SkillsChanged
+  UpdateDownloadProgress(UpdateDownloadProgressPayload)
+  UpdateDownloaded(UpdateDownloadedPayload)
+  UpdateDownloadFailed(UpdateDownloadFailedPayload)
+  AuthChanged(AuthStatusPayload)
+  CodexStatusChanged(@json.Json)
+  CodexNotification(@json.Json)
+  CodexServerRequest(@json.Json)
+  LspDiagnostics(DiagnosticsPayload)
+  FsChanged(FsChangedPayload)
+  FsWatchFailed(FsWatchFailedPayload)
+  TerminalOutput(TerminalOutputPayload)
+  TerminalExit(TerminalExitPayload)
+  SemanticSearchProgress(SemanticSearchProgressPayload)
+}
+pub fn Notification::from_wire(String, @json.Json) -> Self?
+pub fn Notification::params(Self) -> @json.Json
+pub fn Notification::wire_name(Self) -> String
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum NotificationKind {
+  PreviewOpen
+  UserQuestions
+  AgentApprovals
+  AgentConnected
+  AgentStarted
+  AgentEvent
+  AgentError
+  AgentFinished
+  AgentPrediction
+  SessionEvent
+  SessionShareProgress
+  SubrunProgress
+  WorkflowEntry
+  SessionChanged
+  WorkspaceChanged
+  WorkspaceSettingsChanged
+  WorktreeChanged
+  SettingsChanged
+  SessionArtifactsChanged
+  SkillsChanged
+  UpdateDownloadProgress
+  UpdateDownloaded
+  UpdateDownloadFailed
+  AuthChanged
+  CodexStatusChanged
+  CodexNotification
+  CodexServerRequest
+  LspDiagnostics
+  FsChanged
+  FsWatchFailed
+  TerminalOutput
+  TerminalExit
+  SemanticSearchProgress
+}
+pub fn NotificationKind::all() -> Array[Self]
+pub fn NotificationKind::wire_name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OpenExternalReply {
+  opened : Bool
+}
+pub fn OpenExternalReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for OpenExternalReply
+pub impl @json.ToJson for OpenExternalReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OpenPathDirectoryTarget {
+  path : String
+}
+pub fn OpenPathDirectoryTarget::to_json(Self) -> @json.Json
+pub impl @json.FromJson for OpenPathDirectoryTarget
+pub impl @json.ToJson for OpenPathDirectoryTarget
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OpenPathEditorTarget {
+  path : String
+  line : Int32?
+  column : Int32?
+}
+pub fn OpenPathEditorTarget::to_json(Self) -> @json.Json
+pub impl @json.FromJson for OpenPathEditorTarget
+pub impl @json.ToJson for OpenPathEditorTarget
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OpenPathPayload {
+  session : String
+  cwd : String?
+  path : String
+}
+pub fn OpenPathPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for OpenPathPayload
+pub impl @json.ToJson for OpenPathPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OpenPathReply {
+  Opened
+  Editor(OpenPathEditorTarget)
+  Browser(String)
+  Directory(OpenPathDirectoryTarget)
+  Refused(String)
+}
+pub fn OpenPathReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for OpenPathReply
+pub impl @json.ToJson for OpenPathReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OpenSeekApproval {
+  ApprovalAsk
+  ApprovalReview
+  ApprovalAlways
+}
+pub fn OpenSeekApproval::parse(String) -> Self?
+pub fn OpenSeekApproval::to_json(Self) -> @json.Json
+pub fn OpenSeekApproval::wire(Self) -> String
+pub impl @json.FromJson for OpenSeekApproval
+pub impl @json.ToJson for OpenSeekApproval
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PatternRepairPayload {
+  model : String
+  thinking : Thinking?
+  root : String
+  pattern : String
+  instruction : String
+  generation : Int32
+}
+pub fn PatternRepairPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PatternRepairPayload
+pub impl @json.ToJson for PatternRepairPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PatternRepairReply {
+  root : String
+  generation : Int32
+  candidate_pattern : String?
+  validation_status : PatternRepairStatus
+  message : String
+  trace : Array[String]
+}
+pub fn PatternRepairReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PatternRepairReply
+pub impl @json.ToJson for PatternRepairReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PatternRepairStatus {
+  Passed
+  Unavailable
+  TimedOut
+  Failed
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PendingApprovalPayload {
+  answered : Bool
+  id : String
+  session : String
+  run_id : String?
+  tool_name : String
+  detail : String
+  body : String?
+}
+pub fn PendingApprovalPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PendingApprovalPayload
+pub impl @json.ToJson for PendingApprovalPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PickAttachmentReply {
+  path : String?
+}
+pub fn PickAttachmentReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PickAttachmentReply
+pub impl @json.ToJson for PickAttachmentReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PredictionReadyPayload {
+  session : String
+  prediction : @openseek_protocol.PredictionRecord
+}
+pub fn PredictionReadyPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PredictionReadyPayload
+pub impl @json.ToJson for PredictionReadyPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PrepareAttachmentPayload {
+  session : String
+  workspace : String
+  source : AttachmentSource
+}
+pub fn PrepareAttachmentPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PrepareAttachmentPayload
+pub impl @json.ToJson for PrepareAttachmentPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PrepareAttachmentReply {
+  WorkspaceAttachment(path~ : String)
+  AttachmentUploadRequired(name~ : String)
+  AttachmentImage(name~ : String, url~ : String)
+}
+pub fn PrepareAttachmentReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PrepareAttachmentReply
+pub impl @json.ToJson for PrepareAttachmentReply
+
+pub struct PreviewOpenArgs {
+  path : String
+}
+pub impl @json.FromJson for PreviewOpenArgs
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PreviewOpenRequest {
+  Local(session~ : String, workspace~ : String, path~ : String)
+  Cloud(account~ : String, session~ : String, path~ : String)
+}
+pub fn PreviewOpenRequest::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PreviewOpenRequest
+pub impl @json.ToJson for PreviewOpenRequest
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProviderPatch {
+  api_url : String?
+  api_key : String?
+}
+pub fn ProviderPatch::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ProviderPatch
+pub impl @json.ToJson for ProviderPatch
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProviderStatus {
+  api_url : String?
+  has_api_key : Bool
+}
+pub fn ProviderStatus::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ProviderStatus
+pub impl @json.ToJson for ProviderStatus
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QueueAction {
+  QueueAdd(id~ : String, text~ : String, images~ : Array[String])
+  QueueEdit(id~ : String, text~ : String, images~ : Array[String])
+  QueueWithdraw(id~ : String)
+  QueueSteer(id~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QueuePayload {
+  action : QueueAction
+  run_id : String
+}
+pub fn QueuePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for QueuePayload
+pub impl @json.ToJson for QueuePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QueueReply {
+  accepted : Bool
+}
+pub fn QueueReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for QueueReply
+pub impl @json.ToJson for QueueReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReadDirPayload {
+  path : String
+}
+pub fn ReadDirPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ReadDirPayload
+pub impl @json.ToJson for ReadDirPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReadDirReply {
+  entries : Array[DirEntry]
+}
+pub fn ReadDirReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ReadDirReply
+pub impl @json.ToJson for ReadDirReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReadFilePayload {
+  path : String
+  root : String?
+  max_bytes : Int32?
+}
+pub fn ReadFilePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ReadFilePayload
+pub impl @json.ToJson for ReadFilePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReadFileReply {
+  Binary
+  Oversized
+  BinaryContent(data_base64~ : String, media_type~ : String, sig~ : String)
+  Content(content~ : String, absolute~ : String, sig~ : String)
+}
+pub fn ReadFileReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ReadFileReply
+pub impl @json.ToJson for ReadFileReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RegistrySkillIdentity {
+  module_name : String
+}
+pub fn RegistrySkillIdentity::to_json(Self) -> @json.Json
+pub impl @json.FromJson for RegistrySkillIdentity
+pub impl @json.ToJson for RegistrySkillIdentity
+
+#derive(Eq)
+pub(all) struct RemoteAccessPayload {
+  enabled : Bool
+}
+pub fn RemoteAccessPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for RemoteAccessPayload
+pub impl @json.ToJson for RemoteAccessPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RevealPathReply {
+  Revealed
+  RevealRefused(String)
+}
+pub fn RevealPathReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for RevealPathReply
+pub impl @json.ToJson for RevealPathReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RunSettlementPayload {
+  run_id : String
+  session : String
+  submission_id : String?
+  status : String
+  exit_code : Int32?
+}
+pub fn RunSettlementPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for RunSettlementPayload
+pub impl @json.ToJson for RunSettlementPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RunsPayload {
+  known : Array[KnownRunPayload]?
+}
+pub fn RunsPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for RunsPayload
+pub impl @json.ToJson for RunsPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RunsReply {
+  approval_generation : Int32
+  runs : Array[StartedPayload]
+  settled : Array[RunSettlementPayload]
+  approvals : Array[PendingApprovalPayload]
+}
+pub fn RunsReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for RunsReply
+pub impl @json.ToJson for RunsReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScheduleAction {
+  Pause
+  Resume
+  Run
+  Stop
+  Delete
+}
+pub fn ScheduleAction::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleAction
+pub impl @json.ToJson for ScheduleAction
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduleActionPayload {
+  id : String
+  action : ScheduleAction
+}
+pub fn ScheduleActionPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleActionPayload
+pub impl @json.ToJson for ScheduleActionPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScheduleChangeReply {
+  Changed(SchedulesReply)
+  Refused(ScheduleRefusal)
+}
+pub fn ScheduleChangeReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleChangeReply
+pub impl @json.ToJson for ScheduleChangeReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduleEntry {
+  id : String
+  spec : ScheduleSpec
+  enabled : Bool
+  run_requested : Bool
+  skipped : ScheduleSkip?
+  next_at : Int64?
+}
+pub fn ScheduleEntry::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleEntry
+pub impl @json.ToJson for ScheduleEntry
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScheduleRefusal {
+  ForeignOwner
+  Missing
+  UnattachedProject
+  PastTime
+  AlreadyRunning
+  AlreadyQueued
+  StopBeforeDelete
+}
+pub fn ScheduleRefusal::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleRefusal
+pub impl @json.ToJson for ScheduleRefusal
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduleRun {
+  id : String
+  schedule_id : String
+  name : String
+  workspace : String
+  session : String
+  started_at : Int64
+  finished_at : Int64?
+  status : ScheduleRunStatus
+  log_path : String
+}
+pub fn ScheduleRun::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleRun
+pub impl @json.ToJson for ScheduleRun
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScheduleRunStatus {
+  Running
+  Succeeded
+  Failed(String)
+  Stopped
+  TimedOut
+  Interrupted
+}
+pub fn ScheduleRunStatus::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleRunStatus
+pub impl @json.ToJson for ScheduleRunStatus
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduleSavePayload {
+  id : String?
+  spec : ScheduleSpec
+  run_now : Bool
+}
+pub fn ScheduleSavePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleSavePayload
+pub impl @json.ToJson for ScheduleSavePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScheduleSkip {
+  PreviousRunActive
+  CapacityFull
+  MissedTime
+  AutomaticFolderUnavailable
+}
+pub fn ScheduleSkip::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleSkip
+pub impl @json.ToJson for ScheduleSkip
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduleSpec {
+  name : String
+  workspace : String?
+  task : String
+  model : String?
+  timing : ScheduleTiming
+  timeout_minutes : Int32
+}
+pub fn ScheduleSpec::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleSpec
+pub impl @json.ToJson for ScheduleSpec
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScheduleTiming {
+  Once(Int64)
+  Every(Int32)
+}
+pub fn ScheduleTiming::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ScheduleTiming
+pub impl @json.ToJson for ScheduleTiming
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchedulesReply {
+  entries : Array[ScheduleEntry]
+  runs : Array[ScheduleRun]
+}
+pub fn SchedulesReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SchedulesReply
+pub impl @json.ToJson for SchedulesReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchFilesPayload {
+  path : String
+  cache_key : String
+  query : String
+  max_results : Int32
+  generation : Int32
+}
+pub fn SearchFilesPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SearchFilesPayload
+pub impl @json.ToJson for SearchFilesPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchFilesReply {
+  files : Array[String]
+  from_cache : Bool
+  limit_hit : Bool
+  cancelled : Bool
+}
+pub fn SearchFilesReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SearchFilesReply
+pub impl @json.ToJson for SearchFilesReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchSemanticPayload {
+  root : String
+  patterns : Array[String]
+  include_glob : String
+  exclude_glob : String
+  session_key : String
+  generation : Int32
+  max_results : Int32
+}
+pub fn SearchSemanticPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SearchSemanticPayload
+pub impl @json.ToJson for SearchSemanticPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchSemanticReply {
+  root : String
+  generation : Int32
+  matches : Array[SemanticSearchHit]
+  match_count : Int32
+  file_count : Int32
+  limit_hit : Bool
+  cancelled : Bool
+  partial : Bool
+  error : SemanticSearchError?
+}
+pub fn SearchSemanticReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SearchSemanticReply
+pub impl @json.ToJson for SearchSemanticReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchTextPayload {
+  root : String
+  query : String
+  regex : Bool
+  case_sensitive : Bool
+  whole_word : Bool
+  include_glob : String
+  exclude_glob : String
+  session_key : String
+  generation : Int32
+  max_results : Int32
+}
+pub fn SearchTextPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SearchTextPayload
+pub impl @json.ToJson for SearchTextPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchTextReply {
+  root : String
+  generation : Int32
+  matches : Array[TextSearchMatch]
+  match_count : Int32
+  file_count : Int32
+  limit_hit : Bool
+  cancelled : Bool
+  error : TextSearchError?
+}
+pub fn SearchTextReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SearchTextReply
+pub impl @json.ToJson for SearchTextReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticContextLine {
+  line : Int32
+  text : String
+  is_match : Bool
+}
+pub fn SemanticContextLine::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SemanticContextLine
+pub impl @json.ToJson for SemanticContextLine
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticSearchError {
+  code : String
+  message : String
+}
+pub fn SemanticSearchError::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SemanticSearchError
+pub impl @json.ToJson for SemanticSearchError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticSearchHit {
+  path : String
+  rule_id : String
+  description : String?
+  start_line : Int32
+  start_column : Int32
+  end_line : Int32
+  end_column : Int32
+  matched_source : String
+  source_context : Array[SemanticContextLine]
+}
+pub fn SemanticSearchHit::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SemanticSearchHit
+pub impl @json.ToJson for SemanticSearchHit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticSearchProgressPayload {
+  root : String
+  session_key : String
+  generation : Int32
+  matches : Array[SemanticSearchHit]
+  match_count : Int32
+  file_count : Int32
+}
+pub impl @json.FromJson for SemanticSearchProgressPayload
+pub impl @json.ToJson for SemanticSearchProgressPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticSelectionMatch {
+  rule_id : String
+  description : String?
+  file : String
+  start_line : Int32
+  start_column : Int32
+  end_line : Int32
+  end_column : Int32
+  matched_source : String
+}
+pub fn SemanticSelectionMatch::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SemanticSelectionMatch
+pub impl @json.ToJson for SemanticSelectionMatch
+
+#derive(Eq, @debug.Debug)
+pub struct SessionArtifact {
+  type_ : SessionArtifactType
+  url : String
+}
+pub fn SessionArtifact::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionArtifact
+pub impl @json.ToJson for SessionArtifact
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionArtifactRemovePayload {
+  session : String
+  artifact : SessionArtifact
+}
+pub fn SessionArtifactRemovePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionArtifactRemovePayload
+pub impl @json.ToJson for SessionArtifactRemovePayload
+
+#derive(Eq, @debug.Debug)
+pub enum SessionArtifactType {
+  PullRequest
+  Branch
+}
+pub fn SessionArtifactType::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionArtifactType
+pub impl @json.ToJson for SessionArtifactType
+
+#derive(Eq, @debug.Debug)
+pub struct SessionArtifacts {
+  artifacts : Array[SessionArtifact]
+}
+pub fn SessionArtifacts::attach(Self, SessionArtifact) -> Self
+pub fn SessionArtifacts::empty() -> Self
+pub fn SessionArtifacts::to_json(Self) -> @json.Json
+pub fn SessionArtifacts::without(Self, SessionArtifact) -> Self
+pub impl @json.FromJson for SessionArtifacts
+pub impl @json.ToJson for SessionArtifacts
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionArtifactsChangedPayload {
+  session : String
+}
+pub fn SessionArtifactsChangedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionArtifactsChangedPayload
+pub impl @json.ToJson for SessionArtifactsChangedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionAssistantMessage {
+  content : String
+  tool_calls : Array[SessionToolCall]?
+  reasoning_content : String?
+  is_replay : Bool?
+}
+pub fn SessionAssistantMessage::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionAssistantMessage
+pub impl @json.ToJson for SessionAssistantMessage
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionChangedPayload {
+  change : String
+  session : String
+  workspace : String
+}
+pub fn SessionChangedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionChangedPayload
+pub impl @json.ToJson for SessionChangedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionCommandPayload {
+  command : @openseek_protocol.Command
+  settings : SessionCommandSettings
+  run_id : String?
+}
+pub fn SessionCommandPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionCommandPayload
+pub impl @json.ToJson for SessionCommandPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionCommandReply {
+  accepted : Bool
+}
+pub fn SessionCommandReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionCommandReply
+pub impl @json.ToJson for SessionCommandReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionCommandSettings {
+  system_prompt : String?
+  session : String
+  model : String?
+  thinking : Thinking?
+  approval : OpenSeekApproval?
+  max_steps : Int32?
+  workspace : String?
+}
+pub fn SessionCommandSettings::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionCommandSettings
+pub impl @json.ToJson for SessionCommandSettings
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionCommitPayload {
+  session : String
+  sequence : Int32
+  event : SessionEvent
+  session_root : String
+}
+pub fn SessionCommitPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionCommitPayload
+pub impl @json.ToJson for SessionCommitPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionDeleteCheckPayload {
+  session : String
+  workspace : String
+}
+pub fn SessionDeleteCheckPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionDeleteCheckPayload
+pub impl @json.ToJson for SessionDeleteCheckPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionDeleteCheckReply {
+  checkout : CheckoutRemoval?
+}
+pub fn SessionDeleteCheckReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionDeleteCheckReply
+pub impl @json.ToJson for SessionDeleteCheckReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionDeletePayload {
+  session : String
+  workspace : String
+  worktree : String?
+  force : Bool?
+}
+pub fn SessionDeletePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionDeletePayload
+pub impl @json.ToJson for SessionDeletePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionDeleteReply {
+  Deleted
+  Unconfirmed(CheckoutRemoval)
+}
+pub fn SessionDeleteReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionDeleteReply
+pub impl @json.ToJson for SessionDeleteReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionDocument {
+  version : Int32?
+  id : String?
+  system_prompt : String?
+  events : Array[SessionEvent]?
+}
+pub fn SessionDocument::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionDocument
+pub impl @json.ToJson for SessionDocument
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionEditPayload {
+  session : String
+  workspace : String
+  through : Int32?
+  model : String
+  source_title : String
+  source_sequence : Int32
+  task : String
+  images : Array[String]
+  attachment_paths : Array[String]
+  thinking : Thinking?
+  approval : OpenSeekApproval?
+  max_steps : Int32?
+}
+pub fn SessionEditPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionEditPayload
+pub impl @json.ToJson for SessionEditPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionEvent {
+  sequence : Int32
+  ts : Double?
+  item : SessionItem
+}
+pub fn SessionEvent::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionEvent
+pub impl @json.ToJson for SessionEvent
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionExportPayload {
+  session : String
+  workspace : String
+  title : String
+  archived : Bool
+}
+pub fn SessionExportPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionExportPayload
+pub impl @json.ToJson for SessionExportPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionExportReply {
+  path : String?
+  opened : Bool
+}
+pub fn SessionExportReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionExportReply
+pub impl @json.ToJson for SessionExportReply
+
+pub(all) struct SessionFeedbackPayload {
+  source : SessionExportPayload
+  user_id : String
+  idempotency_key : String
+  metadata : FeedbackMetadata
+}
+pub impl @json.FromJson for SessionFeedbackPayload
+pub impl @json.ToJson for SessionFeedbackPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionFeedbackReply {
+  Submitted(id~ : String)
+  SignInRequired
+  Failed(message~ : String)
+}
+pub impl @json.FromJson for SessionFeedbackReply
+pub impl @json.ToJson for SessionFeedbackReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionForkPayload {
+  session : String
+  workspace : String
+  through : Int32
+  model : String
+  source_title : String
+  side_chat : Bool?
+}
+pub fn SessionForkPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionForkPayload
+pub impl @json.ToJson for SessionForkPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionForkReply {
+  session : String
+  title : String
+}
+pub fn SessionForkReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionForkReply
+pub impl @json.ToJson for SessionForkReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionGroup {
+  workspace : String
+  name : String
+  session_root : String
+  sessions : Array[SessionListEntry]
+  error : String
+}
+pub fn SessionGroup::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionGroup
+pub impl @json.ToJson for SessionGroup
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionImportPayload {
+  source : SessionImportSource
+  workspace : String
+  worktree_of : String?
+}
+pub fn SessionImportPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionImportPayload
+pub impl @json.ToJson for SessionImportPayload
+
+pub(all) enum SessionImportReply {
+  Success(String)
+  Failed(String)
+}
+pub fn SessionImportReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionImportReply
+pub impl @json.ToJson for SessionImportReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionImportSource {
+  JsonFile(text~ : String)
+  ShareLink(url~ : String)
+}
+pub fn SessionImportSource::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionImportSource
+pub impl @json.ToJson for SessionImportSource
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionItem {
+  User(SessionUserMessage)
+  Assistant(SessionAssistantMessage)
+  ToolResult(SessionToolResult)
+  RuntimeNotice(SessionRuntimeNotice)
+  Summary(SessionSummary)
+  Terminal(SessionTerminal)
+  UnknownTerminal(@json.Json)
+  Unknown(@json.Json)
+}
+pub fn SessionItem::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionItem
+pub impl @json.ToJson for SessionItem
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionListEntry {
+  id : String
+  title : String?
+  updated_at_ms : Double?
+  model_settings : SessionModelSettings?
+  pull_requests : Array[String]
+}
+pub fn SessionListEntry::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionListEntry
+pub impl @json.ToJson for SessionListEntry
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionModelSettings {
+  model : String
+  thinking : Thinking
+}
+pub fn SessionModelSettings::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionModelSettings
+pub impl @json.ToJson for SessionModelSettings
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionPayload {
+  session : String
+  force : Bool?
+}
+pub fn SessionPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionPayload
+pub impl @json.ToJson for SessionPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionRenamePayload {
+  session : String
+  workspace : String
+  title : String
+}
+pub fn SessionRenamePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionRenamePayload
+pub impl @json.ToJson for SessionRenamePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionRuntimeNotice {
+  content : String
+}
+pub fn SessionRuntimeNotice::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionRuntimeNotice
+pub impl @json.ToJson for SessionRuntimeNotice
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionSearchError {
+  code : String
+  message : String
+}
+pub fn SessionSearchError::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSearchError
+pub impl @json.ToJson for SessionSearchError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionSearchExcerpt {
+  text : String
+  role : SessionSearchRole
+  match_start : Int32
+  match_end : Int32
+}
+pub fn SessionSearchExcerpt::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSearchExcerpt
+pub impl @json.ToJson for SessionSearchExcerpt
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionSearchHit {
+  session : String
+  workspace : String
+  title : String
+  archived : Bool
+  updated_at_ms : Double?
+  title_matched : Bool
+  excerpt : SessionSearchExcerpt?
+}
+pub fn SessionSearchHit::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSearchHit
+pub impl @json.ToJson for SessionSearchHit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionSearchPayload {
+  query : String
+  include_archived : Bool
+  generation : Int32?
+  limit : Int32?
+}
+pub fn SessionSearchPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSearchPayload
+pub impl @json.ToJson for SessionSearchPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionSearchReply {
+  hits : Array[SessionSearchHit]
+  errors : Array[String]
+  has_more : Bool
+  generation : Int32
+  cancelled : Bool
+  body_error : SessionSearchError?
+}
+pub fn SessionSearchReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSearchReply
+pub impl @json.ToJson for SessionSearchReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionSearchRole {
+  User
+  Assistant
+}
+pub fn SessionSearchRole::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSearchRole
+pub impl @json.ToJson for SessionSearchRole
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionSharePayload {
+  generation : Int32
+  source : SessionExportPayload
+  idempotency_key : String
+  authorization : ShareAuthorization
+}
+pub fn SessionSharePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSharePayload
+pub impl @json.ToJson for SessionSharePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionShareProgress {
+  generation : Int32
+  progress : ShareProgress
+}
+pub fn SessionShareProgress::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionShareProgress
+pub impl @json.ToJson for SessionShareProgress
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionShareReply {
+  Shared(url~ : String)
+  SignInRequired
+  Failed(message~ : String)
+}
+pub fn SessionShareReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionShareReply
+pub impl @json.ToJson for SessionShareReply
+
+#derive(Eq)
+pub(all) struct SessionSnapshot {
+  html : String
+  json : String
+}
+pub fn SessionSnapshot::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSnapshot
+pub impl @json.ToJson for SessionSnapshot
+
+#derive(Eq, @debug.Debug)
+pub struct SessionSummary {
+  content : String
+  from_sequence : Int32
+  to_sequence : Int32
+}
+pub fn SessionSummary::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionSummary
+pub impl @json.ToJson for SessionSummary
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionTerminal {
+  Finished(String)
+  ContextYield(String)
+  Aborted(String)
+  Interrupted(String)
+  MaxStepsExhausted
+  Failed(String)
+}
+pub fn SessionTerminal::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionTerminal
+pub impl @json.ToJson for SessionTerminal
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionToolCall {
+  id : String
+  name : String
+  arguments : String
+}
+pub fn SessionToolCall::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionToolCall
+pub impl @json.ToJson for SessionToolCall
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionToolResult {
+  tool_call_id : String
+  tool_name : String
+  content : @openseek_protocol.Content
+  is_error : Bool
+  brief : String?
+  data : @json.Json?
+}
+pub fn SessionToolResult::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionToolResult
+pub impl @json.ToJson for SessionToolResult
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionUserMessage {
+  content : @openseek_protocol.Content
+  submission_id : String?
+}
+pub fn SessionUserMessage::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionUserMessage
+pub impl @json.ToJson for SessionUserMessage
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionsReply {
+  groups : Array[SessionGroup]
+}
+pub fn SessionsReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SessionsReply
+pub impl @json.ToJson for SessionsReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SetSkillEnabledPayload {
+  id : String
+  enabled : Bool
+}
+pub fn SetSkillEnabledPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SetSkillEnabledPayload
+pub impl @json.ToJson for SetSkillEnabledPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SetSkillEnabledReply {
+  SkillEnabledSet
+  SkillEnabledError(String)
+}
+pub fn SetSkillEnabledReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SetSkillEnabledReply
+pub impl @json.ToJson for SetSkillEnabledReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SettingsSetPayload {
+  provider : String?
+  providers : Map[String, ProviderPatch]?
+  followup_behavior : String?
+  prompt_source : String?
+  custom_prompt : String?
+  models : Array[CustomModel]?
+}
+pub fn SettingsSetPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SettingsSetPayload
+pub impl @json.ToJson for SettingsSetPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SettingsStatusPayload {
+  revision : Int32
+  provider : String
+  providers : Map[String, ProviderStatus]
+  followup_behavior : String
+  prompt_source : String
+  custom_prompt : String
+  models : Array[CustomModel]
+}
+pub fn SettingsStatusPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SettingsStatusPayload
+pub impl @json.ToJson for SettingsStatusPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ShareAuthorization {
+  LocalAccount(user_id~ : String)
+  UploadGrant(upload_token~ : String)
+}
+pub fn ShareAuthorization::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ShareAuthorization
+pub impl @json.ToJson for ShareAuthorization
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ShareProgress {
+  Preparing
+  Connecting(attempt~ : Int32)
+  Uploading(attempt~ : Int32)
+  Waiting(attempt~ : Int32)
+}
+pub fn ShareProgress::to_json(Self) -> @json.Json
+pub impl @json.FromJson for ShareProgress
+pub impl @json.ToJson for ShareProgress
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SkillContentReply {
+  SkillContent(String)
+  SkillContentError(String)
+}
+pub fn SkillContentReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SkillContentReply
+pub impl @json.ToJson for SkillContentReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SkillsCatalogReply {
+  SkillsCatalog(Array[MarketSkill])
+  SkillsCatalogError(String)
+}
+pub fn SkillsCatalogReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SkillsCatalogReply
+pub impl @json.ToJson for SkillsCatalogReply
+
+#derive(Eq)
+pub(all) struct SnapshotSavePayload {
+  session : String
+  html : String
+}
+pub fn SnapshotSavePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SnapshotSavePayload
+pub impl @json.ToJson for SnapshotSavePayload
+
+pub(all) enum SshAuthAnswer {
+  Value(String)
+  Accept
+  Cancel
+}
+pub fn SshAuthAnswer::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshAuthAnswer
+pub impl @json.ToJson for SshAuthAnswer
+
+#derive(Eq)
+pub(all) enum SshAuthKind {
+  Password
+  Passphrase
+  Challenge
+  Confirm
+}
+pub fn SshAuthKind::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshAuthKind
+pub impl @json.ToJson for SshAuthKind
+
+#derive(Eq)
+pub(all) struct SshAuthRequest {
+  request_id : Int32
+  kind : SshAuthKind
+  prompt : String
+  target : String?
+  retry : Bool
+}
+pub fn SshAuthRequest::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshAuthRequest
+pub impl @json.ToJson for SshAuthRequest
+
+pub(all) struct SshAuthResponse {
+  host_id : String
+  attempt : Int32
+  epoch : Int32
+  request_id : Int32
+  answer : SshAuthAnswer
+}
+pub fn SshAuthResponse::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshAuthResponse
+pub impl @json.ToJson for SshAuthResponse
+
+pub(all) struct SshConnect {
+  id : String
+  attempt : Int32
+}
+pub fn SshConnect::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshConnect
+pub impl @json.ToJson for SshConnect
+
+pub(all) struct SshEvent {
+  host_id : String
+  attempt : Int32
+  epoch : Int32
+  event : @json.Json
+}
+pub fn SshEvent::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshEvent
+pub impl @json.ToJson for SshEvent
+
+#derive(Eq)
+pub(all) struct SshProfile {
+  id : String
+  command : String
+  display_name : String?
+  projects : Array[String]?
+}
+pub fn SshProfile::connection_label(Self) -> String
+pub fn SshProfile::display_label(Self) -> String
+pub fn SshProfile::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshProfile
+pub impl @json.ToJson for SshProfile
+
+pub(all) struct SshProfileTarget {
+  id : String
+}
+pub fn SshProfileTarget::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshProfileTarget
+pub impl @json.ToJson for SshProfileTarget
+
+pub(all) struct SshProfiles {
+  hosts : Array[SshProfile]
+}
+pub fn SshProfiles::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshProfiles
+pub impl @json.ToJson for SshProfiles
+
+pub(all) struct SshProjects {
+  id : String
+  projects : Array[String]
+}
+pub fn SshProjects::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshProjects
+pub impl @json.ToJson for SshProjects
+
+pub(all) enum SshReply {
+  SshSuccess(@json.Json)
+  SshUnsent(String)
+  SshRefused(String)
+  SshUnknown(String)
+}
+pub fn SshReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshReply
+pub impl @json.ToJson for SshReply
+
+pub(all) struct SshRequest {
+  host_id : String
+  epoch : Int32
+  method_ : String
+  params : @json.Json
+}
+pub fn SshRequest::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SshRequest
+pub impl @json.ToJson for SshRequest
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StageAttachmentsPayload {
+  session : String
+  workspace : String
+  source_root : String
+  paths : Array[String]
+}
+pub fn StageAttachmentsPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for StageAttachmentsPayload
+pub impl @json.ToJson for StageAttachmentsPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StartPayload {
+  system_prompt : String?
+  images : Array[String]
+  task : String
+  submission_id : String?
+  model : String?
+  thinking : Thinking?
+  approval : OpenSeekApproval?
+  max_steps : Int32?
+  session : String
+  workspace : String?
+}
+pub fn StartPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for StartPayload
+pub impl @json.ToJson for StartPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StartReply {
+  run_id : String
+  status : String
+  exit_code : Int32
+}
+pub fn StartReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for StartReply
+pub impl @json.ToJson for StartReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StartedPayload {
+  run_id : String
+  submission_id : String?
+  engine : String?
+  model : String?
+  max_steps : Int32?
+  session : String
+  session_root : String?
+}
+pub fn StartedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for StartedPayload
+pub impl @json.ToJson for StartedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StatFilesPayload {
+  paths : Array[String]
+}
+pub fn StatFilesPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for StatFilesPayload
+pub impl @json.ToJson for StatFilesPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StatFilesReply {
+  stats : Array[FileStat]
+}
+pub fn StatFilesReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for StatFilesReply
+pub impl @json.ToJson for StatFilesReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SteerPayload {
+  images : Array[String]
+  text : String
+  run_id : String?
+  submission_id : String?
+}
+pub fn SteerPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SteerPayload
+pub impl @json.ToJson for SteerPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SteerReply {
+  steered : Bool
+  run_id : String?
+}
+pub fn SteerReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SteerReply
+pub impl @json.ToJson for SteerReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SubrunProgressPayload {
+  id : String
+  session : String
+  steps : Int32
+  activity : String
+}
+pub fn SubrunProgressPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SubrunProgressPayload
+pub impl @json.ToJson for SubrunProgressPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalAckPayload {
+  id : String
+  sequence : Int32
+}
+pub fn TerminalAckPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TerminalAckPayload
+pub impl @json.ToJson for TerminalAckPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalClosePayload {
+  id : String
+}
+pub fn TerminalClosePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TerminalClosePayload
+pub impl @json.ToJson for TerminalClosePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalExitPayload {
+  id : String
+  code : Int32
+}
+pub fn TerminalExitPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TerminalExitPayload
+pub impl @json.ToJson for TerminalExitPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalInputPayload {
+  id : String
+  data : String?
+  data_base64 : String?
+}
+pub fn TerminalInputPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TerminalInputPayload
+pub impl @json.ToJson for TerminalInputPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalOpenPayload {
+  session : String
+  workspace : String?
+  cols : Int32
+  rows : Int32
+  command : String?
+}
+pub fn TerminalOpenPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TerminalOpenPayload
+pub impl @json.ToJson for TerminalOpenPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalOpenReply {
+  id : String
+}
+pub fn TerminalOpenReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TerminalOpenReply
+pub impl @json.ToJson for TerminalOpenReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalOutputPayload {
+  id : String
+  sequence : Int32
+  data : String
+}
+pub fn TerminalOutputPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TerminalOutputPayload
+pub impl @json.ToJson for TerminalOutputPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalResizePayload {
+  id : String
+  cols : Int32
+  rows : Int32
+}
+pub fn TerminalResizePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TerminalResizePayload
+pub impl @json.ToJson for TerminalResizePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TextSearchError {
+  code : String
+  message : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TextSearchMatch {
+  path : String
+  line_number : Int32
+  preview : String
+  preview_start_column : Int32
+  ranges : Array[TextSearchRange]
+}
+pub fn TextSearchMatch::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TextSearchMatch
+pub impl @json.ToJson for TextSearchMatch
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TextSearchRange {
+  start_column : Int32
+  end_column : Int32
+}
+pub fn TextSearchRange::to_json(Self) -> @json.Json
+pub impl @json.FromJson for TextSearchRange
+pub impl @json.ToJson for TextSearchRange
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Thinking {
+  ThinkingOff
+  ThinkingHigh
+  ThinkingMax
+}
+pub fn Thinking::parse(String) -> Self?
+pub fn Thinking::to_json(Self) -> @json.Json
+pub fn Thinking::wire(Self) -> String
+pub impl @json.FromJson for Thinking
+pub impl @json.ToJson for Thinking
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UiLanguagePreference {
+  language : String?
+}
+pub fn UiLanguagePreference::to_json(Self) -> @json.Json
+pub impl @json.FromJson for UiLanguagePreference
+pub impl @json.ToJson for UiLanguagePreference
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UninstallSkillPayload {
+  id : String
+}
+pub fn UninstallSkillPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for UninstallSkillPayload
+pub impl @json.ToJson for UninstallSkillPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UninstallSkillReply {
+  SkillUninstalled
+  SkillUninstallError(String)
+}
+pub fn UninstallSkillReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for UninstallSkillReply
+pub impl @json.ToJson for UninstallSkillReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UpdateDownloadFailedPayload {
+  message : String
+}
+pub fn UpdateDownloadFailedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for UpdateDownloadFailedPayload
+pub impl @json.ToJson for UpdateDownloadFailedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UpdateDownloadProgressPayload {
+  downloaded_bytes : Int64
+  total_bytes : Int64?
+}
+pub fn UpdateDownloadProgressPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for UpdateDownloadProgressPayload
+pub impl @json.ToJson for UpdateDownloadProgressPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UpdateDownloadedPayload {
+  version : String
+}
+pub fn UpdateDownloadedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for UpdateDownloadedPayload
+pub impl @json.ToJson for UpdateDownloadedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorkflowEntryPayload {
+  workflow : String
+  session : String
+  child : String
+  kind : String
+  label : String
+  phase : String?
+  status : String
+  steps : Int32
+  prompt_tokens : Int32
+  completion_tokens : Int32
+  cost_usd : Double?
+  unaccounted : String?
+  started_at : Double?
+  finished_at : Double?
+}
+pub fn WorkflowEntryPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorkflowEntryPayload
+pub impl @json.ToJson for WorkflowEntryPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorkspacePayload {
+  path : String
+}
+pub fn WorkspacePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorkspacePayload
+pub impl @json.ToJson for WorkspacePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorkspaceSettingsGetPayload {
+  workspace : String
+}
+pub fn WorkspaceSettingsGetPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorkspaceSettingsGetPayload
+pub impl @json.ToJson for WorkspaceSettingsGetPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorkspaceSettingsPayload {
+  workspace : String
+  worktree_mode : Bool
+  checkout_submodules : Bool
+  submodule_checkout_timeout_seconds : Int32
+}
+pub fn WorkspaceSettingsPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorkspaceSettingsPayload
+pub impl @json.ToJson for WorkspaceSettingsPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorkspaceSettingsSetPayload {
+  workspace : String
+  worktree_mode : Bool?
+  checkout_submodules : Bool?
+  submodule_checkout_timeout_seconds : Int32?
+}
+pub fn WorkspaceSettingsSetPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorkspaceSettingsSetPayload
+pub impl @json.ToJson for WorkspaceSettingsSetPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorkspacesChangedPayload {
+  workspaces : Array[String]
+  chat_root : ChatWorkspaceRoot?
+}
+pub fn WorkspacesChangedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorkspacesChangedPayload
+pub impl @json.ToJson for WorkspacesChangedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WorkspacesReply {
+  Workspaces(Array[String], chat_root~ : ChatWorkspaceRoot?)
+  WorkspaceError(String)
+}
+pub fn WorkspacesReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorkspacesReply
+pub impl @json.ToJson for WorkspacesReply
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorktreeChangedPayload {
+  workspace : String
+  worktrees : Array[WorktreeInfo]
+}
+pub fn WorktreeChangedPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreeChangedPayload
+pub impl @json.ToJson for WorktreeChangedPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorktreeCreatePayload {
+  workspace : String
+  session : String?
+  codex_thread : String?
+}
+pub fn WorktreeCreatePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreeCreatePayload
+pub impl @json.ToJson for WorktreeCreatePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorktreeCreateReply {
+  name : String
+  worktrees : Array[WorktreeInfo]
+}
+pub fn WorktreeCreateReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreeCreateReply
+pub impl @json.ToJson for WorktreeCreateReply
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WorktreeCreateResult {
+  WorktreeCreatedReply(WorktreeCreateReply)
+  WorktreeCreateError(String)
+}
+pub fn WorktreeCreateResult::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreeCreateResult
+pub impl @json.ToJson for WorktreeCreateResult
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorktreeInfo {
+  name : String
+  branch : String?
+  base : String
+  sessions : Array[String]
+  codex_thread : String?
+  path : String
+  present : Bool
+}
+pub fn WorktreeInfo::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreeInfo
+pub impl @json.ToJson for WorktreeInfo
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorktreeListPayload {
+  workspace : String
+}
+pub fn WorktreeListPayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreeListPayload
+pub impl @json.ToJson for WorktreeListPayload
+
+#derive(Eq, @debug.Debug)
+pub struct WorktreeRemovePayload {
+  workspace : String
+  name : String
+  force : Bool?
+}
+pub fn WorktreeRemovePayload::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreeRemovePayload
+pub impl @json.ToJson for WorktreeRemovePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WorktreesReply {
+  worktrees : Array[WorktreeInfo]
+}
+pub fn WorktreesReply::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreesReply
+pub impl @json.ToJson for WorktreesReply
+
+// Type aliases
+pub using @openseek_protocol {type AskUserPayload}
+
+pub using @moonbitlang/openseek_connectors/types {type ConnectorAuthorization}
+
+pub using @moonbitlang/openseek_connectors/types {type ConnectorInfo}
+
+pub using @moonbitlang/openseek_connectors/types {type ConnectorReply}
+
+pub using @moonbitlang/openseek_connectors/types {type ConnectorRequest}
+
+pub using @moonbitlang/moon_workspace/types {type FsEventPayload}
+
+pub using @moonbitlang/github_workspace/types {type GitBranchReply}
+
+pub using @moonbitlang/github_workspace/types {type GitChecks}
+
+pub using @moonbitlang/github_workspace/types {type GitDiffStat}
+
+pub using @moonbitlang/github_workspace/types {type GitPullRequest}
+
+pub using @moonbitlang/github_workspace/types {type GitPullRequestReply}
+
+pub using @moonbitlang/github_workspace/types {type GithubCheck}
+
+pub using @moonbitlang/github_workspace/types {type GithubCheckoutChanges}
+
+pub using @moonbitlang/github_workspace/types {type GithubCheckoutPayload}
+
+pub using @moonbitlang/github_workspace/types {type GithubCheckoutReply}
+
+pub using @moonbitlang/github_workspace/types {type GithubCheckoutStatus}
+
+pub using @moonbitlang/github_workspace/types {type GithubComment}
+
+pub using @moonbitlang/github_workspace/types {type GithubCommentableFile}
+
+pub using @moonbitlang/github_workspace/types {type GithubItem}
+
+pub using @moonbitlang/github_workspace/types {type GithubListKind}
+
+pub using @moonbitlang/github_workspace/types {type GithubListPayload}
+
+pub using @moonbitlang/github_workspace/types {type GithubListReply}
+
+pub using @moonbitlang/github_workspace/types {type GithubPullRequestDetail}
+
+pub using @moonbitlang/github_workspace/types {type GithubPullRequestPayload}
+
+pub using @moonbitlang/github_workspace/types {type GithubReview}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewAction}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewComment}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewFile}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewFilePayload}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewFileReply}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewMutationPayload}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewMutationReply}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewReply}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewThread}
+
+pub using @moonbitlang/github_workspace/types {type GithubReviewer}
+
+pub using @moonbitlang/moon_workspace/types {type LspDiagnostic}
+
+pub using @moonbitlang/moon_workspace/types {type LspDiagnosticsReply}
+
+pub using @moonbitlang/moon_workspace/types {type LspHoverPayload}
+
+pub using @moonbitlang/moon_workspace/types {type LspHoverReply}
+
+pub using @moonbitlang/moon_workspace/types {type LspOpenPayload}
+
+pub using @moonbitlang/moon_workspace/types {type LspPosition}
+
+pub using @moonbitlang/moon_workspace/types {type LspRange}
+
+pub using @moonbitlang/moon_workspace/types {type MoonIdeCodeLens}
+
+pub using @moonbitlang/moon_workspace/types {type MoonIdeCodeLensAction}
+
+pub using @moonbitlang/moon_workspace/types {type MoonIdeCodeLensPayload}
+
+pub using @moonbitlang/moon_workspace/types {type MoonIdeCodeLensReply}
+
+pub using @moonbitlang/moon_workspace/types {type MoonIdeLocation}
+
+pub using @moonbitlang/moon_workspace/types {type MoonIdeLocationsReply}
+
+pub using @moonbitlang/moon_workspace/types {type MoonIdeNavigationPayload}
+
+pub using @moonbitlang/moon_workspace/types {type MoonIdeNavigationReply}
+
+pub using @moonbitlang/moon_workspace/types {type MoonPackageGraphPayload}
+
+pub using @moonbitlang/moon_workspace/types {type MoonPackageGraphReply}
+
+pub using @openseek_protocol {type PendingUserQuestion}
+
+pub using @moonbitlang/moon_workspace/types {type SymbolItem}
+
+pub using @moonbitlang/moon_workspace/types {type SymbolPosition}
+
+pub using @moonbitlang/moon_workspace/types {type SymbolRange}
+
+pub using @openseek_protocol {type UserQuestion}
+
+pub using @openseek_protocol {type UserQuestionAnswer}
+
+pub using @openseek_protocol {type UserQuestionSnapshot}
+
+pub using @moonbitlang/moon_workspace/types {type WatchWorkspacePayload}
+
+pub using @moonbitlang/moon_workspace/types {type WorkspaceSymbolsPayload}
+
+pub using @moonbitlang/moon_workspace/types {type WorkspaceSymbolsReply}
+
+// Traits

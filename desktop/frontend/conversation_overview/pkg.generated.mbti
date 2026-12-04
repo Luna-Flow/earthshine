@@ -1,0 +1,77 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/conversation_overview"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/debug",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/workflow",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn toggle(locale? : @i18n.Locale, Bool, @cmd.Cmd) -> @html.Html
+
+pub fn update(Msg, State) -> State
+
+pub fn view(locale? : @i18n.Locale, State, changes~ : Changes?, background? : Background, @cmd.Emit[Msg]) -> @html.Html
+
+// Errors
+
+// Types and methods
+pub(all) struct Background {
+  tasks : BackgroundTasks
+  now_ms : Double
+  jobs : PanelLink
+  workflows : PanelLink
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BackgroundTasks {
+  jobs : Array[RunningJob]
+  subagents : Array[String]
+  finished : Int32
+  more_finished : Bool
+  in_jobs : Bool
+}
+pub fn BackgroundTasks::from_listing(jobs~ : Array[@protocol.JobView], more_jobs~ : Bool, workflows~ : Array[@workflow.Run]) -> Self?
+pub fn BackgroundTasks::running(Self) -> Int32
+
+pub(all) struct Changes {
+  summary : String
+  rows : () -> Array[@html.Html]
+}
+
+pub(all) enum Msg {
+  Toggled(Section)
+}
+
+pub(all) struct PanelLink {
+  shown : Bool
+  toggle : @cmd.Cmd
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RunningJob {
+  command : String
+  started_at_ms : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Section {
+  Changes
+  BackgroundTasks
+}
+
+#derive(Eq)
+pub struct State {
+  changes_open : Bool
+  tasks_open : Bool
+}
+pub fn State::initial() -> Self
+pub fn State::is_open(Self, Section) -> Bool
+
+// Type aliases
+
+// Traits

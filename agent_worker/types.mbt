@@ -1,0 +1,89 @@
+///|
+/// `WorkerReport` is the bounded status report a worker child submits when
+/// its slice of work ends. The report is ADVISORY: the parent controller's
+/// git-level scope validation is the ground truth about what changed — this
+/// report tells the parent what the worker believes it did and how it
+/// verified that, in the worker's own words.
+
+///|
+/// The schema version this build emits and accepts.
+let current_schema_version : Int32 = 1
+
+///|
+/// Summary length ceiling, enforced by `validate`.
+let max_summary_chars : Int32 = 4_000
+
+///|
+/// Verification length ceiling, enforced by `validate`.
+let max_verification_chars : Int32 = 4_000
+
+///|
+/// The worker's own account of its run. `status` is one of `done` (the task
+/// is complete and verified), `partial` (honest progress with work
+/// remaining), or `failed` (nothing mergeable came of it). `verification`
+/// names the commands the worker ran and their outcomes — a claim without
+/// verification is a guess.
+#derive(Debug, Eq, ToJson, FromJson)
+pub struct WorkerReport {
+  priv schema_version : Int32
+  status : String
+  summary : String
+  verification : String
+  /// Counted by the edit tool during the run. Older reports omit this field.
+  priv post_edit_check_timeouts : Int32?
+}
+
+///|
+/// Validate a report against the contract. Returns the list of problems; an
+/// empty list means the report is valid.
+fn WorkerReport::validate(self : WorkerReport) -> Array[String] {
+  let problems : Array[String] = []
+  if self.schema_version != current_schema_version {
+    problems.push(
+      "schema_version must be \{current_schema_version}, got \{self.schema_version}",
+    )
+  }
+  if !(self.status is ("done" | "partial" | "failed")) {
+    problems.push(
+      "status must be done, partial, or failed — got \{self.status}",
+    )
+  }
+  if self.summary.is_blank() {
+    problems.push("summary must not be empty")
+  }
+  if self.summary.length() > max_summary_chars {
+    problems.push(
+      "summary exceeds \{max_summary_chars} chars (\{self.summary.length()}); tighten it",
+    )
+  }
+  if self.verification.is_blank() {
+    problems.push(
+      "verification must not be empty — name the commands you ran and their outcomes",
+    )
+  }
+  if self.verification.length() > max_verification_chars {
+    problems.push(
+      "verification exceeds \{max_verification_chars} chars (\{self.verification.length()}); tighten it",
+    )
+  }
+  problems
+}
+
+///|
+/// Parse a report from JSON, returning the report or a human-readable error.
+fn WorkerReport::parse(json : Json) -> Result[WorkerReport, String] {
+  let report : WorkerReport = @json.from_json(json) catch {
+    e => return Err("invalid worker report JSON: \{e}")
+  }
+  Ok(report)
+}
+
+///|
+/// Parse AND validate in one step — the parent tool re-checks the contract
+/// at the trust boundary exactly as the child's capture tool enforced it, so
+/// both go through the same `parse_submission`; only the error shape differs.
+pub fn WorkerReport::parse_validated(
+  json : Json,
+) -> Result[WorkerReport, String] {
+  parse_submission(json).map_err(problems => problems.join("; "))
+}

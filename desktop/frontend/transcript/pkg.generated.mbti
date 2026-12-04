@@ -1,0 +1,183 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/transcript"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek_protocol",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn apply_goal_marker(GoalStanding?, GoalMarker) -> GoalStanding?
+
+pub fn apply_session_item(Array[TranscriptItem], @protocol.SessionItem, ts? : Double, sequence? : Int32) -> Bool
+
+pub fn decode_engine_event(@openseek_protocol.Event) -> EngineEvent?
+
+pub fn file_target(@common.Uri?, @common.Uri?, String, Bool, String) -> (@common.Uri, String)?
+
+pub fn goal_marker(String) -> GoalMarker?
+
+pub fn live_run_status(RunHeartbeat?, reasoning~ : Bool, compacting~ : Bool, awaiting_approval~ : Bool, awaiting_answer~ : Bool) -> RunHeartbeat?
+
+pub fn program_calls(@json.Json?, String, origin? : TraceOrigin) -> Array[ToolCall]
+
+pub fn session_from_reply(@protocol.LoadSessionReply) -> SessionLoadView
+
+pub fn session_tree(Array[SessionListItem]) -> Array[SessionTreeRow]
+
+pub fn sessions_from_reply(@protocol.SessionsReply, @interop.ChannelId) -> Array[SessionListItem]
+
+pub fn subrun_child_sessions(String, String, parent~ : String) -> Array[String]
+
+pub fn subrun_label(String) -> String?
+
+pub fn subrun_parent(String) -> String?
+
+// Errors
+
+// Types and methods
+pub(all) enum EngineEvent {
+  AgentStep(Int32?)
+  StreamRetry(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  AssistantDelta(String)
+  ReasoningDelta(String)
+  ReasoningMessage(String)
+  AssistantMessage(String)
+  BackgroundNotice(String)
+  Usage(prompt_tokens~ : Int32, completion_tokens~ : Int32)
+  ToolResult(tool_name~ : String, is_error~ : Bool, content~ : String, brief~ : String?)
+  ToolCallDecodeError(tool_name~ : String, reason~ : String)
+  SubrunOpened(id~ : String, kind~ : String, label~ : String)
+  SubrunClosed(id~ : String, status~ : String, steps~ : Int32, tokens~ : Int32, unaccounted~ : String?)
+  WorkflowOpened(id~ : String, journal~ : String, events~ : String, first_child~ : Int32, child_count~ : Int32)
+  WorkflowClosed(id~ : String)
+  AgentFinished(String)
+  ContextYield(String)
+  AgentAborted(String)
+  MaxStepsExhausted
+  AgentSetupFailed(String)
+  SteerApplied(content~ : @openseek_protocol.Content, submission_id~ : String?)
+  SteerDropped(content~ : @openseek_protocol.Content, submission_id~ : String?)
+  AutoCompactionFinished(String)
+  CompactionStarted
+  CompactionFinished(String)
+  CompactionFailed(String)
+  ApprovalRequested(id~ : String, tool_name~ : String, detail~ : String, body~ : String?)
+  ApprovalResolved(id~ : String)
+  SessionAppendFailed(String)
+  McpConfigFailed(path~ : String, error~ : String)
+  McpServerFailed(server~ : String, error~ : String)
+  McpToolsDropped(server~ : String, limit~ : Int32)
+}
+pub fn EngineEvent::ends_retry(Self) -> Bool
+
+#derive(Eq)
+pub(all) enum GoalMarker {
+  GoalSet(String)
+  GoalCleared
+  GoalBlocked(String)
+  GoalUnblocked
+}
+
+#derive(Eq)
+pub(all) struct GoalStanding {
+  text : String
+  blocked : String?
+}
+
+#derive(Eq)
+pub(all) enum ItemKind {
+  User(content~ : @deepseek.Content)
+  Assistant(reasoning~ : String?, prose~ : String?, calls~ : Array[ToolCall], replay~ : Bool, finished~ : Bool, end_sequence~ : Int32?)
+  Answer(String)
+  TurnEnd
+  Failure(String)
+  Stopped(String)
+  Notice(label~ : String, brief~ : String?, is_error~ : Bool, body~ : String?)
+  Summary(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RunHeartbeat {
+  stage : RunStage
+  step : Int32?
+  started_ms : Double?
+  tokens : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RunStage {
+  Starting
+  Thinking
+  Compacting
+  AwaitingApproval
+  AwaitingAnswer
+  Retrying(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  Working
+  Stopping
+}
+
+#derive(Eq)
+pub(all) struct SessionListItem {
+  id : String
+  title : String?
+  workspace : @common.Uri
+  workspace_name : String
+  updated_at_ms : Double?
+  model_settings : @protocol.SessionModelSettings?
+  pull_requests : Array[String]
+}
+
+pub struct SessionLoadView {
+  prediction : @openseek_protocol.PredictionRecord?
+  items : Array[TranscriptItem]
+  watermark : Int32
+  goal : GoalStanding?
+  goal_markers : Array[(Int32, GoalMarker)]
+}
+
+#derive(Eq)
+pub struct SessionTreeRow {
+  item : SessionListItem
+  children : Array[SessionListItem]
+}
+
+#derive(Eq)
+pub(all) struct ToolCall {
+  call_id : String
+  name : String
+  arguments : String?
+  outcome : ToolOutcome
+  children : Array[ToolCall]
+}
+
+#derive(Eq)
+pub(all) enum ToolOutcome {
+  Snapshot(content~ : String)
+  Pending(output~ : String?)
+  Done(content~ : @deepseek.Content, is_error~ : Bool, brief~ : String?)
+}
+
+pub(all) enum TraceOrigin {
+  Live
+  Terminal
+  Recorded
+}
+
+#derive(Eq)
+pub(all) struct TranscriptItem {
+  kind : ItemKind
+  ts : Double?
+  sequence : Int32?
+}
+pub fn TranscriptItem::fork_through(Self) -> Int32?
+pub fn TranscriptItem::text(Self) -> String?
+
+// Type aliases
+
+// Traits

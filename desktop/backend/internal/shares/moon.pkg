@@ -1,0 +1,15 @@
+import {
+  "Yoorkin/multipart",
+  "moonbitlang/core/json",
+  "openseek_desktop/protocol",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/async",
+  "moonbitlang/async/http",
+  "moonbitlang/async/io",
+}
+
+import {
+  "moonbitlang/async/socket",
+} for "test"
+
+supported_targets = "+native+wasm"

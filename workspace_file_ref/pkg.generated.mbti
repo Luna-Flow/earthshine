@@ -1,0 +1,55 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/workspace_file_ref"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const ArtifactFenceLanguage : String = "openseek-file artifact"
+
+pub const FenceLanguage : String = "openseek-file"
+
+pub fn file_icon_path(FileKind) -> String
+
+pub fn file_kind(String) -> FileKind
+
+pub fn markdown_parts(String) -> Array[MarkdownPart]
+
+pub fn parse(String, String, closed~ : Bool) -> WorkspaceFileRef?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub enum FileKind {
+  Spreadsheet
+  Document
+  Presentation
+  Image
+  Pdf
+  Archive
+  Code
+  Text
+  Generic
+}
+
+#derive(Eq, @debug.Debug)
+pub enum MarkdownPart {
+  Text(String)
+  File(WorkspaceFileRef)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct WorkspaceFileRef {
+  path : String
+  name : String
+  extension : String?
+  kind : FileKind
+  artifact : Bool
+}
+pub fn WorkspaceFileRef::artifact_path(Self) -> String?
+
+// Type aliases
+
+// Traits

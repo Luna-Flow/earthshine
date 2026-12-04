@@ -1,0 +1,57 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/image_input"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/dom",
+  "moonbitlang/core/debug",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+}
+
+// Values
+pub const MaxDocumentBytes : Int32 = 20971520
+
+pub fn dragged(@dom.DragEvent) -> @cmd.Cmd
+
+pub fn dropped(allow_images? : Bool, @dom.DragEvent, @cmd.Emit[Event]) -> @cmd.Cmd
+
+pub fn pasted(allow_images? : Bool, @dom.ClipboardEvent, @cmd.Emit[Event]) -> @cmd.Cmd
+
+pub fn pick(allow_images? : Bool, @cmd.Emit[Event]) -> @cmd.Cmd
+
+pub fn picker_accept(allow_images~ : Bool) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Document {
+  name : String
+  data_base64 : String
+  native_path : String?
+}
+
+pub(all) enum Event {
+  Reading
+  Ready(Array[(String, String)])
+  DocumentsReady(images~ : Array[(String, String)], documents~ : Array[Document])
+  NativePicked(Result[String?, Failure])
+  Failed(Failure)
+}
+
+#derive(Eq)
+pub(all) enum Failure {
+  ReadAttachmentsFailed(String)
+  InvalidDocumentSize(String)
+  ImagesUnsupported
+  ImageTooLarge(String)
+  EmptyImage(String)
+  UnsupportedFormat(String)
+  Bridge(@interop.BridgeProblem)
+}
+pub fn Failure::text(Self, @i18n.Locale) -> String
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,19 @@
+import {
+  "moonbitlang/openseek/installation",
+  "moonbitlang/openseek/cli",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/argparse",
+  "moonbitlang/openseek/internal/openseek/commands",
+  "moonbitlang/core/env",
+  "moonbitlang/openseek/internal/openseek/options",
+  "moonbitlang/openseek/internal/openseek/run",
+  "moonbitlang/openseek/internal/openseek/serve",
+}
+
+warnings = "+unnecessary_annotation"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async/stdio" ],
+)

@@ -1,0 +1,81 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/internal/viewer/contrib/references/browser"
+
+import {
+  "moonbit-community/rabbita/dom",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/internal/viewer/contrib/goto_symbol",
+  "moonbitlang/editor/internal/viewer/contrib/references",
+  "moonbitlang/editor/language",
+  "moonbitlang/editor/viewer/common/localization",
+  "moonbitlang/editor/viewer/common/model",
+  "moonbitlang/editor/viewer/common/navigation_api",
+}
+
+// Values
+pub let references_peek_height_in_lines : Int32
+
+// Errors
+
+// Types and methods
+type ReferencesController
+pub fn ReferencesController::ReferencesController(localization? : @localization.Localization, ReferencesPeekHost, ReferencesPeekPreviewFactory, resolver? : @navigation_api.TextModelResolverHandle, resource_path_label? : (@common.Uri) -> String?, (async () -> Unit noraise) -> Unit) -> Self
+pub fn ReferencesController::close(Self, restore_focus~ : Bool) -> Unit
+pub fn ReferencesController::contains_focus(Self) -> Bool
+pub fn ReferencesController::dispose(Self) -> Unit
+pub fn ReferencesController::phase(Self) -> @references.ReferencesPeekPhase
+pub fn ReferencesController::set_task_launcher(Self, (async () -> Unit noraise) -> Unit) -> Unit
+pub fn ReferencesController::toggle_locations(Self, @goto_symbol.SymbolNavigationAnchor, @references.ReferencesPeekMode, Array[@language.Location]) -> Bool
+
+pub(all) struct ReferencesPeekHost {
+  is_anchor_current : (@goto_symbol.SymbolNavigationAnchor) -> Bool
+  mount : (@dom.Element, @goto_symbol.SymbolNavigationAnchor) -> ReferencesPeekMount?
+  reveal_anchor : (@goto_symbol.SymbolNavigationAnchor) -> Unit
+  restore_source_focus : (@goto_symbol.SymbolNavigationAnchor) -> Unit
+  open_location : async (@language.Location, @navigation_api.OpenLocationMode, String) -> Bool noraise
+  show_message : (@goto_symbol.SymbolNavigationAnchor, String) -> Unit
+}
+
+type ReferencesPeekMount
+pub fn ReferencesPeekMount::ReferencesPeekMount(is_current~ : () -> Bool, dispose~ : () -> Unit) -> Self
+pub fn ReferencesPeekMount::dispose(Self) -> Unit
+pub fn ReferencesPeekMount::is_current(Self) -> Bool
+
+type ReferencesPeekPreview
+pub fn ReferencesPeekPreview::ReferencesPeekPreview(contains_focus~ : () -> Bool, focus~ : () -> Unit, dispose~ : () -> Unit) -> Self
+pub fn ReferencesPeekPreview::contains_focus(Self) -> Bool
+pub fn ReferencesPeekPreview::dispose(Self) -> Unit
+pub fn ReferencesPeekPreview::focus(Self) -> Unit
+
+pub(all) struct ReferencesPeekPreviewFactory {
+  create : (@dom.Element, @model.TextModel, @common.Range, Array[@common.Range], @references.ReferencesPeekMode) -> ReferencesPeekPreview?
+}
+
+type ReferencesPeekWidget
+#alias(new, deprecated)
+pub fn ReferencesPeekWidget::ReferencesPeekWidget(localization? : @localization.Localization, @references.ReferencesPeekMode, ReferencesPeekWidgetCallbacks, resource_path_label? : (@common.Uri) -> String?) -> Self
+pub fn ReferencesPeekWidget::dispose(Self) -> Unit
+pub fn ReferencesPeekWidget::focus(Self) -> Unit
+pub fn ReferencesPeekWidget::get_dom_node(Self) -> @dom.Element
+pub fn ReferencesPeekWidget::get_preview_host(Self) -> @dom.Element
+pub fn ReferencesPeekWidget::set_group_previews(Self, Int32, Array[@references.ReferenceRowPreview]) -> Unit
+pub fn ReferencesPeekWidget::set_results(Self, @references.ReferencesModel, @references.ReferenceItem?) -> Unit
+pub fn ReferencesPeekWidget::set_selected(Self, @references.ReferenceItem) -> Unit
+pub fn ReferencesPeekWidget::show_empty(Self) -> Unit
+pub fn ReferencesPeekWidget::show_preview_loading(Self) -> Unit
+pub fn ReferencesPeekWidget::show_preview_ready(Self) -> Unit
+pub fn ReferencesPeekWidget::show_preview_unavailable(Self, String) -> Unit
+
+pub(all) struct ReferencesPeekWidgetCallbacks {
+  on_close : () -> Unit
+  on_select : (@references.ReferenceItem) -> Unit
+  on_confirm : (@references.ReferenceItem) -> Unit
+  on_open_side : (@references.ReferenceItem) -> Unit
+  on_next : () -> Unit
+  on_previous : () -> Unit
+  on_expand_group : (@references.ReferenceGroup) -> Unit
+}
+
+// Type aliases
+
+// Traits

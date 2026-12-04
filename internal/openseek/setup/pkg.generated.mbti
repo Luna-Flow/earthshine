@@ -1,0 +1,52 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/internal/openseek/setup"
+
+import {
+  "moonbitlang/core/argparse",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/agent_session/store",
+  "moonbitlang/openseek/agent_skill",
+  "moonbitlang/openseek/deepseek",
+}
+
+// Values
+pub async fn capture_goal_baseline(String) -> String
+
+pub async fn configured_system_prompt(@argparse.Matches, @deepseek.Model, base_prompt? : String, workspace_root? : String, session_scratch_dir? : String) -> String
+
+pub async fn first_free_child_ordinal(@store.SessionStore, String) -> Int32
+
+pub async fn generated_session_id() -> @agent_session.SessionId
+
+pub async fn load_or_new_session(@store.SessionStore, @agent_session.SessionId, @argparse.Matches, @deepseek.Model, workspace_root? : String) -> @agent_session.Session
+
+pub async fn new_scratch_lab(String) -> String
+
+pub async fn prepare_workspace_root(@argparse.Matches, log_created? : Bool) -> String
+
+pub async fn random_salt() -> String
+
+pub async fn remove_scratch_lab(String) -> Unit
+
+pub async fn resolved_session_id(@argparse.Matches) -> @agent_session.SessionId?
+
+pub async fn self_executable() -> String
+
+pub fn session_agent_settings(@argparse.Matches, @store.SessionModel?) -> (@deepseek.Model, @deepseek.ThinkingMode, String?) raise
+
+pub fn session_root(@argparse.Matches, workspace_root? : String) -> String raise
+
+pub async fn skill_library(@argparse.Matches, workspace_root~ : String) -> Array[@agent_skill.Skill]
+
+pub fn workflow_launch(String) -> (String, Array[String])
+
+// Errors
+
+// Types and methods
+type SessionWriter
+pub fn SessionWriter::SessionWriter(@store.SessionStore, @agent_session.SessionId, @store.SessionModel, @store.SessionModel?) -> Self
+pub async fn SessionWriter::append(Self, @agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session
+
+// Type aliases
+
+// Traits

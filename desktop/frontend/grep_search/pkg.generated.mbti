@@ -1,0 +1,119 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/grep_search"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/sub",
+  "moonbitlang/core/debug",
+  "moonbitlang/editor/base/common",
+  "openseek_desktop/frontend/cloud_client",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/frontend/mention_context",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn focus_query_after_render() -> @cmd.Cmd
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+type EditorHighlights
+pub fn EditorHighlights::ranges(Self) -> Array[@common.Range]
+
+#derive(Eq)
+pub(all) struct Input {
+  model : String
+  thinking : @protocol.Thinking?
+  owner : @interop.ConversationIdentity
+  root : @common.Uri?
+  cloud_access : @cloud_client.Access?
+}
+pub fn Input::Input(model~ : String, thinking~ : @protocol.Thinking?, owner~ : @interop.ConversationKey, root~ : @common.Uri?) -> Self
+pub fn Input::cloud(owner~ : @interop.ConversationIdentity, access~ : @cloud_client.Access, root~ : @common.Uri) -> Self
+
+#derive(Eq, @debug.Debug)
+type Mode
+
+pub(all) enum Msg {
+  QueryChanged(String)
+  ModeChanged(Mode)
+  ToggleCaseSensitive
+  ToggleWholeWord
+  ToggleRegex
+  ToggleDetails
+  FixPattern
+  PatternRepairFinished(root~ : String, generation~ : Int32, reply~ : @protocol.PatternRepairReply?)
+  IncludeChanged(String)
+  ExcludeChanged(String)
+  PatternChanged(Int32, String)
+  AddPattern
+  RemovePattern(Int32)
+  Submit
+  Refresh
+  ClearResults
+  CollapseAll
+  ClearSelection
+  ShowMore
+  ToggleFile(String)
+  ToggleSemanticHit(String)
+  ToggleSemanticGroup(pattern~ : String, path~ : String?)
+  SetSemanticResultFilter(SemanticResultFilter)
+  RequestStarted(owner~ : @interop.ConversationIdentity, root~ : String, generation~ : Int32)
+  Loaded(owner~ : @interop.ConversationIdentity, root~ : String, generation~ : Int32, reply~ : @protocol.SearchTextReply)
+  SemanticLoaded(owner~ : @interop.ConversationIdentity, root~ : String, generation~ : Int32, reply~ : @protocol.SearchSemanticReply)
+  SemanticProgress(root~ : String, session_key~ : String, generation~ : Int32, matches~ : Array[@protocol.SemanticSearchHit], match_count~ : Int32, file_count~ : Int32)
+  RequestFailed(owner~ : @interop.ConversationIdentity, root~ : String, generation~ : Int32, code~ : String, message~ : RequestFailure)
+}
+
+#derive(Eq)
+type Page
+
+#derive(Eq, @debug.Debug)
+type PatternRepairPhase
+
+#derive(Eq)
+type Phase
+
+#derive(Eq)
+pub(all) enum RequestFailure {
+  Cloud(@cloud_client.Failure)
+  Bridge(@interop.BridgeProblem)
+  Diagnostic(String)
+}
+
+#derive(Eq)
+type SearchRequestIdentity
+
+#derive(Eq)
+type SearchResultSummary
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SemanticResultFilter {
+  AllSemanticResults
+  SelectedSemanticResults
+}
+
+#derive(Eq)
+type SemanticSearchState
+
+#derive(Eq)
+type State
+pub fn State::editor_highlights(Self, String) -> EditorHighlights?
+pub fn State::empty() -> Self
+pub fn State::explorer_view(locale? : @i18n.Locale, Self, Input, @cmd.Emit[Msg], (String, @common.Range) -> @cmd.Cmd) -> @html.Html
+pub fn State::handle(Self, Msg, Input) -> Self
+pub fn State::park(Self) -> Self
+pub fn State::reset_checkout(Self, text_only? : Bool) -> Self
+pub fn State::selected_semantic_reference(Self, String) -> @mention_context.SemanticSearchReference?
+pub fn State::subscription(Self, Input, @cmd.Emit[Msg]) -> @sub.Sub
+
+#derive(Eq)
+type TextSearchState
+
+// Type aliases
+
+// Traits

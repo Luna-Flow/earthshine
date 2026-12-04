@@ -1,0 +1,1254 @@
+<!doctype html>
+<!-- Development palette editor; not bundled with the application.
+     Run node desktop/dev/theme-lab.mjs for the real frontend with fixture data. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MoonBit 365 · Theme Lab</title>
+    <link rel="stylesheet" href="../styles/palette-light.css" />
+    <link rel="stylesheet" href="../styles/palette-dark.css" />
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+        background: #111214;
+        color: #e9eaec;
+        font-size: 13px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        color: inherit;
+        background: #24262b;
+        border: 1px solid #3a3d45;
+        border-radius: 7px;
+        padding: 8px 12px;
+      }
+      button:hover {
+        background: #30333a;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      a:focus-visible {
+        outline: 2px solid #94b9ff;
+        outline-offset: 3px;
+      }
+      button.primary {
+        background: #d9e6ff;
+        color: #142139;
+        border-color: #d9e6ff;
+      }
+      header {
+        height: 78px;
+        border-bottom: 1px solid #2a2c32;
+        padding: 0 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+      }
+      .logo {
+        height: 36px;
+        width: 36px;
+        background: #e2e8f4;
+        color: #182031;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        font-size: 20px;
+      }
+      h1 {
+        font-size: 17px;
+        font-weight: 600;
+        margin: 0;
+        letter-spacing: -0.4px;
+      }
+      .subtitle {
+        font-size: 11px;
+        color: #9298a3;
+        margin-top: 5px;
+      }
+      .actions {
+        display: flex;
+        gap: 9px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        height: calc(100dvh - 78px);
+      }
+      .controls {
+        border-right: 1px solid #2a2c32;
+        overflow: auto;
+        padding: 24px 20px;
+      }
+      .label {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        color: #9298a3;
+        margin-bottom: 9px;
+      }
+      .preset-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+      select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #414550;
+        background: #202228;
+        color: #f0f1f3;
+        border-radius: 7px;
+      }
+      .description {
+        font-size: 11px;
+        line-height: 1.7;
+        color: #a0a5ae;
+        min-height: 38px;
+        margin: 10px 0 17px;
+      }
+      .status {
+        font-size: 11px;
+        color: #afbdd4;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .status button {
+        font-size: 11px;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        text-decoration: underline;
+      }
+      .group {
+        border: 0;
+        padding: 0;
+        margin: 0 0 22px;
+      }
+      .group legend {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 12px 0;
+        width: 100%;
+        border-top: 1px solid #2d3037;
+        color: #b7bdc7;
+      }
+      .field {
+        display: grid;
+        grid-template-columns: 1fr 29px 76px;
+        gap: 8px;
+        align-items: center;
+        margin: 0 0 10px;
+        min-height: 30px;
+      }
+      .field label {
+        font-size: 12px;
+        color: #c8cdd5;
+      }
+      .field input[type="color"] {
+        appearance: none;
+        padding: 0;
+        border: 1px solid #545861;
+        width: 29px;
+        height: 29px;
+        border-radius: 6px;
+        background: none;
+        cursor: pointer;
+        overflow: hidden;
+      }
+      .field input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+      .field input[type="color"]::-webkit-color-swatch {
+        border: 0;
+        border-radius: 4px;
+      }
+      .field input[type="text"] {
+        width: 76px;
+        border: 1px solid #363940;
+        border-radius: 5px;
+        background: #191b1f;
+        color: #b6c0d0;
+        padding: 6px 5px;
+        text-transform: uppercase;
+        font:
+          11px ui-monospace,
+          Menlo,
+          monospace;
+      }
+      .field input[aria-invalid="true"] {
+        border-color: #ff9999;
+      }
+      .stage {
+        overflow: auto;
+        padding: 25px 30px 35px;
+        background: radial-gradient(ellipse at 50% 15%, #202329, #151619 70%);
+      }
+      .stage-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+      .stage h2 {
+        font-size: 20px;
+        margin: 4px 0 0;
+        font-weight: 550;
+      }
+      .compare {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #bcc4d1;
+        cursor: pointer;
+      }
+      .compare input {
+        accent-color: #97b8ef;
+        width: 16px;
+        height: 16px;
+      }
+      .preview-frame {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border: 1px solid #383c45;
+        border-radius: 11px;
+        box-shadow: 0 25px 65px #0006;
+        background: #151619;
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        height: 760px;
+        border: 0;
+      }
+      iframe[hidden] {
+        display: none;
+      }
+      #preview-help {
+        padding: 32px;
+        line-height: 1.7;
+      }
+      .preview-caption {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        color: #858e9d;
+        font-size: 11px;
+        margin: 13px 0 26px;
+      }
+      .section-heading {
+        font-size: 11px;
+        color: #8e98a8;
+        letter-spacing: 1px;
+        margin-bottom: 12px;
+      }
+      .preset-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .preset-card {
+        padding: 11px;
+        text-align: left;
+        background: #191c21;
+        border: 1px solid #343840;
+        min-width: 0;
+      }
+      .preset-card[aria-pressed="true"] {
+        border-color: #adc6f5;
+        box-shadow: 0 0 0 1px #adc6f530;
+      }
+      .stripes {
+        display: flex;
+        gap: 0;
+        height: 24px;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 9px;
+      }
+      .stripes i {
+        flex: 1;
+      }
+      .preset-name {
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .metrics {
+        display: flex;
+        gap: 10px;
+        margin-top: 22px;
+        flex-wrap: wrap;
+      }
+      .metric {
+        flex: 1;
+        min-width: 135px;
+        background: #1b1e23;
+        border: 1px solid #30343c;
+        padding: 11px 14px;
+        border-radius: 7px;
+      }
+      .metric span {
+        font-size: 10px;
+        color: #9aa4b4;
+      }
+      .metric strong {
+        display: block;
+        font:
+          17px ui-monospace,
+          Menlo,
+          monospace;
+        margin-top: 5px;
+        font-weight: 500;
+      }
+      .metric small {
+        font-size: 10px;
+        color: #adb8cb;
+        margin-left: 7px;
+      }
+      .source {
+        margin-top: 18px;
+        line-height: 1.8;
+        font-size: 11px;
+        color: #8994a5;
+      }
+      .source a {
+        color: #adc6f5;
+      }
+      #notice {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 18px;
+        border: 1px solid #5c6b82;
+        border-radius: 8px;
+        background: #283446;
+        color: #f0f5ff;
+        z-index: 9;
+        box-shadow: 0 5px 25px #0006;
+        pointer-events: none;
+      }
+      #notice:empty {
+        display: none;
+      }
+      @media (max-width: 1100px) {
+        main {
+          grid-template-columns: 270px minmax(0, 1fr);
+        }
+        .stage {
+          padding: 22px 18px;
+        }
+        .preset-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .stage-top {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+      @media (max-width: 700px) {
+        header {
+          height: auto;
+          min-height: 100px;
+          padding: 16px;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .subtitle {
+          max-width: 240px;
+        }
+        main {
+          height: auto;
+          display: flex;
+          flex-direction: column;
+        }
+        .controls {
+          order: 2;
+          border: 0;
+          padding: 22px;
+        }
+        .stage {
+          order: 1;
+          padding: 20px 14px;
+        }
+        .stage-top {
+          flex-direction: row;
+        }
+        .stage h2 {
+          font-size: 16px;
+        }
+        .metrics {
+          gap: 7px;
+        }
+        .metric {
+          min-width: 110px;
+          padding: 8px;
+        }
+        .preset-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 5px;
+        }
+        .preset-card {
+          padding: 7px;
+        }
+        .preset-name {
+          font-size: 9px;
+        }
+        .preview-caption {
+          font-size: 10px;
+        }
+        .group {
+          max-width: 500px;
+        }
+        header .actions button {
+          padding: 7px 10px;
+        }
+        .source {
+          font-size: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        button {
+          transition:
+            background 0.12s,
+            border-color 0.12s;
+        }
+      }
+
+      .samples {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 13px;
+        border: 1px solid var(--seam);
+        border-radius: 8px;
+        background: var(--bg-subtle);
+        margin-bottom: 24px;
+        color: var(--text-primary);
+        font-size: 11px;
+      }
+      .samples .strong-sample {
+        /* The accent is application-wide (tokens.css), not part of a palette. */
+        background: #5686fe;
+        color: #ffffff;
+        padding: 6px 10px;
+        border-radius: 5px;
+      }
+      .samples .soft-sample {
+        background: var(--accent-soft);
+        color: #5686fe;
+        border: 1px solid var(--accent-border);
+        padding: 6px 10px;
+        border-radius: 5px;
+      }
+      .samples .error-sample {
+        background: var(--danger-soft);
+        color: var(--danger);
+        border: 1px solid var(--danger-border);
+        padding: 6px 10px;
+        border-radius: 5px;
+      }
+      .samples .faint-sample {
+        color: var(--text-muted);
+      }
+      .samples .selection-sample::selection {
+        background: var(--text-selection);
+        color: var(--text-primary);
+      }
+      .mode-switch {
+        display: flex;
+        gap: 6px;
+        margin: 12px 0 20px;
+      }
+      .mode-switch button {
+        flex: 1;
+      }
+      .mode-switch button[aria-pressed="true"] {
+        background: #d9e6ff;
+        color: #142139;
+        border-color: #d9e6ff;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">◐</div>
+        <div>
+          <h1>
+            MoonBit 365
+            <span style="color: #8994a5; font-weight: 400">/ Theme Lab</span>
+          </h1>
+          <div class="subtitle">Choose a starting point and customize your light and dark palettes.</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="reset">Reset preset</button
+        ><button class="primary" id="copy">Copy CSS</button>
+      </div>
+    </header>
+    <main>
+      <section class="controls" aria-label="Palette">
+        <div class="label">PALETTE EDITOR</div>
+        <div class="mode-switch" role="group" aria-label="Color mode">
+          <button type="button" data-mode="light">Light</button
+          ><button type="button" data-mode="dark">Dark</button>
+        </div>
+        <label class="preset-label" for="preset">Color presets</label
+        ><select id="preset"></select>
+        <p class="description" id="description"></p>
+        <div class="status">
+          <span id="modified"></span><span id="save-state"></span>
+        </div>
+        <div id="fields"></div>
+      </section>
+      <section class="stage" aria-label="Live preview">
+        <div class="stage-top">
+          <div>
+            <div class="label">LIVE PREVIEW</div>
+            <h2 id="theme-name"></h2>
+          </div>
+          <label class="compare"
+            ><input id="compare" type="checkbox" />Compare with current MoonBit 365 colors</label
+          >
+        </div>
+        <div class="preview-frame">
+          <div id="preview-help">
+            <p>Run the real MoonBit 365 frontend with demo data:</p>
+            <code>node desktop/dev/theme-lab.mjs</code>
+            <p>The launcher builds the current frontend and opens this editor in Chromium. No account, model, or running Host is needed.</p>
+          </div>
+          <iframe id="preview" title="MoonBit 365 live palette preview" hidden></iframe>
+        </div>
+        <div class="preview-caption">
+          <span>Real Rabbita components · Colors update live</span
+          ><span>Application code stays unchanged</span>
+        </div>
+        <div class="samples" id="samples" aria-label="Component color samples">
+          <span class="strong-sample">Strong accent</span
+          ><span class="soft-sample">Selected item</span
+          ><span class="error-sample">Error message</span
+          ><span class="faint-sample">Faint text</span
+          ><span class="selection-sample">Select this text to preview the selection color</span>
+        </div>
+        <div class="section-heading">Choose a preset or adjust the colors on the left</div>
+        <div class="preset-grid" id="presets"></div>
+        <div class="metrics" id="metrics"></div>
+        <div class="source" id="source"></div>
+      </section>
+    </main>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <script>
+      const PRESETS = [
+        {
+          id: "current",
+          name: "Current MoonBit 365",
+          description:
+            "Loaded from palette-dark.css. Replace the file and refresh to see the updated baseline.",
+          colors: {},
+          source: null,
+        },
+        {
+          id: "dracula",
+          name: "Dracula",
+          description:
+            "Classic purple-gray surfaces with purple accents, adapted from Dracula for MoonBit 365.",
+          colors: {
+            "bg-canvas": "#282a36",
+            "bg-surface": "#21222c",
+            "bg-subtle": "#343746",
+            "text-primary": "#f8f8f2",
+            "text-secondary": "#c4c5d3",
+            "text-muted": "#8792b5",
+            border: "#44475a",
+            "seam": "#44475a",
+            "accent-soft": "#44475a",
+            "accent-border": "#44475a",
+            "text-selection": "#44475a",
+            success: "#50fa7b",
+            danger: "#ff5555",
+            "danger-soft": "#422f3a",
+            "danger-border": "#733941",
+            warning: "#f1fa8c",
+          },
+          source: "https://draculatheme.com/spec",
+        },
+        {
+          id: "onedark",
+          name: "One Dark Pro",
+          description: "Blue-gray surfaces and soft foreground colors, adapted from One Dark Pro.",
+          colors: {
+            "bg-canvas": "#282c34",
+            "bg-surface": "#21252b",
+            "bg-subtle": "#2c313a",
+            "text-primary": "#abb2bf",
+            "text-secondary": "#9da5b4",
+            "text-muted": "#7f8899",
+            border: "#3e4451",
+            "seam": "#3e4451",
+            "accent-soft": "#323d4e",
+            "accent-border": "#3e4451",
+            "text-selection": "#323d4e",
+            success: "#98c379",
+            danger: "#e06c75",
+            "danger-soft": "#3e343c",
+            "danger-border": "#68424b",
+            warning: "#e5c07b",
+          },
+          source:
+            "https://github.com/Binaryify/OneDark-Pro/blob/master/themes/OneDark-Pro.json",
+        },
+        {
+          id: "flat",
+          name: "Flat Dark",
+          description: "A custom flat dark palette with similar surface brightness and subtle borders.",
+          colors: {
+            "bg-canvas": "#1e1e1e",
+            "bg-surface": "#202020",
+            "bg-subtle": "#292929",
+            "text-primary": "#e0e0e0",
+            "text-secondary": "#adadad",
+            "text-muted": "#858585",
+            border: "#2c2c2c",
+            "seam": "#2c2c2c",
+            "accent-soft": "#2a3548",
+            "accent-border": "#2c2c2c",
+            "text-selection": "#2a3548",
+            success: "#83c99e",
+            danger: "#ef9292",
+            "danger-soft": "#372c2c",
+            "danger-border": "#674747",
+            warning: "#d8ba7d",
+          },
+          source: null,
+        },
+        {
+          id: "github",
+          name: "GitHub Dark",
+          description: "Near-black surfaces and crisp blues, inspired by GitHub Dark.",
+          colors: {
+            "bg-canvas": "#0d1117",
+            "bg-surface": "#161b22",
+            "bg-subtle": "#21262d",
+            "text-primary": "#e6edf3",
+            "text-secondary": "#9da7b3",
+            "text-muted": "#7d8590",
+            border: "#30363d",
+            "seam": "#30363d",
+            "accent-soft": "#162b46",
+            "accent-border": "#30363d",
+            "text-selection": "#162b46",
+            success: "#3fb950",
+            danger: "#f85149",
+            "danger-soft": "#29191d",
+            "danger-border": "#5f2728",
+            warning: "#d29922",
+          },
+          source: "https://github.com/primer/github-vscode-theme",
+        },
+        {
+          id: "darcula",
+          name: "Darcula",
+          description:
+            "Neutral grays and muted blues inspired by Darcula, with custom application surfaces.",
+          colors: {
+            "bg-canvas": "#2b2b2b",
+            "bg-surface": "#313335",
+            "bg-subtle": "#3c3f41",
+            "text-primary": "#a9b7c6",
+            "text-secondary": "#a0a7af",
+            "text-muted": "#80888f",
+            border: "#4b4d4f",
+            "seam": "#4b4d4f",
+            "accent-soft": "#364451",
+            "accent-border": "#4b4d4f",
+            "text-selection": "#364451",
+            success: "#a5c261",
+            danger: "#e78b83",
+            "danger-soft": "#423736",
+            "danger-border": "#6d4d4a",
+            warning: "#cc9c6c",
+          },
+          source: null,
+        },
+        {
+          id: "graphite",
+          name: "Graphite",
+          description: "A custom graphite palette with neutral backgrounds and balanced layers.",
+          colors: {
+            "bg-canvas": "#151515",
+            "bg-surface": "#1e1e1e",
+            "bg-subtle": "#282828",
+            "text-primary": "#e8e8e8",
+            "text-secondary": "#adadad",
+            "text-muted": "#858585",
+            border: "#343434",
+            "seam": "#343434",
+            "accent-soft": "#25334b",
+            "accent-border": "#343434",
+            "text-selection": "#25334b",
+            success: "#78c99c",
+            danger: "#f08c91",
+            "danger-soft": "#2f2324",
+            "danger-border": "#623f40",
+            warning: "#dcb877",
+          },
+          source: null,
+        },
+        {
+          id: "black",
+          name: "Almost Black",
+          description: "A custom near-black palette with a deeper canvas and more distinct layers.",
+          colors: {
+            "bg-canvas": "#080808",
+            "bg-surface": "#111111",
+            "bg-subtle": "#1b1b1b",
+            "text-primary": "#e8e8e8",
+            "text-secondary": "#a8a8a8",
+            "text-muted": "#808080",
+            border: "#292929",
+            "seam": "#292929",
+            "accent-soft": "#25334b",
+            "accent-border": "#292929",
+            "text-selection": "#25334b",
+            success: "#78c99c",
+            danger: "#f08c91",
+            "danger-soft": "#241818",
+            "danger-border": "#593638",
+            warning: "#dcb877",
+          },
+          source: null,
+        },
+      ];
+      for (const p of PRESETS) p.mode = "dark";
+      PRESETS.push(
+        ...[
+          {
+            id: "light-current",
+            mode: "light",
+            name: "Current MoonBit 365 · Light",
+            description:
+              "Loaded from palette-light.css. Replace the file and refresh to see the updated baseline.",
+            colors: {},
+            source: null,
+          },
+          {
+            id: "light-github",
+            mode: "light",
+            name: "GitHub Light",
+            description:
+              "Neutral white and gray surfaces with GitHub blue accents. Adapted from Primer.",
+            colors: {
+              "bg-canvas": "#ffffff",
+              "bg-surface": "#f6f8fa",
+              "bg-subtle": "#eaeef2",
+              "text-primary": "#1f2328",
+              "text-secondary": "#59636e",
+              "text-muted": "#59636e",
+              border: "#d1d9e0",
+              "seam": "#eaeef2",
+              "accent-soft": "#ddf4ff",
+              "accent-border": "#54aeff",
+              "text-selection": "#b6e3ff",
+              success: "#1a7f37",
+              danger: "#cf222e",
+              "danger-soft": "#ffebe9",
+              "danger-border": "#ff8182",
+              warning: "#9a6700",
+            },
+            source: "https://github.com/primer/primitives",
+          },
+          {
+            id: "light-one",
+            mode: "light",
+            name: "Atom One Light",
+            description:
+              "A soft neutral canvas with blue accents and the One Light syntax palette, adapted to application roles.",
+            colors: {
+              "bg-canvas": "#fafafa",
+              "bg-surface": "#f0f0f1",
+              "bg-subtle": "#e5e5e6",
+              "text-primary": "#383a42",
+              "text-secondary": "#696c77",
+              "text-muted": "#696c77",
+              border: "#d4d4d5",
+              "seam": "#e5e5e6",
+              "accent-soft": "#e8eefb",
+              "accent-border": "#a7bff8",
+              "text-selection": "#d3e1fa",
+              success: "#50a14f",
+              danger: "#e45649",
+              "danger-soft": "#fcecea",
+              "danger-border": "#eba49d",
+              warning: "#986801",
+            },
+            source: "https://github.com/atom/one-light-syntax/blob/master/styles/colors.less",
+          },
+          {
+            id: "light-latte",
+            mode: "light",
+            name: "Catppuccin Latte",
+            description:
+              "Pastel gray layers, blue accents, and Catppuccin Latte text and status colors, adapted to application roles.",
+            colors: {
+              "bg-canvas": "#eff1f5",
+              "bg-surface": "#e6e9ef",
+              "bg-subtle": "#dce0e8",
+              "text-primary": "#4c4f69",
+              "text-secondary": "#5c5f77",
+              "text-muted": "#6c6f85",
+              border: "#bcc0cc",
+              "seam": "#ccd0da",
+              "accent-soft": "#dce6fc",
+              "accent-border": "#9dbaf9",
+              "text-selection": "#c2d5fc",
+              success: "#40a02b",
+              danger: "#d20f39",
+              "danger-soft": "#fbe2e8",
+              "danger-border": "#e7a0af",
+              warning: "#8f5d13",
+            },
+            source: "https://catppuccin.com/palette/",
+          },
+          {
+            id: "light-rose-pine",
+            mode: "light",
+            name: "Rosé Pine Dawn",
+            description:
+              "Warm cream layers with muted purple text and pine accents, adapted from Rosé Pine Dawn.",
+            colors: {
+              "bg-canvas": "#faf4ed",
+              "bg-surface": "#fffaf3",
+              "bg-subtle": "#f2e9e1",
+              "text-primary": "#575279",
+              "text-secondary": "#797593",
+              "text-muted": "#797593",
+              border: "#cecacd",
+              "seam": "#dfdad9",
+              "accent-soft": "#e4edf0",
+              "accent-border": "#a9c5cf",
+              "text-selection": "#c9dce3",
+              success: "#286983",
+              danger: "#b4637a",
+              "danger-soft": "#f4e4e9",
+              "danger-border": "#d8a5b4",
+              warning: "#91621e",
+            },
+            source: "https://rosepinetheme.com/palette/",
+          },
+          {
+            id: "light-solarized",
+            mode: "light",
+            name: "Solarized Light",
+            description:
+              "Solarized cream backgrounds, slate text, and blue accents adapted to application roles.",
+            colors: {
+              "bg-canvas": "#fdf6e3",
+              "bg-surface": "#eee8d5",
+              "bg-subtle": "#e4decb",
+              "text-primary": "#657b83",
+              "text-secondary": "#586e75",
+              "text-muted": "#657b83",
+              border: "#c9c5b5",
+              "seam": "#ded8c6",
+              "accent-soft": "#e2eef1",
+              "accent-border": "#91bdd0",
+              "text-selection": "#b8d8e7",
+              success: "#859900",
+              danger: "#dc322f",
+              "danger-soft": "#fae2d8",
+              "danger-border": "#e69b8e",
+              warning: "#9b7500",
+            },
+            source: "https://ethanschoonover.com/solarized/",
+          },
+        ],
+      );
+      const FIELDS = [
+        [
+          "Backgrounds and layers",
+          [
+            ["bg-canvas", "Canvas"],
+            ["bg-surface", "Sidebar / cards"],
+            ["bg-subtle", "Subtle surface"],
+            ["border", "Border"],
+            ["seam", "Panel seam"],
+          ],
+        ],
+        [
+          "Text",
+          [
+            ["text-primary", "Body text"],
+            ["text-secondary", "Secondary text"],
+            ["text-muted", "Muted text"],
+          ],
+        ],
+        [
+          "Selection",
+          [
+            ["accent-soft", "Selection background"],
+            ["accent-border", "Accent border"],
+            ["text-selection", "Text selection"],
+          ],
+        ],
+        [
+          "Status",
+          [
+            ["success", "Success"],
+            ["warning", "Warning"],
+            ["danger", "Error"],
+            ["danger-soft", "Error background"],
+            ["danger-border", "Error border"],
+          ],
+        ],
+      ];
+      const $ = (s) => document.querySelector(s),
+        storageKey = "seekmoon-theme-lab-v1";
+      let selected = "current",
+        drafts = {},
+        compare = false,
+        storageOK = true;
+      const validHex = (x) => typeof x === "string" && /^#[\da-f]{6}$/i.test(x);
+      const fieldKeys = FIELDS.flatMap((group) => group[1]).map(
+        ([key]) => key,
+      );
+      // Palette files may derive a color with color-mix(); the editor needs a
+      // concrete value, so let the browser resolve it to hex.
+      const probe = document.createElement("span");
+      probe.hidden = true;
+      document.body.append(probe);
+      function resolveColor(raw) {
+        if (validHex(raw)) return raw;
+        // An invalid declaration leaves the initial transparent value behind,
+        // so a typo cannot silently inherit the page color.
+        probe.style.backgroundColor = "";
+        probe.style.backgroundColor = raw;
+        const computed = getComputedStyle(probe).backgroundColor;
+        probe.style.backgroundColor = "";
+        if (!raw || computed === "rgba(0, 0, 0, 0)") return null;
+        const channels = (computed.match(/[\d.]+/g) || []).map(Number);
+        if (channels.length < 3) return null;
+        const scale = computed.startsWith("color(") ? 255 : 1;
+        return (
+          "#" +
+          channels
+            .slice(0, 3)
+            .map((n) =>
+              Math.max(0, Math.min(255, Math.round(n * scale)))
+                .toString(16)
+                .padStart(2, "0"),
+            )
+            .join("")
+        );
+      }
+      const paletteStyle = getComputedStyle(document.documentElement);
+      for (const mode of ["light", "dark"]) {
+        const target = PRESETS.find(
+          (p) => p.id === (mode === "dark" ? "current" : "light-current"),
+        );
+        for (const key of fieldKeys) {
+          const value = resolveColor(
+            paletteStyle.getPropertyValue(`--${mode}-${key}`).trim(),
+          );
+          if (!value)
+            throw new Error(
+              `Missing or invalid palette color: --${mode}-${key}`,
+            );
+          target.colors[key] = value;
+        }
+      }
+      const validColors = (c) => c && fieldKeys.every((k) => validHex(c[k]));
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (saved && PRESETS.some((p) => p.id === saved.selected)) {
+          selected = saved.selected;
+          for (const p of PRESETS)
+            if (validColors(saved.drafts?.[p.id]))
+              // Keep only current fields so drafts saved before a palette
+              // field was removed cannot reintroduce it.
+              drafts[p.id] = {
+                ...p.colors,
+                ...Object.fromEntries(
+                  fieldKeys.map((k) => [k, saved.drafts[p.id][k]]),
+                ),
+              };
+        }
+      } catch {
+        storageOK = false;
+      }
+      const preset = () => PRESETS.find((p) => p.id === selected);
+      const current = () => drafts[selected] || preset().colors;
+      const mode = () => preset().mode;
+      const selectedByMode = { light: "light-current", dark: "current" };
+      selectedByMode[mode()] = selected;
+      const original = () =>
+        PRESETS.find(
+          (p) => p.id === (mode() === "dark" ? "current" : "light-current"),
+        );
+      function persist() {
+        try {
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify({ selected, drafts }),
+          );
+        } catch {
+          storageOK = false;
+        }
+        $("#save-state").textContent = storageOK
+          ? "Saved automatically in this browser"
+          : "Storage is unavailable in this browser. Copy the CSS to save your changes.";
+      }
+      let noticeTimer;
+      function notify(message) {
+        $("#notice").textContent = message;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => ($("#notice").textContent = ""), 3200);
+      }
+      function buildPresetControls() {
+        $("#preset").replaceChildren();
+        $("#presets").replaceChildren();
+        for (const p of PRESETS.filter((p) => p.mode === mode())) {
+          const option = new Option(p.name, p.id);
+          $("#preset").add(option);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "preset-card";
+          button.dataset.preset = p.id;
+          button.setAttribute("aria-label", `Apply ${p.name}`);
+          const colors = [
+            "bg-canvas",
+            "bg-surface",
+            "text-primary",
+            "text-selection",
+            "success",
+          ];
+          button.innerHTML =
+            '<span class="stripes">' +
+            colors
+              .map((k) => `<i style="background:${p.colors[k]}"></i>`)
+              .join("") +
+            '</span><span class="preset-name">' +
+            p.name +
+            "</span>";
+          button.onclick = () => choose(p.id);
+          $("#presets").append(button);
+        }
+      }
+      buildPresetControls();
+      for (const button of document.querySelectorAll("[data-mode]")) {
+        button.onclick = () => {
+          selectedByMode[mode()] = selected;
+          selected = selectedByMode[button.dataset.mode];
+          buildPresetControls();
+          choose(selected);
+        };
+      }
+      for (const [name, fields] of FIELDS) {
+        const group = document.createElement("fieldset");
+        group.className = "group";
+        const legend = document.createElement("legend");
+        legend.textContent = name;
+        group.append(legend);
+        for (const [key, label] of fields) {
+          const row = document.createElement("div");
+          row.className = "field";
+          row.innerHTML = `<label for="hex-${key}">${label}</label><input type="color" id="color-${key}" aria-label="${label} color picker"><input type="text" id="hex-${key}" aria-label="${label} HEX" spellcheck="false" maxlength="7">`;
+          const picker = row.querySelector("input[type=color]"),
+            hex = row.querySelector("input[type=text]");
+          picker.addEventListener("input", () => edit(key, picker.value));
+          hex.addEventListener("input", () => {
+            let value = hex.value.trim();
+            if (/^#?[\da-f]{6}$/i.test(value)) {
+              if (!value.startsWith("#")) value = "#" + value;
+              hex.removeAttribute("aria-invalid");
+              edit(key, value, false);
+            } else hex.setAttribute("aria-invalid", "true");
+          });
+          hex.addEventListener("blur", () => {
+            hex.value = current()[key].toUpperCase();
+            hex.removeAttribute("aria-invalid");
+          });
+          group.append(row);
+        }
+        $("#fields").append(group);
+      }
+      function syncInputs() {
+        for (const [, fields] of FIELDS)
+          for (const [k] of fields) {
+            $("#color-" + k).value = current()[k];
+            $("#hex-" + k).value = current()[k].toUpperCase();
+            $("#hex-" + k).removeAttribute("aria-invalid");
+          }
+      }
+      function edit(key, value, sync = true) {
+        drafts[selected] = { ...current(), [key]: value.toLowerCase() };
+        if (compare) {
+          compare = false;
+          $("#compare").checked = false;
+        }
+        if (sync) syncInputs();
+        else $("#color-" + key).value = value;
+        render();
+        persist();
+      }
+      function choose(id) {
+        selected = id;
+        selectedByMode[mode()] = id;
+        compare = false;
+        $("#compare").checked = false;
+        syncInputs();
+        render();
+        persist();
+      }
+      function luminance(hex) {
+        let a = [1, 3, 5]
+          .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+          .map((x) =>
+            x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4,
+          );
+        return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+      }
+      function contrast(a, b) {
+        let x = luminance(a),
+          y = luminance(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      }
+      function render() {
+        syncPreview();
+        const p = preset(),
+          c = compare ? original().colors : current();
+        for (const button of document.querySelectorAll("[data-mode]"))
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.mode === mode()),
+          );
+        $("#preset").value = selected;
+        $("#theme-name").textContent = compare
+          ? original().name + " · Comparison"
+          : p.name;
+        $("#description").textContent = p.description;
+        $("#modified").textContent =
+          JSON.stringify(current()) === JSON.stringify(p.colors)
+            ? "Preset defaults"
+            : "Customized";
+        for (const b of document.querySelectorAll("[data-preset]"))
+          b.setAttribute("aria-pressed", String(b.dataset.preset === selected));
+        for (const [k, v] of Object.entries(c))
+          $("#samples").style.setProperty("--" + k, v);
+        const doc = $("#preview").contentDocument;
+        if (doc) {
+          doc.documentElement.style.colorScheme = mode();
+          doc.documentElement.dataset.theme = mode();
+          for (const [k, v] of Object.entries(c))
+            doc.documentElement.style.setProperty(`--${mode()}-${k}`, v);
+          doc.defaultView.dispatchEvent(new Event("theme-lab-palette"));
+        }
+        const pairs = [
+          ["Body text / canvas", "text-primary", "bg-canvas"],
+          ["Secondary text / cards", "text-secondary", "bg-surface"],
+        ];
+        $("#metrics").replaceChildren();
+        for (const [label, fg, bg] of pairs) {
+          let n = contrast(c[fg], c[bg]);
+          const el = document.createElement("div");
+          el.className = "metric";
+          el.innerHTML = `<span>${label}</span><strong>${n.toFixed(2)}:1 <small>${n >= 4.5 ? "≥ 4.5" : "< 4.5"}</small></strong>`;
+          $("#metrics").append(el);
+        }
+        const source = $("#source");
+        source.replaceChildren();
+        source.append(
+          "The preview runs the current MoonBit 365 frontend with demo data. Native window chrome and system dialogs are not included. Classic themes are adapted to application color roles.",
+        );
+        if (p.source) {
+          const a = document.createElement("a");
+          a.href = p.source;
+          a.target = "_blank";
+          a.rel = "noreferrer";
+          a.textContent = " View preset source ↗";
+          source.append(a);
+        }
+        source.append(" Contrast ratios cover only the two color pairs above.");
+      }
+      let previewMode;
+      function syncPreview() {
+        if (window.themeLabSetMode && previewMode !== mode()) {
+          previewMode = mode();
+          window.themeLabSetMode(previewMode);
+        }
+      }
+      $("#preview").addEventListener("load", render);
+      if (window.themeLabSetMode) {
+        $("#preview-help").hidden = true;
+        $("#preview").hidden = false;
+        $("#preview").src = "/device/device-a/chat/session/session-1";
+      }
+      $("#preset").onchange = (e) => choose(e.target.value);
+      $("#compare").onchange = (e) => {
+        compare = e.target.checked;
+        render();
+      };
+      $("#reset").onclick = () => {
+        delete drafts[selected];
+        choose(selected);
+        notify("Current preset restored");
+      };
+      function cssExport() {
+        return (
+          "/* MoonBit 365 " +
+          mode() +
+          " palette: " +
+          preset().name +
+          " */\n:root {\n" +
+          FIELDS.flatMap((group) => group[1])
+            .map(
+              ([key]) =>
+                "  --" + mode() + "-" + key + ": " + current()[key] + ";",
+            )
+            .join("\n") +
+          "\n}\n"
+        );
+      }
+      $("#copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(cssExport());
+          notify(`CSS copied. Replace the contents of palette-${mode()}.css with it.`);
+        } catch {
+          notify("Copy failed. Allow clipboard access for this page and try again.");
+        }
+      };
+      syncInputs();
+      render();
+      persist();
+    </script>
+  </body>
+</html>

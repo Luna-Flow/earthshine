@@ -1,0 +1,236 @@
+/* Shared semantic values only; component-specific geometry stays local. */
+/* xterm consumes these three tokens through getComputedStyle rather than a CSS
+   declaration. Registering their color type makes the CSSOM expose the
+   resolved light-dark() color instead of its unevaluated token stream. */
+@property --color-bg-surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --color-text-primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #121418;
+}
+
+@property --color-text-selection {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a3c4f5;
+}
+
+/* xterm reads this size through CSSOM when a terminal opens. Register the
+   length so it receives pixels instead of an unevaluated calc() expression. */
+@property --font-size-sm {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 13px;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Typography */
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+  --font-family-sans: "Google Sans Variable", "Noto Sans SC Variable", ui-sans-serif,
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Keep this root default in sync with DefaultEditorFontSize in
+     desktop/frontend/fileeditor/editor_panel.mbt (the pre-settings fallback). */
+  --font-size-base: 15px;
+  --font-size-micro: calc(1rem * 10 / 14);
+  --font-size-caption: calc(1rem * 11 / 14);
+  --font-size-xs: calc(1rem * 12 / 14);
+  --font-size-sm: calc(1rem * 13 / 14);
+  --font-size-md: 1rem;
+  --font-size-emphasis: calc(1rem * 16 / 14);
+  --font-size-lg: calc(1rem * 17 / 14);
+  --font-size-title: calc(1rem * 20 / 14);
+  --font-size-page-title: calc(1rem * 26 / 14);
+
+  --space-1: calc(1rem * 2 / 14);
+  --space-2: calc(1rem * 4 / 14);
+  --space-3: calc(1rem * 6 / 14);
+  --space-4: calc(1rem * 8 / 14);
+  --space-5: calc(1rem * 12 / 14);
+  --space-6: calc(1rem * 16 / 14);
+  --space-7: calc(1rem * 24 / 14);
+
+  /* Also inherited by editor UI mounted in a body-level overlay. */
+  --ui-font-family: var(--font-family-sans);
+  --ui-font-size: var(--font-size-sm);
+  --font-weight-regular: 400;
+  --line-height-tight: 1;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.6;
+
+  --drawer-duration: 180ms;
+  --drawer-easing: cubic-bezier(0.2, 0, 0, 1);
+  --disclosure-duration: 350ms;
+
+  /* Controls pass this scale to .icon through --icon-size. */
+  --icon-xs: calc(var(--font-size-base) * 10 / 14);
+  --icon-sm: calc(var(--font-size-base) * 12 / 14);
+  --icon-md: var(--font-size-base);
+  --icon-lg: calc(var(--font-size-base) * 16 / 14);
+
+  /* Surfaces and text */
+  --color-bg-canvas: light-dark(var(--light-bg-canvas), var(--dark-bg-canvas));
+  --color-bg-select-option: light-dark(
+    var(--light-bg-select-option),
+    var(--dark-bg-select-option)
+  );
+  --color-bg-surface: light-dark(var(--light-bg-surface), var(--dark-bg-surface));
+  --color-bg-content: light-dark(var(--light-bg-content), var(--dark-bg-content));
+  --color-bg-subtle: light-dark(var(--light-bg-subtle), var(--dark-bg-subtle));
+  --color-conversation-selected: light-dark(
+    var(--light-conversation-selected),
+    var(--dark-conversation-selected)
+  );
+  --color-text-primary: light-dark(var(--light-text-primary), var(--dark-text-primary));
+  --color-text-secondary: light-dark(
+    var(--light-text-secondary),
+    var(--dark-text-secondary)
+  );
+  --color-text-muted: light-dark(var(--light-text-muted), var(--dark-text-muted));
+  --color-text-placeholder: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-bg-canvas));
+  --color-text-inline-code: light-dark(
+    var(--light-text-inline-code),
+    var(--dark-text-inline-code)
+  );
+  --color-border: light-dark(var(--light-border), var(--dark-border));
+  --color-divider: light-dark(var(--light-border), var(--dark-border));
+  --color-composer-bg: light-dark(var(--light-bg-canvas), var(--dark-composer-bg));
+  --color-composer-border: light-dark(var(--light-border), var(--dark-composer-border));
+  --color-composer-placeholder: light-dark(var(--color-text-placeholder), var(--dark-composer-placeholder));
+
+  --color-seam: light-dark(var(--light-seam), var(--dark-seam));
+  --color-control-surface: color-mix(
+    in srgb,
+    var(--color-bg-subtle) 74%,
+    transparent
+  );
+
+  --color-accent: light-dark(var(--light-accent), var(--dark-accent));
+  --color-switch-on: var(--color-accent);
+  --color-region-selection: #1677ff;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: light-dark(var(--light-accent-soft), var(--dark-accent-soft));
+  --color-accent-border: light-dark(
+    var(--light-accent-border),
+    var(--dark-accent-border)
+  );
+  /* Text selection is shared by normal DOM text, the editor, and xterm.
+     xterm paints it on a canvas, so keep this opaque in both themes. */
+  --color-text-selection: light-dark(
+    var(--light-text-selection),
+    var(--dark-text-selection)
+  );
+
+  --color-moonbit-logo-primary: light-dark(#2c2932, #a5a1ad);
+  --color-moonbit-logo-primary-hover: light-dark(#514b5a, #d9d5e1);
+  --color-moonbit-logo-secondary: color-mix(in srgb, var(--color-text-primary) 20%, transparent);
+
+  /* Status colors */
+  --color-success: light-dark(var(--light-success), var(--dark-success));
+  --color-danger: light-dark(var(--light-danger), var(--dark-danger));
+  --color-danger-soft: light-dark(var(--light-danger-soft), var(--dark-danger-soft));
+  --color-danger-border: light-dark(
+    var(--light-danger-border),
+    var(--dark-danger-border)
+  );
+  --color-warning: light-dark(var(--light-warning), var(--dark-warning));
+  --color-pr-merged: light-dark(#8250df, #a371f7);
+
+  --color-focus-ring: color-mix(
+    in srgb,
+    var(--color-text-primary) 62%,
+    transparent
+  );
+  --hover-weight: 10%;
+  --color-hover-subtle: color-mix(
+    in srgb,
+    var(--color-text-primary) var(--hover-weight),
+    transparent
+  );
+  --hover-layer: linear-gradient(var(--color-hover-subtle), var(--color-hover-subtle));
+  --color-backdrop: light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.5));
+
+  /* dom_helpers.mbt sets the occupied scrollbar width. Zero covers overlay
+     scrollbars and pages where measurement has not run. */
+  --scrollbar-lane: 0px;
+
+  --color-scrollbar-thumb: color-mix(
+    in srgb,
+    var(--color-text-primary) 32%,
+    transparent
+  );
+
+  /* Shape and elevation */
+  --radius-inline: 4px;
+  --radius-control: 6px;
+  --radius-control-lg: 9px;
+  --radius-surface: 9px;
+  --radius-composer: 1rem;
+  --radius-modal: 14px;
+  --radius-pill: 999px;
+  --shadow-surface:
+    0 1px 2px light-dark(rgba(20, 23, 26, 0.04), rgba(0, 0, 0, 0.3)),
+    0 6px 22px -10px light-dark(
+      rgba(20, 23, 26, 0.1),
+      rgba(0, 0, 0, 0.5)
+    );
+  --shadow-overlay: 0 8px 30px -8px light-dark(
+      rgba(20, 23, 26, 0.22),
+      rgba(0, 0, 0, 0.6)
+    );
+
+  /* App-wide stacking order. Values inside a component's own stacking
+     context stay local because they do not compete with these surfaces.
+     Controls that escape an overlay sit on the named layer immediately above
+     the surface they control. */
+  --z-menu: 31;
+  --z-editor-overlay: 45;
+  --z-sidebar-backdrop: 51;
+  --z-sidebar-drawer: 52;
+  --z-titlebar-control: 53;
+  --z-notification: 55;
+  --z-modal: 60;
+  --z-quick-open: 70;
+  --z-connection-lost: 80;
+}
+
+/* Keep CSS and the measured code view supplied through ViewerOptions on the
+   same scale. Right-panel documents use app body size; embedded snippets keep
+   their compact scale. Preserve these roles when changing the base default,
+   rather than making every surface body-sized. This loads after the Viewer theme. */
+.editor-shell,
+.moonbit-source,
+.composer-approval-body {
+  --editor-font-family: var(--font-family-mono);
+  --editor-line-height: var(--line-height-relaxed);
+  --monaco-monospace-font: var(--font-family-mono);
+  --ui-font-family: var(--font-family-sans);
+}
+
+.editor-shell {
+  --editor-font-size: var(--font-size-md);
+  --ui-font-size: var(--font-size-md);
+}
+
+.moonbit-source,
+.composer-approval-body {
+  --editor-font-size: var(--font-size-sm);
+  --ui-font-size: var(--font-size-sm);
+}
+
+/* A user selection narrows the available color scheme, so the same
+   light-dark() palette follows the override instead of the host preference. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

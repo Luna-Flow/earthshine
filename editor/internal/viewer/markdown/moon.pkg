@@ -1,0 +1,18 @@
+import {
+  "moonbit-community/diago",
+  "moonbit-community/cmark/cmark_base",
+  "moonbit-community/cmark/cmark",
+  "moonbit-community/cmark/cmark_html",
+  "moonbit-community/cmark/cmark_renderer",
+  "moonbitlang/editor/base/common",
+  "moonbitlang/editor/syntax",
+  "moonbitlang/editor/viewer/common/languages",
+  "moonbitlang/editor/viewer/common/model",
+  "moonbitlang/editor/viewer/common/services",
+}
+
+import {
+  "moonbitlang/editor/syntax/examples/plain_tokenizer",
+} for "wbtest"
+
+supported_targets = "js+native"

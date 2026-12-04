@@ -1,0 +1,8 @@
+import {
+  "moonbit-community/displaytext",
+  "moonbitlang/openseek_tui/tui/style",
+}
+
+supported_targets = "+native+wasm"
+
+warnings = "+missing_doc+test_unqualified_package+unnecessary_annotation+unnecessary_view_op+ambiguous_range_direction+unqualified_local_using"

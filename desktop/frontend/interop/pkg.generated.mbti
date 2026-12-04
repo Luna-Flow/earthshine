@@ -1,0 +1,148 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/interop"
+
+import {
+  "moonbit-community/rabbita/dom",
+  "moonbit-community/rabbita/js",
+  "moonbitlang/async/js_async",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/editor/base/common",
+  "openseek_desktop/commands",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub const LocalDeviceId : String = "local"
+
+pub fn add_capture_listener(@js.Value, String, (@dom.Event) -> Unit) -> Unit
+
+pub fn bridge_connection_lost(ChannelId, Error) -> Bool
+
+pub fn bridge_error_is_definite(Error) -> Bool
+
+pub fn bridge_error_text(Error) -> String
+
+pub fn bridge_failure(Error) -> BridgeFailure
+
+pub fn bridge_problem(Error) -> BridgeProblem
+
+pub async fn[Payload : @json.ToJson, Reply : @json.FromJson] bridge_request(ChannelId, @commands.Command[Payload, Reply], Payload) -> Reply
+
+pub async fn[Payload : @json.ToJson, Reply : @json.FromJson] bridge_request_in_order(ChannelId, @commands.Command[Payload, Reply], Payload, lane? : String) -> Reply
+
+pub async fn[Payload : @json.ToJson, Reply : @json.FromJson] codex_request(ChannelId, @commands.Command[Payload, @protocol.CodexCommandReply[Reply]], Payload) -> Reply
+
+pub fn current_ssh_epoch(ChannelId) -> Int32?
+
+pub async fn[T] in_ordered_lane(String, async () -> T) -> T
+
+pub fn is_native_ssh(ChannelId) -> Bool
+
+pub fn js_method_promise(@js.Value, String, @js.Value) -> @js_async.Promise[@js.Value] raise @js.Error_
+
+pub fn js_prop(@js.Value, String) -> @js.Value?
+
+pub fn moonbit_bridge_root() -> @js.Value?
+
+pub fn new_deferred() -> @js.Value
+
+pub fn now_ms() -> Double
+
+pub fn openseek_api() -> @js.Value?
+
+pub fn page_has_focus() -> Bool
+
+pub fn page_query_param(String) -> String?
+
+pub fn page_ws_origin() -> String?
+
+pub fn register_ssh_profile(@protocol.SshProfile) -> Unit
+
+pub fn session_command_lane(ChannelId, String) -> String
+
+pub fn set_ssh_epoch(ChannelId, Int32?) -> Unit
+
+pub fn viewport_width() -> Int32?
+
+pub fn ws_close(ChannelId) -> Unit
+
+pub fn ws_connect(String, ticket? : String, on_notification~ : (@protocol.Notification) -> Unit, on_down~ : () -> Unit) -> Unit
+
+// Errors
+
+// Types and methods
+pub(all) enum BridgeFailure {
+  Refused
+  Unsent
+  Unknown
+}
+
+#derive(Eq)
+pub(all) enum BridgeProblem {
+  Unavailable
+  MalformedReply(String)
+  SshUnavailable
+  SshReplyRetired
+  ConnectionDown
+  ConnectionClosed
+  ConnectionLost
+  RequestFailed
+  External(String)
+}
+pub fn BridgeProblem::text(Self, @i18n.Locale) -> String
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ChannelId {
+  Local
+  Remote(String)
+}
+pub fn ChannelId::device_id(Self) -> String
+pub fn ChannelId::from_uri_authority(String) -> Self?
+pub fn ChannelId::of_device(String) -> Self
+pub fn ChannelId::uri_authority(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CheckoutPlacement {
+  Scratch(root~ : @common.Uri?)
+  WorkspaceRoot(root~ : @common.Uri)
+  Worktree(project~ : @common.Uri, name~ : String, root~ : @common.Uri)
+  MissingWorktree(project~ : @common.Uri, name~ : String)
+}
+pub fn CheckoutPlacement::checkout_root(Self) -> @common.Uri?
+pub fn CheckoutPlacement::is_ready(Self) -> Bool
+pub fn CheckoutPlacement::project_root(Self) -> @common.Uri?
+pub fn CheckoutPlacement::same_identity(Self, Self) -> Bool
+pub fn CheckoutPlacement::worktree_name(Self) -> String?
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ConversationIdentity {
+  Host(ConversationKey)
+  Cloud(account~ : String, session~ : String)
+}
+pub fn ConversationIdentity::host(Self) -> ConversationKey?
+pub fn ConversationIdentity::key(Self) -> String
+pub fn ConversationIdentity::session(Self) -> String
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct ConversationKey {
+  channel : ChannelId
+  session : String
+}
+
+pub struct RpcSession {
+  socket : @js.Value
+  pending : Map[Int32, @js.Value]
+  mut next_id : Int32
+  mut open_ : Bool
+}
+pub fn RpcSession::RpcSession(@js.Value) -> Self
+pub fn RpcSession::authenticated(Self) -> Unit
+pub fn RpcSession::close(Self) -> Unit
+pub fn RpcSession::receive(Self, @js.Value, (@protocol.Notification) -> Unit) -> Unit
+pub async fn[Payload : @json.ToJson, Reply : @json.FromJson] RpcSession::request(Self, @commands.Command[Payload, Reply], Payload) -> Reply
+
+// Type aliases
+
+// Traits

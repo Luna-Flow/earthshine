@@ -1,0 +1,17 @@
+members = [
+  ".",
+  "./protocol",
+  "./github_workspace",
+  "./moon_workspace",
+  "./connectors",
+  "./indexeddb",
+  "./tools_sdk",
+  "./cmd/viz_app",
+  "./inspect",
+  "./editor",
+  "./editor/server",
+  "./desktop",
+  "./desktop/backend",
+  "./desktop/frontend",
+  "./openseek_tui",
+]

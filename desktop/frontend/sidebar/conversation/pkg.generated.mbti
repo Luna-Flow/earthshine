@@ -1,0 +1,156 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/sidebar/conversation"
+
+import {
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbitlang/core/debug",
+  "openseek_desktop/frontend/action_menu",
+  "openseek_desktop/frontend/i18n",
+}
+
+// Values
+pub const RenameFieldId : String = "conversation-rename-input"
+
+pub fn component(@rabbita.Val[@i18n.Locale], @rabbita.Val[Input], Actions, @rabbita.Val[Search], scope? : String) -> @rabbita.Val[(String, @html.Html)]
+
+pub fn open_id(Id, scope? : String) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Actions {
+  open : (Id) -> @cmd.Cmd
+  archive : (Id) -> @cmd.Cmd
+  restore : (Id) -> @cmd.Cmd
+  delete : (Id) -> @cmd.Cmd
+  rename : (Id, String, String?) -> @cmd.Cmd
+  rename_edit : (Id, RenameEdit) -> @cmd.Cmd
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ConversationSource {
+  OpenSeekLive
+  CloudLive
+  CloudArchived
+  OpenSeekArchived
+  CodexLive
+  CodexArchived
+  CodexDraft
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ExcerptRole {
+  User
+  Assistant
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct Id {
+  source : ConversationSource
+  channel : String
+  conversation : String
+  root : String?
+}
+pub fn Id::Id(source~ : ConversationSource, channel~ : String, conversation~ : String, root? : String) -> Self
+pub fn Id::channel(Self) -> String
+pub fn Id::conversation(Self) -> String
+pub fn Id::key(Self) -> String
+pub fn Id::root(Self) -> String?
+pub fn Id::source(Self) -> ConversationSource
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Input {
+  id : Id
+  title : String
+  label : String
+  nested : Bool
+  active : Bool
+  loading : Bool
+  load_failed : Bool
+  running : Bool
+  openable : Bool
+  rename : Rename?
+  run_mark : RunMark
+  pull_request : PullRequestBadge?
+  trailing : Array[TrailingAction]
+}
+pub fn Input::id(Self) -> Id
+pub fn Input::menu_entries(locale? : @i18n.Locale, Self, Actions, scope? : String) -> Array[@action_menu.Entry]?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PullRequestBadge {
+  tone : PullRequestTone
+  count : Int32
+  title : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PullRequestTone {
+  Open
+  Draft
+  Merged
+  Closed
+  Unknown
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rename {
+  draft : String
+  saving : Bool
+  scope : String?
+}
+
+pub(all) enum RenameEdit {
+  Typed(String)
+  Submitted
+  Cancelled
+  Left
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RunMark {
+  NoRunMark
+  RunningMark
+  NeedsInputMark
+  CompletedMark
+  FailedMark
+  StoppedMark
+  EndedMark
+}
+pub fn RunMark::for_task(running~ : Bool, needs_input~ : Bool, unseen_outcome~ : RunOutcome?) -> Self
+
+#derive(Eq)
+pub(all) enum RunOutcome {
+  Completed
+  Failed
+  Stopped
+  Ended
+}
+
+#derive(Eq)
+pub(all) struct Search {
+  query : String
+  selected : Id?
+  excerpts : Map[Id, SearchExcerpt]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchExcerpt {
+  text : String
+  role : ExcerptRole
+  match_start : Int32
+  match_end : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TrailingAction {
+  Archive(title~ : String)
+  Restore(title~ : String)
+  Delete(title~ : String)
+}
+
+// Type aliases
+
+// Traits

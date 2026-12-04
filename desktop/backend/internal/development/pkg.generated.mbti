@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/backend/internal/development"
+
+// Values
+
+// Errors
+
+// Types and methods
+type Layout
+pub fn Layout::detect(String) -> Self?
+pub fn Layout::state_dir(Self) -> String
+
+// Type aliases
+
+// Traits

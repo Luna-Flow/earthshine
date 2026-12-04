@@ -1,0 +1,214 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/editor/shell/workspace"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/editor/base/common",
+}
+
+// Values
+pub fn infer_language_id(String) -> String
+
+pub async fn read_document(&FileSystemProvider, @common.Uri) -> DocumentReadResult
+
+pub fn revision_from_text(String) -> String
+
+pub fn watch_file(&FileSystemProvider, @common.Uri, (Array[FileChange]) -> Unit) -> FileWatch
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) enum DocumentChange {
+  DocumentInvalidated(uri~ : @common.Uri, known_revision~ : String?)
+  DocumentUpdated(DocumentSnapshot)
+  DocumentDeleted(@common.Uri)
+  DocumentChangeFailed(uri~ : @common.Uri, error~ : DocumentError)
+}
+
+#derive(@debug.Debug)
+type DocumentContent
+pub fn DocumentContent::DocumentContent(String, display_name? : String, language_id? : String, revision? : String) -> Self
+pub fn DocumentContent::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub struct DocumentError {
+  code : FileSystemProviderErrorCode
+  message : String
+  uri : @common.Uri?
+}
+pub fn DocumentError::DocumentError(FileSystemProviderErrorCode, String, uri? : @common.Uri) -> Self
+pub fn DocumentError::to_file_system_error(Self) -> FileSystemProviderError
+pub fn DocumentError::to_json(Self) -> @json.Json
+pub fn DocumentError::to_repr(Self) -> @debug.Repr
+pub impl @json.ToJson for DocumentError
+
+#derive(@debug.Debug)
+pub(all) enum DocumentReadResult {
+  DocumentLoaded(DocumentSnapshot)
+  DocumentNotFound(@common.Uri)
+  DocumentReadFailed(DocumentError)
+}
+pub fn DocumentReadResult::to_json(Self) -> @json.Json
+pub impl @json.ToJson for DocumentReadResult
+
+#derive(@debug.Debug)
+pub struct DocumentSnapshot {
+  uri : @common.Uri
+  display_name : String
+  language_id : String
+  revision : String
+  text : String
+  // private fields
+}
+pub fn DocumentSnapshot::DocumentSnapshot(@common.Uri, String, String, String, String) -> Self
+pub fn DocumentSnapshot::from_content(@common.Uri, DocumentContent) -> Self
+pub fn DocumentSnapshot::length(Self) -> Int32
+pub fn DocumentSnapshot::line_at_offset(Self, Int32) -> Int32
+pub fn DocumentSnapshot::line_count(Self) -> Int32
+pub fn DocumentSnapshot::line_end_offset(Self, Int32) -> Int32
+pub fn DocumentSnapshot::line_start_offset(Self, Int32) -> Int32
+pub fn DocumentSnapshot::line_text(Self, Int32) -> String
+pub fn DocumentSnapshot::offset_at_position(Self, @common.Position) -> Int32
+pub fn DocumentSnapshot::position_at_offset(Self, Int32) -> @common.Position
+pub fn DocumentSnapshot::slice(Self, @common.OffsetRange) -> String
+pub fn DocumentSnapshot::to_json(Self) -> @json.Json
+pub impl @json.ToJson for DocumentSnapshot
+
+#derive(@debug.Debug)
+pub(all) struct FileChange {
+  uri : @common.Uri
+  change_type : FileChangeType
+}
+pub fn FileChange::to_json(Self) -> @json.Json
+pub fn FileChange::to_repr(Self) -> @debug.Repr
+pub impl @json.ToJson for FileChange
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FileChangeType {
+  Created
+  Changed
+  Deleted
+}
+pub fn FileChangeType::equal(Self, Self) -> Bool
+pub fn FileChangeType::not_equal(Self, Self) -> Bool
+pub fn FileChangeType::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub(all) enum FileReadResult {
+  FileReadOk(DocumentContent)
+  FileReadError(FileSystemProviderError)
+}
+pub fn FileReadResult::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub struct FileSystemProviderError {
+  code : FileSystemProviderErrorCode
+  message : String
+  uri : @common.Uri?
+}
+pub fn FileSystemProviderError::FileSystemProviderError(FileSystemProviderErrorCode, String, uri? : @common.Uri) -> Self
+pub fn FileSystemProviderError::to_json(Self) -> @json.Json
+pub fn FileSystemProviderError::to_repr(Self) -> @debug.Repr
+pub impl @json.ToJson for FileSystemProviderError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FileSystemProviderErrorCode {
+  FileNotFound
+  FileExists
+  FileNotADirectory
+  IsDirectory
+  NoPermissions
+  Unavailable
+  InvalidUri
+  InvalidData
+}
+pub fn FileSystemProviderErrorCode::equal(Self, Self) -> Bool
+pub fn FileSystemProviderErrorCode::from_string(String) -> Self
+pub fn FileSystemProviderErrorCode::not_equal(Self, Self) -> Bool
+pub fn FileSystemProviderErrorCode::to_repr(Self) -> @debug.Repr
+pub fn FileSystemProviderErrorCode::to_string(Self) -> String
+
+pub(all) struct FileWatch {
+  dispose : () -> Unit
+}
+pub fn FileWatch::dispose(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SourceError {
+  MissingPath
+  InvalidPath
+}
+pub fn SourceError::equal(Self, Self) -> Bool
+pub fn SourceError::not_equal(Self, Self) -> Bool
+pub fn SourceError::to_repr(Self) -> @debug.Repr
+pub fn SourceError::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+type SourcePath
+pub fn SourcePath::display_name(Self) -> String
+pub fn SourcePath::equal(Self, Self) -> Bool
+pub fn SourcePath::normalize_root_relative_path(String) -> SourcePathResult
+pub fn SourcePath::not_equal(Self, Self) -> Bool
+pub fn SourcePath::to_repr(Self) -> @debug.Repr
+pub fn SourcePath::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub enum SourcePathResult {
+  ParsedSourcePath(SourcePath)
+  SourcePathError(SourceError)
+}
+pub fn SourcePathResult::equal(Self, Self) -> Bool
+pub fn SourcePathResult::not_equal(Self, Self) -> Bool
+pub fn SourcePathResult::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub struct WatchOptions {
+  recursive : Bool
+  excludes : Array[String]
+}
+pub fn WatchOptions::default() -> Self
+pub fn WatchOptions::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WorkspaceEntryKind {
+  File
+  Directory
+}
+pub fn WorkspaceEntryKind::from_string(String) -> Self?
+pub fn WorkspaceEntryKind::to_string(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) enum WorkspaceResolveResult {
+  WorkspaceResolved(WorkspaceStat)
+  WorkspaceResolveError(FileSystemProviderError)
+}
+
+#derive(@debug.Debug)
+pub(all) struct WorkspaceStat {
+  uri : @common.Uri
+  name : String
+  kind : WorkspaceEntryKind
+  children : Array[WorkspaceStat]?
+}
+
+// Type aliases
+
+// Traits
+pub(open) trait DocumentProvider {
+  async fn read(Self, @common.Uri) -> DocumentReadResult
+  fn watch(Self, @common.Uri, (DocumentChange) -> Unit) -> @common.Disposable
+  fn close(Self, @common.Uri) -> Unit
+}
+
+pub(open) trait FileSystemProvider {
+  fn scheme(Self) -> String
+  async fn read_file(Self, @common.Uri) -> FileReadResult
+  fn watch(Self, @common.Uri, WatchOptions, (Array[FileChange]) -> Unit) -> FileWatch
+}
+
+pub(open) trait WorkspaceTreeProvider {
+  fn root(Self) -> @common.Uri
+  async fn resolve(Self, @common.Uri) -> WorkspaceResolveResult
+}

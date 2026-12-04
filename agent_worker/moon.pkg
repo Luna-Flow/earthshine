@@ -1,0 +1,41 @@
+import {
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/agent_kind",
+  "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek/agent_tool/edit",
+  "moonbitlang/openseek/agent_tool/multi_edit",
+  "moonbitlang/openseek/agent_tool/remove",
+  "moonbitlang/openseek/agent_tool/mbtx",
+  "moonbitlang/openseek/agent_tool/write",
+  "moonbitlang/openseek/agent_tool/write_scope",
+  "moonbitlang/openseek/deepseek",
+  "moonbitlang/core/json",
+  "moonbitlang/x/path",
+}
+
+import {
+  "moonbitlang/openseek/testkit/filesystem" @vfs,
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/socket",
+} for "test"
+
+dev_build(
+  rule: "md_to_mbt_string",
+  input: "worker_system_prompt.mbt.md",
+  output: "generated_worker_system_prompt.mbt",
+)
+
+warnings = "+unnecessary_annotation"
+
+supported_targets = "+wasm+native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+    "moonbitlang/core/async/http",
+    "moonbitlang/core/async/socket",
+  ],
+)

@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/job_output"
+
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek/agent_tool/bgjobs",
+}
+
+// Values
+pub fn definition(@bgjobs.BgJobRuntime, subagent_report? : (String) -> @json.Json?) -> @agent_tool.AgentToolDefinition
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

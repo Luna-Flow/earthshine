@@ -1,0 +1,87 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "openseek_desktop/frontend/jobs"
+
+import {
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+  "moonbit-community/rabbita/sub",
+  "moonbitlang/openseek_protocol",
+  "openseek_desktop/frontend/cloud",
+  "openseek_desktop/frontend/i18n",
+  "openseek_desktop/frontend/interop",
+  "openseek_desktop/protocol",
+}
+
+// Values
+pub fn panel(locale? : @i18n.Locale, State, @cmd.Emit[Msg]) -> @html.Html
+
+pub fn reconcile(@cmd.Emit[Msg], State, Owner?, Watch) -> (@cmd.Cmd, State)
+
+pub fn subscriptions(State, @cmd.Emit[Msg]) -> @sub.Sub
+
+pub fn update(locale? : @i18n.Locale, @cmd.Emit[Msg], Msg, State) -> (@cmd.Cmd, State)
+
+// Errors
+
+// Types and methods
+pub(all) enum Msg {
+  Poll
+  More
+  Select(String, String)
+  ToggleFollow
+  ToggleHistory
+  Pause
+  Reload
+  Stop
+  Listed(Int32, Int32, Result[@protocol.JobsListReply, String])
+  Read(Int32, Int32, Result[@protocol.JobReadReply, String])
+  Stopped(Int32, (String, String), Result[@protocol.JobStopReply, String])
+  OpenSession(String)
+}
+
+#derive(Eq)
+pub(all) enum Owner {
+  Host(@interop.ChannelId, @protocol.JobsScope)
+  Cloud(String, @cloud.JobConnection?)
+}
+
+#derive(Eq)
+pub(all) struct State {
+  owner : Owner?
+  watch : Watch
+  epoch : Int32
+  jobs : Array[@protocol.JobView]
+  history_expanded : Bool
+  selected : (String, String)?
+  listing : Bool
+  next_offset : Int32?
+  error : String?
+  warnings : Array[String]
+  text : String
+  cursor : Int64?
+  reading : Bool
+  read_serial : Int32
+  reading_state : @openseek_protocol.JobState?
+  eof_state : @openseek_protocol.JobState?
+  read_budget : Int32
+  catching_up : Bool
+  reload_pending : Bool
+  manual_read : Bool
+  read_error : String?
+  follow : Bool
+  clipped : Bool
+  control_error : String?
+  stopping : Bool
+}
+pub fn State::empty() -> Self
+
+#derive(Eq)
+pub(all) enum Watch {
+  Unwatched
+  Summary
+  Panel
+}
+
+// Type aliases
+
+// Traits

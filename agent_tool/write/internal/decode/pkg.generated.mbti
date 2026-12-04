@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/agent_tool/write/internal/decode"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn decode(@json.Json) -> WriteInput raise
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub struct WriteInput {
+  path : String
+  content : String
+  revert_on_parse_errors : Bool
+}
+
+// Type aliases
+
+// Traits

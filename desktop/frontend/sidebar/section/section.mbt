@@ -1,0 +1,392 @@
+///|
+#derive(Debug, Eq)
+pub(all) struct Placeholder {
+  id : String
+  label : String
+  class_name : String
+  nested : Bool
+  action : Action?
+}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct ConversationGroup {
+  id : String
+  label : String
+  action : Action?
+  conversations : Array[@conversation.Input]
+}
+
+///|
+fn ConversationGroup::key(self : ConversationGroup) -> String {
+  "section:\{self.id}:group"
+}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum Entry {
+  Project(@project.Input)
+  Conversation(@conversation.Input)
+  ConversationGroup(ConversationGroup)
+  Placeholder(Placeholder)
+}
+
+///|
+fn Entry::key(self : Entry) -> String {
+  match self {
+    Project(project) => project.id().key()
+    Conversation(conversation) => conversation.id().key()
+    ConversationGroup(group) => group.key()
+    Placeholder(row) => "placeholder:\{row.id}"
+  }
+}
+
+///|
+fn Entry::kind(self : Entry) -> String {
+  match self {
+    Project(_) => "project"
+    Conversation(_) => "conversation"
+    ConversationGroup(_) => "conversation-group"
+    Placeholder(_) => "placeholder"
+  }
+}
+
+///|
+pub fn Entry::conversations(self : Entry) -> Array[@conversation.Input] {
+  match self {
+    Project(project) => project.conversations
+    Conversation(row) => [row]
+    ConversationGroup(group) => group.conversations
+    Placeholder(_) => []
+  }
+}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum Intent {
+  PickProject(@interop.ChannelId)
+  NewWorkConversation
+  NewCloudConversation
+  ImportCloudConversation
+  CloudSignIn
+  CancelCloudSignIn
+  RefreshCloudConversations
+}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct Action {
+  title : String
+  disabled : Bool
+  intent : Intent
+}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum SecondaryAction {
+  ImportConversation(disabled~ : Bool)
+}
+
+///|
+fn Action::tool_button(
+  self : Action,
+  id : String,
+  icon : @html.Html,
+  actions : Actions,
+) -> @html.Html {
+  @html.button(
+    id~,
+    class="sidebar-button sidebar-tool-button",
+    type_="button",
+    title=self.title,
+    disabled=self.disabled,
+    attrs=@html.Attrs::build().aria_label(self.title),
+    on_click=(actions.run)(self.intent),
+    [
+      @html.span(class="sidebar-icon", icon),
+      @html.span(class="sidebar-label", self.title),
+    ],
+  )
+}
+
+///|
+fn SecondaryAction::button(
+  self : SecondaryAction,
+  key : String,
+  actions : Actions,
+  locale : @i18n.Locale,
+) -> @html.Html {
+  match self {
+    ImportConversation(disabled~) => {
+      let action : Action = {
+        title: @messages.text(locale, Import),
+        disabled,
+        intent: ImportCloudConversation,
+      }
+      action.tool_button(
+        key + ":import",
+        @icons.icon(@icons.icon_chat_import),
+        actions,
+      )
+    }
+  }
+}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct Input {
+  id : String
+  // In project focus, the recent list owns the unscoped keyboard search IDs.
+  project_row_scope : String?
+  action : Action?
+  secondary_actions : Array[SecondaryAction]
+  entries : Array[Entry]
+}
+
+///|
+pub(all) struct Actions {
+  run : (Intent) -> @cmd.Cmd
+  project : @project.Actions
+  conversation : @conversation.Actions
+}
+
+///|
+fn Actions::placeholder_component(
+  self : Actions,
+  input : @rabbita.Val[Placeholder],
+) -> @rabbita.Val[(String, @html.Html)] {
+  input.map(row => {
+    let mut class = "conversation-row placeholder"
+    if row.nested {
+      class += " nested"
+    }
+    if !row.class_name.is_empty() {
+      class = class + " " + row.class_name
+    }
+    let children : Array[@html.Html] = []
+    children.push(
+      @html.span(
+        class=if row.action is Some(_) {
+          "sidebar-label sidebar-notice"
+        } else {
+          "sidebar-label"
+        },
+        row.label,
+      ),
+    )
+    if row.action is Some(action) {
+      children.push(
+        @html.button(
+          class="console-account-action",
+          disabled=action.disabled,
+          on_click=(self.run)(action.intent),
+          action.title,
+        ),
+      )
+    }
+    ("placeholder:\{row.id}", @html.div(class~, children))
+  })
+}
+
+///|
+fn Actions::conversation_group_component(
+  self : Actions,
+  input : @rabbita.Val[ConversationGroup],
+  locale : @rabbita.Val[@i18n.Locale],
+  search : @rabbita.Val[@conversation.Search],
+) -> @rabbita.Val[(String, @html.Html)] {
+  let rows = input
+    .map3(locale, search, (group, locale, search) => {
+      @vector.from_array(group.conversations.map(row => (locale, row, search)))
+    })
+    .assoc_by(
+      (_, row) => {
+        @conversation.component(
+          row.map(parts => parts.0),
+          row.map(parts => parts.1),
+          self.conversation,
+          row.map(parts => parts.2),
+        )
+      },
+      by=row => row.1.id(),
+    )
+  let (folded, toggle) = @rabbita.create_state_with_init(
+    init=_ => (false, @cmd.none),
+    update=(folded, _ : Unit, _) => (!folded, @cmd.none),
+  )
+  input.map4(rows, search, folded, (group, rows, search, folded) => {
+    let key = group.key()
+    let collapsed = folded && search.query.is_blank()
+    let label = @project.disclosure_label(
+      key,
+      group.label,
+      group.label,
+      collapsed~,
+      toggle(()),
+    )
+    let trailing = match group.action {
+      Some(action) =>
+        [
+          @html.div(
+            class="workspace-actions",
+            @project.new_conversation_button(
+              action.title,
+              (self.run)(action.intent),
+              disabled=action.disabled,
+            ),
+          ),
+        ]
+      None => []
+    }
+    (
+      key,
+      @project.disclosure_branch(
+        key,
+        group.label,
+        label,
+        trailing,
+        Map::from_iter(rows.iter()),
+        collapsed~,
+      ),
+    )
+  })
+}
+
+///|
+fn Actions::entry_component(
+  self : Actions,
+  focus : @project.Focus?,
+  input : @rabbita.Val[Entry],
+  locale : @rabbita.Val[@i18n.Locale],
+  search : @rabbita.Val[@conversation.Search],
+) -> @rabbita.Val[(String, @html.Html)] {
+  input.switch_by(
+    entry => {
+      match entry {
+        Project(initial) => {
+          let project_input = input.map(entry => {
+            match entry {
+              Project(project) => project
+              _ => initial
+            }
+          })
+          @project.component(
+            project_input,
+            self.project,
+            locale,
+            search,
+            focus?,
+          )
+        }
+        Conversation(initial) => {
+          let conversation_input = input.map(entry => {
+            match entry {
+              Conversation(conversation) => conversation
+              _ => initial
+            }
+          })
+          @conversation.component(
+            locale,
+            conversation_input,
+            self.conversation,
+            search,
+          )
+        }
+        ConversationGroup(initial) => {
+          let group = input.map(entry => {
+            match entry {
+              ConversationGroup(value) => value
+              _ => initial
+            }
+          })
+          self.conversation_group_component(group, locale, search)
+        }
+        Placeholder(initial) => {
+          let placeholder_input = input.map(entry => {
+            match entry {
+              Placeholder(placeholder) => placeholder
+              _ => initial
+            }
+          })
+          self.placeholder_component(placeholder_input)
+        }
+      }
+    },
+    by=entry => entry.kind(),
+  )
+}
+
+///|
+#derive(Eq)
+pub(all) struct RenderedSection {
+  tools : @html.Html
+  row : (String, @html.Html)
+}
+
+///|
+/// Keyed entries retain their component state across insertion and reorder.
+pub fn component(
+  input : @rabbita.Val[Input],
+  actions : Actions,
+  locale : @rabbita.Val[@i18n.Locale],
+  search : @rabbita.Val[@conversation.Search],
+) -> @rabbita.Val[RenderedSection] {
+  let entry_inputs = input.map3(locale, search, (input, locale, search) => {
+    @vector.from_array(input.entries.map(entry => (locale, entry, search)))
+  })
+  let entry_rows = input
+    .map(input => input.project_row_scope)
+    .switch_by(
+      scope => {
+        let focus = scope.map(scope => {
+          let (folded, update) = @rabbita.create_variable(false)
+          @project.Focus::{ scope, folded, toggle: update(folded => !folded), }
+        })
+        entry_inputs.assoc_by(
+          (_, entry) => {
+            actions.entry_component(
+              focus,
+              entry.map(pair => pair.1),
+              entry.map(pair => pair.0),
+              entry.map(parts => parts.2),
+            )
+          },
+          by=entry => entry.1.key(),
+        )
+      },
+      by=scope => {
+        match scope {
+          Some(scope) => "focus:\{scope}"
+          None => "overview"
+        }
+      },
+    )
+  input.map3(entry_rows, locale, (input, entry_rows, locale) => {
+    // The shipped iPhone shell uses the legacy class and `section:<id>:` prefix.
+    let key = "section:\{input.id}:group"
+    let tools : Array[@html.Html] = []
+    if input.action is Some(action) {
+      tools.push(
+        action.tool_button(
+          key + ":primary",
+          @icons.icon(@icons.icon_add),
+          actions,
+        ),
+      )
+    }
+    for action in input.secondary_actions {
+      tools.push(action.button(key, actions, locale))
+    }
+    {
+      tools: @html.fragment(tools),
+      row: (
+        key,
+        @html.div(
+          id=key + ":content",
+          class="sidebar-group-content sidebar-section-entries",
+          Map::from_iter(entry_rows.iter()),
+        ),
+      ),
+    }
+  })
+}

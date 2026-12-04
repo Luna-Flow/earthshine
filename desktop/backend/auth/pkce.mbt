@@ -1,0 +1,70 @@
+// The PKCE pieces of the loopback sign-in (docs/remote-protocol.md,
+// "Desktop sign-in"): the start URL the system browser opens and the
+// loopback callback parser. All pure — the flow in signin.mbt wires them to
+// the listener and the exchange.
+
+///|
+/// The canonical account entry; state and S256 challenge are locally generated.
+fn start_url(
+  server_url~ : String,
+  oauth_state~ : String,
+  challenge~ : String,
+  port~ : Int32,
+) -> String {
+  let origin = match server_url.strip_suffix("/") {
+    Some(origin) => origin
+    None => server_url
+  }
+  "\{origin}/v2/auth/account/start" +
+  "?state=\{oauth_state}" +
+  "&code_challenge=\{challenge}" +
+  "&code_challenge_method=S256" +
+  "&port=\{port}"
+}
+
+///|
+/// What one request to the loopback listener means.
+priv enum Callback {
+  // The account redirect, state verified: the one-time code.
+  Granted(String)
+  // The browser reported a denial (`error` query parameter).
+  Denied(String)
+  // Anything else — a favicon probe, a forged or stale redirect. The
+  // listener answers 404 and keeps waiting; a guess must not be able to
+  // cancel or complete the flow.
+  Stray
+}
+
+///|
+/// Parse one request target against the expected redirect: path `/cb`,
+/// matching `state`, and either `code` or `error`.
+fn parse_callback(target : String, oauth_state~ : String) -> Callback {
+  let (path, query) = match target.split_once("?") {
+    Some((path, query)) => (path, query)
+    None => (target, "".clamped_view())
+  }
+  guard path == "/cb" else { return Stray }
+  let mut code : String? = None
+  let mut error_ : String? = None
+  let mut state : String? = None
+  for pair in query.split("&") {
+    let (key, value) = match pair.split_once("=") {
+      Some((key, value)) => (key, @uri.decode(value))
+      None => (pair, "")
+    }
+    match key {
+      "code" => code = Some(value)
+      "error" => error_ = Some(value)
+      "state" => state = Some(value)
+      _ => ()
+    }
+  }
+  guard state is Some(state) && state == oauth_state else { return Stray }
+  if error_ is Some(reason) {
+    return Denied(reason)
+  }
+  match code {
+    Some(code) if !code.is_empty() => Granted(code)
+    _ => Stray
+  }
+}

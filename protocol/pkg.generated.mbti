@@ -1,0 +1,537 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek_protocol"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const AskUserDescription : String = "Ask the user questions in this conversation. Supply unique question ids, clear titles, and optional suggested choices; the user can always type their own answer. This is for information and preferences, not permission approval. Returns immediately with the request id and pending status. The answer or skip arrives as a new message in this conversation. Continue independent work. When progress needs the answer, tell the user what is waiting and end your message. Use finish when your work is complete. Finishing or stopping the turn closes its unanswered questions."
+
+pub const MaxImageBytes : Int32 = 20971520
+
+pub const MaxJobRecordBytes : Int64 = 8388608
+
+pub const RunRequestVersion : Int32 = 1
+
+pub const RunResultVersion : Int32 = 1
+
+pub fn ask_user_schema() -> @json.Json
+
+pub fn encode_question_response(String, Array[UserQuestion], Map[String, String]?) -> String
+
+pub fn job_id_from_storage(String) -> String
+
+pub fn job_storage_name(String) -> String
+
+pub fn parse(@json.Json) -> Event?
+
+pub fn parse_run_request(@json.Json) -> RunRequest raise RunRequestError
+
+pub fn parse_run_result(@json.Json) -> RunResult raise RunResultError
+
+pub fn question_receipt(String) -> @json.Json
+
+pub fn split_child_session_id(String) -> (String, Int32)?
+
+pub fn valid_job_component(String) -> Bool
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ImageError {
+  TooLarge
+  InvalidBase64
+  UnsupportedFormat
+  MediaTypeMismatch(expected~ : String, actual~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror RunRequestError {
+  UnsupportedVersion(Int32)
+  Malformed(String)
+  Unsupported(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror RunResultError {
+  UnsupportedVersion(Int32)
+  Malformed(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AskUserPayload {
+  questions : Array[UserQuestion]
+}
+pub fn AskUserPayload::equal(Self, Self) -> Bool
+pub fn AskUserPayload::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn AskUserPayload::not_equal(Self, Self) -> Bool
+pub fn AskUserPayload::to_json(Self) -> @json.Json
+pub fn AskUserPayload::to_repr(Self) -> @debug.Repr
+pub impl @json.FromJson for AskUserPayload
+pub impl @json.ToJson for AskUserPayload
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Command {
+  Prompt(content~ : Content, submission_id~ : String?)
+  Steer(content~ : Content, submission_id~ : String?)
+  Compact
+  Cancel
+  JobsSnapshot(request_id~ : String)
+  JobStop(request_id~ : String, generation~ : String, job_id~ : String)
+  GoalSet(text~ : String, auto~ : Bool)
+  GoalClear
+  ApprovalDecision(id~ : String, allow~ : Bool)
+  AnswerQuestion(UserQuestionAnswer)
+}
+pub fn Command::parse(@json.Json) -> Result[Self, String]
+pub fn Command::to_json(Self) -> @json.Json
+pub fn Command::to_jsonl(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Content(Array[ContentPart])
+pub fn Content::contains(Self, StringView) -> Bool
+pub fn Content::is_text_only(Self) -> Bool
+pub fn Content::iter(Self) -> Iter[ContentPart]
+pub fn Content::text(Self) -> String
+pub fn Content::to_json(Self) -> @json.Json
+pub impl @json.FromJson for Content
+pub impl @json.ToJson for Content
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ContentPart {
+  Text(String)
+  Image(Image)
+}
+pub impl @json.FromJson for ContentPart
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Event {
+  AgentSetupFailed(error~ : String)
+  AgentStep(step~ : Int32)
+  StreamRetry(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  AgentAborted(reason~ : String)
+  AgentFinished(answer~ : String)
+  MaxStepsExhausted
+  TurnFailed(error~ : String)
+  AssistantDelta(content~ : String)
+  ReasoningDelta(content~ : String)
+  AssistantMessage(content~ : String)
+  ReasoningMessage(content~ : String)
+  Usage(usage~ : Usage)
+  ToolResult(tool_call_id~ : String, tool_name~ : String, is_error~ : Bool, content~ : String, brief~ : String?)
+  ToolCallDecodeError(tool_call_id~ : String, tool_name~ : String, error~ : String)
+  ApprovalRequested(id~ : String, tool_name~ : String, detail~ : String, body~ : String?)
+  ApprovalResolved(id~ : String, outcome~ : String)
+  QuestionSnapshot(UserQuestionSnapshot)
+  QuestionResolved(UserQuestionAnswer, input~ : QuestionInput?)
+  QuestionAnswerRejected(id~ : String, error~ : String)
+  SteerApplied(kind~ : String, content~ : Content, submission_id~ : String?)
+  SteerDropped(content~ : Content, submission_id~ : String?)
+  BackgroundNotice(content~ : String)
+  JobChanged(kind~ : JobEventKind, job~ : JobRecord)
+  PredictionResult(source_sequence~ : Int32, outcome~ : PredictionOutcome)
+  JobsSnapshot(request_id~ : String, jobs~ : Array[JobRecord])
+  JobStopResult(request_id~ : String, generation~ : String, job_id~ : String, outcome~ : JobStopOutcome)
+  GoalUpdated(goal~ : String?)
+  GoalBlocked(reason~ : String)
+  GoalUnblocked
+  GoalCheck(content~ : String)
+  GoalReminder(content~ : String)
+  GoalContinue(remaining~ : Int32)
+  GoalBudgetExhausted(turns~ : Int32)
+  PlanReminder(content~ : String)
+  CompactionStarted(from_sequence~ : Int32, to_sequence~ : Int32)
+  CompactionFinished(from_sequence~ : Int32, to_sequence~ : Int32, summary~ : String)
+  CompactionFailed(error~ : String)
+  AutoCompactionStarted(from_sequence~ : Int32, to_sequence~ : Int32)
+  AutoCompactionFinished(from_sequence~ : Int32, to_sequence~ : Int32, summary~ : String)
+  AutoCompactionFailed(error~ : String)
+  ContextYield(to_sequence~ : Int32, answer~ : String)
+  SubrunStarted(id~ : String, kind~ : String, label~ : String)
+  SubrunFinished(id~ : String, status~ : String, steps~ : Int32, prompt_tokens~ : Int32, completion_tokens~ : Int32, unaccounted~ : String?)
+  WorkflowStarted(id~ : String, journal~ : String, events~ : String, first_child~ : Int32, child_count~ : Int32)
+  WorkflowFinished(id~ : String)
+  SessionStarted(session~ : String, session_root~ : String, workspace_root~ : String?)
+  SessionError(error~ : String)
+  WorkspaceCreated(dir~ : String)
+  CommandError(error~ : String)
+  McpStatus(status~ : McpStatus)
+  McpConfigIgnored(reason~ : String)
+  McpConfigUnreadable(path~ : String, error~ : String)
+  McpConfigInvalid(path~ : String, error~ : String)
+  McpToolsRegistered(servers~ : Int32, tools~ : Int32, names~ : Array[String])
+  McpToolDuplicate(server~ : String, tool~ : String)
+  McpToolRenamed(from~ : String, to~ : String)
+  McpToolsCapped(server~ : String, kept~ : Int32)
+  McpServerSkippedOverCap(server~ : String)
+  McpConnectFailed(server~ : String, error~ : String)
+  McpListToolsFailed(server~ : String, error~ : String)
+  McpListToolsTimeout(server~ : String)
+  McpNoTools(server~ : String)
+}
+pub fn Event::to_json(Self) -> @json.Json
+
+#derive(Eq)
+pub struct Image {
+  media_type : String
+  bytes : Bytes
+}
+pub fn Image::data_url(Self) -> String
+pub fn Image::from_base64(media_type~ : StringView, StringView) -> Self raise ImageError
+pub fn Image::from_bytes(Bytes) -> Self raise ImageError
+pub fn Image::from_data_url(String) -> Self raise ImageError
+pub impl @debug.Debug for Image
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JobEventKind {
+  Started
+  Updated
+  Finished
+  Failed
+}
+pub fn JobEventKind::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobEventKind
+pub impl @json.ToJson for JobEventKind
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JobRecord {
+  generation : String
+  id : String
+  revision : Int32
+  command : String
+  description : String?
+  cwd : String?
+  state : JobState
+  started_at_ms : Int64
+  backgrounded_at_ms : Int64
+  finished_at_ms : Int64?
+  last_output_at_ms : Int64?
+  output_file : String?
+  output_persistent : Bool
+  output_bytes : Int64
+  output_chars : Int32
+  output_truncated : Bool
+  invalid_utf8 : Bool
+  output_error : String?
+  persistence_error : String?
+  cleanup_error : String?
+  data : @json.Json?
+  subagent : SubagentInfo?
+}
+pub fn JobRecord::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobRecord
+pub impl @json.ToJson for JobRecord
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JobState {
+  Running
+  Stopping
+  Exited(Int32)
+  Stopped(String)
+  Interrupted
+}
+pub fn JobState::is_terminal(Self) -> Bool
+pub fn JobState::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobState
+pub impl @json.ToJson for JobState
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JobStopOutcome {
+  Stopped
+  AlreadyTerminal
+  NotFound
+  WrongRuntime
+}
+pub fn JobStopOutcome::to_json(Self) -> @json.Json
+pub impl @json.FromJson for JobStopOutcome
+pub impl @json.ToJson for JobStopOutcome
+
+#derive(Eq, @debug.Debug)
+pub(all) enum McpConfigState {
+  Loaded
+  Failed(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct McpConfigStatus {
+  path : String
+  state : McpConfigState
+}
+pub fn McpConfigStatus::to_json(Self) -> @json.Json
+pub impl @json.FromJson for McpConfigStatus
+pub impl @json.ToJson for McpConfigStatus
+
+#derive(Eq, @debug.Debug)
+pub(all) enum McpServerState {
+  Idle
+  Connecting
+  Connected(Array[McpTool])
+  Lost(Array[McpTool])
+  NoTools
+  Failed(String)
+  Skipped
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct McpServerStatus {
+  name : String
+  transport : McpTransport
+  target : String
+  state : McpServerState
+}
+pub fn McpServerStatus::to_json(Self) -> @json.Json
+pub impl @json.FromJson for McpServerStatus
+pub impl @json.ToJson for McpServerStatus
+
+#derive(Eq, @debug.Debug)
+pub(all) struct McpStatus {
+  configs : Array[McpConfigStatus]
+  servers : Array[McpServerStatus]
+}
+pub fn McpStatus::to_json(Self) -> @json.Json
+pub impl @json.FromJson for McpStatus
+pub impl @json.ToJson for McpStatus
+
+#derive(Eq, @debug.Debug)
+pub(all) struct McpTool {
+  name : String
+  description : String
+}
+pub fn McpTool::to_json(Self) -> @json.Json
+pub impl @json.FromJson for McpTool
+pub impl @json.ToJson for McpTool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum McpTransport {
+  Stdio
+  Http
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PendingUserQuestion {
+  id : String
+  session : String
+  questions : Array[UserQuestion]
+}
+pub fn PendingUserQuestion::accepts(Self, UserQuestionAnswer) -> Bool
+pub fn PendingUserQuestion::equal(Self, Self) -> Bool
+pub fn PendingUserQuestion::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn PendingUserQuestion::not_equal(Self, Self) -> Bool
+pub fn PendingUserQuestion::to_json(Self) -> @json.Json
+pub fn PendingUserQuestion::to_repr(Self) -> @debug.Repr
+pub impl @json.FromJson for PendingUserQuestion
+pub impl @json.ToJson for PendingUserQuestion
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PredictionOutcome {
+  Completed(text~ : String?, input_tokens~ : Int32, output_tokens~ : Int32)
+  Skipped
+  Cancelled
+  Failed(String)
+}
+pub fn PredictionOutcome::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PredictionOutcome
+pub impl @json.ToJson for PredictionOutcome
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PredictionRecord {
+  source_sequence : Int32
+  outcome : PredictionOutcome
+}
+pub fn PredictionRecord::to_json(Self) -> @json.Json
+pub impl @json.FromJson for PredictionRecord
+pub impl @json.ToJson for PredictionRecord
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct QuestionInput {
+  submission_id : String
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RunRequest {
+  request_id : String?
+  kind : String?
+  input : @json.Json
+  max_steps : Int32?
+}
+pub fn RunRequest::to_json(Self) -> @json.Json
+pub impl @json.ToJson for RunRequest
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RunResult {
+  request_id : String?
+  kind : String?
+  status : RunStatus
+  session : String?
+  usage : Usage?
+  steps : Int32?
+}
+pub fn RunResult::to_json(Self) -> @json.Json
+pub impl @json.ToJson for RunResult
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RunStatus {
+  Completed(output~ : @json.Json)
+  NoReport
+  ContextYield(reason~ : String)
+  MaxStepsExhausted
+  Aborted(reason~ : String)
+  Interrupted(reason~ : String)
+  Failed(reason~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SubagentInfo {
+  kind : String
+  label : String
+  session : String
+  launch : SubagentLaunch
+  outcome : SubagentOutcome?
+  usage : SubagentUsage?
+  report : SubagentReport?
+  workspace : SubagentWorkspace
+}
+pub fn SubagentInfo::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SubagentInfo
+pub impl @json.ToJson for SubagentInfo
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubagentLaunch {
+  Direct
+  Script(program~ : String, call~ : Int32)
+}
+pub fn SubagentLaunch::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SubagentLaunch
+pub impl @json.ToJson for SubagentLaunch
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubagentOutcome {
+  Captured
+  NoReport
+  MaxSteps
+  ContextYield
+  TimedOut
+  Stopped
+  Failed(String)
+}
+pub fn SubagentOutcome::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SubagentOutcome
+pub impl @json.ToJson for SubagentOutcome
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubagentReport {
+  Stored
+  StoreFailed(String)
+}
+pub fn SubagentReport::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SubagentReport
+pub impl @json.ToJson for SubagentReport
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubagentUsage {
+  Known(steps~ : Int32?, prompt_tokens~ : Int32, completion_tokens~ : Int32, cost_usd~ : Double?, source~ : SubagentUsageSource, unaccounted~ : String?)
+  Unavailable(String)
+}
+pub fn SubagentUsage::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SubagentUsage
+pub impl @json.ToJson for SubagentUsage
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubagentUsageSource {
+  Result
+  Transcript
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubagentWorkspace {
+  InPlace
+  Worktree(Worktree)
+  Directory(path~ : String)
+}
+pub fn SubagentWorkspace::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SubagentWorkspace
+pub impl @json.ToJson for SubagentWorkspace
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Usage {
+  prompt_tokens : Int32
+  completion_tokens : Int32
+  total_tokens : Int32
+  prompt_cache_hit_tokens : Int32
+  prompt_cache_miss_tokens : Int32
+}
+pub fn Usage::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserQuestion {
+  id : String
+  title : String
+  options : Array[String]?
+}
+pub fn UserQuestion::equal(Self, Self) -> Bool
+pub fn UserQuestion::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn UserQuestion::not_equal(Self, Self) -> Bool
+pub fn UserQuestion::to_json(Self) -> @json.Json
+pub fn UserQuestion::to_repr(Self) -> @debug.Repr
+pub impl @json.FromJson for UserQuestion
+pub impl @json.ToJson for UserQuestion
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserQuestionAnswer {
+  id : String
+  session : String
+  answers : Map[String, String]?
+}
+pub fn UserQuestionAnswer::equal(Self, Self) -> Bool
+pub fn UserQuestionAnswer::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn UserQuestionAnswer::not_equal(Self, Self) -> Bool
+pub fn UserQuestionAnswer::submission_id(Self) -> String
+pub fn UserQuestionAnswer::to_json(Self) -> @json.Json
+pub fn UserQuestionAnswer::to_repr(Self) -> @debug.Repr
+pub impl @json.FromJson for UserQuestionAnswer
+pub impl @json.ToJson for UserQuestionAnswer
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserQuestionSnapshot {
+  generation : Int32
+  requests : Array[PendingUserQuestion]
+}
+pub fn UserQuestionSnapshot::equal(Self, Self) -> Bool
+pub fn UserQuestionSnapshot::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn UserQuestionSnapshot::not_equal(Self, Self) -> Bool
+pub fn UserQuestionSnapshot::to_json(Self) -> @json.Json
+pub fn UserQuestionSnapshot::to_repr(Self) -> @debug.Repr
+pub impl @json.FromJson for UserQuestionSnapshot
+pub impl @json.ToJson for UserQuestionSnapshot
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Worktree {
+  name : String
+  path : String
+  branch : String
+  base : String
+  allowed_paths : Array[String]
+  state : WorktreeState
+}
+pub fn Worktree::to_json(Self) -> @json.Json
+pub impl @json.FromJson for Worktree
+pub impl @json.ToJson for Worktree
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WorktreeState {
+  Working
+  CaptureFailed(reasons~ : Array[String])
+  Committed(commit~ : String)
+  NoChanges
+  Unmergeable(defects~ : Array[String])
+}
+pub fn WorktreeState::to_json(Self) -> @json.Json
+pub impl @json.FromJson for WorktreeState
+pub impl @json.ToJson for WorktreeState
+
+// Type aliases
+
+// Traits

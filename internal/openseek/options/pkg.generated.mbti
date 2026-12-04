@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/internal/openseek/options"
+
+import {
+  "moonbitlang/core/argparse",
+  "moonbitlang/openseek/deepseek",
+}
+
+// Values
+pub fn agent_settings(@argparse.Matches) -> (@deepseek.Model, @deepseek.ThinkingMode, String?) raise
+
+pub fn context_window() -> Int32?
+
+pub fn deepseek_api_key(@argparse.Matches) -> String?
+
+pub fn explicitly_provided(@argparse.Matches, String) -> Bool
+
+pub fn export_retry_overrides(@argparse.Matches) -> Unit raise
+
+pub fn max_steps(@argparse.Matches) -> Int32? raise
+
+pub fn mcp_config_paths(@argparse.Matches) -> Array[String]
+
+pub fn reject_session_contradiction(@argparse.Matches) -> Unit raise
+
+pub fn retry_overrides(@argparse.Matches) -> (Int32?, Int32?) raise
+
+pub fn review_deadline_ms(@argparse.Matches) -> Int32? raise
+
+pub fn review_gate_enabled(@argparse.Matches) -> Bool
+
+pub fn root_command() -> @argparse.Command
+
+pub fn skills_dirs(@argparse.Matches) -> Array[String]
+
+pub fn task_text(@argparse.Matches) -> String raise
+
+pub let web_search_url : String?
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
