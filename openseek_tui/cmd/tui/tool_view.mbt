@@ -179,7 +179,8 @@ fn command_text_item(content : String) -> @ui.TranscriptItem? {
 
 ///|
 /// Whether a tool call by this name must never be shown: a durable session's
-/// message and muting tools and its own memory tools (the engine's
+/// message and muting tools, ending a turn without a reply, and its own
+/// memory tools (the engine's
 /// `luna_tool`). The person is promised no read receipts, is never told they
 /// are muted, and never reads the session's memory. The names these tools had
 /// before the glossary rename are kept so that stored sessions stay hidden.
@@ -189,6 +190,7 @@ fn is_hidden_session_tool(name : String) -> Bool {
   | "mute"
   | "unmute"
   | "list_muted"
+  | "end_turn"
   | "write_memory"
   | "search_memory"
   | "read_memory"

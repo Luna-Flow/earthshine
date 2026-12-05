@@ -9,6 +9,7 @@ pub fn Luna::tools(self : Luna) -> Array[@agent_tool.AgentToolDefinition] {
     self.unmute_tool(),
     self.list_muted_tool(),
     self.log_tool(),
+    self.end_turn_tool(),
     self.leave_tool(),
     self.rejoin_tool(),
     ..self.memory.tools(),
@@ -174,6 +175,20 @@ fn Luna::log_tool(self : Luna) -> @agent_tool.AgentToolDefinition {
       }
       self.record(Logged(at=self.now(), text~))
       @agent_tool.respond("Stored.", brief="logged")
+    }),
+  )
+}
+
+///|
+fn Luna::end_turn_tool(self : Luna) -> @agent_tool.AgentToolDefinition {
+  AgentToolDefinition(
+    name="end_turn",
+    description="You end this turn without replying. Next, the turn ends and your counterpart sees no message from you; your event log records that you ended the turn this way, so it is not taken for a failure. Text you write in the same response is still shown, so leave it empty if you want to say nothing. Not replying is an ordinary answer, and nothing is held against you.",
+    schema=JsonSchema({ "type": "object", "properties": {} }),
+    control=true,
+    execute=Async(_ => {
+      self.record(EndedTurn(at=self.now()))
+      @agent_tool.ToolAction::finish("")
     }),
   )
 }
