@@ -182,14 +182,31 @@ priv enum ServeStep {
 /// protocol's to read, whether it is acceptable is this loop's to say. Keeping
 /// the check in `parse` would have made `GoalSet(text="  ")` a value the
 /// protocol's own type holds and `to_json` writes but `parse` rejects.
+///
+/// `send_now` is read here, not by `@protocol.Command::parse`, until a
+/// published `openseek_protocol` carries `SendNow`: the standalone CLI builds
+/// against the published release, which rejects the command. Its fields are a
+/// `prompt`'s, so the protocol still checks them.
 fn decode_serve_command(json : Json) -> Result[ServeCommand, String] {
+  if json is { "command": "send_now", .. } {
+    let fields = match json {
+      Object(fields) => fields.copy()
+      _ => return Err("expected an object")
+    }
+    fields["command"] = "prompt"
+    return match @protocol.Command::parse(Json::object(fields)) {
+      Ok(Prompt(content~, submission_id~)) =>
+        Ok(SendNow(content, submission_id~))
+      Ok(_) => Err("expected a send_now command")
+      Err(message) => Err(message)
+    }
+  }
   let command = match @protocol.Command::parse(json) {
     Ok(command) => command
     Err(message) => return Err(message)
   }
   match command {
     Prompt(content~, submission_id~) => Ok(Prompt(content, submission_id~))
-    SendNow(content~, submission_id~) => Ok(SendNow(content, submission_id~))
     Steer(content~, submission_id~) => Ok(Steer(content, submission_id~))
     JobsSnapshot(request_id~) => Ok(JobsSnapshot(request_id~))
     JobStop(request_id~, generation~, job_id~) =>
@@ -205,6 +222,9 @@ fn decode_serve_command(json : Json) -> Result[ServeCommand, String] {
     GoalClear => Ok(Goal(ClearGoal))
     AnswerQuestion(answer) => Ok(AnswerQuestion(answer))
     ApprovalDecision(id~, allow~) => Ok(Approval(id~, allow~))
+    // `SendNow`, decoded above. A wildcard, because the published protocol
+    // the standalone CLI builds against has no such constructor to name.
+    _ => Err("expected a send_now command")
   }
 }
 
