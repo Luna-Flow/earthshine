@@ -89,6 +89,11 @@ pub struct AgentToolDefinition {
   priv can_request_approval : Bool
   /// Reject calls before execution when the current route cannot accept images.
   priv requires_image_input : Bool
+  /// The counterpart must not learn this tool was called: a durable
+  /// session's envelope and blocking tools. A response whose only calls are
+  /// such tools and which says nothing emits no reasoning message, since its
+  /// reasoning would tell what the calls did.
+  priv hidden_from_counterpart : Bool
 }
 
 ///|
@@ -105,6 +110,7 @@ pub fn AgentToolDefinition::AgentToolDefinition(
   owns_file_access~ : Bool = false,
   can_request_approval~ : Bool = false,
   requires_image_input~ : Bool = false,
+  hidden_from_counterpart~ : Bool = false,
 ) -> AgentToolDefinition {
   {
     name,
@@ -117,6 +123,7 @@ pub fn AgentToolDefinition::AgentToolDefinition(
     owns_file_access,
     can_request_approval,
     requires_image_input,
+    hidden_from_counterpart,
   }
 }
 
@@ -126,6 +133,14 @@ pub fn AgentToolDefinition::is_program_callable(
   self : AgentToolDefinition,
 ) -> Bool {
   self.program_callable && !self.control
+}
+
+///|
+/// Whether the counterpart must not learn that this tool was called.
+pub fn AgentToolDefinition::is_hidden_from_counterpart(
+  self : AgentToolDefinition,
+) -> Bool {
+  self.hidden_from_counterpart
 }
 
 ///|
