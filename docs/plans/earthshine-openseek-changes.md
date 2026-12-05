@@ -274,6 +274,32 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   notices. Not built: harness traces and depth signals other than the
   session's own words, `compact` and the context index, `confirm`, `seal`,
   and the collective.
+- **Tasks and requests.** `luna_tool` keeps `<session dir>/tasks.jsonl`, an
+  append-only log of `luna/task` events replayed into a `TaskGraph` (a torn
+  last line is dropped and the file rewritten whole). The session plans its
+  own work with `add_task`, `split_task` and `depend` (nobody approves its own
+  plan; `propose` to a counterpart is not built), takes a ready task with
+  `claim`, stores evidence under it at once with `save_evidence`, and ends it
+  with `report` (`completed` or `partial`, exact and estimated results apart,
+  done and unfinished apart; `steps` is not counted yet and is 0); `tasks`
+  lists the graph. `ask`, `decline` (the constraint and the alternatives) and
+  `rescope` (a proposed scope) raise a request: a graph node with a stable id
+  (`r2`), which also closes a task the session holds as `declined` or
+  `needs_rescope` when it names one. The person answers with the
+  `answer_request` command (`{"command": "answer_request", "id", "answer":
+  "accept" | "decline" | "cancel", "text"?}`, `openseek_protocol`
+  `RequestAnswer`); serve records `Answered` in the graph and tells the
+  session in a runtime notice whose first line is `[request r2 accepted]`,
+  with what was asked, the person's words if any (an answer to the session's
+  own request, so not an envelope), and the tasks it made ready or orphaned.
+  The notice reaches a running turn at its next step boundary and an idle
+  session at the start of its next turn; an answer starts no turn. An unknown
+  or already answered id is refused with a `command_error` in the graph's
+  words. The desktop shows each request as a card with Accept, Decline and
+  Cancel (five locales) and turns it into the answer when the durable notice
+  arrives, whichever client answered. Not built: a long `report` text written
+  to a file, asking whoever decides about orphaned tasks, leases moved by a
+  person, task tools for subagents, and answering from the TUI.
 - **The charter**, limited to what is true today, opens the system prompt.
 
 - **Envelopes for subagents.** An `explore` subagent's counterpart is the
@@ -295,7 +321,7 @@ reasoning of a response that only called them (no read receipts), and
 still streams before the response's calls are known.
 
 Not yet: `send` between contemporary sessions (there is no directory of
-sessions to address), and `luna_tool/` for task.
+sessions to address).
 
 ## What the tool calls of 2026-12-04 show
 
