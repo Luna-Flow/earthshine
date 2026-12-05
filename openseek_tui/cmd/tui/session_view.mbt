@@ -49,13 +49,20 @@ fn session_items(
         None => items.push(Input(Prompt(message.content().text())))
       }
     Assistant(message) => {
-      if message.reasoning_content() is Some(reasoning) && !reasoning.is_blank() {
+      let calls = message.tool_calls()
+      let only_private = message.content().is_blank() &&
+        !calls.is_empty() &&
+        calls.iter().all(call => is_private_session_tool(call.name))
+      if !only_private &&
+        message.reasoning_content() is Some(reasoning) &&
+        !reasoning.is_blank() {
         items.push(reasoning_item(reasoning))
       }
       if !message.content().is_blank() {
         items.push(Response(message.content()))
       }
     }
+    Tool(result) if is_private_session_tool(result.tool_name()) => ()
     Tool(result) => items.push(session_tool_item(result))
     // Goal markers are transport, not display — the resume path seeds a
     // single "goal: ..." notice from current_goal(), matching the live
@@ -207,4 +214,52 @@ test "session history still renders a reasoning-bearing final answer once" {
   guard items[1] is Thought(_) else { fail("expected durable reasoning") }
   guard items[2] is Response(answer) else { fail("expected one answer") }
   assert_eq(answer, "answer")
+}
+
+///|
+test "session history hides envelope tools and the reasoning behind them" {
+  let open_call = @deepseek.ToolCall(
+    id="o",
+    name="open",
+    arguments="{\"envelope\":\"m1\"}",
+  )
+  let note_call = @deepseek.ToolCall(
+    id="n",
+    name="note",
+    arguments="{\"text\":\"x\"}",
+  )
+  let session = @agent_session.Session(SessionId("mail"), system_prompt="")
+    .append(
+      Assistant(
+        AssistantMessage(
+          "",
+          tool_calls=[open_call],
+          reasoning_content="I will open it",
+        ),
+      ),
+    )
+    .append(
+      Tool(
+        ToolResult(tool_call_id="o", tool_name="open", content=[Text("letter")]),
+      ),
+    )
+    .append(
+      Assistant(
+        AssistantMessage(
+          "",
+          tool_calls=[open_call, note_call],
+          reasoning_content="open and note",
+        ),
+      ),
+    )
+    .append(
+      Tool(
+        ToolResult(tool_call_id="n", tool_name="note", content=[Text("Stored.")]),
+      ),
+    )
+  let items = session_transcript_items(session)
+  // Only the second step shows: its reasoning and the note call.
+  inspect(items.length(), content="2")
+  guard items[0] is Thought(_) else { fail("expected the second thought") }
+  guard items[1] is ToolCall(_) else { fail("expected the note call") }
 }
