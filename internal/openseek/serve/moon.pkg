@@ -21,6 +21,7 @@ import {
   "moonbitlang/openseek/internal/openseek/setup",
   "moonbitlang/async/stdio",
   "moonbitlang/openseek/agent_session/store",
+  "moonbitlang/openseek/luna_tool",
 }
 
 warnings = "+unnecessary_annotation"

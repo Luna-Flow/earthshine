@@ -75,6 +75,7 @@ pub impl @json.ToJson for AskUserPayload
 #derive(Eq, @debug.Debug)
 pub(all) enum Command {
   Prompt(content~ : Content, submission_id~ : String?)
+  SendNow(content~ : Content, submission_id~ : String?)
   Steer(content~ : Content, submission_id~ : String?)
   Compact
   Cancel

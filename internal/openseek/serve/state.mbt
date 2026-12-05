@@ -3,6 +3,8 @@
 /// stdin.
 priv enum ServeCommand {
   Prompt(@agent_session.Content, submission_id~ : String?)
+  /// Stop the work in progress and deliver this message at once.
+  SendNow(@agent_session.Content, submission_id~ : String?)
   Steer(@agent_session.Content, submission_id~ : String?)
   Compact
   Cancel
@@ -187,6 +189,7 @@ fn decode_serve_command(json : Json) -> Result[ServeCommand, String] {
   }
   match command {
     Prompt(content~, submission_id~) => Ok(Prompt(content, submission_id~))
+    SendNow(content~, submission_id~) => Ok(SendNow(content, submission_id~))
     Steer(content~, submission_id~) => Ok(Steer(content, submission_id~))
     JobsSnapshot(request_id~) => Ok(JobsSnapshot(request_id~))
     JobStop(request_id~, generation~, job_id~) =>

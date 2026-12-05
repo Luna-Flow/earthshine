@@ -19,6 +19,11 @@ fn all_commands() -> Array[@openseek_protocol.Command] {
       submission_id=Some("page-1-submission-2"),
     ),
     Steer(content=Content([Text("also fix docs")]), submission_id=None),
+    SendNow(content=Content([Text("stop")]), submission_id=None),
+    SendNow(
+      content=Content([Text("wrong branch, stop")]),
+      submission_id=Some("page-1-submission-3"),
+    ),
     JobsSnapshot(request_id="jobs-1"),
     JobStop(request_id="stop-1", generation="runtime-1", job_id="bg-1"),
     Compact,

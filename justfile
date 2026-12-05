@@ -66,6 +66,7 @@ test-app-server:
 test-turn-finish:
     moon build . --target native
     moon run tests/integration/turn_finish.mbtx _build/native/debug/build/moonbitlang/openseek/openseek.exe
+    moon run tests/integration/envelopes.mbtx _build/native/debug/build/moonbitlang/openseek/openseek.exe
 
 # Real CLI subagents (parent and real children) with an offline scripted model.
 test-subagents:
