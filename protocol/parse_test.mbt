@@ -52,6 +52,17 @@ test "decodes a transient stream retry boundary" {
 }
 
 ///|
+test "a model slot wait round-trips" {
+  let event : @openseek_protocol.Event = ModelSlotWait(
+    endpoint="127.0.0.1-8080",
+    limit=4,
+    in_use=4,
+    ahead=2,
+  )
+  assert_eq(decode(event.to_json().stringify()), Some(event))
+}
+
+///|
 /// The envelope is ignored: a reader cares about the event, not about which
 /// line of the engine reported it.
 test "decodes with the envelope absent" {

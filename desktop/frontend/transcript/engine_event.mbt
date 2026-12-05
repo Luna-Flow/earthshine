@@ -12,6 +12,9 @@ pub(all) enum EngineEvent {
   // The view discards the failed attempt's transient streams and shows the
   // retry while the engine waits out its backoff.
   StreamRetry(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  // The step's model request waits for a free slot on its endpoint; the
+  // view shows the wait until the request makes progress.
+  ModelSlotWait(in_use~ : Int32, limit~ : Int32, ahead~ : Int32)
   AssistantDelta(String)
   ReasoningDelta(String)
   ReasoningMessage(String)
@@ -123,6 +126,8 @@ pub fn decode_engine_event(event : @protocol.Event) -> EngineEvent? {
     AgentStep(step~) => Some(AgentStep(Some(step)))
     StreamRetry(attempt~, max_attempts~, reason~) =>
       Some(StreamRetry(attempt~, max_attempts~, reason~))
+    ModelSlotWait(in_use~, limit~, ahead~, ..) =>
+      Some(ModelSlotWait(in_use~, limit~, ahead~))
     AssistantDelta(content~) => Some(AssistantDelta(content))
     ReasoningDelta(content~) => Some(ReasoningDelta(content))
     ReasoningMessage(content~) => Some(ReasoningMessage(content))
@@ -276,6 +281,7 @@ pub fn EngineEvent::ends_retry(self : EngineEvent) -> Bool {
     | MaxStepsExhausted
     | AgentSetupFailed(_) => true
     StreamRetry(..)
+    | ModelSlotWait(..)
     | BackgroundNotice(_)
     | SubrunOpened(..)
     | SubrunClosed(..)

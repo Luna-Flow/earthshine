@@ -9,6 +9,9 @@ import {
   "moonbitlang/openseek/internal/openseek/run",
   "moonbitlang/openseek/internal/openseek/serve",
   "moonbitlang/openseek/product",
+  "moonbitlang/openseek/luna_slots",
+  "moonbitlang/openseek/deepseek/client",
+  "moonbitlang/openseek/internal/openseek/setup",
 }
 
 warnings = "+unnecessary_annotation"

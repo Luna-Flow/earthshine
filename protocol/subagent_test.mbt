@@ -4,6 +4,7 @@ fn ended_subagent() -> @openseek_protocol.SubagentInfo {
     kind: "explore",
     label: "scout: callers",
     session: "parent-sr-3",
+    queued: None,
     launch: Script(program="p-1", call=4),
     max_steps: Some(300),
     outcome: Some(Captured),
@@ -27,6 +28,7 @@ fn ended_subagent() -> @openseek_protocol.SubagentInfo {
 test "a subagent job record roundtrips, live and ended" {
   let live : @openseek_protocol.SubagentInfo = {
     ..ended_subagent(),
+    queued: None,
     launch: Direct,
     outcome: None,
     usage: None,

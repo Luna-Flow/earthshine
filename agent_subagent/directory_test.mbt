@@ -205,6 +205,7 @@ fn earlier_job(
       kind: "worker",
       label: "upgrade a",
       session: "p-sr-1",
+      queued: None,
       launch: Direct,
       max_steps: None,
       outcome,

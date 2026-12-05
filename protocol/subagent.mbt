@@ -30,6 +30,33 @@ pub(all) struct SubagentInfo {
   partial : SubagentPartial?
   /// The checkout the child works in.
   workspace : SubagentWorkspace
+  /// While the child waits to be admitted to its model endpoint, why; `None`
+  /// once it is admitted, and in a record that does not say.
+  queued : SubagentQueued?
+}
+
+///|
+/// A subagent waiting for room on its model endpoint before its session
+/// starts: it has made no model request and used none of its steps.
+#derive(Eq, Debug)
+pub(all) struct SubagentQueued {
+  /// Why it waits, in words.
+  reason : String
+  /// How many sessions are queued before it.
+  ahead : Int32
+}
+
+///|
+pub impl ToJson for SubagentQueued with fn to_json(self) {
+  { "reason": Json(self.reason), "ahead": Json(self.ahead) }
+}
+
+///|
+pub impl FromJson for SubagentQueued with fn from_json(json, path) {
+  guard json is { "reason": String(reason), "ahead": Number(ahead, ..), .. } else {
+    raise JsonDecodeError((path, "expected a subagent queue object"))
+  }
+  { reason, ahead: ahead.to_int(), }
 }
 
 ///|
@@ -442,6 +469,9 @@ pub impl ToJson for SubagentInfo with fn to_json(self) {
   if self.partial is Some(partial) {
     fields["partial"] = partial.to_json()
   }
+  if self.queued is Some(queued) {
+    fields["queued"] = ToJson::to_json(queued)
+  }
   Json::object(fields)
 }
 
@@ -494,6 +524,7 @@ pub impl FromJson for SubagentInfo with fn from_json(json, path) {
     report: job_optional(fields, "report", path),
     partial: job_optional(fields, "partial", path),
     workspace: job_required(fields, "workspace", path),
+    queued: job_optional(fields, "queued", path),
   }
 }
 

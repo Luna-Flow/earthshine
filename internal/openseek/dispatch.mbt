@@ -20,6 +20,7 @@ pub async fn dispatch() -> Unit {
   // same reason `--api-key` is not argparse-`required`.
   if name is ("run" | "serve") {
     @options.export_retry_overrides(m)
+    install_model_slots()
   }
   match name {
     "setup" => @installation.setup()
@@ -27,6 +28,20 @@ pub async fn dispatch() -> Unit {
     "serve" => @serve.run_serve_command(m)
     "mcp" => @commands.run_mcp_command(m)
     "sessions" => @commands.run_sessions_command(m)
+    "slots" => @commands.run_slots_command(m)
     name => fail("unhandled subcommand: \{name}")
   }
+}
+
+///|
+/// Route every model request of this engine through the endpoint's slots,
+/// which every engine process on the machine shares (`@luna_slots`), unless
+/// they are switched off. The process's name among the holders is its start
+/// time and a random salt.
+async fn install_model_slots() -> Unit {
+  guard @luna_slots.SlotSettings::from_env() is Some(settings) else { return }
+  let process = "\{@env.now()}-\{@setup.random_salt()}"
+  @client.install_request_slots(
+    Some(@luna_slots.request_slots(settings, process~)),
+  )
 }

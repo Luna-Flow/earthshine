@@ -9,6 +9,9 @@ import {
 }
 
 // Values
+pub fn endpoint_url(@deepseek.Model, api_url? : String) -> String
+
+pub fn install_request_slots(RequestSlots?) -> Unit
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -61,8 +64,32 @@ pub fn Client::context_window(Self) -> Int32
 pub fn Client::supports_image_input(Self) -> Bool
 pub async fn Client::upload_image(Self, Bytes, filename~ : String, expires_after_seconds? : Int32, timeout_ms? : Int32) -> UploadedFile
 
+pub(all) struct RequestSlots {
+  acquire : async (String, (SlotWait) -> Unit) -> SlotHold
+}
+
+pub(all) struct SlotHold {
+  release : async (SlotOutcome) -> Unit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SlotOutcome {
+  Succeeded
+  TooMany
+  Failed
+  Abandoned
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SlotWait {
+  endpoint : String
+  limit : Int32
+  in_use : Int32
+  ahead : Int32
+}
+
 type StreamHandler
-pub fn StreamHandler::StreamHandler(on_content_delta~ : async (String) -> Unit, on_reasoning_delta? : async (String) -> Unit, on_retry? : (Int32, Int32, String) -> Unit) -> Self
+pub fn StreamHandler::StreamHandler(on_content_delta~ : async (String) -> Unit, on_reasoning_delta? : async (String) -> Unit, on_retry? : (Int32, Int32, String) -> Unit, on_slot_wait? : (SlotWait) -> Unit) -> Self
 
 #derive(@debug.Debug)
 pub struct UploadedFile {

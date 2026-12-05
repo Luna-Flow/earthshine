@@ -20,6 +20,7 @@ async test "a recorded outcome stays running until its terminal record is publis
           kind: "worker",
           label: "capture",
           session: "s",
+          queued: None,
           launch: Direct,
           max_steps: None,
           outcome: Some(Captured),

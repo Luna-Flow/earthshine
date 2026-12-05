@@ -10,6 +10,8 @@ import {
   "moonbitlang/openseek/agent_subrun",
   "moonbitlang/openseek/agent_subrun/inbox",
   "moonbitlang/openseek/luna_tool",
+  "moonbitlang/openseek/luna_slots",
+  "moonbitlang/openseek/deepseek/client",
   "moonbitlang/openseek/agent_tool",
   "moonbitlang/core/argparse",
   "moonbitlang/core/async",

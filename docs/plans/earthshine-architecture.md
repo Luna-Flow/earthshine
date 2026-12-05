@@ -887,6 +887,21 @@ Two kinds of resource, one ledger. The priorities people set apply to both.
 - Tokens and money are not budgeted. An insufficient balance (402) is an
   environment failure and suspends sessions.
 - Reports are never rejected for length; see [Long text](#long-text).
+- **As built (S3).** The limiters, places and ledger live in lock files per
+  endpoint shared by every engine process on the machine, not in the
+  desktop host, so a CLI run and its subagents are covered without it; see
+  [Model slots and admission](earthshine-openseek-changes.md#model-slots-and-admission-s3).
+  Subagents are admitted; top-level sessions are not yet.
+- **Suspension by priority, still to build.** A slot wait already happens at a
+  step boundary, in priority order. What remains: when a wait passes a
+  threshold, or when the places in use exceed `limit * factor` after the
+  limit shrank, the engine applies `to_suspend` to the admitted sessions of
+  the endpoint, records `Suspended(InsufficientResources)` for each chosen
+  session through `luna_tool`'s suspension log, and holds it at its next step
+  boundary without a slot; when room returns `resume_order` picks who goes
+  on, and each records `Resumed` and is told it was suspended because
+  resources ran short, for how long, and that this was the framework's
+  shortfall.
 
 **Machine resources.** Every command a session runs goes through the
 scheduler, so it cannot be bypassed. Scripts keep the wasm sandbox but cannot
@@ -1191,7 +1206,7 @@ what it makes.
 | S0 Vocabulary | The terms of both pages on one page | Every later page uses only them |
 | S1 Data layer, minimal | Datom log, typed attributes, rebuilt views, simple queries, the reference evaluator | SQLite and the reference evaluator agree on generated data; no SQL is written by hand |
 | S2 Sessions and suspension | Session record and statuses, resuming from the journal, the suspension log and resuming, telling a session its model changed, archive | After a 429 the session is suspended and the same session resumes with its memory; at its step limit it is suspended and resumes only by an approved act; the suspension log reaches it whole when it resumes |
-| S3 Execution and model requests | OpenSeek's turn endings mapped to suspension, the per-endpoint limiter, admission, suspension by priority when resources are insufficient | 16 subagents requested against a four-slot proxy: none starts that cannot run, none fails; lower priority is suspended and resumes by itself when room returns; the accounting has no remainder |
+| S3 Execution and model requests | OpenSeek's turn endings mapped to suspension, the per-endpoint limiter, admission, suspension by priority when resources are insufficient | 16 subagents requested against a four-slot proxy: none starts that cannot run, none fails; lower priority is suspended and resumes by itself when room returns; the accounting has no remainder. Built: the limiter, admission of subagents and the ledger, checked by `tests/integration/model_slots.mbtx`; suspension by priority is designed under [Resources](#resources) and not built |
 | S4 Seeing what it makes | Code the agent writes is run and rendered, it looks at the result and revises from what it saw; the interface in Luna-Flow's look | The agent renders a drawing and revises it from what it sees; "I cannot see this" is a possible answer; the interface takes every colour from the token files, with no hard-coded colour left |
 | S5 Machine resources | The three classes, process groups, callbacks on overrun, the person's reserve, pausing by priority | Each incident of floating's machine scheduler is a test: an orphaned process, a looping test, a wide build under a per-session cap, a timing run under outside load |
 | S6 Tasks | The task contract, stop rules, outcomes, `save_evidence`, `report`; `rille` as the first plugin | `rille` submits, claims and updates tasks continuously; nothing found is lost through suspension or a step limit |

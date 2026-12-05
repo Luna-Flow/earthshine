@@ -304,7 +304,11 @@ fn subagent_output(
   )
   match info.outcome {
     None => {
-      let state = if running { "running" } else { "ending" }
+      let state = match info.queued {
+        Some(queued) if running =>
+          "queued (\{queued.reason}; it starts by itself when room returns, and has made no model request)"
+        _ => if running { "running" } else { "ending" }
+      }
       content.write_string(
         "\{state}: wait with job_wait (job_ids=[\"\{job_id}\"]), or stop it with job_stop.\n",
       )

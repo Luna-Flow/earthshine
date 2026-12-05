@@ -500,6 +500,7 @@ fn subagent_job(
       kind: "explore",
       label: "find the parser",
       session: "parent-sr-3",
+      queued: None,
       launch: Direct,
       max_steps: None,
       outcome,

@@ -23,6 +23,19 @@ pub(all) enum Event {
   /// represented by `agent_session.SessionItem`, and therefore never appended
   /// to `session.jsonl`.
   StreamRetry(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  /// The current step's model request is waiting for a free slot on its
+  /// endpoint before it is sent: `limit` is the endpoint's current limit,
+  /// `in_use` how many slots are held, and `ahead` how many requests wait
+  /// before this one. Emitted when the wait begins and whenever those change;
+  /// the wait ends when the request's stream starts or the step moves on.
+  /// Waiting is not a failure and spends no retry. Transient controller
+  /// state, like `StreamRetry`.
+  ModelSlotWait(
+    endpoint~ : String,
+    limit~ : Int32,
+    in_use~ : Int32,
+    ahead~ : Int32,
+  )
   AgentAborted(reason~ : String)
   AgentFinished(answer~ : String)
   MaxStepsExhausted

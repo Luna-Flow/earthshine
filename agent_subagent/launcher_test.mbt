@@ -102,7 +102,7 @@ async fn Harness::start(
       launch=Direct,
       validate=validate.unwrap_or(accept),
     ) {
-    Started(job_id~, session~) => (job_id, session)
+    Started(job_id~, session~, ..) => (job_id, session)
     Busy => fail("unexpected Busy")
     WorkersBusy(_) => fail("unexpected worker limit")
     Unavailable(reason) => fail("unexpected Unavailable: \{reason}")
@@ -560,5 +560,52 @@ async test "a child that left no transcript has no partial account" {
     let info = h.settled(job_id)
     assert_true(info.outcome is Some(NoReport))
     assert_eq(info.partial, None)
+  })
+}
+
+///|
+/// A child that waits for room on its model endpoint reports it in its
+/// admission file: its job shows it queued, with why, until it reports it
+/// was admitted; then it runs and reports as usual.
+#cfg(not(platform="windows"))
+async test "a child queued for its endpoint shows queued until it is admitted" {
+  @async.with_task_group(group => {
+    let h = harness(
+      group,
+      (
+        #|printf '{"state":"queued","reason":"4 sessions fill the room","ahead":2}' > "$RESULT.admission"
+        #|while [ ! -e "$RESULT.go" ]; do sleep 0.05; done
+        #|printf '{"state":"admitted"}' > "$RESULT.admission"
+        #|sleep 0.5
+        #|result '"status":"completed","output":{"answer":"42"}'
+      ),
+    )
+    let (job_id, session) = h.start()
+    let result = "\{h.root}/results/\{session}.result.json"
+    let mut queued : @protocol.SubagentQueued? = None
+    for _ in 0..<200 {
+      queued = h.launcher.subagent(job_id).bind(info => info.queued)
+      if queued is Some(_) {
+        break
+      }
+      @async.sleep(25)
+    }
+    assert_eq(queued, Some({ reason: "4 sessions fill the room", ahead: 2, }))
+    // A queued job's record carries it to every client.
+    assert_true(
+      h.events.any(record => record.subagent is Some({ queued: Some(_), .. })),
+    )
+    @fs.write_text(result + ".go", "")
+    for _ in 0..<200 {
+      if h.launcher.subagent(job_id) is Some({ queued: None, .. }) {
+        break
+      }
+      @async.sleep(25)
+    }
+    assert_true(h.launcher.subagent(job_id) is Some({ queued: None, .. }))
+    let info = h.settled(job_id)
+    assert_true(info.outcome is Some(Captured))
+    // Settling removes what the child left beside its result.
+    assert_false(@fs.exists(result + ".admission"))
   })
 }

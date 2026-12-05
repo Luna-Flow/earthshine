@@ -68,6 +68,10 @@ async fn AgentLoop::wait_for_jobs(
           }
           "\{id} \{@agent_subagent.describe_outcome(outcome)}\{partial}\{change}"
         }
+        // A subagent waiting for room on its model endpoint.
+        Some(
+          { subagent: Some({ queued: Some(queued), .. }), status: Running, .. },
+        ) => "\{id} queued: \{queued.reason}"
         Some(job) => {
           let status = match job.status {
             Running => "running"

@@ -29,6 +29,7 @@ Commands:
   run       Run one task headlessly; print its answer on stdout and its progress on stderr.
   serve     Session server: read JSONL commands (prompt/steer/cancel/compact/goal) from stdin.
   mcp       List configured MCP servers and the tools they expose.
+  slots     Show each model endpoint's shared slots, admission queue and ledger.
   sessions  Manage durable sessions.
 
 Options:
@@ -307,6 +308,29 @@ demo
 {"version":1,"id":"demo","system_prompt":"system","events":[{"sequence":1,"item":{"kind":"user","payload":{"content":"hello"}}},{"sequence":2,"item":{"kind":"assistant","payload":{"content":"answer","tool_calls":[]}}}]}
 compacted session demo events 1..2; last_sequence=3
 {"version":1,"id":"demo","system_prompt":"system","events":[{"sequence":1,"item":{"kind":"user","payload":{"content":"hello"}}},{"sequence":2,"item":{"kind":"assistant","payload":{"content":"answer","tool_calls":[]}}},{"sequence":3,"item":{"kind":"summary","payload":{"content":"hello and answer","from_sequence":1,"to_sequence":2}}}]}
+```
+
+## `earthshine slots` Shows The Shared Model Slots
+
+Every `run` and `serve` on this machine takes a slot on its model endpoint
+before each model request, and a subagent waits for an admission place before
+its session starts. The slots live under `~/.earthshine/endpoints`
+(`EARTHSHINE_SLOTS_DIR` moves them) and are shared by every engine process.
+`slots` reads them offline: each endpoint's current limit, what is held and
+waiting, and whether its ledger balances. `EARTHSHINE_MODEL_SLOTS=off` turns
+them off.
+
+```mooncram
+$ sh <<'EOF'
+> tmp=$(mktemp -d)
+> EARTHSHINE_SLOTS_DIR="$tmp" openseek.exe slots | sed "s|$tmp|TMP|"
+> EARTHSHINE_SLOTS_DIR="$tmp" openseek.exe slots --format json
+> EARTHSHINE_MODEL_SLOTS=off openseek.exe slots
+> rm -rf "$tmp"
+> EOF
+no endpoint has been used under TMP
+[]
+model slots are off
 ```
 
 ## `earthshine sessions fork` Continues A Conversation Another Way
