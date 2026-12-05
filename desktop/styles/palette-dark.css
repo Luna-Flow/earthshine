@@ -19,12 +19,13 @@
   --dark-accent-soft: #2e1a2b;
   --dark-accent-border: #4d2a47;
   --dark-text-selection: #4a2b45;
-  --dark-success: #7fd19a;
-  --dark-danger: #ff8f86;
-  --dark-danger-soft: #2c1a1a;
-  --dark-danger-border: #4b2d2d;
-  --dark-warning: #e7b85c;
-  --dark-info: #9db8e0;
+  --dark-success: #2dcb65;
+  --dark-danger: #fc5950;
+  --dark-danger-soft: #351e20;
+  --dark-danger-border: #5a2929;
+  --dark-warning: #ffa914;
+  --dark-info: #4699fe;
+  --dark-merged: #b180fc;
 
   /* Syntax: the Tropical Punch gradient (#ffe14d, #ff9f1c, #ff4f79,
      #b5179e, #5a189a), each stop moved along its own hue until it reads at

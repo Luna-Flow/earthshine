@@ -17,12 +17,13 @@
   --light-accent-soft: #f7eaf4;
   --light-accent-border: #ebc8e3;
   --light-text-selection: #efd6ea;
-  --light-success: #2f6b3a;
-  --light-danger: #b3261e;
+  --light-success: #047e39;
+  --light-danger: #be2323;
   --light-danger-soft: #fbecea;
   --light-danger-border: #f0d0cc;
-  --light-warning: #8a5a00;
-  --light-info: #3d5a80;
+  --light-warning: #a35a00;
+  --light-info: #0161bd;
+  --light-merged: #773ac1;
 
   /* Syntax: the Tropical Punch gradient (#ffe14d, #ff9f1c, #ff4f79,
      #b5179e, #5a189a), each stop moved along its own hue until it reads at
