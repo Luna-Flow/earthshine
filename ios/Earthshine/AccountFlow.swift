@@ -2,7 +2,9 @@ import CryptoKit
 import Foundation
 
 enum Console {
-    static let origin = URL(string: "https://moonbit365.com")!
+    // The Earthshine relay (`relay/`); must match `@protocol.RelayOrigin`,
+    // ConsoleNavigation.js and package-browser.py.
+    static let origin = URL(string: "https://earthshine-relay.luna-flow.workers.dev")!
     static let home = origin.appending(path: "cloud")
 
     static func owns(_ url: URL?) -> Bool {

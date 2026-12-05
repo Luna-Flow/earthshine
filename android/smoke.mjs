@@ -12,7 +12,7 @@ if (!serial) throw new Error('Set ANDROID_SERIAL to the test emulator');
 const adb = `${process.env.ANDROID_HOME}/platform-tools/adb`;
 const run = (...args) => execFileSync(adb, ['-s', serial, ...args], { encoding: 'utf8' }).trim();
 const pkg = 'cn.lunaflow.earthshine.debug';
-const home = 'https://moonbit365.com/console/android/index.html';
+const home = 'https://earthshine-relay.luna-flow.workers.dev/console/android/index.html';
 const device = (await _android.devices()).find(candidate => candidate.serial() === serial);
 if (!device) throw new Error('Test emulator is not connected');
 const page = await (await device.webView({ pkg })).page();
