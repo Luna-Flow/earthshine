@@ -198,7 +198,13 @@ test "append leaves the original session unchanged" {
       #|      {
       #|        sequence: 1,
       #|        ts: 0,
-      #|        item: User({ content: Content([Text("hello")]), submission_id: None }),
+      #|        item: User(
+      #|          {
+      #|            content: Content([Text("hello")]),
+      #|            submission_id: None,
+      #|            delivery: None,
+      #|          },
+      #|        ),
       #|      },
       #|    ]>,
       #|  last_sequence: 1,
@@ -225,7 +231,13 @@ test "append_event returns the durable event" {
       #|{
       #|  sequence: 1,
       #|  ts: 0,
-      #|  item: User({ content: Content([Text("hello")]), submission_id: None }),
+      #|  item: User(
+      #|    {
+      #|      content: Content([Text("hello")]),
+      #|      submission_id: None,
+      #|      delivery: None,
+      #|    },
+      #|  ),
       #|}
     ),
   )
@@ -378,7 +390,13 @@ test "summary replaces covered events in model projection only" {
       #|      {
       #|        sequence: 1,
       #|        ts: 0,
-      #|        item: User({ content: Content([Text("old user")]), submission_id: None }),
+      #|        item: User(
+      #|          {
+      #|            content: Content([Text("old user")]),
+      #|            submission_id: None,
+      #|            delivery: None,
+      #|          },
+      #|        ),
       #|      },
       #|      {
       #|        sequence: 2,
@@ -563,7 +581,13 @@ test "session JSON round-trips events" {
       #|      {
       #|        sequence: 1,
       #|        ts: 0,
-      #|        item: User({ content: Content([Text("hello")]), submission_id: None }),
+      #|        item: User(
+      #|          {
+      #|            content: Content([Text("hello")]),
+      #|            submission_id: None,
+      #|            delivery: None,
+      #|          },
+      #|        ),
       #|      },
       #|      { sequence: 2, ts: 0, item: Terminal(Finished("done")) },
       #|    ]>,

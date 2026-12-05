@@ -107,6 +107,27 @@ pub fn SessionId::generated(
 struct UserMessage {
   content : Content
   submission_id : String?
+  /// How the content reached the model. Absent for direct input, which is
+  /// every message written before envelopes existed.
+  delivery : Delivery?
+}
+
+///|
+/// How a counterpart's message reaches the model.
+///
+/// The content is always stored in full on the `UserMessage`, so the person's
+/// transcript shows what they wrote. Only the model-facing projection differs.
+#derive(Eq, Debug, ToJson, FromJson)
+pub(all) enum Delivery {
+  /// The model sees an envelope: an id and a plain description, never the
+  /// text. The text enters its context only through the `open` tool. A
+  /// `held` envelope arrived while the session was blocking its counterpart:
+  /// it projects as nothing until the session asks for held envelopes.
+  Envelope(id~ : String, description~ : String, held~ : Bool)
+  /// The counterpart stopped the running turn to say this at once ("send
+  /// now"). The model sees the text directly, after a line saying that it
+  /// was stopped.
+  Interrupt
 }
 
 ///|
@@ -135,8 +156,24 @@ fn SessionToolCall::to_deepseek(self : SessionToolCall) -> @deepseek.ToolCall {
 pub fn UserMessage::UserMessage(
   content : Content,
   submission_id? : String,
+  delivery? : Delivery,
 ) -> UserMessage {
-  { content, submission_id, }
+  { content, submission_id, delivery, }
+}
+
+///|
+/// How the content reached the model; `None` for direct input.
+pub fn UserMessage::delivery(self : UserMessage) -> Delivery? {
+  self.delivery
+}
+
+///|
+/// Return the same message delivered as `delivery`.
+pub fn UserMessage::with_delivery(
+  self : UserMessage,
+  delivery : Delivery,
+) -> UserMessage {
+  { ..self, delivery: Some(delivery), }
 }
 
 ///|
@@ -609,6 +646,17 @@ pub fn Session::events(self : Session) -> @vector.Vector[SessionEvent] {
 /// snapshots before appending.
 pub fn Session::last_sequence(self : Session) -> Int32 {
   self.last_sequence
+}
+
+///|
+/// The most recently appended item, or `None` for an empty session.
+pub fn Session::last_item(self : Session) -> SessionItem? {
+  let events = self.events
+  if events.length() == 0 {
+    None
+  } else {
+    Some(events[events.length() - 1].item)
+  }
 }
 
 ///|
