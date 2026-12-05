@@ -55,6 +55,17 @@ permission question. The child's `allow` deletes the file and its `deny`
 keeps it; either way it saw the user's message and its transcript records the
 verdict.
 
+`tests/integration/model_slots.mbtx` (also under `just test-subagents`) is
+milestone S3's check. A local proxy serves four requests at once and refuses
+the rest with HTTP 429 "Too many concurrent proxy requests"; the parent starts
+16 explore subagents in one batch against it, with its model slots in a fresh
+`EARTHSHINE_SLOTS_DIR` and a limiter that starts at six. Every child must
+report, and the run must succeed; the ledger must show each slot and
+admission place taken within the room the limit allowed at that moment; some
+children must have been shown to the parent as queued; the 429s must have
+lowered the limit; and `earthshine slots --format json` must find nothing
+held or waiting and no remainder in the ledger.
+
 # File artifact scripts
 
 The bundled artifact scripts and example projects run through the real mbtx tool

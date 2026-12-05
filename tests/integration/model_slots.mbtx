@@ -1,0 +1,314 @@
+---
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/http",
+  "moonbitlang/async/process",
+  "moonbitlang/async/socket",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+---
+
+///|
+/// Milestone S3's check: 16 subagents requested against a proxy that serves
+/// four requests at once. A local server stands in for the proxy: it answers
+/// at most four requests at a time and refuses the rest with HTTP 429 "Too
+/// many concurrent requests", as the MoonBit365 proxy does. The parent starts
+/// 16 explore subagents in one batch, waits until each has reported, and
+/// finishes. The run shares its model slots through a fresh
+/// EARTHSHINE_SLOTS_DIR whose limiter starts at six, above what the proxy
+/// serves, so the limiter has to learn the limit from the 429s.
+///
+/// Checked: none fails (every child reports, the run succeeds); none starts
+/// that cannot run (every admission and every slot in the ledger was taken
+/// within the room the limit allowed at that moment, and some children were
+/// queued, as job_output or job_wait showed the parent); the 429s lowered
+/// the limit; and `earthshine slots` finds the ledger balanced with nothing
+/// held.
+fn tool_call(index : Int, id : String, name : String, args : Json) -> Json {
+  {
+    "index": index,
+    "id": id,
+    "type": "function",
+    "function": { "name": name, "arguments": args.stringify() },
+  }
+}
+
+///|
+fn calls(list : Array[Json]) -> Json {
+  { "tool_calls": Json::array(list) }
+}
+
+///|
+fn tool_names(request : Json) -> Array[String] {
+  guard request is { "tools": Array(tools), .. } else { return [] }
+  tools.filter_map(tool => {
+    match tool {
+      { "function": { "name": String(name), .. }, .. } => Some(name)
+      _ => None
+    }
+  })
+}
+
+///|
+const Children : Int = 16
+
+///|
+const ProxySlots : Int = 4
+
+///|
+/// The job id the `subagent` tool announced for scout `n`.
+fn job_of(messages : String, n : Int) -> String? {
+  let marker = "Started subagent job "
+  for part in messages.split(marker) {
+    let part = part.to_owned()
+    if part.contains("(explore: scout \{n})") {
+      return part.split(" ").next().map(id => id.to_owned())
+    }
+  }
+  None
+}
+
+///|
+/// The parent's moves: start all 16 in one batch, then wait for those that
+/// have not reported, then finish.
+fn parent_turn(messages : String) -> Json {
+  let ids : Array[(Int, String?)] = []
+  for n in 1..=Children {
+    ids.push((n, job_of(messages, n)))
+  }
+  if ids.all(pair => pair.1 is None) {
+    let starts : Array[Json] = []
+    for n in 1..=Children {
+      starts.push(
+        tool_call(n - 1, "start-\{n}", "subagent", {
+          "kind": "explore",
+          "input": { "query": "MARK-\{n}: where is the answer defined?" },
+          "label": "scout \{n}",
+        }),
+      )
+    }
+    return calls(starts)
+  }
+  let pending : Array[Json] = []
+  for pair in ids {
+    guard pair.1 is Some(id) else { abort("scout \{pair.0} was not started: \{messages}") }
+    if !messages.contains("job \{id} (explore: scout \{pair.0}) reported") {
+      pending.push(Json::string(id))
+    }
+  }
+  if pending.is_empty() {
+    calls([tool_call(0, "done", "finish", { "answer": "all 16 scouts reported" })])
+  } else if !messages.contains("queued (") && !messages.contains("It is queued:") {
+    // Look at one child first: some must be queued while the rest run.
+    calls([tool_call(0, "look", "job_output", { "job_id": pending[pending.length() - 1] })])
+  } else {
+    calls([tool_call(0, "wait", "job_wait", { "job_ids": Json::array(pending) })])
+  }
+}
+
+///|
+/// The child whose query carries `MARK-n`.
+fn child_mark(messages : String) -> String {
+  guard messages.split("MARK-").nth(1) is Some(tail) else { return "?" }
+  String::from_iter(tail.iter().take_while(ch => ch is ('0'..='9')))
+}
+
+///|
+async fn run(executable : String) -> Unit {
+  let directory = @fs.tmpdir(prefix="earthshine-model-slots-")
+  defer @fs.rmdir(directory, recursive=true)
+  let store_root = directory + "/store"
+  let slots_dir = directory + "/endpoints"
+  @fs.mkdir(directory + "/ws", recursive=true)
+  @fs.write_file(directory + "/ws/answer.mbt", "let answer = 42\n")
+  // What the proxy saw.
+  let in_flight = Ref(0)
+  let most_in_flight = Ref(0)
+  let refused = Ref(0)
+  let answered : Map[String, Int] = Map([])
+  let env = {
+    "DEEPSEEK": "key",
+    "EARTHSHINE_SLOTS_DIR": slots_dir,
+    "EARTHSHINE_MODEL_SLOTS_START": "6",
+    "EARTHSHINE_MODEL_SLOTS_CEILING": "8",
+    "EARTHSHINE_RETRY_BACKOFF_MS": "50",
+  }
+  let mut port = 0
+  @async.with_timeout(300000, () => {
+    @async.with_task_group(group => {
+      let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+      port = server.addr.port()
+      group.spawn_bg(no_wait=true) <| () => {
+        server.run_forever(
+          (_, body, conn) => {
+            let request = @json.parse(body.read_all().text())
+            if in_flight.val >= ProxySlots {
+              refused.val += 1
+              conn.send_response(429, "Too Many Requests", extra_headers={
+                "Content-Type": "text/plain",
+              })
+              conn.write("Too many concurrent proxy requests")
+              conn.end_response()
+              conn.close()
+              return
+            }
+            in_flight.val += 1
+            most_in_flight.val = most_in_flight.val.max(in_flight.val)
+            defer {
+              in_flight.val -= 1
+            }
+            // Long enough for requests to overlap.
+            @async.sleep(150)
+            if !(request is { "stream": True, .. }) {
+              conn.send_response(200, "OK", extra_headers={
+                "Content-Type": "application/json",
+              })
+              let response : Json = {
+                "choices": [{ "message": { "content": "{\"text\":null}" } }],
+              }
+              conn.write(response.stringify())
+              conn.end_response()
+              conn.close()
+              return
+            }
+            let messages = request.stringify()
+            let delta : Json = if tool_names(request).contains("submit_answer") {
+              let mark = child_mark(messages)
+              answered[mark] = answered.get(mark).unwrap_or(0) + 1
+              calls([
+                tool_call(0, "child-\{mark}", "submit_answer", {
+                  "schema_version": 1,
+                  "answer": "answer \{mark}",
+                  "citations": [{ "file": "answer.mbt", "line": 1 }],
+                }),
+              ])
+            } else {
+              parent_turn(messages)
+            }
+            conn.send_response(200, "OK", extra_headers={
+              "Content-Type": "text/event-stream",
+            })
+            let payload : Json = { "choices": [{ "delta": delta }] }
+            conn.write("data: \{payload.stringify()}\n\ndata: [DONE]\n\n")
+            conn.end_response()
+            conn.close()
+          },
+          max_connections=64,
+          allow_failure=false,
+        )
+      }
+      let (reader, child_stdout) = @process.read_from_process()
+      defer reader.close()
+      let (errors, child_stderr) = @process.read_from_process()
+      defer errors.close()
+      let process = @process.spawn(
+        group,
+        executable,
+        [
+          "run", "--dir", directory + "/ws", "--api-key", "key", "--model", "deepseek-flash",
+          "--api-url", "http://127.0.0.1:\{port}/chat/completions",
+          "--max-steps", "60", "--mcp-config", "", "--session", "parent", "--session-root",
+          store_root, "Ask sixteen scouts and report.",
+        ],
+        extra_env=env,
+        stdout=child_stdout,
+        stderr=child_stderr,
+        cancel_handler=@process.hard_cancel(),
+      )
+      let stdout = group.spawn(() => reader.read_all().text())
+      let stderr = group.spawn(() => errors.read_all().text())
+      let code = process.wait()
+      let out = stdout.wait()
+      let err = stderr.wait()
+      guard code == 0 else { fail("CLI exit \{code}\nstdout: \{out}\nstderr: \{err}") }
+      assert_true(out.contains("all 16 scouts reported"), msg="stdout: \{out}\nstderr: \{err}")
+      server.close()
+    })
+  })
+  // None fails: every child answered once and left its report.
+  for n in 1..=Children {
+    assert_eq(answered.get("\{n}"), Some(1), msg="scout \{n}")
+    let dir = "\{store_root}/sessions/parent-sr-\{n}"
+    let report = @json.parse(@fs.read_file(dir + "/report.json").text())
+    assert_true(report is { "answer": String(_), .. }, msg=dir)
+  }
+  assert_true(most_in_flight.val <= ProxySlots)
+  // The limiter started above the proxy's limit, so it met 429s and learned.
+  assert_true(refused.val > 0, msg="the proxy never refused a request")
+  // The parent saw children queued while others ran.
+  let transcript = @fs.read_file(
+    store_root + "/sessions/parent/openseek_session-parent.jsonl",
+  ).text()
+  assert_true(
+    transcript.contains("It is queued:") || transcript.contains(" queued: ") ||
+    transcript.contains("queued ("),
+    msg="no child was reported queued",
+  )
+  // None starts that cannot run: each slot and place was taken within the
+  // room the limit allowed at that moment.
+  let key = "127.0.0.1-\{port}"
+  let lines = @fs.read_file("\{slots_dir}/\{key}/ledger.jsonl").text().split("\n")
+  let mut admitted = 0
+  for line in lines {
+    let line = line.to_owned()
+    guard !line.is_empty() else { continue }
+    match @json.parse(line) {
+      { "event": "admitted" | "acquired" as event, "held": Number(held, ..), "room": Number(room, ..), .. } => {
+        assert_true(held <= room, msg="\{event} beyond its room: \{line}")
+        if event is "admitted" {
+          admitted += 1
+        }
+      }
+      { "event": "admitted" | "acquired", .. } => fail("a taking without its room: \{line}")
+      _ => ()
+    }
+  }
+  assert_eq(admitted, Children)
+  // The accounting has no remainder, and nothing is held or waiting.
+  let status = @async.with_task_group(group => {
+    let (reader, output) = @process.read_from_process()
+    defer reader.close()
+    let process = @process.spawn(
+      group,
+      executable,
+      ["slots", "--format", "json"],
+      extra_env=env,
+      stdout=output,
+    )
+    let text = reader.read_all().text()
+    guard process.wait() == 0 else { fail("earthshine slots failed") }
+    @json.parse(text)
+  })
+  guard status is Array([{ "endpoint": String(endpoint), .. } as found]) && endpoint == key else {
+    fail("unexpected slots status: \{status.stringify()}")
+  }
+  guard found
+    is {
+      "limit": Number(limit, ..),
+      "slots_in_use": Number(0, ..),
+      "slots_waiting": Number(0, ..),
+      "places_in_use": Number(0, ..),
+      "places_waiting": Number(0, ..),
+      "ledger": { "slot_remainder": Number(0, ..), "place_remainder": Number(0, ..), .. },
+      ..
+    } else {
+    fail("the ledger does not balance: \{found.stringify()}")
+  }
+  assert_true(limit < 6.0, msg="the 429s did not lower the limit: \{found.stringify()}")
+  println(
+    "S3: \{Children} subagents against a \{ProxySlots}-slot proxy all reported; \{refused.val} requests refused while the limiter learned; the ledger balances: \{found.stringify()}",
+  )
+}
+
+///|
+fn main {
+  guard @env.args() is [_, executable] else {
+    fail("Usage: moon run tests/integration/model_slots.mbtx EXE")
+  }
+  run(@fs.realpath(executable))
+  println(
+    "PASS: none fails, none starts beyond its room, queued children start when room returns, and the slot ledger has no remainder",
+  )
+}
