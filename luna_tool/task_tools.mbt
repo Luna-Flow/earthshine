@@ -124,7 +124,7 @@ fn status_text(tasks : Tasks, id : @vocab.TaskId) -> String {
       } else {
         "claimed by \{by.value}"
       }
-    Some(Closed(Delivered)) => "completed"
+    Some(Closed(Completed)) => "completed"
     Some(Closed(Partial)) => "partial"
     Some(Closed(NeedsRescope(..))) => "needs rescope"
     Some(Closed(Declined(..))) => "declined"
@@ -167,10 +167,10 @@ pub fn Tasks::listing(self : Tasks) -> String {
     }
     lines.push(line)
   }
-  let stranded = self.graph.stranded()
-  if !stranded.is_empty() {
+  let orphaned = self.graph.orphaned()
+  if !orphaned.is_empty() {
     lines.push("")
-    for s in stranded {
+    for s in orphaned {
       lines.push(
         "Orphaned: \{s.task.value} waits on \{s.waits_on.map(t => t.value).join(", ")}, which did not go ahead.",
       )
@@ -432,7 +432,7 @@ fn Tasks::report_tool(self : Tasks) -> @agent_tool.AgentToolDefinition {
     }),
     execute=Async(arguments => {
       let outcome : @task.Outcome = match object_string(arguments, "outcome") {
-        Some("completed") => Delivered
+        Some("completed") => Completed
         Some("partial") => Partial
         _ =>
           return refuse(

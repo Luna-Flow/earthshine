@@ -13,8 +13,8 @@ pub let default_explore_max_steps : Int32 = 300
 /// child finished without a valid submission or the input is malformed.
 /// `instructions` hands over what the launcher posted since the last call
 /// (see `@agent_kind.execute_kind`): a scout can be redirected mid-search.
-/// `extra_tools` are offered beside the scout's own, such as the mail tools
-/// that open the envelopes those messages arrive in.
+/// `extra_tools` are offered beside the scout's own, such as the message
+/// tools that read the messages those notifications stand for.
 pub async fn run_child(
   input : Json,
   api_key~ : String,

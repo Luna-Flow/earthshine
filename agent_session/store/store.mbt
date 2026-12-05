@@ -1015,8 +1015,8 @@ pub async fn SessionStore::scratch_dir(
 }
 
 ///|
-/// Return the path of a session's life journal (see `luna_tool`): what the
-/// session did with its own life and mail. It lives in the session's own
+/// Return the path of a session's event log (see `luna_tool`): what the
+/// session did about its counterpart and its messages. It lives in the session's own
 /// directory, so it moves with archives and is removed with the session.
 pub fn SessionStore::luna_journal_path(
   self : SessionStore,

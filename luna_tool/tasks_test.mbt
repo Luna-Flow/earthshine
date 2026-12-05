@@ -169,7 +169,7 @@ async test "a cut-off last line is dropped and the log stays appendable" {
 }
 
 ///|
-test "the task log sits beside the life journal" {
+test "the task log sits beside the event log" {
   assert_eq(
     @luna_tool.task_log_path("/s/sessions/abc/luna.jsonl"),
     "/s/sessions/abc/tasks.jsonl",
@@ -189,13 +189,13 @@ async test "task tool descriptions follow the rules for every tool" {
         layer: Task,
         args: [],
         description: tool.description,
-        right: true,
+        guaranteed: true,
         control: false,
       }
       spec
     })
   let problems = @toolspec.lint(specs).filter(problem => {
-    !(problem is RightMissing(..))
+    !(problem is GuaranteedToolMissing(..))
   })
   assert_eq(problems, [])
   assert_true(tasks.tools().all(tool => !tool.is_program_callable()))

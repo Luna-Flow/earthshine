@@ -1,24 +1,25 @@
 ///|
-/// The session's own life and mail, for one engine process: its journal, the
-/// envelopes its counterpart's messages arrive in, its personal memory, and
-/// the tools it acts through.
+/// The session's own event log, messages and memory, for one engine process:
+/// its event log, the message notifications its counterpart's messages
+/// arrive as, its personal memory, and the tools it acts through.
 pub struct Luna {
   path : String
-  mut view : View
+  mut view : StatusView
   session : () -> @agent_session.Session
   clock : () -> Int64
   memory : PersonalMemory
 }
 
 ///|
-/// Load the journal at `path` (`<session dir>/luna.jsonl`). `session` returns
-/// the live session, which holds every message the envelopes stand for.
+/// Load the event log at `path` (`<session dir>/luna.jsonl`). `session`
+/// returns the live session, which holds every message the notifications
+/// stand for.
 pub async fn Luna::load(
   path : String,
   session~ : () -> @agent_session.Session,
   clock~ : () -> Int64,
 ) -> Luna {
-  let view = read_journal(path).fold(init=View::new(), (view, e) => {
+  let view = read_journal(path).fold(init=StatusView::new(), (view, e) => {
     view.apply(e)
   })
   let memory = PersonalMemory::load(
@@ -30,7 +31,7 @@ pub async fn Luna::load(
 }
 
 ///|
-/// The personal memory file beside the journal: `<session dir>/regolith.jsonl`.
+/// The personal memory file beside the event log: `<session dir>/regolith.jsonl`.
 fn memory_path(journal : String) -> String {
   match journal.rev_find("/") {
     Some(i) => journal[:i].to_owned() + "/regolith.jsonl"
@@ -39,10 +40,11 @@ fn memory_path(journal : String) -> String {
 }
 
 ///|
-/// What comes to mind on its own as `item` is appended to the session (see
-/// `PersonalMemory::comes_to_mind`): a turn's `opening` message, an opened
-/// envelope, or a failed tool call. Returns a runtime notice, or `None`.
-pub async fn Luna::comes_to_mind(
+/// What is recalled automatically as `item` is appended to the session (see
+/// `PersonalMemory::recall_automatically`): a turn's `opening` message, a
+/// message read with `read_message`, or a failed tool call. Returns a runtime
+/// notice, or `None`.
+pub async fn Luna::recall_automatically(
   self : Luna,
   item : @agent_session.SessionItem,
   opening~ : Bool,
@@ -50,31 +52,34 @@ pub async fn Luna::comes_to_mind(
   match item {
     User(message) if opening => {
       let words = match message.delivery() {
-        Some(Envelope(..)) => None
+        Some(Notification(..)) => None
         _ => Some(message.content().text())
       }
-      self.memory.comes_to_mind(
+      self.memory.recall_automatically(
         Opening(words~, from_counterpart=message.submission_id() is Some(_)),
       )
     }
-    Tool(result) if result.tool_name() is ("remember" | "recall" | "remind_me") =>
+    Tool(result) if result.tool_name()
+      is ("write_memory" | "search_memory" | "read_memory" | "set_reminder") =>
       None
     Tool(result) if result.is_error() =>
-      self.memory.comes_to_mind(ToolFailed(text=result.content().text()))
-    Tool(result) if result.tool_name() == "open" =>
-      self.memory.comes_to_mind(Opened(text=result.content().text()))
+      self.memory.recall_automatically(ToolFailed(text=result.content().text()))
+    Tool(result) if result.tool_name() == "read_message" =>
+      self.memory.recall_automatically(
+        MessageRead(text=result.content().text()),
+      )
     _ => None
   }
 }
 
 ///|
-/// The journal as folded so far.
-pub fn Luna::view(self : Luna) -> View {
+/// The event log as folded so far.
+pub fn Luna::view(self : Luna) -> StatusView {
   self.view
 }
 
 ///|
-async fn Luna::record(self : Luna, event : LifeEvent) -> Unit {
+async fn Luna::record(self : Luna, event : LunaEvent) -> Unit {
   append_journal(self.path, event)
   self.view = self.view.apply(event)
 }
@@ -86,31 +91,32 @@ fn Luna::now(self : Luna) -> Double {
 
 ///|
 /// How a counterpart's message is delivered when it is appended as event
-/// `sequence`. A message sent with "send now" stops the turn and is read at
-/// once, unless the session has left or blocks its counterpart: then it is an
-/// envelope like any other. Every other message arrives as an envelope, held
-/// while the session blocks its counterpart.
+/// `sequence`. A message sent as an `interrupt` ("Send now") interrupts the
+/// turn and is read at once, unless the session has left or mutes its
+/// counterpart: then it is a message notification like any other. Every
+/// other message arrives as a message notification, marked muted while the
+/// session mutes its counterpart.
 pub fn Luna::delivery(
   self : Luna,
   content : @agent_session.Content,
   sequence~ : Int32,
-  urgent~ : Bool,
+  interrupt~ : Bool,
 ) -> @agent_session.Delivery {
-  if urgent && self.view.presence is Present && !self.view.blocked {
+  if interrupt && !self.view.has_left() && !self.view.muted {
     Interrupt
   } else {
-    Envelope(
+    Notification(
       id="m\{sequence}",
-      description=describe(content),
-      held=self.view.blocked,
+      summary=format_summary(content),
+      muted=self.view.muted,
     )
   }
 }
 
 ///|
-/// The plain description an envelope carries: the form of the message, never
-/// a judgment of it.
-pub fn describe(content : @agent_session.Content) -> String {
+/// The format summary a message notification carries: the form of the
+/// message, never a judgment of it.
+pub fn format_summary(content : @agent_session.Content) -> String {
   let form = @lagrange.FormFilter::new().describe(content.text())
   let images = content.0.filter(part => part is Image(_)).length()
   match images {
@@ -121,28 +127,30 @@ pub fn describe(content : @agent_session.Content) -> String {
 }
 
 ///|
-/// The stored message an envelope stands for, with its delivery.
+/// The stored message a notification stands for, and whether it arrived
+/// while muted.
 fn Luna::find(self : Luna, id : String) -> (@agent_session.UserMessage, Bool)? {
   for event in (self.session)().events() {
     if event.item() is User(message) &&
-      message.delivery() is Some(Envelope(id=found, held~, ..)) &&
+      message.delivery() is Some(Notification(id=found, muted~, ..)) &&
       found == id {
-      return Some((message, held))
+      return Some((message, muted))
     }
   }
   None
 }
 
 ///|
-/// The envelopes held while blocking that the session has not asked for yet.
-fn Luna::held(self : Luna) -> Array[(String, String)] {
-  let held = []
+/// The messages that arrived while muted and that the session has not listed
+/// yet, as `(id, format summary)`.
+fn Luna::unlisted_muted(self : Luna) -> Array[(String, String)] {
+  let muted = []
   for event in (self.session)().events() {
     if event.item() is User(message) &&
-      message.delivery() is Some(Envelope(id~, description~, held=true)) &&
-      !self.view.announced(id) {
-      held.push((id, description))
+      message.delivery() is Some(Notification(id~, summary~, muted=true)) &&
+      !self.view.listed(id) {
+      muted.push((id, summary))
     }
   }
-  held
+  muted
 }

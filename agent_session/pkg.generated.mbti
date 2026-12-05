@@ -26,17 +26,17 @@ pub const GoalReminderPrefix : String = "[goal reminder]"
 
 pub const GoalUnblockedNotice : String = "[goal unblocked]"
 
-pub const InterruptNotice : String = "[your counterpart stopped what you were doing to say this now]"
+pub const InterruptNotice : String = "[your counterpart interrupted your turn to say this now]"
 
 pub const MaxStepsExhaustedMessage : String = "max steps exhausted"
 
 pub const PlanReminderPrefix : String = "[plan reminder]"
 
-pub fn envelope_model_text(id~ : String, description~ : String) -> String
-
 pub fn goal_baseline_notice(sha~ : String, dirty~ : Bool) -> String
 
 pub fn goal_marker(String) -> GoalMarker?
+
+pub fn notification_model_text(id~ : String, summary~ : String) -> String
 
 pub fn parse_goal_baseline(String) -> GoalBaseline?
 
@@ -57,11 +57,12 @@ pub fn AssistantMessage::tool_calls(Self) -> Array[@deepseek.ToolCall]
 pub fn AssistantMessage::usage(Self) -> TokenUsage?
 pub fn AssistantMessage::with_usage(Self, @deepseek.Usage) -> Self
 
-#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum Delivery {
-  Envelope(id~ : String, description~ : String, held~ : Bool)
+  Notification(id~ : String, summary~ : String, muted~ : Bool)
   Interrupt
 }
+pub impl @json.FromJson for Delivery
 
 #derive(Eq, @debug.Debug)
 pub(all) struct GoalBaseline {

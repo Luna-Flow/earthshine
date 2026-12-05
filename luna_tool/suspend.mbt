@@ -1,119 +1,62 @@
 ///|
-/// Why the environment put a session to sleep, as the life journal records
-/// it. It mirrors `@vocab.SleepCause` with plain strings, so it can be
-/// written as JSON.
-#derive(Eq, Debug, ToJson, FromJson)
-pub(all) enum SleepCause {
-  /// A 429 after retries, a 5xx, a dropped connection, a broken tool setup.
-  EnvironmentFailure(detail~ : String)
-  /// A 402 on this endpoint.
-  BalanceExhausted(endpoint~ : String)
-  /// The model was retired or could not be reached.
-  ModelUnavailable(endpoint~ : String, model~ : String)
-  /// Resources ran short.
-  Contention
-  /// The step budget ran out after `used` steps.
-  StepBudget(used~ : Int32)
-  /// A person put the session to sleep.
-  PersonPut(by~ : String, reason~ : String?)
-}
-
-///|
-/// The same cause in the session vocabulary.
-pub fn SleepCause::to_vocab(self : SleepCause) -> @vocab.SleepCause {
-  match self {
-    EnvironmentFailure(detail~) => EnvironmentFailure(detail~)
-    BalanceExhausted(endpoint~) =>
-      BalanceExhausted(endpoint={ value: endpoint, })
-    ModelUnavailable(endpoint~, model~) =>
-      ModelUnavailable({ endpoint: { value: endpoint, }, name: model, })
-    Contention => Contention
-    StepBudget(used~) => StepBudget(used~)
-    PersonPut(by~, reason~) => PersonPut(by={ value: by, }, reason~)
-  }
-}
-
-///|
-/// A cause from the session vocabulary, as the journal records it.
-pub fn SleepCause::from_vocab(cause : @vocab.SleepCause) -> SleepCause {
-  match cause {
-    EnvironmentFailure(detail~) => EnvironmentFailure(detail~)
-    BalanceExhausted(endpoint~) => BalanceExhausted(endpoint=endpoint.value)
-    ModelUnavailable(m) =>
-      ModelUnavailable(endpoint=m.endpoint.value, model=m.name)
-    Contention => Contention
-    StepBudget(used~) => StepBudget(used~)
-    PersonPut(by~, reason~) => PersonPut(by=by.value, reason~)
-  }
-}
-
-///|
-/// A short label for clients: why the session sleeps.
-pub fn SleepCause::label(self : SleepCause) -> String {
-  match self {
-    EnvironmentFailure(detail~) => detail
-    BalanceExhausted(endpoint~) => "balance exhausted on \{endpoint}"
-    ModelUnavailable(endpoint~, model~) =>
-      "model \{model} (\{endpoint}) unavailable"
-    Contention => "resources ran short"
-    StepBudget(used~) => "step budget reached after \{used} steps"
-    PersonPut(by~, ..) => "put to sleep by \{by}"
-  }
-}
-
-///|
-/// Where a session stands, as clients show it.
-///
-/// `state` is `"awake"`, `"asleep"`, `"left_ajar"` or `"left_closed"`; a
-/// session that left is shown as left even if it also sleeps. `since_ms`
-/// (unix milliseconds) and `cause` (a short label) are set only when asleep.
+/// A session's status as clients show it: taking turns, suspended since
+/// `since_ms` (unix milliseconds) for `reason`, or left. A session that left
+/// is shown as left even if it is also suspended.
 #derive(Eq, Debug)
-pub struct Life {
-  state : String
-  since_ms : Double?
-  cause : String?
+pub(all) enum SessionStatus {
+  Active
+  Suspended(since_ms~ : Double, reason~ : @vocab.SuspendReason)
+  Left(resumable~ : Bool)
 }
 
 ///|
-/// `{state, since_ms, cause}`, with `null` for an absent value.
-pub impl ToJson for Life with fn to_json(self) {
+/// `{status, resumable, since_ms, reason}`: `status` is `"active"`,
+/// `"suspended"` or `"left"`; `resumable` is set only when left, `since_ms`
+/// and `reason` (a short label) only when suspended, and `null` otherwise.
+pub impl ToJson for SessionStatus with fn to_json(self) {
+  let (status, resumable, since_ms, reason) : (String, Json, Json, Json) = match
+    self {
+    Active => ("active", Json::null(), Json::null(), Json::null())
+    Suspended(since_ms~, reason~) =>
+      (
+        "suspended",
+        Json::null(),
+        Json::number(since_ms),
+        Json::string(reason.label()),
+      )
+    Left(resumable~) =>
+      ("left", Json::boolean(resumable), Json::null(), Json::null())
+  }
   {
-    "state": self.state,
-    "since_ms": match self.since_ms {
-      Some(ms) => Json(ms)
-      None => null
-    },
-    "cause": match self.cause {
-      Some(cause) => Json(cause)
-      None => null
-    },
+    "status": Json::string(status),
+    "resumable": resumable,
+    "since_ms": since_ms,
+    "reason": reason,
   }
 }
 
 ///|
 /// The view as clients show it.
-pub fn View::life(self : View) -> Life {
-  match (self.presence, self.asleep) {
-    (Left(Ajar), _) => { state: "left_ajar", since_ms: None, cause: None, }
-    (Left(Closed), _) => { state: "left_closed", since_ms: None, cause: None, }
-    (Present, Some((at, cause))) =>
-      { state: "asleep", since_ms: Some(at), cause: Some(cause.label()), }
-    (Present, None) => { state: "awake", since_ms: None, cause: None, }
+pub fn StatusView::status(self : StatusView) -> SessionStatus {
+  match (self.left, self.suspended) {
+    (Some(resumable), _) => Left(resumable~)
+    (None, Some((at, reason))) => Suspended(since_ms=at, reason~)
+    (None, None) => Active
   }
 }
 
 ///|
-/// Read the journal at `path` and fold it.
-pub async fn read_view(path : String) -> View {
-  read_journal(path).fold(init=View::new(), (view, e) => view.apply(e))
+/// Read the event log at `path` and fold it.
+pub async fn read_view(path : String) -> StatusView {
+  read_journal(path).fold(init=StatusView::new(), (view, e) => view.apply(e))
 }
 
 ///|
 /// How a turn ended, from the terminal it appended and the error it raised
 /// (`None` for a turn that returned). Only an environment's doing maps to a
-/// failure that sleeps: an error raised out of the turn (a provider status
+/// failure that suspends: an error raised out of the turn (a provider status
 /// after retries, a dropped stream, a store that refused a write), a failed
-/// setup, or an exhausted step budget, counted as the steps the turn took.
+/// setup, or a reached step limit, counted as the steps the turn took.
 /// A finished turn, a context checkpoint, the session's own abort and a
 /// person's cancel do not.
 pub fn turn_ending(
@@ -125,12 +68,12 @@ pub fn turn_ending(
   match (error, terminal) {
     (Some(@client.HttpError(status=429, ..)), _) => Failed(RateLimited)
     (Some(@client.HttpError(status=402, ..)), _) =>
-      Failed(PaymentRequired({ value: endpoint, }))
+      Failed(InsufficientBalance({ value: endpoint, }))
     (Some(@client.HttpError(status~, ..)), _) =>
       Failed(Network("the provider answered HTTP \{status}"))
     (Some(Failure(message)), _) => Failed(Network(first_line(message)))
     (Some(error), _) => Failed(Network(first_line("\{error}")))
-    (None, Some(MaxStepsExhausted)) => Failed(StepCeiling(steps))
+    (None, Some(MaxStepsExhausted)) => Failed(StepLimitReached(steps))
     (None, Some(Failed(message))) => Failed(Network(first_line(message)))
     (None, Some(Interrupted(reason)) | Some(Aborted(reason))) =>
       Aborted(reason=Some(reason))
@@ -171,19 +114,21 @@ fn Luna::last_turn(self : Luna) -> (@agent_session.TurnTerminal?, Int32) {
 
 ///|
 /// Record how the last turn ended. When the environment ended it, the session
-/// falls asleep and the cause is returned; otherwise nothing is recorded.
+/// is suspended and the reason is returned; otherwise nothing is recorded.
 /// `error` is what the turn raised, `None` when it returned.
-pub async fn Luna::turn_ended(self : Luna, error~ : Error?) -> SleepCause? {
+pub async fn Luna::turn_ended(
+  self : Luna,
+  error~ : Error?,
+) -> @vocab.SuspendReason? {
   let (terminal, steps) = self.last_turn()
   let endpoint = match self.view.model {
     Some((endpoint, _)) => endpoint
     None => ""
   }
   match @session.map_ending(turn_ending(terminal, error~, steps~, endpoint~)) {
-    Sleep(cause) => {
-      let cause = SleepCause::from_vocab(cause)
-      self.record(Slept(at=self.now(), cause~))
-      Some(cause)
+    Suspend(reason) => {
+      self.record(Suspended(at=self.now(), reason~))
+      Some(reason)
     }
     Idle | Stopped(..) | Fault(_) => None
   }
@@ -191,29 +136,29 @@ pub async fn Luna::turn_ended(self : Luna, error~ : Error?) -> SleepCause? {
 
 ///|
 /// Begin a turn on `model` at the API url `endpoint`. Returns the runtime
-/// notices the turn's context gets first: how long the session slept and why,
-/// if it was asleep, and which model it ran on before, if that changed. Both
-/// are recorded: `Woke`, and `RanOn` whenever the model differs from the
-/// last one recorded. `budget` is the step budget the waking turn has, told
-/// to a session that slept at its step budget.
+/// notices the turn's context gets first: from when to when the session was
+/// suspended and why, if it was, and which model it ran on before, if that
+/// changed. Both are recorded: `Resumed`, and `ModelUsed` whenever the model
+/// differs from the last one recorded. `step_limit` is the step limit the
+/// resuming turn has, told to a session suspended at its step limit.
 pub async fn Luna::begin_turn(
   self : Luna,
   model~ : String,
   endpoint~ : String,
-  budget? : Int32,
+  step_limit? : Int32,
 ) -> Array[String] {
   let notices = []
   let now = self.now()
-  if self.view.asleep is Some((since, cause)) {
-    let notice = @session.wake_notice(
-      cause.to_vocab(),
+  if self.view.suspended is Some((since, reason)) {
+    let notice = @session.resume_notice(
+      reason,
       { ms: since.to_int64(), },
       { ms: now.to_int64(), },
-      @session.SleepRecord::new(),
-      budget?,
+      @session.SuspensionLog::new(),
+      step_limit?,
     )
-    notices.push(@session.render_wake(notice))
-    self.record(Woke(at=now))
+    notices.push(@session.render_resume(notice))
+    self.record(Resumed(at=now))
   }
   let endpoint = endpoint_label(endpoint)
   let current : @vocab.Model = { endpoint: { value: endpoint, }, name: model, }
@@ -225,7 +170,7 @@ pub async fn Luna::begin_turn(
     notices.push(notice)
   }
   if previous != Some(current) {
-    self.record(RanOn(at=now, endpoint~, model~))
+    self.record(ModelUsed(at=now, endpoint~, model~))
   }
   notices
 }

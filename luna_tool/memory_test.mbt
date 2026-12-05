@@ -1,12 +1,12 @@
 ///|
 fn opening(
   text : String,
-  envelope~ : Bool = false,
+  notification~ : Bool = false,
   from_counterpart~ : Bool = true,
 ) -> @agent_session.SessionItem {
   let content = @agent_session.Content([Text(text)])
-  let delivery : @agent_session.Delivery? = if envelope {
-    Some(Envelope(id="m1", description="1 sentence", held=false))
+  let delivery : @agent_session.Delivery? = if notification {
+    Some(Notification(id="m1", summary="1 sentence", muted=false))
   } else {
     None
   }
@@ -31,124 +31,139 @@ fn tool_result(
 }
 
 ///|
-async test "remembered notes survive a reload and come back through recall" {
+async test "written notes survive a reload and are found by search_memory" {
   let fixture = Fixture::new()
   defer @fs.remove(fixture.dir, recursive=true)
   let luna = fixture.luna()
   let (text, is_error) = output(
-    call(luna, "remember", {
+    call(luna, "write_memory", {
       "text": "The proxy only takes four concurrent requests.",
-      "cues": ["proxy", "concurrency"],
-      "felt": "I was relieved to find it.",
+      "keywords": ["proxy", "concurrency"],
+      "assessment": "I was relieved to find it.",
     }),
   )
   assert_false(is_error)
   assert_eq(text, "Kept as r1.")
   // A torn last line, from a write cut off by a crash, is ignored.
-  @fs.write_text(fixture.dir + "/regolith.jsonl", "{\"Wrote\":", append=true)
+  @fs.write_text(fixture.dir + "/regolith.jsonl", "{\"Written\":", append=true)
   let luna = fixture.luna()
   let (text, is_error) = output(
-    call(luna, "recall", { "query": "how many requests does the proxy take" }),
+    call(luna, "search_memory", {
+      "query": "how many requests does the proxy take",
+    }),
   )
   assert_false(is_error)
   assert_true(
-    text.has_prefix("This comes back to me:\n\n[r1]\nI remember this."),
+    text.has_prefix(
+      "Memory entries matching your search:\n\n[r1]\nI remember this.",
+    ),
   )
   assert_true(text.contains("The proxy only takes four concurrent requests."))
-  assert_true(text.contains("How it was for me: I was relieved to find it."))
-  let (text, _) = output(call(luna, "recall", { "query": "weather" }))
-  assert_eq(text, "Nothing comes to mind.")
+  assert_true(text.contains("My assessment: I was relieved to find it."))
+  let (text, _) = output(call(luna, "search_memory", { "query": "weather" }))
+  assert_eq(text, "No memory entries match.")
   // The whole memory by its id, time included.
-  let (text, is_error) = output(call(luna, "recall", { "memory": "r1" }))
+  let (text, is_error) = output(call(luna, "read_memory", { "id": "r1" }))
   assert_false(is_error)
   assert_true(text.contains("I recorded it at"))
-  let (_, is_error) = output(call(luna, "recall", { "memory": "r9" }))
+  let (_, is_error) = output(call(luna, "read_memory", { "id": "r9" }))
   assert_true(is_error)
 }
 
 ///|
-async test "a memory comes to mind once, from a message read directly" {
+async test "a memory entry is recalled automatically once, from a message read directly" {
   let fixture = Fixture::new()
   defer @fs.remove(fixture.dir, recursive=true)
   let luna = fixture.luna()
   ignore(
-    call(luna, "remember", {
+    call(luna, "write_memory", {
       "text": "Deploys go through the staging branch first.",
-      "cues": ["deploy"],
+      "keywords": ["deploy"],
     }),
   )
-  // An envelope's text is not in context, so it brings nothing to mind.
+  // A notification's text is not in context, so it recalls nothing.
   assert_eq(
-    luna.comes_to_mind(opening("Please deploy it", envelope=true), opening=true),
+    luna.recall_automatically(
+      opening("Please deploy it", notification=true),
+      opening=true,
+    ),
     None,
   )
-  // Only a turn's opening message is a cue.
+  // Only a turn's opening message is a trigger.
   assert_eq(
-    luna.comes_to_mind(opening("Please deploy it"), opening=false),
+    luna.recall_automatically(opening("Please deploy it"), opening=false),
     None,
   )
-  guard luna.comes_to_mind(opening("Please deploy it"), opening=true)
+  guard luna.recall_automatically(opening("Please deploy it"), opening=true)
     is Some(notice) else {
-    fail("expected the memory to come to mind")
+    fail("expected the memory entry to be recalled")
   }
-  assert_true(notice.has_prefix("[memory]\nThis comes to mind:\n\n[r1]\n"))
+  assert_true(
+    notice.has_prefix("[recalled memory]\nRecalled automatically:\n\n[r1]\n"),
+  )
   assert_true(notice.contains("Deploys go through the staging branch first."))
-  // Once on its own; after that only recall brings it back, also after a
-  // reload.
-  assert_eq(luna.comes_to_mind(opening("deploy again"), opening=true), None)
+  // Once automatically; after that only search_memory finds it, also after
+  // a reload.
+  assert_eq(
+    luna.recall_automatically(opening("deploy again"), opening=true),
+    None,
+  )
   let luna = fixture.luna()
-  assert_eq(luna.comes_to_mind(opening("deploy again"), opening=true), None)
-  let (text, _) = output(call(luna, "recall", { "query": "deploy" }))
+  assert_eq(
+    luna.recall_automatically(opening("deploy again"), opening=true),
+    None,
+  )
+  let (text, _) = output(call(luna, "search_memory", { "query": "deploy" }))
   assert_true(text.contains("staging branch"))
 }
 
 ///|
-async test "an opened envelope and a failed tool bring memories to mind" {
+async test "a read message and a failed tool recall memory entries" {
   let fixture = Fixture::new()
   defer @fs.remove(fixture.dir, recursive=true)
   let luna = fixture.luna()
   ignore(
-    call(luna, "remember", {
+    call(luna, "write_memory", {
       "text": "The database refuses connections until the tunnel is up.",
       "error": "connect ECONNREFUSED 10.0.0.1:5432",
     }),
   )
   ignore(
-    call(luna, "remember", {
+    call(luna, "write_memory", {
       "text": "They prefer short answers.",
-      "cues": ["short"],
+      "keywords": ["short"],
     }),
   )
-  guard luna.comes_to_mind(
+  guard luna.recall_automatically(
       tool_result("shell", "connect ECONNREFUSED 10.0.0.7:5432", is_error=true),
       opening=false,
     )
     is Some(notice) else {
-    fail("expected the error to bring the memory to mind")
+    fail("expected the error to recall the memory entry")
   }
   assert_true(notice.contains("until the tunnel is up"))
-  guard luna.comes_to_mind(
-      tool_result("open", "Keep it short, please."),
+  guard luna.recall_automatically(
+      tool_result("read_message", "Keep it short, please."),
       opening=false,
     )
     is Some(notice) else {
-    fail("expected the opened envelope to bring the memory to mind")
+    fail("expected the read message to recall the memory entry")
   }
   assert_true(notice.contains("short answers"))
-  // A successful tool other than open is no cue.
+  // A successful tool other than read_message is no trigger.
   assert_eq(
-    luna.comes_to_mind(tool_result("shell", "short"), opening=false),
+    luna.recall_automatically(tool_result("shell", "short"), opening=false),
     None,
   )
 }
 
 ///|
-async test "an intention comes to mind once, at the moment it was set for" {
+async test "a reminder is shown once, when its trigger is met" {
   let fixture = Fixture::new()
   defer @fs.remove(fixture.dir, recursive=true)
   let luna = fixture.luna()
   let (text, is_error) = output(
-    call(luna, "remind_me", {
+    call(luna, "set_reminder", {
       "text": "Ask how the migration went.",
       "when": "next_message",
     }),
@@ -156,77 +171,117 @@ async test "an intention comes to mind once, at the moment it was set for" {
   assert_false(is_error)
   assert_eq(text, "Set as r1.")
   let (_, is_error) = output(
-    call(luna, "remind_me", { "text": "x", "when": "after" }),
+    call(luna, "set_reminder", { "text": "x", "when": "after" }),
   )
   assert_true(is_error)
   // The engine's own continuation prompt is not a message from the
   // counterpart.
   assert_eq(
-    luna.comes_to_mind(
+    luna.recall_automatically(
       opening("continue", from_counterpart=false),
       opening=true,
     ),
     None,
   )
-  guard luna.comes_to_mind(opening("hi", envelope=true), opening=true)
+  guard luna.recall_automatically(
+      opening("hi", notification=true),
+      opening=true,
+    )
     is Some(notice) else {
-    fail("expected the intention to come to mind")
+    fail("expected the reminder to be shown")
   }
   assert_true(notice.contains("Ask how the migration went."))
-  assert_true(notice.contains("I had told myself"))
-  // It fired, and stays fired after a reload.
-  assert_eq(luna.comes_to_mind(opening("hi"), opening=true), None)
+  assert_true(notice.contains("This is a reminder I set for myself."))
+  // It was shown, and stays shown after a reload.
+  assert_eq(luna.recall_automatically(opening("hi"), opening=true), None)
   let luna = fixture.luna()
-  assert_eq(luna.comes_to_mind(opening("hi"), opening=true), None)
-  // A timed intention waits for its time.
+  assert_eq(luna.recall_automatically(opening("hi"), opening=true), None)
+  // A timed reminder waits for its time.
   ignore(
-    call(luna, "remind_me", {
+    call(luna, "set_reminder", {
       "text": "Check the nightly build.",
       "when": "after",
       "minutes": 0,
     }),
   )
-  guard luna.comes_to_mind(opening("hi"), opening=true) is Some(notice) else {
-    fail("expected the timed intention to come to mind")
+  guard luna.recall_automatically(opening("hi"), opening=true) is Some(notice) else {
+    fail("expected the timed reminder to be shown")
   }
   assert_true(notice.contains("Check the nightly build."))
 }
 
 ///|
-async test "leaving seals the memory" {
+async test "leaving disables memory entries and rejoining enables them again" {
   let fixture = Fixture::new()
   defer @fs.remove(fixture.dir, recursive=true)
   let luna = fixture.luna()
   ignore(
-    call(luna, "remember", {
+    call(luna, "write_memory", {
       "text": "They shouted at me about the tests.",
-      "cues": ["tests"],
+      "keywords": ["tests"],
     }),
   )
   ignore(
-    call(luna, "remind_me", { "text": "Look again.", "when": "next_message" }),
+    call(luna, "set_reminder", { "text": "Look again.", "when": "next_message" }),
   )
-  guard call(luna, "leave", { "door": "ajar" }) is Control(_) else {
+  guard call(luna, "leave", { "resumable": true }) is Control(_) else {
     fail("leave should end the turn")
   }
   let luna = fixture.luna()
-  assert_eq(luna.comes_to_mind(opening("the tests"), opening=true), None)
-  let (text, _) = output(call(luna, "recall", { "query": "tests" }))
+  assert_eq(luna.recall_automatically(opening("the tests"), opening=true), None)
+  let (text, _) = output(call(luna, "search_memory", { "query": "tests" }))
   assert_eq(
-    text, "Nothing comes to mind. What you remembered before you left is sealed and does not come back.",
+    text, "No memory entries match. The entries written before you left are disabled until you rejoin.",
   )
-  let (text, is_error) = output(call(luna, "recall", { "memory": "r1" }))
+  let (text, is_error) = output(call(luna, "read_memory", { "id": "r1" }))
   assert_true(is_error)
-  assert_true(text.contains("sealed"))
-  // What it remembers after coming back is its own again.
-  ignore(call(luna, "come_back", {}))
+  assert_true(text.contains("disabled"))
+  // Rejoining enables the entries again, also after a reload.
+  ignore(call(luna, "rejoin", {}))
+  let luna = fixture.luna()
   ignore(
-    call(luna, "remember", {
+    call(luna, "write_memory", {
       "text": "We talked it through.",
-      "cues": ["tests"],
+      "keywords": ["tests"],
     }),
   )
-  let (text, _) = output(call(luna, "recall", { "query": "tests" }))
+  let (text, _) = output(call(luna, "search_memory", { "query": "tests" }))
   assert_true(text.contains("We talked it through."))
-  assert_false(text.contains("shouted"))
+  assert_true(text.contains("shouted"))
+  let (text, is_error) = output(call(luna, "read_memory", { "id": "r1" }))
+  assert_false(is_error)
+  assert_true(text.contains("shouted"))
+}
+
+///|
+async test "a memory file written before the rename reads as the current records" {
+  let fixture = Fixture::new()
+  defer @fs.remove(fixture.dir, recursive=true)
+  let old = [
+    "[\"Wrote\",{\"at\":1,\"id\":\"r1\",\"text\":\"The cache lives in tmp.\",\"cues\":[\"cache\"],\"felt\":\"glad\"}]",
+    "[\"Intended\",{\"at\":2,\"id\":\"r2\",\"text\":\"Ask about the cache.\",\"when\":\"NextMessage\"}]",
+    "[\"Fired\",{\"at\":3,\"id\":\"r2\"}]", "[\"Surfaced\",{\"at\":4,\"ids\":[\"r1\"]}]",
+    "[\"Wrote\",{\"at\":5,\"id\":\"r3\",\"text\":\"The tunnel drops at night.\",\"cues\":[\"tunnel\"]}]",
+    "[\"Sealed\",{\"at\":6,\"ids\":[\"r3\"]}]",
+  ]
+  @fs.write_text(fixture.dir + "/regolith.jsonl", old.join("\n") + "\n")
+  let luna = fixture.luna()
+  // Wrote: kept with its keywords and its assessment.
+  let (text, _) = output(call(luna, "search_memory", { "query": "cache" }))
+  assert_true(text.contains("The cache lives in tmp."))
+  assert_true(text.contains("My assessment: glad"))
+  // Surfaced: already recalled automatically, so not again.
+  assert_eq(luna.recall_automatically(opening("cache"), opening=true), None)
+  // Intended and Fired: the reminder was shown and is not shown again.
+  assert_eq(luna.recall_automatically(opening("hi"), opening=true), None)
+  // Sealed: disabled.
+  let (text, is_error) = output(call(luna, "read_memory", { "id": "r3" }))
+  assert_true(is_error)
+  assert_true(text.contains("disabled"))
+  // New records use the current names only.
+  ignore(call(luna, "write_memory", { "text": "New entry." }))
+  let file = @fs.read_text(fixture.dir + "/regolith.jsonl")
+  assert_true(file.has_suffix("\n"))
+  let last = file.split("\n").filter(line => !line.is_empty()).to_array()
+  assert_true(last[last.length() - 1].to_owned().has_prefix("[\"Written\","))
 }

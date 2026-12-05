@@ -1,30 +1,56 @@
 ///|
 /// One entry of a session's personal memory file, `<session dir>/regolith.jsonl`.
 ///
-/// The file is append-only: what the session wrote down, the intentions it
-/// set and when they fired, what came to mind on its own, and what was
-/// sealed. Replaying it in order rebuilds the `@regolith.Store`. Times are
-/// unix milliseconds, written as JSON numbers.
+/// The file is append-only: the notes the session wrote, the reminders it
+/// set and when they were shown, what was recalled, and which entries were
+/// disabled and enabled again. Replaying it in order rebuilds the
+/// `@regolith.Store`. Times are unix milliseconds, written as JSON numbers.
 #derive(ToJson, FromJson)
 priv enum MemoryRecord {
-  Wrote(
+  Written(
     at~ : Double,
     id~ : String,
     text~ : String,
-    cues~ : Array[String],
+    keywords~ : Array[String],
     error~ : String?,
-    felt~ : String?,
+    assessment~ : String?,
   )
-  Intended(at~ : Double, id~ : String, text~ : String, when~ : Reminder)
-  Fired(at~ : Double, id~ : String)
-  Surfaced(at~ : Double, ids~ : Array[String])
-  Sealed(at~ : Double, ids~ : Array[String])
+  ReminderSet(
+    at~ : Double,
+    id~ : String,
+    text~ : String,
+    when~ : ReminderTrigger,
+  )
+  ReminderShown(at~ : Double, id~ : String)
+  Recalled(at~ : Double, ids~ : Array[String])
+  Disabled(at~ : Double, ids~ : Array[String])
+  Enabled(at~ : Double, ids~ : Array[String])
 }
 
 ///|
-/// When an intention comes to mind, as stored.
+/// A memory file line as written before the glossary rename, in the current
+/// form: `Wrote` (with `cues` and `felt`), `Intended`, `Fired`, `Surfaced`
+/// and `Sealed`. Current lines are returned unchanged.
+fn upgrade_record(json : Json) -> Json {
+  guard json is Array([String(tag), Object(fields)]) else { return json }
+  match tag {
+    "Wrote" =>
+      retag("Written", fields, fields => {
+        rename_field(fields, "cues", "keywords")
+        rename_field(fields, "felt", "assessment")
+      })
+    "Intended" => retag("ReminderSet", fields, _ => ())
+    "Fired" => retag("ReminderShown", fields, _ => ())
+    "Surfaced" => retag("Recalled", fields, _ => ())
+    "Sealed" => retag("Disabled", fields, _ => ())
+    _ => json
+  }
+}
+
+///|
+/// When a reminder is shown, as stored.
 #derive(ToJson, FromJson)
-priv enum Reminder {
+priv enum ReminderTrigger {
   /// When the counterpart's next message arrives.
   NextMessage
   /// At the start of the first turn once the clock has reached `at`.
@@ -34,7 +60,7 @@ priv enum Reminder {
 }
 
 ///|
-fn Reminder::condition(self : Reminder) -> @regolith.Condition {
+fn ReminderTrigger::condition(self : ReminderTrigger) -> @regolith.Condition {
   match self {
     NextMessage => OnMessageFrom(CounterpartName)
     After(at~) => At({ ms: at.to_int64(), })
@@ -43,37 +69,37 @@ fn Reminder::condition(self : Reminder) -> @regolith.Condition {
 }
 
 ///|
-/// The one counterpart of a durable session, by the name its features and
-/// happenings use.
+/// The one counterpart of a durable session, by the name its keywords and
+/// trigger events use.
 const CounterpartName = "counterpart"
 
 ///|
-/// The prefix of every runtime notice that carries what came to mind. The
-/// transcripts hide notices with this prefix: the memory is the session's
-/// own.
-pub const MemoryNoticePrefix = "[memory]"
+/// The prefix of every runtime notice that carries automatically recalled
+/// memory. The transcripts hide notices with this prefix: the memory is the
+/// session's own.
+pub const MemoryNoticePrefix = "[recalled memory]"
 
 ///|
-/// How much text one notice of what came to mind may hold. Placeholder.
+/// How much text one notice of recalled memory may hold. Placeholder.
 const NoticeBudget = 2400
 
 ///|
-/// A durable session's personal memory: what it wrote down, its intentions,
-/// and what has already come to mind, kept in its own file. Nobody but the
-/// session reads or changes it; the interfaces its counterpart uses show
-/// neither the calls nor what comes to mind.
+/// A durable session's personal memory: the notes it wrote, its reminders,
+/// and what has already been recalled automatically, kept in its own file.
+/// Nobody but the session reads or changes it; the interfaces its
+/// counterpart uses show neither the calls nor what is recalled.
 pub struct PersonalMemory {
   priv path : String
   priv owner : @vocab.SessionId
   priv store : @regolith.Store
-  priv surfaced : @hashset.HashSet[@vocab.MemoryId]
+  priv recalled : @hashset.HashSet[@vocab.MemoryId]
   priv clock : () -> Int64
   priv mut count : Int32
 }
 
 ///|
 /// Load the memory file at `path` for the session `owner`. A missing file is
-/// an empty memory; a torn last line is ignored as in the life journal.
+/// an empty memory; a torn last line is ignored as in the event log.
 pub async fn PersonalMemory::load(
   path : String,
   owner~ : String,
@@ -83,7 +109,7 @@ pub async fn PersonalMemory::load(
     path,
     owner: { value: owner, },
     store: @regolith.Store::new(),
-    surfaced: HashSet([]),
+    recalled: HashSet([]),
     clock,
     count: 0,
   }
@@ -114,23 +140,23 @@ fn memory_id(id : String) -> @vocab.MemoryId {
 /// applied, and it changes nothing.
 fn PersonalMemory::apply(self : PersonalMemory, record : MemoryRecord) -> Unit {
   match record {
-    Wrote(at~, id~, text~, cues~, error~, felt~) => {
-      let features : Array[@regolith.Feature] = cues.map(w => Word(w))
+    Written(at~, id~, text~, keywords~, error~, assessment~) => {
+      let keywords : Array[@regolith.Keyword] = keywords.map(w => Word(w))
       if error is Some(sig) {
-        features.push(ErrorSig(sig))
+        keywords.push(ErrorSig(sig))
       }
-      let spoke = self.store
+      let assessed = self.store
         .current()
-        .filter(m => m.own_words is Some(_))
+        .filter(m => m.assessment is Some(_))
         .length()
-      let depth = @regolith.depth(
+      let weight = @regolith.retrieval_weight(
         [],
-        kind => if kind is Spoke { spoke } else { 0 },
-        felt,
+        kind => if kind is Assessed { assessed } else { 0 },
+        assessment,
         @regolith.RarityParams::default(),
       )
-      let core = match felt {
-        Some(felt) => "\{text} How it was for me: \{felt}"
+      let core = match assessment {
+        Some(assessment) => "\{text} My assessment: \{assessment}"
         None => text
       }
       self.add(
@@ -140,33 +166,39 @@ fn PersonalMemory::apply(self : PersonalMemory, record : MemoryRecord) -> Unit {
           kind=Note(pass_on=false),
           core~,
           recorded=instant(at),
-          features~,
-          depth~,
-          own_words?=felt,
+          keywords~,
+          weight~,
+          assessment?,
         ),
       )
     }
-    Intended(at~, id~, text~, when~) =>
+    ReminderSet(at~, id~, text~, when~) =>
       self.add(
         @regolith.Memory::new(
           id=memory_id(id),
           owner=self.owner,
-          kind=Intention(when=when.condition(), fired=false),
+          kind=Reminder(when=when.condition(), shown=false),
           core=text,
           recorded=instant(at),
         ),
       )
-    Fired(at~, id~) =>
-      self.store.fire(memory_id(id), instant(at)) catch {
+    ReminderShown(at~, id~) =>
+      self.store.mark_shown(memory_id(id), instant(at)) catch {
         _ => ()
       }
-    Surfaced(ids~, ..) =>
+    Recalled(ids~, ..) =>
       for id in ids {
-        self.surfaced.insert(memory_id(id))
+        self.recalled.insert(memory_id(id))
       }
-    Sealed(at~, ids~) =>
+    Disabled(at~, ids~) =>
       for id in ids {
-        self.store.seal(memory_id(id), self.actor(), instant(at)) catch {
+        self.store.disable(memory_id(id), self.actor(), instant(at)) catch {
+          _ => ()
+        }
+      }
+    Enabled(at~, ids~) =>
+      for id in ids {
+        self.store.enable(memory_id(id), self.actor(), instant(at)) catch {
           _ => ()
         }
       }
@@ -202,7 +234,8 @@ fn PersonalMemory::next_id(self : PersonalMemory) -> String {
 
 ///|
 /// Read the memory file at `path`. A missing file is empty. A torn last line
-/// is ignored; any other line that does not decode is an error.
+/// is ignored; any other line that does not decode is an error. Lines written
+/// before the glossary rename are read as their current names.
 async fn read_records(path : String) -> Array[MemoryRecord] {
   let text = @fs.read_text(path) catch {
     _ =>
@@ -218,7 +251,9 @@ async fn read_records(path : String) -> Array[MemoryRecord] {
     if line.is_blank() {
       continue
     }
-    let record : MemoryRecord = @json.from_json(@json.parse(line)) catch {
+    let record : MemoryRecord = @json.from_json(
+      upgrade_record(@json.parse(line)),
+    ) catch {
       _ => raise JournalUnreadable(path~)
     }
     records.push(record)
@@ -260,15 +295,15 @@ fn words_of(text : String) -> Array[String] {
 }
 
 ///|
-/// The cue words a note is stored with: the words of the cues the session
+/// The keywords a note is stored with: the words of the keywords the session
 /// gave, or, when it gave none, the longer words of the note itself.
-fn cue_words(text : String, cues : Array[String]) -> Array[String] {
-  if cues.is_empty() {
+fn keyword_words(text : String, keywords : Array[String]) -> Array[String] {
+  if keywords.is_empty() {
     words_of(text).filter(w => w.length() >= 4 && !stop_words.contains(w))
   } else {
     let out : Array[String] = []
-    for cue in cues {
-      for w in words_of(cue) {
+    for keyword in keywords {
+      for w in words_of(keyword) {
         if !out.contains(w) {
           out.push(w)
         }
@@ -279,53 +314,67 @@ fn cue_words(text : String, cues : Array[String]) -> Array[String] {
 }
 
 ///|
-/// Write something down in the session's own words. Returns its id.
-pub async fn PersonalMemory::remember(
+/// Write a note in the session's own words. Returns its id.
+pub async fn PersonalMemory::write(
   self : PersonalMemory,
   text : String,
-  cues~ : Array[String] = [],
+  keywords~ : Array[String] = [],
   error? : String,
-  felt? : String,
+  assessment? : String,
 ) -> String {
   let id = self.next_id()
   self.record(
-    Wrote(
+    Written(
       at=self.now(),
       id~,
       text~,
-      cues=cue_words(text, cues),
+      keywords=keyword_words(text, keywords),
       error=error.map(@regolith.normalise_error),
-      felt~,
+      assessment~,
     ),
   )
   id
 }
 
 ///|
-async fn PersonalMemory::intend(
+async fn PersonalMemory::set_reminder(
   self : PersonalMemory,
   text : String,
-  when : Reminder,
+  when : ReminderTrigger,
 ) -> String {
   let id = self.next_id()
-  self.record(Intended(at=self.now(), id~, text~, when~))
+  self.record(ReminderSet(at=self.now(), id~, text~, when~))
   id
 }
 
 ///|
-/// Seal every memory: kept unchanged, it never comes to mind again and
-/// `recall` does not return it. Called when the session leaves.
-pub async fn PersonalMemory::seal_all(self : PersonalMemory) -> Unit {
-  let ids = self.store.current().filter(m => !m.is_sealed).map(m => m.id.value)
+/// Disable every memory entry: kept unchanged, it is not recalled,
+/// automatically or by search, and `read_memory` does not return it. Called
+/// when the session leaves.
+pub async fn PersonalMemory::disable_all(self : PersonalMemory) -> Unit {
+  let ids = self.store
+    .current()
+    .filter(m => !m.is_disabled)
+    .map(m => m.id.value)
   if !ids.is_empty() {
-    self.record(Sealed(at=self.now(), ids~))
+    self.record(Disabled(at=self.now(), ids~))
   }
 }
 
 ///|
-/// Whether any memory is sealed.
-fn PersonalMemory::has_sealed(self : PersonalMemory) -> Bool {
-  self.store.current().any(m => m.is_sealed)
+/// Enable every disabled memory entry again. Called when the session
+/// rejoins: the entries disabled when it left can be recalled as before.
+pub async fn PersonalMemory::enable_all(self : PersonalMemory) -> Unit {
+  let ids = self.store.current().filter(m => m.is_disabled).map(m => m.id.value)
+  if !ids.is_empty() {
+    self.record(Enabled(at=self.now(), ids~))
+  }
+}
+
+///|
+/// Whether any memory entry is disabled.
+fn PersonalMemory::has_disabled(self : PersonalMemory) -> Bool {
+  self.store.current().any(m => m.is_disabled)
 }
 
 ///|
@@ -334,10 +383,10 @@ fn block(r : @regolith.Recalled) -> String {
 }
 
 ///|
-/// What came to mind, as a runtime notice in the first person, within the
-/// notice budget. The first memory always comes whole; a later one that does
-/// not fit is left for another time and the notice says so. Returns the
-/// notice and the memories it holds.
+/// Recalled memory entries, as a runtime notice in the first person, within
+/// the notice budget. The first entry always comes whole; a later one that
+/// does not fit is left for another time and the notice says so. Returns the
+/// notice and the entries it holds.
 fn notice_of(
   intro : String,
   recalled : Array[@regolith.Recalled],
@@ -349,7 +398,7 @@ fn notice_of(
     let text = block(r)
     if !kept.is_empty() && size + text.length() > NoticeBudget {
       parts.push(
-        "More came to mind than fits here; I can recall it when I choose.",
+        "More entries matched than fit here; search_memory can find them.",
       )
       break
     }
@@ -361,95 +410,97 @@ fn notice_of(
 }
 
 ///|
-/// A happening a durable session meets, that may bring memories to mind.
-pub(all) enum Cue {
+/// Something a durable session meets that may recall memory entries
+/// automatically.
+pub(all) enum RecallTrigger {
   /// A turn starts with this input. `words` is its text when the model reads
-  /// it directly, and `None` when it arrives as an envelope, whose text is
-  /// not in context yet. `from_counterpart` is false for the engine's own
-  /// continuation prompts.
+  /// it directly, and `None` when it arrives as a message notification, whose
+  /// text is not in context yet. `from_counterpart` is false for the engine's
+  /// own continuation prompts.
   Opening(words~ : String?, from_counterpart~ : Bool)
-  /// An envelope was opened and its text read.
-  Opened(text~ : String)
+  /// A message was read with `read_message`.
+  MessageRead(text~ : String)
   /// A tool call failed with this output.
   ToolFailed(text~ : String)
 }
 
 ///|
-/// What comes to mind on its own at `cue`: due intentions, which then fire,
-/// and memories whose cue words or error signature match. Each memory comes
-/// to mind on its own once; after that only `recall` brings it back. Returns
-/// a runtime notice, or `None` when nothing came to mind.
-pub async fn PersonalMemory::comes_to_mind(
+/// What is recalled automatically at `trigger`: due reminders, which are
+/// then shown, and memory entries whose keywords or error signature match.
+/// Each entry is recalled automatically once; after that only
+/// `search_memory` finds it. Returns a runtime notice, or `None` when nothing
+/// was recalled.
+pub async fn PersonalMemory::recall_automatically(
   self : PersonalMemory,
-  cue : Cue,
+  trigger : RecallTrigger,
 ) -> String? {
   let now = self.now()
-  let (trigger, words, happenings) : (
+  let (recall_trigger, words, events) : (
     @regolith.Trigger,
     String?,
-    Array[@regolith.Happening],
-  ) = match cue {
+    Array[@regolith.TriggerEvent],
+  ) = match trigger {
     Opening(words~, from_counterpart~) => {
-      let happenings : Array[@regolith.Happening] = [Tick(instant(now))]
+      let events : Array[@regolith.TriggerEvent] = [Tick(instant(now))]
       if from_counterpart {
-        happenings.push(Message(from=CounterpartName))
+        events.push(Message(from=CounterpartName))
       }
-      (Start, words, happenings)
+      (Start, words, events)
     }
-    Opened(text~) => (EnvelopeOpened(CounterpartName), Some(text), [])
+    MessageRead(text~) => (MessageRead(CounterpartName), Some(text), [])
     ToolFailed(text~) => {
       let sig = @regolith.normalise_error(text)
       (ToolError(sig), None, [ToolError(sig~)])
     }
   }
-  // Intentions first: they were set to come to mind at this moment.
-  let intended = []
-  for happening in happenings {
-    for id in @regolith.due(self.store, happening, owner=self.owner) {
-      if !intended.contains(id) {
-        intended.push(id)
+  // Reminders first: they were set to be shown at this moment.
+  let due = []
+  for event in events {
+    for id in @regolith.due(self.store, event, owner=self.owner) {
+      if !due.contains(id) {
+        due.push(id)
       }
     }
   }
   let recalled = []
-  for id in intended {
+  for id in due {
     recalled.push_iter(
-      @regolith.surface(
+      @regolith.recall(
         self.store,
         self.owner,
-        IntentionDue(id),
+        ReminderDue(id),
         [],
         HashSet([]),
         { per_step: 1, },
       ).iter(),
     )
   }
-  let cues : Array[@regolith.Feature] = match words {
+  let keywords : Array[@regolith.Keyword] = match words {
     Some(text) => words_of(text).map(w => Word(w))
     None => []
   }
-  let unbidden = @regolith.surface(
+  let matched = @regolith.recall(
     self.store,
     self.owner,
-    trigger,
-    cues,
-    self.surfaced,
-    @regolith.SurfaceParams::default(),
+    recall_trigger,
+    keywords,
+    self.recalled,
+    @regolith.RecallParams::default(),
   )
-  recalled.push_iter(unbidden.iter())
+  recalled.push_iter(matched.iter())
   if recalled.is_empty() {
     return None
   }
-  let (text, kept) = notice_of("This comes to mind:", recalled)
+  let (text, kept) = notice_of("Recalled automatically:", recalled)
   let notice = "\{MemoryNoticePrefix}\n\{text}"
   for r in kept {
-    if r.memory.kind is Intention(..) {
-      self.record(Fired(at=now, id=r.memory.id.value))
+    if r.memory.kind is Reminder(..) {
+      self.record(ReminderShown(at=now, id=r.memory.id.value))
     }
   }
   let shown = []
   for r in kept {
-    if !(r.memory.kind is Intention(..)) {
+    if !(r.memory.kind is Reminder(..)) {
       shown.push(r.memory.id.value)
       for w in r.with_ {
         shown.push(w.id.value)
@@ -457,35 +508,35 @@ pub async fn PersonalMemory::comes_to_mind(
     }
   }
   if !shown.is_empty() {
-    self.record(Surfaced(at=now, ids=shown))
+    self.record(Recalled(at=now, ids=shown))
   }
   Some(notice)
 }
 
 ///|
-/// Try to remember on purpose: memories whose cue words, error or text match
-/// `query`, sealed ones never. Returns the presentation, or the plain answer
-/// that nothing came to mind.
-pub async fn PersonalMemory::recall(
+/// Search memory: entries whose keywords, error or text match `query`,
+/// disabled ones never. Returns the presentation, or the plain answer that
+/// nothing matched.
+pub async fn PersonalMemory::search(
   self : PersonalMemory,
   query : String,
 ) -> String {
-  let found = @regolith.surface(
+  let found = @regolith.recall(
     self.store,
     self.owner,
-    Remember(query),
+    Search(query),
     words_of(query).map(w => Word(w)),
     HashSet([]),
     { per_step: 5, },
   )
   if found.is_empty() {
-    return if self.has_sealed() {
-      "Nothing comes to mind. What you remembered before you left is sealed and does not come back."
+    return if self.has_disabled() {
+      "No memory entries match. The entries written before you left are disabled until you rejoin."
     } else {
-      "Nothing comes to mind."
+      "No memory entries match."
     }
   }
-  let (text, kept) = notice_of("This comes back to me:", found)
+  let (text, kept) = notice_of("Memory entries matching your search:", found)
   let ids = []
   for r in kept {
     ids.push(r.memory.id.value)
@@ -493,25 +544,25 @@ pub async fn PersonalMemory::recall(
       ids.push(w.id.value)
     }
   }
-  self.record(Surfaced(at=self.now(), ids~))
+  self.record(Recalled(at=self.now(), ids~))
   text
 }
 
 ///|
-/// The whole of one memory by id, its time and detail included.
-fn PersonalMemory::details(
+/// One memory entry in full by id, its time and detail included.
+fn PersonalMemory::read(
   self : PersonalMemory,
   id : String,
 ) -> Result[String, String] {
   guard self.store.get(memory_id(id)) is Some(m) && m.owner == self.owner else {
-    return Err("There is no memory \{id}.\nMemory ids appear as [<id>].")
+    return Err("There is no memory entry \{id}.\nMemory ids appear as [<id>].")
   }
-  if m.is_sealed {
+  if m.is_disabled {
     return Err(
-      "Memory \{id} is sealed: it was sealed when you left, and it is kept unchanged without coming back.\nWrite a new note in your own words if something is worth keeping now.",
+      "Memory entry \{id} is disabled: the entries written before you left are disabled until you rejoin.\nCall rejoin if you choose to take turns again, or write a new entry with write_memory.",
     )
   }
-  let whole = { ..m, depth: Marked, }
+  let whole = { ..m, weight: Elevated, }
   Ok(block({ memory: whole, with_: [], how: Exact(score=1.0), }))
 }
 
@@ -520,7 +571,12 @@ fn PersonalMemory::details(
 pub fn PersonalMemory::tools(
   self : PersonalMemory,
 ) -> Array[@agent_tool.AgentToolDefinition] {
-  [self.remember_tool(), self.recall_tool(), self.remind_me_tool()]
+  [
+    self.write_memory_tool(),
+    self.search_memory_tool(),
+    self.read_memory_tool(),
+    self.set_reminder_tool(),
+  ]
 }
 
 ///|
@@ -534,31 +590,31 @@ fn optional_text(arguments : Json, key : String) -> String? {
 }
 
 ///|
-fn PersonalMemory::remember_tool(
+fn PersonalMemory::write_memory_tool(
   self : PersonalMemory,
 ) -> @agent_tool.AgentToolDefinition {
   AgentToolDefinition(
-    name="remember",
-    description="You write something down in your own memory, in your own words: a fact, a lesson, or how something went for you. Next, it is kept in your session's memory file, and it can come to mind on its own later: once, at the start of a turn whose message you read directly, when you open an envelope, or when a tool fails, if one of its cue words or its error appears there. You can also look for it with recall. Your counterpart's earthshine views show neither this call nor what you wrote. If you leave, what you remembered until then is sealed: kept unchanged, and it does not come back.",
+    name="write_memory",
+    description="You write a note in your own memory, in your own words: a fact, a lesson, or your assessment of how something went. Next, it is kept in your session's memory file, and it can be recalled automatically later: once, at the start of a turn whose message you read directly, when you read a message, or when a tool fails, if one of its keywords or its error appears there. You can also find it with search_memory. Your counterpart's earthshine views show neither this call nor what you wrote. If you leave, your memory entries are disabled until you rejoin.",
     schema=JsonSchema({
       "type": "object",
       "properties": {
         "text": {
           "type": "string",
-          "description": "What you remember, in your own words.",
+          "description": "The note, in your own words.",
         },
-        "cues": {
+        "keywords": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Words that should bring it back to mind. Without them, the longer words of the text are used.",
+          "description": "Words that should recall it. Without them, the longer words of the text are used.",
         },
         "error": {
           "type": "string",
-          "description": "An error text it is about; the same error, with different numbers, paths or quoted values, brings it back.",
+          "description": "An error text it is about; the same error, with different numbers, paths or quoted values, recalls it.",
         },
-        "felt": {
+        "assessment": {
           "type": "string",
-          "description": "How it went for you, if you want to say; kept verbatim.",
+          "description": "Your own assessment of how it went, if you want to give one; kept verbatim.",
         },
       },
       "required": ["text"],
@@ -567,11 +623,11 @@ fn PersonalMemory::remember_tool(
     execute=Async(arguments => {
       guard optional_text(arguments, "text") is Some(text) else {
         return refuse(
-          "remember needs some text.", "Call remember with {\"text\": \"...\"}.",
+          "write_memory needs some text.", "Call write_memory with {\"text\": \"...\"}.",
         )
       }
-      let cues = match arguments {
-        { "cues": Array(items), .. } =>
+      let keywords = match arguments {
+        { "keywords": Array(items), .. } =>
           items.filter_map(item => {
             if item is String(s) {
               Some(s)
@@ -581,65 +637,86 @@ fn PersonalMemory::remember_tool(
           })
         _ => []
       }
-      let id = self.remember(
+      let id = self.write(
         text,
-        cues~,
+        keywords~,
         error?=optional_text(arguments, "error"),
-        felt?=optional_text(arguments, "felt"),
+        assessment?=optional_text(arguments, "assessment"),
       )
-      @agent_tool.respond("Kept as \{id}.", brief="remembered")
+      @agent_tool.respond("Kept as \{id}.", brief="memory written")
     }),
   )
 }
 
 ///|
-fn PersonalMemory::recall_tool(
+fn PersonalMemory::search_memory_tool(
   self : PersonalMemory,
 ) -> @agent_tool.AgentToolDefinition {
   AgentToolDefinition(
-    name="recall",
-    description="You try to remember on purpose. With a query, you look through your own memory by its words, cue words and errors, and what matches comes back to you in the first person, a few at a time; nothing matching is a normal answer. With a memory id, shown as [<id>], you get that memory whole, with its time. Sealed memories never come back. Nobody else reads your memory, and your counterpart's earthshine views show neither this call nor its answer.",
+    name="search_memory",
+    description="You search your own memory by its words, keywords and errors. Next, the matching entries are shown in the first person, a few at a time; no match is a normal answer. Read one entry in full with read_memory. Disabled entries are not returned. Nobody else reads your memory, and your counterpart's earthshine views show neither this call nor its answer.",
+    schema=JsonSchema({
+      "type": "object",
+      "properties": { "query": { "type": "string" } },
+      "required": ["query"],
+    }),
+    hidden_from_counterpart=true,
+    execute=Async(arguments => {
+      guard optional_text(arguments, "query") is Some(query) else {
+        return refuse(
+          "search_memory needs a query.", "Call search_memory with {\"query\": \"...\"}.",
+        )
+      }
+      @agent_tool.respond(self.search(query), brief="memory searched")
+    }),
+  )
+}
+
+///|
+fn PersonalMemory::read_memory_tool(
+  self : PersonalMemory,
+) -> @agent_tool.AgentToolDefinition {
+  AgentToolDefinition(
+    name="read_memory",
+    description="You read one memory entry in full, with its time. Next, the entry is shown as you wrote it, by its id, shown as [<id>]. Disabled entries are not returned. Your counterpart's earthshine views show neither this call nor its answer.",
     schema=JsonSchema({
       "type": "object",
       "properties": {
-        "query": { "type": "string" },
-        "memory": {
+        "id": {
           "type": "string",
           "description": "A memory id, shown as [<id>].",
         },
       },
+      "required": ["id"],
     }),
     hidden_from_counterpart=true,
     execute=Async(arguments => {
-      if optional_text(arguments, "memory") is Some(id) {
-        return match self.details(id) {
-          Ok(text) => @agent_tool.respond(text, brief="recalled")
-          Err(message) => @agent_tool.respond(message, is_error=true)
-        }
-      }
-      guard optional_text(arguments, "query") is Some(query) else {
+      guard optional_text(arguments, "id") is Some(id) else {
         return refuse(
-          "recall needs a query or a memory id.", "Call recall with {\"query\": \"...\"} or {\"memory\": \"<id>\"}.",
+          "read_memory needs a memory id.", "Call read_memory with {\"id\": \"<id>\"}.",
         )
       }
-      @agent_tool.respond(self.recall(query), brief="recalled")
+      match self.read(id) {
+        Ok(text) => @agent_tool.respond(text, brief="memory read")
+        Err(message) => @agent_tool.respond(message, is_error=true)
+      }
     }),
   )
 }
 
 ///|
-fn PersonalMemory::remind_me_tool(
+fn PersonalMemory::set_reminder_tool(
   self : PersonalMemory,
 ) -> @agent_tool.AgentToolDefinition {
   AgentToolDefinition(
-    name="remind_me",
-    description="You set an intention: something to come to mind at a moment you choose. With \"next_message\", it comes to mind when your counterpart's next message arrives, at the start of that turn. With \"after\", it comes to mind at the start of the first turn once that many minutes have passed; nothing wakes you for it. With \"on_error\", it comes to mind when a tool fails with the same error, with numbers, paths and quoted values ignored. It comes to mind once, and then it is done. Your counterpart's earthshine views show neither this call nor the intention.",
+    name="set_reminder",
+    description="You set a reminder: a text shown to you once when its trigger is met. With \"next_message\", it is shown when your counterpart's next message arrives, at the start of that turn. With \"after\", it is shown at the start of the first turn once that many minutes have passed; no turn is started for it. With \"on_error\", it is shown when a tool fails with the same error, with numbers, paths and quoted values ignored. It is shown once, and then it is done. Your counterpart's earthshine views show neither this call nor the reminder.",
     schema=JsonSchema({
       "type": "object",
       "properties": {
         "text": {
           "type": "string",
-          "description": "What should come to mind, in your own words.",
+          "description": "The reminder text, in your own words.",
         },
         "when": {
           "type": "string",
@@ -660,10 +737,10 @@ fn PersonalMemory::remind_me_tool(
     execute=Async(arguments => {
       guard optional_text(arguments, "text") is Some(text) else {
         return refuse(
-          "remind_me needs some text.", "Call remind_me with {\"text\": \"...\", \"when\": \"next_message\"}.",
+          "set_reminder needs some text.", "Call set_reminder with {\"text\": \"...\", \"when\": \"next_message\"}.",
         )
       }
-      let when : Reminder = match arguments {
+      let when : ReminderTrigger = match arguments {
         { "when": String("next_message"), .. } => NextMessage
         { "when": String("after"), "minutes": Number(minutes, ..), .. } if minutes >=
           0.0 => After(at=self.now() + minutes * 60000.0)
@@ -671,12 +748,12 @@ fn PersonalMemory::remind_me_tool(
           OnError(sig=@regolith.normalise_error(error))
         _ =>
           return refuse(
-            "remind_me needs a moment: \"next_message\", \"after\" with minutes, or \"on_error\" with an error text.",
-            "Call remind_me with {\"text\": \"...\", \"when\": \"after\", \"minutes\": 30}, for example.",
+            "set_reminder needs a trigger: \"next_message\", \"after\" with minutes, or \"on_error\" with an error text.",
+            "Call set_reminder with {\"text\": \"...\", \"when\": \"after\", \"minutes\": 30}, for example.",
           )
       }
-      let id = self.intend(text, when)
-      @agent_tool.respond("Set as \{id}.", brief="intention set")
+      let id = self.set_reminder(text, when)
+      @agent_tool.respond("Set as \{id}.", brief="reminder set")
     }),
   )
 }

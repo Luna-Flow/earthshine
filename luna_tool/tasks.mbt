@@ -325,13 +325,13 @@ fn Tasks::answer_notice(
   if !released.is_empty() {
     lines.push("Now ready: \{self.names(released)}.")
   }
-  let stranded = self.graph
-    .stranded()
+  let orphaned = self.graph
+    .orphaned()
     .filter(s => s.waits_on.contains(id))
     .map(s => s.task)
-  if !stranded.is_empty() {
+  if !orphaned.is_empty() {
     lines.push(
-      "Waiting on it and now orphaned: \{self.names(stranded)}. They stay as they are; you can make them wait on something else with depend, or end them with decline or rescope once you hold them.",
+      "Waiting on it and now orphaned: \{self.names(orphaned)}. They stay as they are; you can make them wait on something else with depend, or end them with decline or rescope once you hold them.",
     )
   }
   lines.join("\n")
@@ -359,6 +359,34 @@ pub async fn read_task_log(path : String) -> Array[TaskLine] {
 }
 
 ///|
+/// A task log line as written before the glossary rename, in the current
+/// form: a `step_budget` field is `step_limit`, a report's `"Delivered"`
+/// outcome is `"Completed"`, and a `PassedOn` decision is `Forwarded`. The
+/// rename touches no free text: only those keys and those values are
+/// rewritten. Current lines are returned unchanged.
+fn upgrade_task_json(json : Json) -> Json {
+  match json {
+    Object(fields) => {
+      let upgraded : Map[String, Json] = Map([])
+      for key, value in fields {
+        let value = upgrade_task_json(value)
+        match (key, value) {
+          ("step_budget", value) => upgraded["step_limit"] = value
+          ("outcome", String("Delivered")) =>
+            upgraded[key] = Json::string("Completed")
+          ("decision", Array([String("PassedOn"), .. rest])) =>
+            upgraded[key] = Json::array([Json::string("Forwarded"), ..rest])
+          (key, value) => upgraded[key] = value
+        }
+      }
+      Json::object(upgraded)
+    }
+    Array(items) => Json::array(items.map(upgrade_task_json))
+    json => json
+  }
+}
+
+///|
 /// The log's lines, and whether its last line was cut off.
 async fn read_task_lines(path : String) -> (Array[TaskLine], Bool) {
   let text = @fs.read_text(path) catch {
@@ -375,7 +403,7 @@ async fn read_task_lines(path : String) -> (Array[TaskLine], Bool) {
     if piece.is_blank() {
       continue
     }
-    let line : TaskLine = @json.from_json(@json.parse(piece)) catch {
+    let line : TaskLine = @json.from_json(upgrade_task_json(@json.parse(piece))) catch {
       _ => raise TaskLogUnreadable(path~)
     }
     lines.push(line)
@@ -398,7 +426,7 @@ pub(all) suberror TaskLogUnreadable {
 }
 
 ///|
-/// The task log beside the life journal at `journal`:
+/// The task log beside the event log at `journal`:
 /// `<session dir>/tasks.jsonl`.
 pub fn task_log_path(journal : String) -> String {
   match journal.rev_find("/") {

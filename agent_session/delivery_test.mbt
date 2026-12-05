@@ -5,33 +5,28 @@ fn model_texts(session : @agent_session.Session) -> Array[String] {
 }
 
 ///|
-test "an envelope projects its description, never the text" {
+test "a message notification projects its format summary, never the text" {
   let session = @agent_session.Session(SessionId("s1"), system_prompt="system").append(
     User(
       UserMessage(
         Content([Text("the secret wording")]),
-        delivery=Envelope(
-          id="m1",
-          description="a message of one sentence",
-          held=false,
-        ),
+        delivery=Notification(id="m1", summary="1 sentence", muted=false),
       ),
     ),
   )
   let texts = model_texts(session)
   assert_eq(texts.length(), 1)
-  assert_true(texts[0].contains("[envelope m1]"))
-  assert_true(texts[0].contains("a message of one sentence"))
+  assert_eq(texts[0], "[message m1: 1 sentence]")
   assert_false(texts[0].contains("secret"))
 }
 
 ///|
-test "a held envelope projects as nothing" {
+test "a notification that arrived while muted projects as nothing" {
   let session = @agent_session.Session(SessionId("s1"), system_prompt="system").append(
     User(
       UserMessage(
-        Content([Text("held")]),
-        delivery=Envelope(id="m1", description="d", held=true),
+        Content([Text("muted")]),
+        delivery=Notification(id="m1", summary="d", muted=true),
       ),
     ),
   )
@@ -39,7 +34,7 @@ test "a held envelope projects as nothing" {
 }
 
 ///|
-test "an interrupt shows the text after the stop notice" {
+test "an interrupt shows the text after the interrupt notice" {
   let session = @agent_session.Session(SessionId("s1"), system_prompt="system").append(
     User(UserMessage(Content([Text("stop, wrong branch")]), delivery=Interrupt)),
   )
@@ -57,11 +52,28 @@ test "a delivery round-trips through JSON and is omitted for direct input" {
     @agent_session.UserMessage(Content([Text("hi")])),
   )
   assert_eq(direct.stringify(), "{\"content\":\"hi\"}")
-  let enveloped = @agent_session.UserMessage(
+  let notified = @agent_session.UserMessage(
     Content([Text("hi")]),
-    delivery=Envelope(id="m1", description="d", held=false),
+    delivery=Notification(id="m1", summary="d", muted=false),
   )
-  let json = ToJson::to_json(enveloped)
+  let json = ToJson::to_json(notified)
   let back : @agent_session.UserMessage = @json.from_json(json)
-  assert_eq(back, enveloped)
+  assert_eq(back, notified)
+}
+
+///|
+test "a delivery written before the rename still reads" {
+  let old : @agent_session.UserMessage = @json.from_json(
+    @json.parse(
+      "{\"content\":\"hi\",\"delivery\":[\"Envelope\",{\"id\":\"m1\",\"description\":\"1 sentence\",\"held\":true}]}",
+    ),
+  )
+  assert_eq(
+    old.delivery(),
+    Some(Notification(id="m1", summary="1 sentence", muted=true)),
+  )
+  let interrupt : @agent_session.UserMessage = @json.from_json(
+    @json.parse("{\"content\":\"hi\",\"delivery\":\"Interrupt\"}"),
+  )
+  assert_eq(interrupt.delivery(), Some(Interrupt))
 }

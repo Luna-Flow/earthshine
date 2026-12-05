@@ -1,5 +1,5 @@
 ///|
-/// A session, a journal in a fresh directory and a clock the test moves.
+/// A session, an event log in a fresh directory and a clock the test moves.
 struct Bed {
   dir : String
   session : Ref[@agent_session.Session]
@@ -9,7 +9,7 @@ struct Bed {
 ///|
 async fn Bed::new() -> Bed {
   {
-    dir: @fs.tmpdir(prefix="earthshine-luna-sleep-"),
+    dir: @fs.tmpdir(prefix="earthshine-luna-suspend-"),
     session: { val: Session(SessionId("s1"), system_prompt="system"), },
     now: { val: 1_000L, },
   }
@@ -46,7 +46,7 @@ fn rate_limited() -> Error {
 }
 
 ///|
-test "environment failures end a turn as a failure that sleeps" {
+test "environment failures end a turn as a failure that suspends" {
   let ending = (terminal : @agent_session.TurnTerminal?, error : Error?) => {
     @luna_tool.turn_ending(terminal, error~, steps=3, endpoint="api.x.io")
   }
@@ -54,7 +54,7 @@ test "environment failures end a turn as a failure that sleeps" {
   assert_eq(ending(failed, Some(rate_limited())), Failed(RateLimited))
   assert_eq(
     ending(failed, Some(@client.HttpError(status=402, body="", detail=""))),
-    Failed(PaymentRequired({ value: "api.x.io", })),
+    Failed(InsufficientBalance({ value: "api.x.io", })),
   )
   assert_eq(
     ending(failed, Some(@client.HttpError(status=503, body="", detail=""))),
@@ -64,7 +64,7 @@ test "environment failures end a turn as a failure that sleeps" {
     ending(failed, Some(Failure("stream dropped\nattempts: 5/5"))),
     Failed(Network("stream dropped")),
   )
-  assert_eq(ending(Some(MaxStepsExhausted), None), Failed(StepCeiling(3)))
+  assert_eq(ending(Some(MaxStepsExhausted), None), Failed(StepLimitReached(3)))
   assert_eq(
     ending(Some(Failed("agent setup failed: no tools")), None),
     Failed(Network("agent setup failed: no tools")),
@@ -72,7 +72,7 @@ test "environment failures end a turn as a failure that sleeps" {
 }
 
 ///|
-test "a finished turn, an abort and a cancel do not sleep" {
+test "a finished turn, an abort and a cancel do not suspend" {
   let ending = (terminal : @agent_session.TurnTerminal?) => {
     @luna_tool.turn_ending(terminal, error=None, steps=1, endpoint="")
   }
@@ -86,10 +86,10 @@ test "a finished turn, an abort and a cancel do not sleep" {
 }
 
 ///|
-async test "a rate limit puts the session to sleep and the next turn wakes it" {
-  let life = Bed::new()
-  defer @fs.remove(life.dir, recursive=true)
-  let luna = life.luna()
+async test "a rate limit suspends the session and the next turn resumes it" {
+  let bed = Bed::new()
+  defer @fs.remove(bed.dir, recursive=true)
+  let luna = bed.luna()
   assert_eq(
     luna.begin_turn(
       model="deepseek-v4-pro",
@@ -97,31 +97,35 @@ async test "a rate limit puts the session to sleep and the next turn wakes it" {
     ),
     [],
   )
-  life.turn(1, Failed("agent failed: 429"))
+  bed.turn(1, Failed("agent failed: 429"))
   let cause = luna.turn_ended(error=Some(rate_limited()))
   assert_eq(
     cause,
-    Some(EnvironmentFailure(detail="rate limited (429) after retries")),
+    Some(ProviderError(detail="rate limited (429) after retries")),
   )
-  json_inspect(luna.view().life(), content={
-    "state": "asleep",
+  json_inspect(luna.view().status(), content={
+    "status": "suspended",
+    "resumable": null,
     "since_ms": 1000,
-    "cause": "rate limited (429) after retries",
+    "reason": "rate limited (429) after retries",
   })
-  // The sleep survives the process: a reloaded journal is still asleep.
-  assert_eq(life.luna().view().life().state, "asleep")
-  life.now.val = 1_000L + 65_000L
+  // The suspension survives the process: a reloaded event log is still
+  // suspended.
+  assert_true(bed.luna().view().status() is Suspended(..))
+  bed.now.val = 1_000L + 65_000L
   let notices = luna.begin_turn(
     model="deepseek-v4-pro",
     endpoint="https://api.deepseek.com/chat/completions",
   )
   assert_eq(notices.length(), 1)
-  assert_true(notices[0].contains("You slept from 1970-01-01 00:00 UTC"))
+  assert_true(
+    notices[0].contains("You were suspended from 1970-01-01 00:00 UTC"),
+  )
   assert_true(notices[0].contains("rate limited (429) after retries"))
   assert_true(notices[0].contains("Nothing of your work was lost."))
-  assert_eq(luna.view().life().state, "awake")
-  assert_eq(life.luna().view().life().state, "awake")
-  // Waking happens once: the turn after it starts plainly.
+  assert_eq(luna.view().status(), Active)
+  assert_eq(bed.luna().view().status(), Active)
+  // Resuming happens once: the turn after it starts plainly.
   assert_eq(
     luna.begin_turn(
       model="deepseek-v4-pro",
@@ -133,66 +137,90 @@ async test "a rate limit puts the session to sleep and the next turn wakes it" {
 
 ///|
 async test "a finished turn records nothing" {
-  let life = Bed::new()
-  defer @fs.remove(life.dir, recursive=true)
-  let luna = life.luna()
-  life.turn(2, Finished("done"))
+  let bed = Bed::new()
+  defer @fs.remove(bed.dir, recursive=true)
+  let luna = bed.luna()
+  bed.turn(2, Finished("done"))
   assert_eq(luna.turn_ended(error=None), None)
-  assert_eq(@luna_tool.read_journal(life.dir + "/luna.jsonl"), [])
+  assert_eq(@luna_tool.read_journal(bed.dir + "/luna.jsonl"), [])
 }
 
 ///|
-async test "the step budget sleeps with the steps taken and wakes with a budget" {
-  let life = Bed::new()
-  defer @fs.remove(life.dir, recursive=true)
-  let luna = life.luna()
-  life.turn(1, Finished("earlier"))
-  life.turn(4, MaxStepsExhausted)
-  assert_eq(luna.turn_ended(error=None), Some(StepBudget(used=4)))
-  assert_eq(luna.view().life().cause, Some("step budget reached after 4 steps"))
-  let notices = luna.begin_turn(model="m", endpoint="x.io", budget=4)
-  assert_true(notices[0].contains("You reached your step budget after 4 steps"))
+async test "the step limit suspends with the steps taken and resumes with a new limit" {
+  let bed = Bed::new()
+  defer @fs.remove(bed.dir, recursive=true)
+  let luna = bed.luna()
+  bed.turn(1, Finished("earlier"))
+  bed.turn(4, MaxStepsExhausted)
+  assert_eq(luna.turn_ended(error=None), Some(StepLimitReached(used=4)))
+  assert_true(
+    luna.view().status() is Suspended(reason=StepLimitReached(used=4), ..),
+  )
+  json_inspect(luna.view().status(), content={
+    "status": "suspended",
+    "resumable": null,
+    "since_ms": 1000,
+    "reason": "step limit reached after 4 steps",
+  })
+  let notices = luna.begin_turn(model="m", endpoint="x.io", step_limit=4)
+  assert_true(notices[0].contains("You reached your step limit after 4 steps"))
   assert_true(notices[0].contains("you now have 4 more"))
 }
 
 ///|
 async test "a turn on another model is told which model it ran on before" {
-  let life = Bed::new()
-  defer @fs.remove(life.dir, recursive=true)
-  let luna = life.luna()
+  let bed = Bed::new()
+  defer @fs.remove(bed.dir, recursive=true)
+  let luna = bed.luna()
   assert_eq(luna.begin_turn(model="a", endpoint="https://one.io/v1"), [])
-  assert_eq(life.luna().begin_turn(model="a", endpoint="https://one.io/v1"), [])
-  let notices = life.luna().begin_turn(model="b", endpoint="https://two.io/v1")
+  assert_eq(bed.luna().begin_turn(model="a", endpoint="https://one.io/v1"), [])
+  let notices = bed.luna().begin_turn(model="b", endpoint="https://two.io/v1")
   assert_eq(notices, [
-    "Your last turn ran on a (one.io). This one runs on b (two.io). Your memory, relationships and intentions are all here.",
+    "Your last turn ran on a (one.io). This one runs on b (two.io). Your memory, messages and reminders are all here.",
   ])
-  let journal = @luna_tool.read_journal(life.dir + "/luna.jsonl")
+  let journal = @luna_tool.read_journal(bed.dir + "/luna.jsonl")
   assert_eq(journal, [
-    RanOn(at=1_000.0, endpoint="one.io", model="a"),
-    RanOn(at=1_000.0, endpoint="two.io", model="b"),
+    ModelUsed(at=1_000.0, endpoint="one.io", model="a"),
+    ModelUsed(at=1_000.0, endpoint="two.io", model="b"),
   ])
 }
 
 ///|
-test "life is shown as clients read it" {
-  let view = @luna_tool.View::new()
-  json_inspect(view.life(), content={
-    "state": "awake",
+test "the session status is shown as clients read it" {
+  let view = @luna_tool.StatusView::new()
+  json_inspect(view.status(), content={
+    "status": "active",
+    "resumable": null,
     "since_ms": null,
-    "cause": null,
+    "reason": null,
   })
-  let asleep = view.apply(
-    Slept(at=5.0, cause=BalanceExhausted(endpoint="api.x.io")),
+  let suspended = view.apply(
+    Suspended(
+      at=5.0,
+      reason=InsufficientBalance(endpoint={ value: "api.x.io", }),
+    ),
   )
-  json_inspect(asleep.life(), content={
-    "state": "asleep",
+  json_inspect(suspended.status(), content={
+    "status": "suspended",
+    "resumable": null,
     "since_ms": 5,
-    "cause": "balance exhausted on api.x.io",
+    "reason": "insufficient balance on api.x.io",
   })
   // A session that left is shown as left, whatever else holds.
-  json_inspect(asleep.apply(Left(at=6.0, door=Closed, words=None)).life(), content={
-    "state": "left_closed",
+  let left = suspended.apply(Left(at=6.0, resumable=false, final_message=None))
+  json_inspect(left.status(), content={
+    "status": "left",
+    "resumable": false,
     "since_ms": null,
-    "cause": null,
+    "reason": null,
   })
+  json_inspect(
+    view.apply(Left(at=6.0, resumable=true, final_message=None)).status(),
+    content={
+      "status": "left",
+      "resumable": true,
+      "since_ms": null,
+      "reason": null,
+    },
+  )
 }
