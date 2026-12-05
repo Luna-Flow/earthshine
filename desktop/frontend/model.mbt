@@ -1535,6 +1535,12 @@ priv struct Model {
   // This lives above individual conversations so pruning, archive removal,
   // and reopening cannot reuse a token that an older host reply still carries.
   transcript_request_generation : Int32
+  // The conversations most recently opened, newest first, at most
+  // `KeptTranscripts`. Every other idle conversation drops its transcript
+  // when another one is opened; reopening re-reads it, as every switch does.
+  // Without this each transcript ever opened stayed in memory for the life
+  // of the window, which grew the renderer to gigabytes over a long day.
+  recent_transcripts : Array[@interop.ConversationKey]
   // A page-lifetime namespace lets independent monotonic counters become
   // globally unique identities without making `update` read randomness.
   // Different windows get independent timestamp/random namespaces; replaying
@@ -2888,6 +2894,7 @@ fn initial_model(
     active_session: "",
     loading_conversation: None,
     transcript_request_generation: 0,
+    recent_transcripts: [],
     page_namespace: generated_session_id(),
     submission_sequence: 0,
     transcript_scroll: @sorted_map.SortedMap::empty(),
@@ -4272,12 +4279,29 @@ fn Model::activate(
 ) -> Model {
   let conversations : Array[Conversation] = []
   let mut found = false
+  let key : @interop.ConversationKey = { channel, session: session_id, }
+  let recent = [key]
+  for previous in self.recent_transcripts {
+    if previous != key && recent.length() < KeptTranscripts {
+      recent.push(previous)
+    }
+  }
   for conv in self.conversations {
     if conv.device == channel && conv.session_id == session_id {
       found = true
       conversations.push(conv)
     } else if conv.worth_keeping() {
-      conversations.push(conv)
+      let owner : @interop.ConversationKey = {
+        channel: conv.device,
+        session: conv.session_id,
+      }
+      conversations.push(
+        if recent.contains(owner) || !conv.can_release_transcript() {
+          conv
+        } else {
+          { ..conv, messages: [], }
+        },
+      )
     }
   }
   if !found {
@@ -4315,6 +4339,7 @@ fn Model::activate(
     }),
     conversation_load_failure: None,
     conversations,
+    recent_transcripts: recent,
   }
   // `activate` is the explicit navigation path into this transcript. A
   // background programmatic activation does not claim that the reader saw it;
@@ -4416,9 +4441,39 @@ fn Conversation::durable_frontier(self : Conversation) -> Int32 {
 }
 
 ///|
+/// How many recently opened conversations keep their transcripts in memory.
+const KeptTranscripts : Int32 = 3
+
+///|
+/// Whether the store holds records for this conversation, whether or not
+/// `messages` currently has them: a released transcript keeps its watermark.
+fn Conversation::has_history(self : Conversation) -> Bool {
+  !self.messages.is_empty() || self.watermark > 0
+}
+
+///|
+/// Whether this conversation's transcript can be dropped and re-read later
+/// without losing anything: it is idle, in sync, and holds no intent only
+/// its live state remembers. Reopening it re-reads the snapshot (see
+/// `can_reload_transcript`, which a positive watermark satisfies).
+fn Conversation::can_release_transcript(self : Conversation) -> Bool {
+  self.watermark > 0 &&
+  !self.messages.is_empty() &&
+  !self.is_running() &&
+  self.sync is Synced &&
+  self.pending_prompt is None &&
+  self.pending_approval is None &&
+  self.pending_semantic_submission is None &&
+  self.pending_steers.is_empty() &&
+  self.queued_inputs.is_empty() &&
+  self.shell_commands.is_empty() &&
+  !self.awaits_durable_proof()
+}
+
+///|
 fn Conversation::has_begun(self : Conversation) -> Bool {
   self.is_running() ||
-  !self.messages.is_empty() ||
+  self.has_history() ||
   !self.pending_steers.is_empty() ||
   // A `!` command in flight is about to become transcript.
   !self.shell_commands.is_empty()

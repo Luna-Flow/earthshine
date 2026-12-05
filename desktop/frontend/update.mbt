@@ -3252,7 +3252,7 @@ fn update_msg(
       let conversations = activated.conversations.map(conv => {
         if conv.device == owner.channel &&
           conv.session_id == owner.session &&
-          conv.messages.is_empty() &&
+          !conv.has_history() &&
           !conv.is_running() {
           {
             ..conv,
