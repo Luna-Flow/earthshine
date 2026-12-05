@@ -20,7 +20,13 @@ extern "js" fn focus_with_retry(
 ) -> Unit =
   #| (byId, key, mode, retries) => {
   #|   const find = () => byId ? document.getElementById(key) : document.querySelector(key);
+  #|   // Focus the user already moved elsewhere since the request wins: a
+  #|   // retry gives up unless focus is still where it was, or fell back to
+  #|   // the body because the focused node left the page.
+  #|   const origin = document.activeElement;
   #|   const attempt = (left) => {
+  #|     const active = document.activeElement;
+  #|     if (left < retries && active !== origin && active !== document.body) return;
   #|     const element = find();
   #|     if (!element) {
   #|       if (left > 0) requestAnimationFrame(() => attempt(left - 1));
