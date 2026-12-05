@@ -52,31 +52,23 @@ test "short handover travels inline and unchanged" {
 }
 
 ///|
-test "long handover without summary is refused" {
+test "long handover without summary is written and carries a reading guide" {
   let sink = MemSink::new()
-  let r = attempt(() => {
-    @longtext.hand_over(sink, room, "report", long_text(), None)
-  })
-  match r {
-    Some(SummaryMissing(name~, chars~, room=r)) => {
-      assert_eq(name, "report")
-      assert_eq(r, 40)
-      assert_true(chars > 40)
-    }
-    _ => fail("expected SummaryMissing")
-  }
-  assert_eq(sink.files.length(), 0)
-  let e : @longtext.LongTextError = SummaryMissing(
-    name="report",
-    chars=99,
-    room=40,
-  )
-  assert_true(@vocab.Explain::next_step(e).contains("summary"))
-  assert_true(@vocab.Explain::constraint(e).contains("99"))
+  let text = "# Title\n" + long_text()
+  let h = @longtext.hand_over(sink, room, "report", text, None)
+  guard h is File(path~, summary~, guide~) else { fail("expected File") }
+  assert_eq(path, "/artifacts/report.md")
+  assert_eq(summary, None)
+  assert_eq(guide.lines, 31)
+  assert_eq(guide.outline, [(1, "Title", 1)])
+  assert_eq(sink.files[0].1, text)
+  let n = h.notice()
+  assert_true(n.contains("/artifacts/report.md"))
+  assert_true(n.contains("you may add one"))
 }
 
 ///|
-test "long handover with summary is written whole and travels as path and summary" {
+test "long handover with summary is written whole and travels as path, summary and guide" {
   let sink = MemSink::new()
   let h = @longtext.hand_over(
     sink,
@@ -85,8 +77,12 @@ test "long handover with summary is written whole and travels as path and summar
     long_text(),
     Some("thirty lines"),
   )
-  assert_eq(h, File(path="/artifacts/report.md", summary="thirty lines"))
+  guard h is File(path~, summary~, guide~) else { fail("expected File") }
+  assert_eq(path, "/artifacts/report.md")
+  assert_eq(summary, Some("thirty lines"))
+  assert_eq(guide, @longtext.guide(Prose, long_text()))
   assert_eq(sink.files[0].1, long_text())
+  assert_true(!h.notice().contains("you may add one"))
 }
 
 ///|
@@ -214,11 +210,9 @@ test "read_range out of range says the valid range" {
 test "a blank summary counts as no summary" {
   for s in ["", "   ", "\n\t "] {
     let sink = MemSink::new()
-    let r = attempt(() => {
-      @longtext.hand_over(sink, room, "report", long_text(), Some(s))
-    })
-    assert_true(r is Some(SummaryMissing(..)))
-    assert_eq(sink.files.length(), 0)
+    let h = @longtext.hand_over(sink, room, "report", long_text(), Some(s))
+    assert_true(h is File(summary=None, ..))
+    assert_eq(sink.files.length(), 1)
   }
 }
 

@@ -20,7 +20,6 @@ pub fn render_guide(ReadingGuide, String) -> String
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror LongTextError {
-  SummaryMissing(name~ : String, chars~ : Int32, room~ : Int32)
   RangeOutOfBounds(from_line~ : Int32, count~ : Int32, lines~ : Int32)
   SinkFailed(name~ : String, detail~ : String)
 }
@@ -36,8 +35,9 @@ pub(all) enum Given {
 #derive(Eq, @debug.Debug)
 pub(all) enum Handover {
   Inline(text~ : String)
-  File(path~ : String, summary~ : String)
+  File(path~ : String, summary~ : String?, guide~ : ReadingGuide)
 }
+pub fn Handover::notice(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ReadingGuide {

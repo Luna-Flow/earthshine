@@ -17,8 +17,6 @@ pub fn Room::default() -> Room {
 /// Why text could not be handed over, given or read.
 #derive(Eq, Debug)
 pub(all) suberror LongTextError {
-  /// A handover is longer than the room and the author wrote no summary.
-  SummaryMissing(name~ : String, chars~ : Int32, room~ : Int32)
   /// A line range outside the text. `lines` is the number of lines it has.
   RangeOutOfBounds(from_line~ : Int32, count~ : Int32, lines~ : Int32)
   /// The sink could not store the text.
@@ -28,8 +26,6 @@ pub(all) suberror LongTextError {
 ///|
 pub impl @vocab.Explain for LongTextError with fn constraint(self) {
   match self {
-    SummaryMissing(name~, chars~, room~) =>
-      "`\{name}` has \{chars} characters and the reader's room is \{room}; a long text travels as a file path with a summary that its author wrote, and none was given"
     RangeOutOfBounds(from_line~, count~, lines~) =>
       if lines == 0 {
         "lines \{from_line} for \{count} asked, but the text is empty and has no lines"
@@ -44,8 +40,6 @@ pub impl @vocab.Explain for LongTextError with fn constraint(self) {
 ///|
 pub impl @vocab.Explain for LongTextError with fn next_step(self) {
   match self {
-    SummaryMissing(name~, ..) =>
-      "Write a short summary of `\{name}` in your own words and hand it over again with the summary; the full text is stored whole and nothing is cut."
     RangeOutOfBounds(lines~, ..) =>
       if lines == 0 {
         "Nothing can be read from an empty text."
@@ -70,14 +64,18 @@ pub(open) trait Sink {
 pub(all) enum Handover {
   /// The text itself, because it fits the room.
   Inline(text~ : String)
-  /// A file path with the summary its author wrote.
-  File(path~ : String, summary~ : String)
+  /// A file path. `summary` is present only when its author wrote one; `guide`
+  /// is the mechanical reading guide, built without a model.
+  File(path~ : String, summary~ : String?, guide~ : ReadingGuide)
 }
 
 ///|
-/// Hands `text` over. A text within the room travels as it is. A longer one
-/// is written whole to the sink and travels as its path with `summary`; with
-/// no summary it is refused, never summarised for the author.
+/// Hands `text` over. A text within the room travels as it is. A longer one is
+/// written whole to the sink and travels as its path. It is never rejected for
+/// its length and never summarised for the author: with a summary the author
+/// wrote, the handover carries it; with none (or a blank one) it carries only
+/// the mechanical reading guide, and `Handover::notice` tells the author that
+/// a summary may be added.
 pub fn[S : Sink] hand_over(
   sink : S,
   room : Room,
@@ -88,15 +86,25 @@ pub fn[S : Sink] hand_over(
   if text.length() <= room.inline_chars {
     return Inline(text~)
   }
-  match summary {
-    None =>
-      raise SummaryMissing(name~, chars=text.length(), room=room.inline_chars)
-    Some(summary) if summary.trim().is_empty() =>
-      raise SummaryMissing(name~, chars=text.length(), room=room.inline_chars)
-    Some(summary) => {
-      let path = sink.write(name, text)
-      File(path~, summary~)
-    }
+  let path = sink.write(name, text)
+  let summary = match summary {
+    Some(s) if !s.trim().is_empty() => Some(s)
+    _ => None
+  }
+  File(path~, summary~, guide=guide(Prose, text))
+}
+
+///|
+/// What the author is told about a handover. For a file without a summary it
+/// says the text was stored whole, what travels instead, and that a summary
+/// may be added by handing the text over again with one.
+pub fn Handover::notice(self : Handover) -> String {
+  match self {
+    Inline(..) => "The text fits the reader's room and travels as written."
+    File(path~, summary=Some(_), ..) =>
+      "The text is stored whole in \{path} and travels as that path with your summary."
+    File(path~, summary=None, guide~) =>
+      "The text is stored whole in \{path} and travels as that path with a reading guide (\{guide.chars} characters, \{guide.lines} lines). You did not write a summary; you may add one by handing the text over again with it."
   }
 }
 
