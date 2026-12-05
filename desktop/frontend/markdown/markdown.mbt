@@ -348,6 +348,7 @@ fn code_block_body(
     let rendered = match uml_cache.get(source) {
       Some(cached) => cached
       None => {
+        watch_fonts_for_measured_caches()
         let svg = @editor_viewer.render_uml_diagram_svg(source)
         uml_cache.set(source, svg)
         svg

@@ -48,6 +48,12 @@ fn[V] BoundedCache::set(
 }
 
 ///|
+fn[V] BoundedCache::clear(self : BoundedCache[V]) -> Unit {
+  self.entries.clear()
+  self.chars = 0
+}
+
+///|
 /// Rendered stable chunks of streaming text, keyed by options plus the exact
 /// chunk string.
 let chunk_cache : BoundedCache[Array[@html.Html]] = BoundedCache::new(
@@ -63,6 +69,40 @@ let highlight_cache : BoundedCache[@html.Html] = BoundedCache::new(128, 500_000)
 /// UML/PlantUML SVG results (`None` when the diagram does not compile), keyed
 /// by source. Only closed fences reach the renderer.
 let uml_cache : BoundedCache[String?] = BoundedCache::new(64, 500_000)
+
+///|
+/// Drop every cache whose entries embed text measured with the fonts that were
+/// loaded at the time: UML diagrams are laid out from glyph widths, and the
+/// chunks that contain them are cached too. Entries made with fallback fonts
+/// would otherwise keep their sizes for the whole session once the web fonts
+/// finish loading. Nothing re-renders here; the next render of each source
+/// measures again.
+fn invalidate_measured_caches() -> Unit {
+  uml_cache.clear()
+  chunk_cache.clear()
+}
+
+///|
+extern "js" fn on_fonts_loaded(callback : () -> Unit) -> Unit =
+  #| (callback) => {
+  #|   const fonts = typeof document === "undefined" ? undefined : document.fonts;
+  #|   if (!fonts) return;
+  #|   // `ready` covers the first load; `loadingdone` covers faces requested later.
+  #|   // Both only clear caches, so repeated events cost nothing.
+  #|   fonts.ready.then(() => callback());
+  #|   fonts.addEventListener("loadingdone", () => callback());
+  #| }
+
+///|
+let fonts_watched : Ref[Bool] = Ref(false)
+
+///|
+/// Start watching for font loads the first time something measured is cached.
+fn watch_fonts_for_measured_caches() -> Unit {
+  guard !fonts_watched.val else { return }
+  fonts_watched.val = true
+  on_fonts_loaded(invalidate_measured_caches)
+}
 
 ///|
 /// Split text into chunks whose rendering is independent of each other, so the

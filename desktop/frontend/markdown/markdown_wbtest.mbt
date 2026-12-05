@@ -216,3 +216,13 @@ test "chunks rendered through a caller closure are not memoised" {
   let b = markdown_nodes(doc).length()
   assert_eq(a, b)
 }
+
+///|
+test "measured caches are dropped when fonts finish loading" {
+  chunk_cache.set("chunk", [])
+  uml_cache.set("@startuml\n@enduml", Some("<svg/>"))
+  invalidate_measured_caches()
+  assert_eq(chunk_cache.entries.length(), 0)
+  assert_eq(uml_cache.entries.length(), 0)
+  assert_eq(uml_cache.chars, 0)
+}
