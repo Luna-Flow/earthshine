@@ -84,7 +84,11 @@ async fn RelayActor::connect_once(
   config : @auth.ConnectorConfig,
   on_registered? : () -> Unit,
 ) -> Unit {
-  let control = @websocket.Conn::connect(config.relay_url)
+  // The relay routes the control socket by this header before the first
+  // frame arrives; `register` repeats the token as the protocol requires.
+  let control = @websocket.Conn::connect(config.relay_url, headers={
+    "Authorization": "Bearer \{config.device_token}",
+  })
   defer control.close()
   control.send_text(
     (

@@ -157,8 +157,12 @@ Auth terminates **at the relay**; the JSON-RPC wire above carries no
 credentials and is unchanged by it. Device ids are stable database ids,
 not secrets — the barrier is ownership:
 
-- **Accounts** use one `ts_` session for Cloud, shares, and account-level
-  device operations, issued by `https://moonbit365.com`.
+- **Accounts** use one `ts_` session for account-level device operations,
+  issued by the Earthshine relay (`relay/`, at `@protocol.RelayOrigin`).
+  Sign-in is GitHub OAuth with the `read:user` scope. The relay does not
+  provide Cloud or shares: their entry points are hidden, and a sign-in saved
+  against an upstream origin (`https://moonbit365.com` and its predecessors)
+  reads as signed out.
   `GET /v2/auth/me` and `POST /v2/auth/logout` select an explicit Bearer
   before cookies; an invalid Bearer never falls back to a cookie. Existing
   v1 endpoints retain their legacy contract for older clients. The configured
@@ -216,10 +220,10 @@ not secrets — the barrier is ownership:
   and a release build never opens the port.
 
 The relay's server implementation and HTTP surface (OAuth routes, the devices
-API, and schema) live in the openseek-api repository, which also documents
-that account layer. This repository keeps
-only the desktop-side connection code in `desktop/backend/remote` and the four
-control-frame definitions in `desktop/backend/tunnel`.
+API, and schema) live in `relay/` (a Cloudflare Worker; see
+`relay/README.md`). The desktop-side connection code is in
+`desktop/backend/remote` and the control-frame definitions in
+`desktop/backend/tunnel`.
 
 ## Errors
 
@@ -855,7 +859,7 @@ The status shape, also the params of every `auth.changed` notification:
 
 ```jsonc
 {
-  "server_url": "https://moonbit365.com",
+  "server_url": "https://earthshine-relay.luna-flow.workers.dev",
                                  // signed in: the token's issuer; signed out: the
                                  // Cloud relay origin — always present now that
                                  // the relay no longer depends on the chat provider
@@ -932,7 +936,7 @@ Control-channel frames (JSON text over the `/v1/tunnel` WebSocket):
 
 | frame | direction | fields |
 |---|---|---|
-| `register` | host → relay | `{device_token, name}` — sent once after connecting |
+| `register` | host → relay | `{device_token, name}` — sent once after connecting. The upgrade request also carries `Authorization: Bearer <device_token>`, which the relay uses to route the socket to the device before this frame arrives; a missing or unknown token is answered with `fail` |
 | `registered` | relay → host | `{device}` — the stable public id; reconnects with the same token reuse it |
 | `fail` | relay → host | `{message}` — registration rejected. A bad or revoked device token is terminal for that remote registration: the host stops retrying and surfaces it (`auth.changed`), preserving the account |
 | `open` | relay → host | `{stream}` — a client connected to `/v2/devices/<device>/ws`; the host dials `GET /v1/tunnel/<stream>` (upgrade) back |

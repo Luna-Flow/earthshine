@@ -5,13 +5,15 @@ process and the public Earthshine service: the four that arrange a remote
 browser connection, and `notify`, which asks the service to send a Web Push. It contains no HTTP server, authentication, socket ownership, or
 retry loop.
 
-The server implementation lives in the `openseek-api` repository. The desktop
-side is implemented in `desktop/backend/remote`.
+The server implementation is the Earthshine relay in `relay/` (see
+`relay/README.md`). The desktop side is implemented in
+`desktop/backend/remote`.
 
 ## Connection flow
 
-1. The desktop process opens a long-lived WebSocket to `/v1/tunnel` and sends
-   `register` with its device token and display name.
+1. The desktop process opens a long-lived WebSocket to `/v1/tunnel`, with its
+   device token in the `Authorization: Bearer` header of the upgrade, and
+   sends `register` with the same token and its display name.
 2. The service validates the token and replies with either `registered`, which
    contains the device's public id, or `fail`, which rejects the registration.
 3. When a browser connects to `/v2/devices/<device>/ws`, the service sends
@@ -34,7 +36,7 @@ WebSocket is paired, it carries the normal JSON-RPC client protocol unchanged;
 - `desktop/backend/remote/connect.mbt` owns the desktop's WebSockets,
   reconnect behavior, registration state, and one data task per browser.
   `push_notifier.mbt` decides which hub notifications become `notify`.
-- `openseek-api` owns the public service, authentication, device ownership,
+- `relay/` owns the public service, authentication, device ownership,
   stream pairing, and browser-facing endpoints.
 - `docs/remote-protocol.md#relay-tunnel` is the full protocol contract and must
   stay synchronized with both repositories.
