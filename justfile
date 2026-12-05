@@ -6,7 +6,7 @@ CRAM_SHELL := if os() == "windows" { env_var("ProgramFiles") / "Git/bin/bash.exe
 default:
     just --list
 
-# Flags pass through: --list, --only TEXT, --from TEXT (scripts/pr_gate.py).
+# Flags pass through: --list, --only TEXT, --from TEXT, --jobs N (scripts/pr_gate.py).
 # Run CI's check jobs locally, in order, stopping at the first failure.
 pr *flags:
     python3 scripts/pr_gate.py quick {{ flags }}

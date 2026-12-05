@@ -17,6 +17,14 @@ the real toolchain.
 One run per worktree: a second run in the same worktree refuses at once
 (`_build/.pr-gate.lock`); a lock whose pid is gone is taken over.
 
+One run per machine at a time, and a capped one. Each worktree has its own
+`_build`, so every run compiles the whole workspace, and moon starts one job
+per core: two runs in two worktrees put dozens of `moonc` processes on the
+machine, which froze a 16 GB laptop. A run waits for the machine lock
+(`~/.cache/earthshine/pr-gate.lock`, released by the kernel when its holder
+exits) and passes `-j` (default 4, `--jobs` or EARTHSHINE_GATE_JOBS) to every
+moon command that takes one.
+
 Left to CI: the standalone-module publish checks (they need node and stage
 copies of the modules), the desktop and browser end-to-end suites, and the
 Windows and Linux desktop packages.
@@ -26,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import fcntl
 import json
 import re
 import os
@@ -39,6 +48,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LOCK = ROOT / "_build" / ".pr-gate.lock"
 EXIT_BUSY = 75  # EX_TEMPFAIL: nothing ran
+MACHINE_LOCK = Path.home() / ".cache" / "earthshine" / "pr-gate.lock"
+DEFAULT_JOBS = 4
+# The moon subcommands that take `-j`; `info` and `cram test` do not.
+MOON_JOB_COMMANDS = {"check", "test", "build", "run"}
 CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 INTEGRATION_RUN = re.compile(r"^\s*moon run (tests/integration/[\w-]+\.mbtx) (\S+)\s*$")
 
@@ -73,8 +86,8 @@ def stages_for(scope: str) -> list[Stage]:
         Stage(
             "PROMPTS: generated sources",
             sh(
-                "moon run scripts/md_to_mbt_string -- --check prompt/default_prompt.mbt.md prompt/generated_default_prompt.mbt\n"
-                "moon run scripts/md_to_mbt_string -- --check prompt/moonbit_syntax_and_api.mbt.md prompt/generated_moonbit_syntax_and_api.mbt"
+                "moon run -j \"$GATE_JOBS\" scripts/md_to_mbt_string -- --check prompt/default_prompt.mbt.md prompt/generated_default_prompt.mbt\n"
+                "moon run -j \"$GATE_JOBS\" scripts/md_to_mbt_string -- --check prompt/moonbit_syntax_and_api.mbt.md prompt/generated_moonbit_syntax_and_api.mbt"
             ),
         ),
         Stage("FORMAT: moon fmt", ("moon", "fmt", "--check")),
@@ -141,7 +154,7 @@ def stages_for(scope: str) -> list[Stage]:
             Stage(
                 "BUILD: wasm TUI launch",
                 sh(
-                    "moon build --target wasm --release openseek_tui\n"
+                    "moon build -j \"$GATE_JOBS\" --target wasm --release openseek_tui\n"
                     "moonrun _build/wasm/release/build/moonbitlang/openseek_tui/openseek_tui.wasm -- --help >/dev/null"
                 ),
                 isolated_home=True,
@@ -165,6 +178,13 @@ def select(plan: list[Stage], only: list[str], start: str | None) -> list[Stage]
     if not plan:
         raise ValueError("no stage selected")
     return plan
+
+
+def capped(command: tuple[str, ...], jobs: int) -> tuple[str, ...]:
+    """`command` with `-j jobs` after the moon subcommand, when it takes one."""
+    if len(command) > 1 and command[0] == "moon" and command[1] in MOON_JOB_COMMANDS:
+        return (*command[:2], "-j", str(jobs), *command[2:])
+    return command
 
 
 def format_duration(seconds: float) -> str:
@@ -223,23 +243,43 @@ def acquire(path: Path, command: str) -> bool:
     return False
 
 
+def wait_for_machine(path: Path, command: str):
+    """Hold the machine-wide lock, waiting while another worktree's run has it.
+    The open file is the lock: keep it until the run ends."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(path, "a+")
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.seek(0)
+        holder = handle.read().strip() or "another run"
+        print(f"gate: waiting for the run holding {path}: {holder}", file=sys.stderr, flush=True)
+        fcntl.flock(handle, fcntl.LOCK_EX)
+    handle.seek(0)
+    handle.truncate()
+    handle.write(f"pid {os.getpid()} in {ROOT}, `{command}`")
+    handle.flush()
+    return handle
+
+
 # --- running -------------------------------------------------------------------
 
 
-def environment(home: Path | None) -> dict[str, str]:
+def environment(home: Path | None, jobs: int) -> dict[str, str]:
     env = dict(os.environ)
+    env["GATE_JOBS"] = str(jobs)
     if home is not None:
         env.setdefault("MOON_HOME", str(Path.home() / ".moon"))
         env["HOME"] = str(home)
     return env
 
 
-def run_stage(stage: Stage, home: Path) -> tuple[int, str, float]:
+def run_stage(stage: Stage, home: Path, jobs: int) -> tuple[int, str, float]:
     started = time.monotonic()
     result = subprocess.run(
-        stage.command,
+        capped(stage.command, jobs),
         cwd=ROOT,
-        env=environment(home if stage.isolated_home else None),
+        env=environment(home if stage.isolated_home else None, jobs),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -248,13 +288,13 @@ def run_stage(stage: Stage, home: Path) -> tuple[int, str, float]:
     return result.returncode, result.stdout, time.monotonic() - started
 
 
-def run(scope: str, plan: list[Stage]) -> int:
-    print(f"EARTHSHINE GATE  scope={scope}, stages={len(plan)}", flush=True)
+def run(scope: str, plan: list[Stage], jobs: int) -> int:
+    print(f"EARTHSHINE GATE  scope={scope}, stages={len(plan)}, jobs={jobs}", flush=True)
     started = time.monotonic()
     home = Path(tempfile.mkdtemp(prefix="earthshine-gate-home-"))
     try:
         for index, stage in enumerate(plan, 1):
-            code, output, seconds = run_stage(stage, home)
+            code, output, seconds = run_stage(stage, home, jobs)
             if code != 0:
                 print(f"--- output of {stage.name}", flush=True)
                 print(output.rstrip("\n"), flush=True)
@@ -281,7 +321,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", action="append", default=[], help="run the stages whose names contain this text")
     parser.add_argument("--from", dest="start", help="start at the first stage whose name contains this text")
     parser.add_argument("--list", action="store_true", help="print the plan and run nothing")
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=int(os.environ.get("EARTHSHINE_GATE_JOBS", DEFAULT_JOBS)),
+        help=f"moon's parallel jobs per command (default {DEFAULT_JOBS}, or EARTHSHINE_GATE_JOBS)",
+    )
     args = parser.parse_args(argv)
+    if args.jobs < 1:
+        parser.error("--jobs must be at least 1")
     try:
         plan = select(stages_for(args.scope), args.only, args.start)
     except ValueError as error:
@@ -289,12 +337,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.list:
         for stage in plan:
             home = " [isolated HOME]" if stage.isolated_home else ""
-            print(f"{stage.name}{home}: {' '.join(stage.command)}")
+            print(f"{stage.name}{home}: {' '.join(capped(stage.command, args.jobs))}")
         return 0
-    if not acquire(LOCK, " ".join(["pr_gate.py", *(argv if argv is not None else sys.argv[1:])])):
+    command = " ".join(["pr_gate.py", *(argv if argv is not None else sys.argv[1:])])
+    if not acquire(LOCK, command):
         return EXIT_BUSY
     try:
-        return run(args.scope, plan)
+        with wait_for_machine(MACHINE_LOCK, command):
+            return run(args.scope, plan, args.jobs)
     finally:
         LOCK.unlink(missing_ok=True)
 

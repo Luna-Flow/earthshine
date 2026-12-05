@@ -2,8 +2,10 @@
 
 import json
 import os
+import re
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -84,10 +86,50 @@ class LockTest(unittest.TestCase):
             self.lock.unlink()
 
     def test_isolated_environment_keeps_moon_home(self):
-        env = pr_gate.environment(Path("/tmp/h"))
+        env = pr_gate.environment(Path("/tmp/h"), 4)
         self.assertEqual(env["HOME"], "/tmp/h")
         self.assertIn("MOON_HOME", env)
-        self.assertEqual(pr_gate.environment(None).get("HOME"), os.environ.get("HOME"))
+        self.assertEqual(pr_gate.environment(None, 4).get("HOME"), os.environ.get("HOME"))
+
+
+class JobsTest(unittest.TestCase):
+    def test_cap_goes_after_the_subcommands_that_take_it(self):
+        self.assertEqual(
+            pr_gate.capped(("moon", "test", "--target", "native"), 4),
+            ("moon", "test", "-j", "4", "--target", "native"),
+        )
+        self.assertEqual(
+            pr_gate.capped(("moon", "run", "tests/integration/a.mbtx", "x.exe"), 2),
+            ("moon", "run", "-j", "2", "tests/integration/a.mbtx", "x.exe"),
+        )
+        for command in [("moon", "cram", "test", "tests/cram"), ("moon", "fmt", "--check"), ("bash", "-c", "moon info")]:
+            self.assertEqual(pr_gate.capped(command, 4), command)
+
+    def test_every_moon_build_in_a_script_is_capped(self):
+        for stage in pr_gate.stages_for("full"):
+            if stage.command[0] == "bash":
+                uncapped = re.search(r"\bmoon (run|build|test|check) (?!-j )", stage.command[-1])
+                self.assertIsNone(uncapped, stage.name)
+
+
+class MachineLockTest(unittest.TestCase):
+    def test_a_second_run_waits_for_the_first(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "machine" / "gate.lock"
+            first = pr_gate.wait_for_machine(path, "first")
+            got = threading.Event()
+
+            def second():
+                with pr_gate.wait_for_machine(path, "second"):
+                    got.set()
+
+            thread = threading.Thread(target=second)
+            thread.start()
+            self.assertFalse(got.wait(0.3))
+            first.close()
+            self.assertTrue(got.wait(5))
+            thread.join()
+            self.assertIn("second", path.read_text())
 
 
 if __name__ == "__main__":
