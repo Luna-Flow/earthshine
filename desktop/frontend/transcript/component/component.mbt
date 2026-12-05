@@ -1202,26 +1202,41 @@ fn TranscriptObservers::install(
   })
   // The document-wide observer only exists to find the scroller the first
   // time (the subscription starts before Rabbita inserts it). Once found, it
-  // watches just the scroller's parent for the scroller being replaced or
-  // removed, then goes back to document scope until the next one appears.
+  // watches the direct child list of the scroller's parent and of every
+  // ancestor up to the document element. A child-list observation without
+  // `subtree` only fires when a node is added to or removed from that exact
+  // parent, so this stays cheap, yet replacing any ancestor (a layout swap
+  // that keeps this component alive) still reports on the replaced node's
+  // parent. Watching only the scroller's parent would miss that and leave
+  // the observers on a detached tree until the session changed. With no
+  // scroller it falls back to document scope until the next one appears.
   let document = @dom.MutationObserver::new((_, _) => (attach_ref.val)())
   let watch = () => {
     document.disconnect()
-    let parent = match mount.element {
+    let mut node = match mount.element {
       Some(element) => element.get_parent_node().to_option()
       None => None
     }
-    match parent {
-      Some(parent) => document.observe(parent, child_list=true)
-      None =>
-        if @dom.document().get_document_element() is Some(root) {
-          document.observe(root.as_node(), child_list=true, subtree=true)
-        }
+    if node is None {
+      if @dom.document().get_document_element() is Some(root) {
+        document.observe(root.as_node(), child_list=true, subtree=true)
+      }
+      return
+    }
+    while node is Some(current) {
+      document.observe(current, child_list=true)
+      node = current.get_parent_node().to_option()
     }
   }
   let attach = () => {
     let next = @dom.document().get_element_by_id("transcript").to_option()
-    guard !mount.is_same_element(next) else { return }
+    guard !mount.is_same_element(next) else {
+      // The scroller may have been re-parented without being replaced.
+      if next is Some(_) {
+        watch()
+      }
+      return
+    }
     content.disconnect()
     resize.disconnect()
     mount.replace(next)
