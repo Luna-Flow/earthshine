@@ -196,3 +196,33 @@ test "form filter never outputs words of tone" {
     }
   }
 }
+
+///|
+test "held messages get envelopes only when the recipient asks" {
+  let mb = @lagrange.Mailbox::new()
+  let env = deliver(mb, msg("m1", "s1", "Hello there."), Active, true)
+  assert_true(env is None)
+  assert_true(error_of(() => mb.open({ value: "m1", }, SessionTool(sid("s1")))) is Some(Unknown(..)))
+  let ff = @lagrange.FormFilter::new()
+  // nobody but the recipient's own tool call may ask
+  assert_true(
+    error_of(() => mb.announce_held(ff, sid("s1"), Person({ value: "kai", }), Active, false))
+    is Some(NotAllowed(..)),
+  )
+  // still blocked: nothing is made
+  let none = mb.announce_held(ff, sid("s1"), SessionTool(sid("s1")), Active, true)
+  assert_eq(none.length(), 0)
+  let made = mb.announce_held(ff, sid("s1"), SessionTool(sid("s1")), Active, false)
+  assert_eq(made.length(), 1)
+  assert_eq(made[0].description, "1 sentence")
+  assert_eq(
+    mb.open({ value: "m1", }, SessionTool(sid("s1"))),
+    "Hello there.",
+  )
+  assert_true(mb.status({ value: "m1", }) is Delivered)
+  assert_eq(mb.envelopes_for(sid("s1"), StepBoundary).length(), 1)
+  // asking again makes nothing new, and other sessions' messages stay held
+  let _ = deliver(mb, msg("m2", "s2", "x"), Active, true)
+  assert_eq(mb.announce_held(ff, sid("s1"), SessionTool(sid("s1")), Active, false).length(), 0)
+  assert_true(mb.status({ value: "m2", }) is Stored)
+}

@@ -307,6 +307,46 @@ pub fn Mailbox::open(
 }
 
 ///|
+/// Makes envelopes for the messages to `to` that were stored with none, for
+/// instance while the recipient was blocking, so that `open` works for them.
+/// It is the recipient's own call (`by`): nothing is announced that the
+/// session did not ask for. Where the envelope would not reach the recipient
+/// (still blocked, left with the door closed, deleted) nothing is made. Returns
+/// the new envelopes in arrival order.
+pub fn[D : Describe] Mailbox::announce_held(
+  self : Mailbox,
+  describer : D,
+  to : @vocab.SessionId,
+  by : @vocab.Actor,
+  presence : Presence,
+  blocked : Bool,
+) -> Array[Envelope] raise LagrangeError {
+  if by != SessionTool(to) {
+    raise NotAllowed(by~, who_can=to)
+  }
+  let when = reach(presence, blocked)
+  let out = []
+  if when is Nothing {
+    return out
+  }
+  for id in self.order {
+    let e = self.entries[id]
+    if e.message.to == to && e.envelope is None {
+      let envelope = {
+        id: e.message.id,
+        from: e.message.from,
+        count: 1,
+        at: e.message.at,
+        description: describer.describe(e.message.text),
+      }
+      self.entries[id] = { ..e, envelope: Some(envelope), reach: when, }
+      out.push(envelope)
+    }
+  }
+  out
+}
+
+///|
 /// What the sender sees. Whether a message was opened is not an answer this
 /// function can give.
 pub fn Mailbox::status(

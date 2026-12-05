@@ -37,6 +37,7 @@ pub impl Describe for FormFilter
 pub struct Mailbox {
   // private fields
 }
+pub fn[D : Describe] Mailbox::announce_held(Self, D, @vocab.SessionId, @vocab.Actor, Presence, Bool) -> Array[Envelope] raise LagrangeError
 pub fn[D : Describe] Mailbox::deliver(Self, D, Message, Presence, Bool) -> Envelope?
 pub fn Mailbox::envelopes_for(Self, @vocab.SessionId, Reach) -> Array[Envelope]
 pub fn Mailbox::new() -> Self
