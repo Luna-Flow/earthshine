@@ -50,6 +50,11 @@ pub(all) enum Command {
   /// class is, which nothing on either end of this wire can currently define.
   ApprovalDecision(id~ : String, allow~ : Bool)
   AnswerQuestion(UserQuestionAnswer)
+  /// The person's answer to the session's request `id` (a question, a
+  /// refusal or a rescope), with their words if they gave any. The engine
+  /// records it in the session's task graph and tells the session in a
+  /// runtime notice; nothing is blocked waiting for it.
+  AnswerRequest(id~ : String, answer~ : RequestAnswer, text~ : String?)
 }
 
 ///|
@@ -99,6 +104,17 @@ pub fn Command::to_json(self : Command) -> Json {
       { "command": "question_answer", "answer": answer.to_json() }
     ApprovalDecision(id~, allow~) =>
       { "command": "approval", "id": id, "allow": allow }
+    AnswerRequest(id~, answer~, text~) =>
+      if text is Some(text) {
+        {
+          "command": "answer_request",
+          "id": id,
+          "answer": answer.wire(),
+          "text": text,
+        }
+      } else {
+        { "command": "answer_request", "id": id, "answer": answer.wire() }
+      }
   }
 }
 
@@ -226,6 +242,27 @@ pub fn Command::parse(line : Json) -> Result[Command, String] {
       }
       Ok(AnswerQuestion(answer))
     }
+    // `text` is optional since the command shipped: the person may answer
+    // without words.
+    {
+      "command": "answer_request",
+      "id": String(id),
+      "answer": String(answer),
+      ..
+    } => {
+      guard RequestAnswer::from_wire(answer) is Some(answer) else {
+        return Err("expected \"answer\" to be accept, decline or cancel")
+      }
+      match line {
+        { "text": String(text), .. } =>
+          Ok(AnswerRequest(id~, answer~, text=Some(text)))
+        { "text": _, .. } => Err("expected a string \"text\" field")
+        _ => Ok(AnswerRequest(id~, answer~, text=None))
+      }
+    }
+    { "command": "answer_request", "id": String(_), .. } =>
+      Err("expected a string \"answer\" field")
+    { "command": "answer_request", .. } => Err("expected a string \"id\" field")
     { "command": String(other), .. } => Err("unknown command: \{other}")
     _ => Err("expected a {\"command\": ...} object")
   }
