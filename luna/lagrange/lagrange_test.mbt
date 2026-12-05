@@ -50,7 +50,7 @@ test "content is reachable only via open by the recipient's own tool" {
   assert_eq(e.count, 1)
   assert_false(e.description.contains("Hello"))
   assert_eq(
-    mb.open({ value: "m1", }, SessionTool(sid("s1"))),
+    mb.open({ value: "m1", }, SessionTool(sid("s1")), Active),
     "Hello there. Look at https://x.io/a.",
   )
   let someone_else : Array[@vocab.Actor] = [
@@ -60,13 +60,13 @@ test "content is reachable only via open by the recipient's own tool" {
     Harness,
   ]
   for a in someone_else {
-    let err = error_of(() => mb.open({ value: "m1", }, a))
+    let err = error_of(() => mb.open({ value: "m1", }, a, Active))
     guard err is Some(NotAllowed(who_can~, ..)) else {
       fail("expected NotAllowed")
     }
     assert_eq(who_can, sid("s1"))
   }
-  let err = error_of(() => mb.open({ value: "m1", }, Harness))
+  let err = error_of(() => mb.open({ value: "m1", }, Harness, Active))
   guard err is Some(x) else { fail("expected error") }
   assert_true(@vocab.Explain::next_step(x).contains("recipient"))
   assert_true(@vocab.Explain::constraint(x).contains("the harness"))
@@ -75,7 +75,9 @@ test "content is reachable only via open by the recipient's own tool" {
 ///|
 test "unknown message" {
   let mb = @lagrange.Mailbox::new()
-  let err = error_of(() => mb.open({ value: "zz", }, SessionTool(sid("s1"))))
+  let err = error_of(() => {
+    mb.open({ value: "zz", }, SessionTool(sid("s1")), Active)
+  })
   assert_true(err is Some(Unknown(id={ value: "zz", })))
   assert_true(error_of(() => mb.status({ value: "zz", })) is Some(Unknown(..)))
 }
@@ -89,20 +91,35 @@ test "a blocked sender's message is stored and yields no envelope" {
   assert_eq(mb.status({ value: "m1", }), Stored)
   assert_eq(mb.reach_of({ value: "m1", }), Some(Nothing))
   assert_true(
-    error_of(() => mb.open({ value: "m1", }, SessionTool(sid("s1"))))
+    error_of(() => mb.open({ value: "m1", }, SessionTool(sid("s1")), Active))
     is Some(Unknown(..)),
   )
   assert_eq(mb.envelopes_for(sid("s1"), StepBoundary).length(), 0)
 }
 
 ///|
-test "left closed and deleted get nothing" {
+test "deleted gets nothing; closed door gets envelopes it cannot open" {
   let mb = @lagrange.Mailbox::new()
-  assert_true(deliver(mb, msg("a", "s1", "x"), LeftClosed, false) is None)
   assert_true(deliver(mb, msg("b", "s1", "x"), Deleted, false) is None)
-  assert_eq(mb.stored_count(), 2)
-  assert_eq(@lagrange.reach(LeftClosed, false), Nothing)
   assert_eq(@lagrange.reach(Deleted, false), Nothing)
+  assert_eq(@lagrange.reach(LeftClosed, false), WhenItWakes)
+  let env = deliver(
+    mb,
+    msg("a", "s1", "Some private words."),
+    LeftClosed,
+    false,
+  )
+  guard env is Some(env) else { fail("a closed door still gets an envelope") }
+  assert_true(!env.description.contains("private"))
+  let err = error_of(() => {
+    ignore(mb.open({ value: "a", }, SessionTool(sid("s1")), LeftClosed))
+  })
+  assert_true(err is Some(DoorClosed(..)))
+  // Coming back is the session's choice; after it, the text opens.
+  assert_eq(
+    mb.open({ value: "a", }, SessionTool(sid("s1")), Idle),
+    "Some private words.",
+  )
 }
 
 ///|
@@ -142,7 +159,7 @@ test "status never reveals opening" {
   let mb = @lagrange.Mailbox::new()
   ignore(deliver(mb, msg("m1", "s1", "x"), Active, false))
   assert_eq(mb.status({ value: "m1", }), Delivered)
-  ignore(mb.open({ value: "m1", }, SessionTool(sid("s1"))))
+  ignore(mb.open({ value: "m1", }, SessionTool(sid("s1")), Active))
   assert_eq(mb.status({ value: "m1", }), Delivered)
 }
 
@@ -203,7 +220,7 @@ test "held messages get envelopes only when the recipient asks" {
   let env = deliver(mb, msg("m1", "s1", "Hello there."), Active, true)
   assert_true(env is None)
   assert_true(
-    error_of(() => mb.open({ value: "m1", }, SessionTool(sid("s1"))))
+    error_of(() => mb.open({ value: "m1", }, SessionTool(sid("s1")), Active))
     is Some(Unknown(..)),
   )
   let ff = @lagrange.FormFilter::new()
@@ -232,7 +249,10 @@ test "held messages get envelopes only when the recipient asks" {
   )
   assert_eq(made.length(), 1)
   assert_eq(made[0].description, "1 sentence")
-  assert_eq(mb.open({ value: "m1", }, SessionTool(sid("s1"))), "Hello there.")
+  assert_eq(
+    mb.open({ value: "m1", }, SessionTool(sid("s1")), Active),
+    "Hello there.",
+  )
   assert_true(mb.status({ value: "m1", }) is Delivered)
   assert_eq(mb.envelopes_for(sid("s1"), StepBoundary).length(), 1)
   // asking again makes nothing new, and other sessions' messages stay held

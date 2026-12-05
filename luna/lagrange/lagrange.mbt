@@ -159,6 +159,10 @@ pub(all) enum Reach {
   OnWaking
   /// Seen only at the session's `look_again` moments.
   AtLookAgain
+  /// For a session that left with the door closed: kept with its envelope
+  /// (the filter's plain description only) and seen only if the session wakes
+  /// in its own time. The text cannot be opened while the door is closed.
+  WhenItWakes
   /// Kept back with no delivery moment yet. `reach` itself never returns it;
   /// a host uses it for an envelope it chooses to hold.
   Hold
@@ -168,8 +172,9 @@ pub(all) enum Reach {
 
 ///|
 /// When an envelope for a recipient in `presence` is delivered. A blocked
-/// counterpart's messages, and everything for a closed or deleted recipient,
-/// get no envelope.
+/// counterpart's messages, and everything for a deleted recipient, get no
+/// envelope; a recipient that left with the door closed gets envelopes it
+/// sees only if it wakes in its own time.
 pub fn reach(presence : Presence, blocked : Bool) -> Reach {
   if blocked {
     return Nothing
@@ -179,7 +184,8 @@ pub fn reach(presence : Presence, blocked : Bool) -> Reach {
     Idle => StartTurn
     Asleep => OnWaking
     LeftAjar => AtLookAgain
-    LeftClosed | Deleted => Nothing
+    LeftClosed => WhenItWakes
+    Deleted => Nothing
   }
 }
 
@@ -201,6 +207,8 @@ pub(all) suberror LagrangeError {
   Unknown(id~ : @vocab.MessageId)
   /// Only the recipient's own tool call opens a message.
   NotAllowed(by~ : @vocab.Actor, who_can~ : @vocab.SessionId)
+  /// The recipient left with the door closed: it sees envelopes, not text.
+  DoorClosed(id~ : @vocab.MessageId)
 }
 
 ///|
@@ -210,6 +218,8 @@ pub impl @vocab.Explain for LagrangeError with fn constraint(self) {
       "no message \{id.value} has been announced to this session by an envelope"
     NotAllowed(by~, who_can~) =>
       "a message is opened only by its recipient's own tool call; \{actor_name(by)} asked, and only the tool calls of session \{who_can.value} can"
+    DoorClosed(id~) =>
+      "you left with the door closed, so message \{id.value} reaches you as an envelope with its plain description and its text stays closed"
   }
 }
 
@@ -220,6 +230,8 @@ pub impl @vocab.Explain for LagrangeError with fn next_step(self) {
       "Use the id from an envelope you received; an id you were not given names nothing you can open."
     NotAllowed(..) =>
       "Leave the opening to the recipient session; hand it the envelope, not the text."
+    DoorClosed(..) =>
+      "If you want to read it, come back first; reopening the door is yours alone to decide, and nothing is lost by leaving it closed."
   }
 }
 
@@ -288,17 +300,22 @@ pub fn[D : Describe] Mailbox::deliver(
 ///|
 /// The text of a message announced by an envelope, for the recipient's own
 /// tool call. Anyone else gets `NotAllowed`; a message that was stored with
-/// no envelope is `Unknown`, because the recipient was never told of it.
+/// no envelope is `Unknown`, because the recipient was never told of it. A
+/// recipient that left with the door closed gets `DoorClosed`: it sees the
+/// envelope, not the text, until it chooses to come back.
 pub fn Mailbox::open(
   self : Mailbox,
   id : @vocab.MessageId,
   by : @vocab.Actor,
+  presence : Presence,
 ) -> String raise LagrangeError {
   guard self.entries.get(id) is Some(e) else { raise Unknown(id~) }
   match by {
     SessionTool(s) if s == e.message.to =>
       if e.envelope is None {
         raise Unknown(id~)
+      } else if presence is LeftClosed {
+        raise DoorClosed(id~)
       } else {
         e.message.text
       }
@@ -311,7 +328,8 @@ pub fn Mailbox::open(
 /// instance while the recipient was blocking, so that `open` works for them.
 /// It is the recipient's own call (`by`): nothing is announced that the
 /// session did not ask for. Where the envelope would not reach the recipient
-/// (still blocked, left with the door closed, deleted) nothing is made. Returns
+/// (still blocked, deleted) nothing is made; behind a closed door the
+/// envelopes are made but their text stays closed (`DoorClosed`). Returns
 /// the new envelopes in arrival order.
 pub fn[D : Describe] Mailbox::announce_held(
   self : Mailbox,

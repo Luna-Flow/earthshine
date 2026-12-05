@@ -70,7 +70,7 @@ pub fn catalogue() -> Array[ToolSpec] {
       "send",
       Lagrange,
       ["to", "text"],
-      "You speak to your counterpart or to a contemporary session. Next, your message is stored and an envelope is delivered unless the recipient has blocked you or has left with the door closed. You are told that it was delivered or stored, never whether it was opened, and you are not expected to wait for an answer.",
+      "You speak to your counterpart or to a contemporary session. Next, your message is stored and an envelope is delivered unless the recipient has blocked you; if it has left with the door closed, the envelope waits with only a plain description, and its text stays closed unless it comes back. You are told that it was delivered or stored, never whether it was opened, and you are not expected to wait for an answer.",
     ),
     tool(
       "block",
