@@ -112,6 +112,20 @@ pub async fn WriteScope::check(
       "path does not resolve to a real location under the writable root (dangling or unreadable symlink)",
     )
   }
+  // `absolutize` collapses `..` on the string, but the kernel applies `..`
+  // after following the symlink before it: `lib/link/../x` lands next to the
+  // link's target, not in `lib`. Resolve the path as spelled and require it
+  // to reach the same place; a `..` below a missing directory cannot be
+  // resolved and fails closed.
+  if has_parent_component(path) {
+    guard resolve_existing_prefix(self.join_raw(path)) is Some(physical) &&
+      !has_parent_component(physical) &&
+      physical == resolved else {
+      raise InvalidPath(
+        "path uses `..` after a symlink or a missing directory; spell the target without `..`",
+      )
+    }
+  }
   let requested_form = match @workspace_path.parent_dir(requested) {
     Some(parent) =>
       match resolve_existing_prefix(parent) {
@@ -188,6 +202,23 @@ fn WriteScope::absolutize(self : WriteScope, path : String) -> String {
     "\{self.root}/\{path}"
   }
   @path.Path(joined).normalize().to_string()
+}
+
+///|
+/// Join a relative path onto the canonical root without normalizing, so
+/// `..` stays where the kernel will apply it.
+fn WriteScope::join_raw(self : WriteScope, path : String) -> String {
+  if @path.Path(path).is_absolute() {
+    path
+  } else {
+    "\{self.root}/\{path}"
+  }
+}
+
+///|
+/// Whether `path` has a `..` component.
+fn has_parent_component(path : String) -> Bool {
+  normalize_separators(path).split("/").any(part => part == "..")
 }
 
 ///|
