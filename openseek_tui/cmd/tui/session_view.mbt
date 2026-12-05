@@ -73,6 +73,8 @@ fn session_items(
     // path, so resume must not resurrect it as a notice card.
     Runtime(notice) if @agent_session.parse_goal_baseline(notice.content())
       is Some(_) => ()
+    // What came to mind from the session's own memory is its alone.
+    Runtime(notice) if is_memory_notice(notice.content()) => ()
     Runtime(notice) => items.push(runtime_notice_item(notice.content()))
     Summary(summary) => items.push(summary_item(summary))
     Terminal(terminal) =>

@@ -352,7 +352,8 @@ fn handle_agent_event(
     // the same way for completeness.
     SteerApplied(Notice(text)) | BackgroundNotice(text) =>
       if @agent_session.goal_marker(text) is None &&
-        @agent_session.parse_goal_baseline(text) is None {
+        @agent_session.parse_goal_baseline(text) is None &&
+        !is_memory_notice(text) {
         cmds.push(AppendItem(Input(Notice(text))))
       }
     // Normally unreachable from the wire: the engine client routes
@@ -831,7 +832,8 @@ fn update(state : State, message : Msg) -> Array[Cmd] {
     // confirmation (defense in depth against engine version skew).
     EngineBackgroundNotice(text) =>
       if @agent_session.goal_marker(text) is None &&
-        @agent_session.parse_goal_baseline(text) is None {
+        @agent_session.parse_goal_baseline(text) is None &&
+        !is_memory_notice(text) {
         cmds.push(AppendItem(Input(Notice(text))))
       }
     // The engine's durable-append confirmation is the only writer of the

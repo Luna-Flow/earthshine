@@ -606,6 +606,38 @@ async fn run_serve(
       }
     }
 
+    // What comes to mind on its own (see `luna_tool`'s personal memory). For
+    // a turn's opening message it is stored right after that message, before
+    // the first model request; later in the turn (an envelope opened, a tool
+    // failed) it is steered in at the next step boundary.
+    let mut opening = false
+    async fn append_turn_item(
+      item : @agent_session.SessionItem,
+    ) -> @agent_session.Session {
+      let next = append_session_item(item)
+      guard luna is Some(luna) && next.last_item() is Some(stored) else {
+        return next
+      }
+      let first = opening && stored is User(_)
+      if first {
+        opening = false
+      }
+      let notice = luna.comes_to_mind(stored, opening=first) catch {
+        error => {
+          @emit.emit(SessionError(error="personal memory: \{error}"))
+          None
+        }
+      }
+      match notice {
+        None => next
+        Some(text) if first => append_session_item(Runtime(RuntimeNotice(text)))
+        Some(text) => {
+          runtime.queue_steer(Notice(text))
+          next
+        }
+      }
+    }
+
     fn start_turn(
       content : @agent_session.Content,
       submission_id : String?,
@@ -635,6 +667,7 @@ async fn run_serve(
           return
         }
         wake_for_turn()
+        opening = true
         let _ = @agent.run_turn_in_scope(
           runtime~,
           scope~,
@@ -645,7 +678,7 @@ async fn run_serve(
           submission_id?,
           on_goal_met?,
           question_inputs?=mcp_service.map(service => service.begin_turn()),
-          append_item=(_, item) => append_session_item(item),
+          append_item=(_, item) => append_turn_item(item),
           max_steps?,
           thinking~,
           api_url?,

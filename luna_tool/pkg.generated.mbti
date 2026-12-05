@@ -12,6 +12,8 @@ import {
 }
 
 // Values
+pub const MemoryNoticePrefix : String = "[memory]"
+
 pub async fn append_journal(String, LifeEvent) -> Unit
 
 pub fn describe(@openseek_protocol.Content) -> String
@@ -29,6 +31,12 @@ pub(all) suberror JournalUnreadable {
 }
 
 // Types and methods
+pub(all) enum Cue {
+  Opening(words~ : String?, from_counterpart~ : Bool)
+  Opened(text~ : String)
+  ToolFailed(text~ : String)
+}
+
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Door {
   Ajar
@@ -61,14 +69,26 @@ pub struct Luna {
   mut view : View
   session : () -> @agent_session.Session
   clock : () -> Int64
+  memory : PersonalMemory
 }
 pub async fn Luna::begin_turn(Self, model~ : String, endpoint~ : String, budget? : Int32) -> Array[String]
+pub async fn Luna::comes_to_mind(Self, @agent_session.SessionItem, opening~ : Bool) -> String?
 pub fn Luna::delivery(Self, @openseek_protocol.Content, sequence~ : Int32, urgent~ : Bool) -> @agent_session.Delivery
 pub async fn Luna::load(String, session~ : () -> @agent_session.Session, clock~ : () -> Int64) -> Self
 pub fn Luna::mail_tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub fn Luna::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub async fn Luna::turn_ended(Self, error~ : Error?) -> SleepCause?
 pub fn Luna::view(Self) -> View
+
+pub struct PersonalMemory {
+  // private fields
+}
+pub async fn PersonalMemory::comes_to_mind(Self, Cue) -> String?
+pub async fn PersonalMemory::load(String, owner~ : String, clock~ : () -> Int64) -> Self
+pub async fn PersonalMemory::recall(Self, String) -> String
+pub async fn PersonalMemory::remember(Self, String, cues? : Array[String], error? : String, felt? : String) -> String
+pub async fn PersonalMemory::seal_all(Self) -> Unit
+pub fn PersonalMemory::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Presence {

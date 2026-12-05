@@ -1,12 +1,13 @@
 ///|
 /// The session's own life and mail, for one engine process: its journal, the
-/// envelopes its counterpart's messages arrive in, and the tools it acts
-/// through.
+/// envelopes its counterpart's messages arrive in, its personal memory, and
+/// the tools it acts through.
 pub struct Luna {
   path : String
   mut view : View
   session : () -> @agent_session.Session
   clock : () -> Int64
+  memory : PersonalMemory
 }
 
 ///|
@@ -20,7 +21,50 @@ pub async fn Luna::load(
   let view = read_journal(path).fold(init=View::new(), (view, e) => {
     view.apply(e)
   })
-  { path, view, session, clock, }
+  let memory = PersonalMemory::load(
+    memory_path(path),
+    owner=session().id().value(),
+    clock~,
+  )
+  { path, view, session, clock, memory, }
+}
+
+///|
+/// The personal memory file beside the journal: `<session dir>/regolith.jsonl`.
+fn memory_path(journal : String) -> String {
+  match journal.rev_find("/") {
+    Some(i) => journal[:i].to_owned() + "/regolith.jsonl"
+    None => "regolith.jsonl"
+  }
+}
+
+///|
+/// What comes to mind on its own as `item` is appended to the session (see
+/// `PersonalMemory::comes_to_mind`): a turn's `opening` message, an opened
+/// envelope, or a failed tool call. Returns a runtime notice, or `None`.
+pub async fn Luna::comes_to_mind(
+  self : Luna,
+  item : @agent_session.SessionItem,
+  opening~ : Bool,
+) -> String? {
+  match item {
+    User(message) if opening => {
+      let words = match message.delivery() {
+        Some(Envelope(..)) => None
+        _ => Some(message.content().text())
+      }
+      self.memory.comes_to_mind(
+        Opening(words~, from_counterpart=message.submission_id() is Some(_)),
+      )
+    }
+    Tool(result) if result.tool_name() is ("remember" | "recall" | "remind_me") =>
+      None
+    Tool(result) if result.is_error() =>
+      self.memory.comes_to_mind(ToolFailed(text=result.content().text()))
+    Tool(result) if result.tool_name() == "open" =>
+      self.memory.comes_to_mind(Opened(text=result.content().text()))
+    _ => None
+  }
 }
 
 ///|

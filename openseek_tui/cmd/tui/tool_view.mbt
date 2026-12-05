@@ -179,8 +179,24 @@ fn command_text_item(content : String) -> @ui.TranscriptItem? {
 
 ///|
 /// Whether a tool call by this name must never be shown: a durable session's
-/// envelope and blocking tools (the engine's `luna_tool`). The person is
-/// promised no read receipts and is never told they are blocked.
+/// envelope and blocking tools and its own memory tools (the engine's
+/// `luna_tool`). The person is promised no read receipts, is never told they
+/// are blocked, and never reads the session's memory.
 fn is_private_session_tool(name : String) -> Bool {
-  name is ("open" | "block" | "unblock" | "announce_held")
+  name
+  is ("open"
+  | "block"
+  | "unblock"
+  | "announce_held"
+  | "remember"
+  | "recall"
+  | "remind_me")
+}
+
+///|
+/// Whether a runtime notice carries what came to mind from a durable
+/// session's own memory (the engine's `luna_tool` writes it with this prefix).
+/// It is the session's alone and is never shown.
+fn is_memory_notice(text : String) -> Bool {
+  text.has_prefix("[memory]")
 }

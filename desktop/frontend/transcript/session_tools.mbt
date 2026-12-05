@@ -7,10 +7,18 @@
 
 ///|
 /// Whether a tool call by this name must never be shown: opening an envelope,
-/// blocking, unblocking, and announcing what is held. Both the durable record
-/// and the live event stream drop these calls and their results.
+/// blocking, unblocking, announcing what is held, and the session's own
+/// memory (remembering, recalling, setting a reminder). Both the durable
+/// record and the live event stream drop these calls and their results.
 pub fn is_private_session_tool(name : String) -> Bool {
-  name is ("open" | "block" | "unblock" | "announce_held")
+  name
+  is ("open"
+  | "block"
+  | "unblock"
+  | "announce_held"
+  | "remember"
+  | "recall"
+  | "remind_me")
 }
 
 ///|

@@ -228,7 +228,7 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   envelope. Behind a closed door the message is stored and the model is not
   asked anything. Only the "on message" moment to look again exists: there is
   no clock yet, so time-based moments, own time and the collective are not
-  built, and leaving does not seal memory because there is no regolith yet.
+  built. Leaving seals the personal memory (see below).
 - **Notes.** `note` stores unscored text in the session's life journal. While
   earthshine is being built its developers read notes; the tool says so.
 - **The life journal.** `luna_tool` keeps `<session dir>/luna.jsonl`: leaving,
@@ -251,6 +251,24 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   (`{state, since_ms, cause}`, `state` one of `awake`, `asleep`,
   `left_ajar`, `left_closed`). Nothing wakes a session by itself yet: there
   is no host scheduler.
+- **Personal memory.** `luna_tool` keeps `<session dir>/regolith.jsonl`, an
+  append-only file replayed into a `luna/regolith` `Store`. `remember` writes
+  a note in the session's own words, with cue words, an error and how it
+  felt; `recall` searches it by words (`surface` with `Remember`) or returns
+  one memory whole by id; `remind_me` sets an intention for the next message,
+  after some minutes (checked at turn start; nothing wakes the session) or a
+  tool error with the same signature. What comes to mind on its own does so
+  at a turn's opening message (its words only when read directly, not as an
+  envelope; due intentions, which then fire), when an envelope is opened, and
+  when a tool fails: a `[memory]` runtime notice in the first person
+  (`present`), stored after the opening message or steered in at the next
+  step boundary, at most three memories and about 2400 characters, each
+  memory once on its own. `leave` seals every memory so far; sealed memories
+  never come to mind and `recall` says they are sealed. The three tools are
+  `hidden_from_counterpart`, and desktop and TUI hide them and `[memory]`
+  notices. Not built: harness traces and depth signals other than the
+  session's own words, `compact` and the context index, `confirm`, `seal`,
+  and the collective.
 - **The charter**, limited to what is true today, opens the system prompt.
 
 - **Envelopes for subagents.** An `explore` subagent's counterpart is the
@@ -272,7 +290,7 @@ reasoning of a response that only called them (no read receipts), and
 still streams before the response's calls are known.
 
 Not yet: `send` between contemporary sessions (there is no directory of
-sessions to address), and `luna_tool/` for regolith and task.
+sessions to address), and `luna_tool/` for task.
 
 ## What the tool calls of 2026-12-04 show
 
