@@ -6,6 +6,15 @@ CRAM_SHELL := if os() == "windows" { env_var("ProgramFiles") / "Git/bin/bash.exe
 default:
     just --list
 
+# Flags pass through: --list, --only TEXT, --from TEXT (scripts/pr_gate.py).
+# Run CI's check jobs locally, in order, stopping at the first failure.
+pr *flags:
+    python3 scripts/pr_gate.py quick {{ flags }}
+
+# The gate plus the js and wasm test suites and the wasm TUI launch.
+ci *flags:
+    python3 scripts/pr_gate.py full {{ flags }}
+
 # Check the two production targets together and verify repository formatting.
 check:
     just check-workflows
