@@ -7,7 +7,8 @@
 
 ///|
 /// Whether a tool call by this name must never be shown: reading a message,
-/// muting, unmuting, listing muted messages, and the session's own memory
+/// muting, unmuting, listing muted messages, ending a turn without a reply
+/// (the person sees no reply, as the session chose), and the session's own memory
 /// (writing, searching, reading, setting a reminder). Both the durable record
 /// and the live event stream drop these calls and their results. The names
 /// these tools had before the glossary rename are kept so that transcripts
@@ -18,6 +19,7 @@ pub fn is_hidden_session_tool(name : String) -> Bool {
   | "mute"
   | "unmute"
   | "list_muted"
+  | "end_turn"
   | "write_memory"
   | "search_memory"
   | "read_memory"

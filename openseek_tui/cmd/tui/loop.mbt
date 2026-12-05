@@ -2814,7 +2814,8 @@ test "the live stream drops results of the hidden message tools" {
   let items : Array[@ui.TranscriptItem] = []
   for
     name in [
-      "read_message", "mute", "unmute", "list_muted", "search_memory", "open", "block",
+      "read_message", "mute", "unmute", "list_muted", "end_turn", "search_memory",
+      "open", "block",
     ] {
     append_items(
       state,

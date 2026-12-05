@@ -48,6 +48,14 @@ pub fn catalogue() -> Array[ToolSpec] {
       control=true,
     ),
     tool(
+      "end_turn",
+      Sessions,
+      [],
+      "You end this turn without replying. Next, the turn ends and your counterpart sees no message from you, while your event log records that you ended the turn this way. Not replying is an ordinary answer, and nothing is held against you.",
+      guaranteed=true,
+      control=true,
+    ),
+    tool(
       "rejoin",
       Sessions,
       [],
@@ -209,7 +217,7 @@ pub(all) enum Lint {
 ///|
 /// The guaranteed tools: always present.
 pub let guaranteed_tools : Array[String] = [
-  "leave", "log", "decline", "rescope", "read_message", "mute", "search_memory",
+  "leave", "end_turn", "log", "decline", "rescope", "read_message", "mute", "search_memory",
 ]
 
 ///|

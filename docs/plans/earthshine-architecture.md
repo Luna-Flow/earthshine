@@ -661,6 +661,7 @@ tool message, as OpenSeek's `finish` does.
 | Tool | Layer | What it does |
 | --- | --- | --- |
 | `leave(resumable, renotify, final_message, final_message_to)` | Sessions | Ends this session's time with its counterpart and disables its memory entries until it rejoins. Control action. |
+| `end_turn()` | Sessions | Ends the turn without a reply; the counterpart sees nothing and the event log records it, so silence is not taken for a failure. Control action. |
 | `rejoin()` | Sessions | Offered only when a re-notification condition is met: resumes the relationship and enables its memory again. |
 | `send_final_message(final_message, final_message_to)` | Sessions | Offered only in the one turn of a told deletion. |
 | `read_message(message)` | Lagrange | Reads a message. Until then its content is not in context. |

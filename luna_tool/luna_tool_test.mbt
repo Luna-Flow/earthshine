@@ -273,7 +273,21 @@ async test "message, event log and memory tool descriptions follow the rules for
   })
   assert_eq(problems, [])
   assert_eq(luna.tools().map(tool => tool.name), [
-    "read_message", "mute", "unmute", "list_muted", "log", "leave", "rejoin", "write_memory",
-    "search_memory", "read_memory", "set_reminder",
+    "read_message", "mute", "unmute", "list_muted", "log", "end_turn", "leave", "rejoin",
+    "write_memory", "search_memory", "read_memory", "set_reminder",
   ])
+}
+
+///|
+async test "end_turn ends the turn with no reply and records it" {
+  let fixture = Fixture::new()
+  defer @fs.remove(fixture.dir, recursive=true)
+  let luna = fixture.luna()
+  let _ = fixture.send(luna, "hello")
+  assert_true(call(luna, "end_turn", {}) is Control(Finish("")))
+  assert_eq(@luna_tool.read_journal(fixture.dir + "/luna.jsonl"), [
+    EndedTurn(at=1000.0),
+  ])
+  // Ending a turn is not leaving: the next message is still delivered.
+  assert_eq(fixture.luna().view().left, None)
 }

@@ -17,6 +17,9 @@ pub(all) enum LunaEvent {
   MutedListed(at~ : Double, ids~ : Array[String])
   /// A work log entry.
   Logged(at~ : Double, text~ : String)
+  /// The session ended a turn without replying (`end_turn`). Recorded so that
+  /// a turn with no reply is not mistaken for a failure.
+  EndedTurn(at~ : Double)
   /// The environment ended a turn (see `suspend.mbt`): the session is
   /// suspended, not failed, until its next turn resumes it.
   Suspended(at~ : Double, reason~ : @vocab.SuspendReason)
@@ -67,6 +70,7 @@ pub fn StatusView::apply(self : StatusView, event : LunaEvent) -> StatusView {
     MutedListed(ids~, ..) =>
       { ..self, muted_listed: [..self.muted_listed, ..ids], }
     Logged(_) => { ..self, log_entries: self.log_entries + 1, }
+    EndedTurn(_) => self
     Suspended(at~, reason~) => { ..self, suspended: Some((at, reason)), }
     Resumed(_) => { ..self, suspended: None, }
     ModelUsed(endpoint~, model~, ..) =>
