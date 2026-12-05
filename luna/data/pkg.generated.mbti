@@ -1,0 +1,240 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/luna/data"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compile(Schema, Program, Literal) -> Sql raise DataError
+
+pub fn ddl(Schema) -> Array[String]
+
+pub fn evaluate(Db, Program) -> Map[String, Array[Array[Value]]]
+
+pub fn evaluate_naive(Db, Program) -> Map[String, Array[Array[Value]]]
+
+pub fn hash_from_sql(Int64) -> UInt64
+
+pub fn hash_to_sql(UInt64) -> Int64
+
+pub fn is_identifier(String) -> Bool
+
+pub fn[K : Hash + Eq, A : Hash + Eq, B : Hash + Eq] join(ZSet[A], ZSet[B], (A) -> K, (B) -> K) -> ZSet[(A, B)]
+
+pub fn query(Db, Program, Literal) -> Array[Map[String, Value]]
+
+pub fn[R] run(Db, Query[R]) -> Array[R] raise DataError
+
+pub fn ulid(Int64, UInt64) -> String
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror DataError {
+  UnknownAttribute(attr~ : String)
+  WrongType(attr~ : String, expected~ : ValueType, got~ : ValueType)
+  Retyped(attr~ : String, was_type~ : ValueType, was_cardinality~ : Cardinality, new_type~ : ValueType, new_cardinality~ : Cardinality)
+  NotCurrent(entity~ : EntityId, attr~ : String, value~ : Value)
+  TimeWentBack(at~ : Int64, previous~ : Int64)
+  DuplicateTx(tx~ : TxId)
+  UnknownTx(tx~ : TxId)
+  ChainBroken(at~ : Int32, tx~ : TxId)
+  Unsafe(rule~ : Int32, variable~ : String)
+  UnknownRelation(relation~ : String)
+  ArityMismatch(relation~ : String, expected~ : Int32, got~ : Int32)
+  TypeConflict(variable~ : String, first~ : ValueType, second~ : ValueType)
+  BadIdentifier(name~ : String)
+  DecodeFailed(binding~ : Map[String, Value])
+  Unsupported(what~ : String)
+}
+pub fn DataError::constraint(Self) -> String
+pub fn DataError::next_step(Self) -> String
+
+// Types and methods
+pub struct Attr[T] {
+  name : String
+  cardinality : Cardinality
+  // private fields
+}
+pub fn[T : Codec] Attr::new(String, Cardinality) -> Self[T]
+pub fn[T] Attr::value_type(Self[T]) -> ValueType
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AttrSpec {
+  name : String
+  value_type : ValueType
+  cardinality : Cardinality
+  deprecated : Bool
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Cardinality {
+  One
+  Many
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Datom {
+  e : EntityId
+  a : String
+  v : Value
+  tx : TxId
+  added : Bool
+}
+
+pub struct Db {
+  // private fields
+}
+pub fn Db::apply(Self, Tx) -> Self
+pub fn Db::datoms(Self) -> Array[Datom]
+pub fn Db::empty() -> Self
+pub fn[T] Db::entities(Self, Attr[T], T) -> Array[EntityId]
+pub fn[T : Codec] Db::get(Self, EntityId, Attr[T]) -> T?
+pub fn[T : Codec] Db::get_many(Self, EntityId, Attr[T]) -> Array[T]
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct EntityId {
+  value : String
+}
+pub impl Codec for EntityId
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Literal {
+  Fact(attr~ : String, e~ : Term, v~ : Term)
+  Rel(name~ : String, args~ : Array[Term])
+  NotEqual(Term, Term)
+}
+
+pub struct Log {
+  // private fields
+}
+pub fn Log::as_of(Self, TxId) -> Db raise DataError
+pub fn[T] Log::assert_(EntityId, Attr[T], T) -> Op
+pub fn Log::db(Self) -> Db
+pub fn Log::new(Schema) -> Self
+pub fn[T] Log::retract_(EntityId, Attr[T], T) -> Op
+pub fn Log::transact(Self, TxId, Int64, Array[Op]) -> Tx raise DataError
+pub fn Log::txs(Self) -> ArrayView[Tx]
+pub fn Log::verify(Self) -> Unit raise DataError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Op {
+  Assert(EntityId, String, Value)
+  Retract(EntityId, String, Value)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Program {
+  rules : Array[Rule]
+}
+pub fn Program::check(Self, Schema) -> Unit raise DataError
+
+pub(all) struct Query[R] {
+  program : Program
+  goal : Literal
+  decode : (Map[String, Value]) -> R?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rule {
+  head : String
+  args : Array[Term]
+  body : Array[Literal]
+}
+
+pub struct Schema {
+  // private fields
+}
+pub fn[T : Codec] Schema::declare_(Self, Attr[T]) -> Unit raise DataError
+pub fn Schema::deprecate(Self, String) -> Unit raise DataError
+pub fn Schema::new() -> Self
+pub fn Schema::spec(Self, String) -> AttrSpec?
+pub fn Schema::specs(Self) -> Array[AttrSpec]
+
+#derive(Eq, @debug.Debug)
+pub struct Sql {
+  text : String
+  params : Array[Value]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Term {
+  Var(String)
+  Const(Value)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Timestamp {
+  ms : Int64
+}
+pub impl Codec for Timestamp
+
+#derive(Eq, @debug.Debug)
+pub struct Tx {
+  id : TxId
+  at : Int64
+  prev : UInt64?
+  datoms : Array[Datom]
+  hash : UInt64
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct TxId {
+  value : String
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Value {
+  Str(String)
+  Int(Int64)
+  Bool(Bool)
+  Ref(EntityId)
+  Time(Int64)
+}
+pub fn Value::to_text(Self) -> String
+pub fn Value::value_type(Self) -> ValueType
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum ValueType {
+  Str
+  Int
+  Bool
+  Ref
+  Time
+}
+
+pub struct ZSet[T] {
+  // private fields
+}
+pub fn[T : Hash + Eq] ZSet::distinct(Self[T]) -> Self[T]
+pub fn[T : Hash + Eq] ZSet::empty() -> Self[T]
+pub fn[T : Hash + Eq] ZSet::filter(Self[T], (T) -> Bool) -> Self[T]
+pub fn[T, U : Hash + Eq] ZSet::flat_map(Self[T], (T) -> Array[U]) -> Self[U]
+pub fn[T : Hash + Eq] ZSet::from_array(Array[T]) -> Self[T]
+pub fn[T : Hash + Eq] ZSet::from_weighted(Array[(T, Int32)]) -> Self[T]
+pub fn[T, K : Hash + Eq] ZSet::group_count(Self[T], (T) -> K) -> Map[K, Int32]
+pub fn[T, K : Hash + Eq] ZSet::group_sum(Self[T], (T) -> K, (T) -> Int64) -> Map[K, Int64]
+pub fn[T] ZSet::is_empty(Self[T]) -> Bool
+pub fn[T, U : Hash + Eq] ZSet::map(Self[T], (T) -> U) -> Self[U]
+pub fn[T : Hash + Eq] ZSet::minus(Self[T], Self[T]) -> Self[T]
+pub fn[T : Hash + Eq] ZSet::negate(Self[T]) -> Self[T]
+pub fn[T : Hash + Eq] ZSet::plus(Self[T], Self[T]) -> Self[T]
+pub fn[T : Hash + Eq] ZSet::scale(Self[T], Int32) -> Self[T]
+pub fn[T : Hash + Eq] ZSet::singleton(T) -> Self[T]
+pub fn[T] ZSet::size(Self[T]) -> Int32
+pub fn[T] ZSet::to_array(Self[T]) -> Array[(T, Int32)]
+pub fn[T : Hash + Eq] ZSet::weight(Self[T], T) -> Int32
+pub impl[T : Hash + Eq] Eq for ZSet[T]
+
+// Type aliases
+pub type Binding = Map[String, Value]
+
+// Traits
+pub(open) trait Codec {
+  fn value_type() -> ValueType
+  fn to_value(Self) -> Value
+  fn from_value(Value) -> Self?
+}
+pub impl Codec for Bool
+pub impl Codec for Int64
+pub impl Codec for String

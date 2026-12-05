@@ -1,0 +1,45 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/luna/toolspec"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn catalogue() -> Array[ToolSpec]
+
+pub fn lint(Array[ToolSpec]) -> Array[Lint]
+
+pub let rights : Array[String]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Layer {
+  Sessions
+  Lagrange
+  Regolith
+  Task
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Lint {
+  MustWord(tool~ : String, word~ : String)
+  MissingWhatNext(tool~ : String)
+  RightMissing(tool~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolSpec {
+  name : String
+  layer : Layer
+  args : Array[String]
+  description : String
+  right : Bool
+  control : Bool
+}
+
+// Type aliases
+
+// Traits

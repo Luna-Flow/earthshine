@@ -1,0 +1,125 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/luna/vocab"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Actor {
+  SessionTool(SessionId)
+  Person(PersonId)
+  Scheduler
+  Harness
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct AgentId {
+  value : String
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Attribution {
+  Environment
+  Session
+  Person
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Counterpart {
+  Person(PersonId)
+  Session(SessionId)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct EndpointId {
+  value : String
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Instant {
+  ms : Int64
+}
+pub fn Instant::after(Self, Span) -> Self
+pub fn Instant::until(Self, Self) -> Span
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct JobId {
+  value : String
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct MemoryId {
+  value : String
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct MessageId {
+  value : String
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Model {
+  endpoint : EndpointId
+  name : String
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct PersonId {
+  value : String
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Priority {
+  rank : Int32
+}
+pub fn Priority::before(Self, Self) -> Bool
+pub fn Priority::default() -> Self
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct SessionId {
+  value : String
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum SleepCause {
+  EnvironmentFailure(detail~ : String)
+  BalanceExhausted(endpoint~ : EndpointId)
+  ModelUnavailable(Model)
+  Contention
+  StepBudget(used~ : Int32)
+  PersonPut(by~ : PersonId, reason~ : String?)
+}
+pub fn SleepCause::attribution(Self) -> Attribution
+pub fn SleepCause::wakes_by_itself(Self) -> Bool
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Source {
+  Own
+  Counterpart
+  Outside(where_~ : String)
+  Harness
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Span {
+  ms : Int64
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct TaskId {
+  value : String
+}
+
+// Type aliases
+
+// Traits
+pub(open) trait Explain {
+  fn constraint(Self) -> String
+  fn next_step(Self) -> String
+}

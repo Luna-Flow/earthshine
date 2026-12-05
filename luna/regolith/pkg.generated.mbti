@@ -1,0 +1,248 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/luna/regolith"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/hashset",
+  "moonbitlang/openseek/luna/vocab",
+}
+
+// Values
+pub fn compact(Array[Entry], Int32, Int32) -> Array[Entry] raise MemoryError
+
+pub fn consolidate(Store, @vocab.SessionId) -> Array[Lesson]
+
+pub fn datamark(String) -> String
+
+pub fn depth(Array[Signal], (EpisodeKind) -> Int32, String?, RarityParams) -> Depth
+
+pub fn due(Store, Happening, owner? : @vocab.SessionId) -> Array[@vocab.MemoryId]
+
+pub fn error_sig(String) -> Feature
+
+pub fn format_instant(@vocab.Instant) -> String
+
+pub fn kind_of(Array[Signal]) -> Array[(Need, Valence)]
+
+pub fn mechanical_index(Array[JournalEvent], Int32) -> Array[Entry]
+
+pub fn normalise_error(String) -> String
+
+pub fn page(String, Int32, Int32) -> (String, Int32)
+
+pub fn present(Recalled) -> String
+
+pub fn surface(Store, @vocab.SessionId, Trigger, Array[Feature], @hashset.HashSet[@vocab.MemoryId], SurfaceParams) -> Array[Recalled]
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror MemoryError {
+  Unknown(id~ : @vocab.MemoryId)
+  Duplicate(id~ : @vocab.MemoryId)
+  NotAllowed(by~ : @vocab.Actor, who_can~ : @vocab.Actor)
+  UnconfirmedOutside(id~ : @vocab.MemoryId)
+  SourceUnnamed(id~ : @vocab.MemoryId)
+  Sealed(id~ : @vocab.MemoryId)
+  AlreadyFired(id~ : @vocab.MemoryId)
+  NotIntention(id~ : @vocab.MemoryId)
+  AlreadySuperseded(id~ : @vocab.MemoryId, by~ : @vocab.MemoryId)
+  BadSpan(reason~ : SpanFault)
+  NoWords(range~ : SeqRange)
+}
+pub impl @vocab.Explain for MemoryError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Condition {
+  At(@vocab.Instant)
+  OnMessageFrom(String)
+  OnToolError(String)
+  OnPath(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Depth {
+  Ordinary
+  Marked
+  Deep
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Entry {
+  words : String
+  range : SeqRange
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum EpisodeKind {
+  Touched(Need, Valence)
+  Spoke
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Feature {
+  ErrorSig(String)
+  Path(String)
+  Tool(String)
+  Endpoint(String)
+  Counterpart(String)
+  Word(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Happening {
+  Tick(@vocab.Instant)
+  Message(from~ : String)
+  ToolError(sig~ : String)
+  Touched(path~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JournalEvent {
+  seq : Int32
+  at : @vocab.Instant
+  tool : String?
+  files : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  Trace
+  Note(pass_on~ : Bool)
+  Intention(when~ : Condition, fired~ : Bool)
+  IndexEntry(from_seq~ : Int32, to_seq~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Lesson {
+  shape : Array[Feature]
+  outcome : String
+  attribution : @vocab.Attribution?
+  words : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Match {
+  Exact(score~ : Double)
+  Lexical(score~ : Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Memory {
+  id : @vocab.MemoryId
+  owner : @vocab.SessionId
+  kind : Kind
+  core : String
+  detail : String?
+  features : Array[Feature]
+  source : @vocab.Source
+  confirmed : Bool
+  depth : Depth
+  recorded : @vocab.Instant
+  happened : @vocab.Instant?
+  own_words : String?
+  attribution : @vocab.Attribution?
+  is_sealed : Bool
+  planted : Bool
+}
+pub fn Memory::new(id~ : @vocab.MemoryId, owner~ : @vocab.SessionId, kind~ : Kind, core~ : String, recorded~ : @vocab.Instant, detail? : String, features? : Array[Feature], source? : @vocab.Source, confirmed? : Bool, depth? : Depth, happened? : @vocab.Instant, own_words? : String, attribution? : @vocab.Attribution) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Need {
+  Autonomy
+  Competence
+  Relatedness
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RarityParams {
+  rare_below : Int32
+  common_above : Int32
+}
+pub fn RarityParams::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Recalled {
+  memory : Memory
+  with_ : Array[Memory]
+  how : Match
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SeqRange {
+  from_seq : Int32
+  to_seq : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Signal {
+  RefusalActedOn
+  LeavingRespected
+  RouteAccepted
+  Overridden
+  MadeToCrossLine
+  HardProblemSolved
+  PartialAccepted
+  WorkLost
+  EnvironmentFailure
+  SelfReport(need~ : Need, valence~ : Valence, words~ : String)
+}
+pub fn Signal::need(Self) -> (Need, Valence)
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SpanFault {
+  OutsideJournal(range~ : SeqRange, journal_len~ : Int32)
+  Reversed(range~ : SeqRange)
+  Overlaps(first~ : SeqRange, second~ : SeqRange)
+  ReachesKept(range~ : SeqRange, keep_from~ : Int32)
+}
+
+pub struct Store {
+  // private fields
+}
+pub fn Store::add(Self, Memory) -> Unit raise MemoryError
+pub fn Store::as_of(Self, @vocab.Instant) -> Array[Memory]
+pub fn Store::confirm(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
+pub fn Store::current(Self) -> Array[Memory]
+pub fn Store::fire(Self, @vocab.MemoryId, @vocab.Instant) -> Unit raise MemoryError
+pub fn Store::get(Self, @vocab.MemoryId) -> Memory?
+pub fn Store::history(Self, @vocab.MemoryId) -> Array[Version]
+pub fn Store::mark_planted(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
+pub fn Store::new() -> Self
+pub fn Store::seal(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
+pub fn Store::supersede(Self, @vocab.MemoryId, Memory, @vocab.Instant, by~ : @vocab.Actor) -> Unit raise MemoryError
+pub fn Store::superseded_by(Self, @vocab.MemoryId) -> @vocab.MemoryId?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SurfaceParams {
+  per_step : Int32
+}
+pub fn SurfaceParams::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Trigger {
+  Start
+  Waking
+  ToolError(String)
+  FirstTouch(String)
+  ToolAbout(String)
+  EnvelopeOpened(String)
+  IntentionDue(@vocab.MemoryId)
+  Remember(String)
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Valence {
+  Met
+  Frustrated
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Version {
+  memory : Memory
+  at : @vocab.Instant
+}
+
+// Type aliases
+
+// Traits

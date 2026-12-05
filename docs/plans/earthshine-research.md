@@ -334,9 +334,9 @@ earthshine can work with it rather than against it.
 - Prompts and tool descriptions are stable and append-only, so the cache
   rewards them; reasoning effort is chosen per task; worker prompts are
   zero-shot, stating the problem and the output format.
-- The team mechanics the model was trained on — a mailbox delivered at step
-  boundaries, a revision-checked task board, a single interrupter — are the
-  shapes earthshine's scheduler uses.
+- earthshine's scheduler uses the shapes of the team mechanics the model was
+  trained on: a mailbox delivered at step boundaries, a revision-checked task
+  board and a single interrupter.
 - Declining and rescoping are described in every worker's tool list and prompt,
   because training rewarded delegation and speed, not declining.
 
