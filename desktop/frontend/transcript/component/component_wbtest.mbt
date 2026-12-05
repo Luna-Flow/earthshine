@@ -329,3 +329,44 @@ test "the fallback timer reveals the transcript when restoring never completes" 
   assert_true(gate.release(token))
   assert_false(gate.hidden)
 }
+
+///|
+test "an image reply for a departed conversation never reaches the next one" {
+  let emit : @cmd.Emit[Msg] = @cmd.Emit(_ => @cmd.none)
+  let input_a = base_input()
+  let input_b = { ..base_input(), active_session: "other-chat", }
+  // Conversation A has a read in flight for `pic.png`.
+  let loading = ImageCache(Map([("pic.png", ImageLoading)]))
+  let model_a = { ..pinned_model(input_a), images: loading, }
+  // Matching owner: the reply settles the entry.
+  let (settled, _) = model_a.update(
+    input_a,
+    ImageResolved(input_a.image_owner(), "pic.png", ImageReadReady("data:a")),
+    emit,
+  )
+  assert_true(settled.images.0.get("pic.png") is Some(ImageReady("data:a")))
+  // The same reply arriving after B took over is dropped, and B starts from
+  // an empty cache of its own rather than inheriting A's entries.
+  let (carried, _) = model_a.update(
+    input_b,
+    ImageResolved(input_a.image_owner(), "pic.png", ImageReadReady("data:a")),
+    emit,
+  )
+  assert_eq(carried.images.0.length(), 0)
+  assert_true(carried.image_owner == input_b.image_owner())
+}
+
+///|
+test "an artifact reply for a departed conversation never reaches the next one" {
+  let emit : @cmd.Emit[Msg] = @cmd.Emit(_ => @cmd.none)
+  let input_a = base_input()
+  let input_b = { ..base_input(), active_session: "other-chat", }
+  let model_a = pinned_model(input_a)
+  let (carried, _) = model_a.update(
+    input_b,
+    ArtifactResolved(input_a.artifact_owner(), "report.html", Err("late reply")),
+    emit,
+  )
+  assert_true(carried.artifact_owner == input_b.artifact_owner())
+  assert_true(carried.artifact_owner != input_a.artifact_owner())
+}

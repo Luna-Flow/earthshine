@@ -211,10 +211,30 @@ test "chunked rendering equals whole-document rendering for every prefix" {
 
 ///|
 test "chunks rendered through a caller closure are not memoised" {
-  let doc = "see `a.mbt:3` and a.mbt:3\n\nsecond\n\nthird"
-  let a = markdown_nodes(doc, open_file=_ => @cmd.none).length()
-  let b = markdown_nodes(doc).length()
-  assert_eq(a, b)
+  let doc = "first $x$ chunk\n\nsecond\n\nthird"
+  chunk_cache.clear()
+  let calls = Ref(0)
+  let counting = (tex : String, display : Bool) => {
+    calls.val += 1
+    math_node(tex, display)
+  }
+  // The closure's output depends on the caller, so the chunk that used it is
+  // never stored (only the closure-free "second" chunk is): every render asks
+  // the closure again.
+  markdown_nodes(doc, render_math=counting) |> ignore
+  let after_first = calls.val
+  assert_true(after_first > 0)
+  assert_eq(chunk_cache.entries.length(), 1)
+  markdown_nodes(doc, render_math=counting) |> ignore
+  assert_eq(calls.val, after_first * 2)
+  assert_eq(chunk_cache.entries.length(), 1)
+  // A render without a caller closure fills the same cache, but a chunk that
+  // renders math always goes through the renderer, so it is never served
+  // from there in place of the caller's closure.
+  markdown_nodes(doc) |> ignore
+  assert_eq(chunk_cache.entries.length(), 1)
+  markdown_nodes(doc, render_math=counting) |> ignore
+  assert_eq(calls.val, after_first * 3)
 }
 
 ///|
