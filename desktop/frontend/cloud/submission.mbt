@@ -84,12 +84,7 @@ fn State::send_pending(
         ..conversation.clear_progress(),
         send_request: request,
         sending: true,
-        heartbeat: Some({
-          stage: @transcript.Starting,
-          step: None,
-          started_ms: None,
-          tokens: 0,
-        }),
+        heartbeat: Some({ stage: @transcript.Starting, }),
         history_required: true,
         notice: None,
         pending: Some({ content, known_tasks: tasks, result_id: None, }),

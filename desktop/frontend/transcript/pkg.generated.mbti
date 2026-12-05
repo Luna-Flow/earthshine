@@ -138,9 +138,6 @@ pub(all) enum RequestKind {
 #derive(Eq, @debug.Debug)
 pub(all) struct RunHeartbeat {
   stage : RunStage
-  step : Int32?
-  started_ms : Double?
-  tokens : Int32
 }
 
 #derive(Eq, @debug.Debug)

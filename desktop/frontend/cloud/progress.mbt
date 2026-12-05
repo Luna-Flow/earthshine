@@ -44,15 +44,9 @@ pub fn Conversation::run_heartbeat(
       input.operation is Stop && Some(input.task_id) == self.task
     })
   if stopping {
-    Some({
-      stage: @transcript.Stopping,
-      step: self.heartbeat.bind(run => run.step),
-      started_ms: self.heartbeat.bind(run => run.started_ms),
-      tokens: self.heartbeat.map_or(0, run => run.tokens),
-    })
+    Some({ stage: @transcript.Stopping, })
   } else {
     self.heartbeat.map(heartbeat => {
-      ..heartbeat,
       stage: self.retrying.unwrap_or(heartbeat.stage),
     })
   }
@@ -117,28 +111,16 @@ fn Conversation::live_progress(
   guard progress is Some(progress) else { return self }
   let self = { ..self, live: self.live.event(progress), }
   match progress {
-    AgentStep(step) =>
+    AgentStep(_) =>
       {
         ..self.clear_streams(),
         reasoning_frontier: self.durable_frontier(),
-        heartbeat: self.heartbeat.map(heartbeat => {
-          ..heartbeat,
-          stage: @transcript.Working,
-          step,
-        }),
+        heartbeat: self.heartbeat.map(_ => { stage: @transcript.Working, }),
       }
     StreamRetry(attempt~, max_attempts~, reason~) =>
       {
         ..self.clear_streams(),
         retrying: Some(@transcript.Retrying(attempt~, max_attempts~, reason~)),
-      }
-    Usage(prompt_tokens~, completion_tokens~) =>
-      {
-        ..self,
-        heartbeat: self.heartbeat.map(heartbeat => {
-          ..heartbeat,
-          tokens: prompt_tokens + completion_tokens,
-        }),
       }
     _ => self
   }

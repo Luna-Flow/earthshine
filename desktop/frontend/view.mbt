@@ -4,11 +4,6 @@ fn can_stop(conv : Conversation) -> Bool {
 }
 
 ///|
-fn token_label(locale~ : @i18n.Locale = English, tokens : Int32) -> String {
-  dynamic_text(locale, DTokens(@labels.compact_count(tokens).to_string()))
-}
-
-///|
 /// Build one full-width settings select from the shared custom control. Menu
 /// identity and open state stay in the root model, while the component owns
 /// the DOM, keyboard behavior, and focus restoration used everywhere.
@@ -1902,14 +1897,6 @@ fn conversation_header(
       locale=model.locale,
     ),
   )
-  if conv.turn.usage_tokens > 0 {
-    items.push(
-      @html.span(
-        class="pill",
-        token_label(locale=model.locale, conv.turn.usage_tokens),
-      ),
-    )
-  }
   items.push(model.conversation_export_button(dispatch))
   // A browser terminal is rendered locally but its PTY lives on the focused
   // remote device, reached through that device's WebSocket channel.
@@ -2270,7 +2257,7 @@ fn view(
             model.cloud_display_status() is Some(status) {
             run_indicator(
               status,
-              status is (Starting | Running | Step(_)),
+              status is (Starting | Running),
               locale=model.locale,
             )
           } else {
@@ -2975,13 +2962,6 @@ test "same-id records in two project stores keep distinct row keys" {
   }
   assert_eq(keys.length(), 2)
   assert_true(keys[0] != keys[1])
-}
-
-///|
-test "the token pill reads the same count as the composer's running row" {
-  // Both render `usage_tokens`, and both can be on screen at once, so the
-  // compaction has one owner (`@labels`) rather than a copy per view.
-  inspect(token_label(12345), content="12.3k tokens")
 }
 
 ///|

@@ -202,7 +202,6 @@ fn device_msg(
         SubrunProgressed(
           id=payload.id,
           session=payload.session,
-          steps=payload.steps,
           activity=payload.activity,
         ),
       )

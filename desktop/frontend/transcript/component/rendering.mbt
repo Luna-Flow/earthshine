@@ -566,7 +566,6 @@ fn Block::render(
   locale~ : @i18n.Locale = English,
   self : Block,
   actions : Actions,
-  clock_ms~ : Double = 0.0,
   content_version~ : Int32 = 0,
   live_version~ : Int32 = 0,
   changes? : @review_changes.Control,
@@ -582,7 +581,6 @@ fn Block::render(
       content.render(
         locale~,
         actions,
-        clock_ms~,
         content_version~,
         live_version~,
         artifact_view?,

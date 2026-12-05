@@ -1,7 +1,7 @@
 import { test, expect } from './support/test.js';
 import { CloudHarness } from './support/cloud_harness.js';
 
-test('Cloud shows live reasoning, usage and compaction before committing history', async ({ page }) => {
+test('Cloud shows live reasoning and compaction before committing history', async ({ page }) => {
   const cloud = new CloudHarness(page);
   cloud.streamEvents = [
     ['task_started', {}],
@@ -34,16 +34,16 @@ test('Cloud shows live reasoning, usage and compaction before committing history
     await expect(status).toHaveText('Running');
     resume[0]();
     await expect(heartbeat).toContainText('Retrying');
-    await expect(status).toHaveText('Step 3');
+    await expect(status).toHaveText('Running');
     resume[1]();
-    await expect(heartbeat).toHaveText('Thinking… (step 3)');
+    await expect(heartbeat).toHaveText('Thinking…');
     await expect(page.locator('#transcript .activity-thinking-live')).toHaveText('Partial reasoning');
     resume[2]();
     await expect(reasoning).toHaveText('Complete reasoning');
     await expect(page.locator('#transcript .activity-thinking-live')).toHaveCount(0);
-    await expect(heartbeat).toHaveText('Working · step 3');
+    await expect(heartbeat).toHaveText('Working…');
     resume[3]();
-    await expect(heartbeat).toHaveText('Working · step 3 (120 tokens)');
+    await expect(heartbeat).toHaveText('Working…');
     await expect(page.locator('#transcript').getByText('Answer', { exact: true })).toHaveCount(1);
     resume[4]();
     await expect(page.locator('#transcript .streaming')).toHaveCount(0);
@@ -52,7 +52,7 @@ test('Cloud shows live reasoning, usage and compaction before committing history
     await expect(heartbeat).toContainText('Compacting context…');
     resume[5]();
     await expect(page.locator('.composer-context')).not.toContainText('Compacting');
-    await expect(heartbeat).toHaveText('Working · step 3 (120 tokens)');
+    await expect(heartbeat).toHaveText('Working…');
     resume[6]();
     await expect(heartbeat).toHaveCount(0);
     await expect(status).toHaveText('Finished');

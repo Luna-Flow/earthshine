@@ -13,14 +13,12 @@ pub(all) enum RunStage {
 }
 
 ///|
-/// A snapshot of live progress, not a durable transcript item. `started_ms`
-/// is absent when this page did not witness the start, as after reconnecting.
+/// A snapshot of live progress, not a durable transcript item. It says what
+/// the run is doing and nothing about how long or how much: the person's view
+/// carries no performance figures.
 #derive(Eq, @debug.Debug)
 pub(all) struct RunHeartbeat {
   stage : RunStage
-  step : Int32?
-  started_ms : Double?
-  tokens : Int32
 }
 
 ///|
@@ -34,8 +32,7 @@ pub fn live_run_status(
   awaiting_answer~ : Bool,
 ) -> RunHeartbeat? {
   match run {
-    None if compacting =>
-      Some({ stage: Compacting, step: None, started_ms: None, tokens: 0, })
+    None if compacting => Some({ stage: Compacting, })
     None => None
     Some(run) => {
       let stage = match run.stage {
@@ -47,7 +44,7 @@ pub fn live_run_status(
         _ if reasoning => Thinking
         _ => run.stage
       }
-      Some({ ..run, stage, })
+      Some({ stage, })
     }
   }
 }

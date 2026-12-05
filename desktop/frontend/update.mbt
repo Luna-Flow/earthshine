@@ -1102,14 +1102,7 @@ fn apply_engine_event(
       (None, { ..conv, workflows: @workflow.closed(conv.workflows, id~), })
     SubrunOpened(id~, kind~, label~) => {
       let subruns = conv.turn.subruns.filter(lane => lane.id != id)
-      subruns.push({
-        id,
-        kind,
-        label,
-        steps: 0,
-        activity: "",
-        run: event_run_id,
-      })
+      subruns.push({ id, kind, label, activity: "", run: event_run_id, })
       (
         None,
         {
@@ -1152,26 +1145,13 @@ fn apply_engine_event(
           [lane, ..] => lane.kind
           [] => "subrun"
         }
-        // Counts that are not the child's own account are not shown as if
-        // they were: unknown spend is not zero spend.
-        let cost = match unaccounted {
-          Some(_) => "usage unknown"
-          None => "\{steps} step(s) · \{@labels.compact_count(tokens)} tok"
-        }
-        (Some("\{kind} \{id}: \{status} · \{cost}"), conv)
+        // No step or token counts: the person's view carries no
+        // performance figures.
+        (Some("\{kind} \{id}: \{status}"), conv)
       }
     }
-    Usage(prompt_tokens~, completion_tokens~) =>
-      (
-        None,
-        {
-          ..conv,
-          turn: {
-            ..conv.turn,
-            usage_tokens: prompt_tokens + completion_tokens,
-          },
-        },
-      )
+    // Usage is not shown: the person's view carries no performance figures.
+    Usage(..) => (None, conv)
     ToolResult(..) => (None, conv)
     // The turn loop records this as an error `tool_result`; its commit is the
     // one canonical transcript source, just like a successful tool result.
@@ -4891,7 +4871,7 @@ fn update_device_msg(
       }
       (@cmd.none, model)
     }
-    SubrunProgressed(id~, session~, steps~, activity~) => {
+    SubrunProgressed(id~, session~, activity~) => {
       // Route by the CHILD session id, not by the sub-run id: `sr-N` is only
       // unique within its parent engine, so two conversations can both have
       // an `sr-1` in flight. The conversation on screen is not necessarily
@@ -4905,7 +4885,7 @@ fn update_device_msg(
         model.find_conversation(channel, parent) is Some(conv) {
         let subruns = conv.turn.subruns.map(lane => {
           if lane.id == id {
-            { ..lane, steps, activity, }
+            { ..lane, activity, }
           } else {
             lane
           }
@@ -7017,8 +6997,7 @@ fn update_device_msg(
         conv.sync
       }
       // A Started that opens a different run starts its turn from nothing:
-      // the fragment, sub-run lanes and token count the previous turn
-      // accumulated belong to that turn, not this one. A repeat of the open
+      // the fragment and sub-run lanes the previous turn accumulated belong to that turn, not this one. A repeat of the open
       // run's Started, or a late one for a run already settled, keeps what it
       // has.
       let turn : RunState = if stale_terminal || same_open {
@@ -7026,17 +7005,10 @@ fn update_device_msg(
       } else {
         RunState::for_run(conv.durable_frontier())
       }
-      // `foreign` is exactly the question the elapsed span needs answered: a
-      // run this page did not submit and wait for has an age that started
-      // before we were watching. Keeping the previous run's start would date
-      // the new one from a moment it never had; the span is simply omitted
-      // until a submit of ours establishes one.
-      let run_started_ms = if foreign { None } else { conv.run_started_ms }
       let conv = {
         ..conv,
         run,
         turn,
-        run_started_ms,
         sync,
         // The tier is deliberately NOT re-established from the run. A start
         // is always older than the composer: the user may have flipped the
@@ -7523,23 +7495,13 @@ fn update_device_msg(
                 last_run_id: Some(run_id),
               }
             // This page submitted and is now being told the run it was
-            // waiting for opened: the submit is still where the user's wait
-            // began, so the span carries over.
-            Starting(..) =>
-              {
-                ..settled,
-                run: Open(run_id~, stage=Opened),
-                last_run_id: Some(run_id),
-              }
-            // Some other run opened — reconnect adopting one already in
-            // flight, or a turn started elsewhere. Its age is not this page's
-            // to know, and the previous run's start would be a lie.
+            // waiting for opened, or some other run opened: a reconnect
+            // adopting one already in flight, or a turn started elsewhere.
             _ =>
               {
                 ..settled,
                 run: Open(run_id~, stage=Opened),
                 last_run_id: Some(run_id),
-                run_started_ms: None,
               }
           }
         } else {
@@ -8287,9 +8249,7 @@ test "sub-run completion reports only abnormal terminal status" {
   inspect(failed.visible_subruns().length(), content="0")
   // The failed tool has no successful brief and no durable event of its own,
   // so the failure is reported as a toast rather than as a transcript row.
-  assert_true(
-    failure_report is Some("review sr-2: failed · 4 step(s) · 901 tok"),
-  )
+  assert_true(failure_report is Some("review sr-2: failed"))
 }
 
 ///|
@@ -9141,35 +9101,10 @@ test "the run heartbeat projects the phase it is derived from" {
 }
 
 ///|
-test "the run heartbeat carries only the facts the page actually has" {
-  let full = {
-    ..running_conversation(),
-    run_started_ms: Some(1_000.0),
-    turn: { ..running_conversation().turn, usage_tokens: 12_345, },
-  }
-  assert_eq(
-    full.run_heartbeat(),
-    Some({
-      stage: Working,
-      step: None,
-      started_ms: Some(1_000.0),
-      tokens: 12_345,
-    }),
-  )
-  // A run adopted from a reconnect has no start this page witnessed. The
-  // composer omits the span rather than dating it from when we noticed.
-  assert_eq(
-    { ..full, run_started_ms: None, }.run_heartbeat().map(run => run.started_ms),
-    Some(None),
-  )
-}
-
-///|
 test "the local transcript heartbeat distinguishes a step from live reasoning" {
   let running = running_model()
   assert_true(
-    running.local_transcript_run(running.active())
-    is Some({ stage: Working, step: None, .. }),
+    running.local_transcript_run(running.active()) is Some({ stage: Working, }),
   )
   let (_, stepped) = update_dev(
     test_dispatch(),
@@ -9177,8 +9112,7 @@ test "the local transcript heartbeat distinguishes a step from live reasoning" {
     running,
   )
   assert_true(
-    stepped.local_transcript_run(stepped.active())
-    is Some({ stage: Working, step: Some(2), .. }),
+    stepped.local_transcript_run(stepped.active()) is Some({ stage: Working, }),
   )
   let (_, reasoning) = update_dev(
     test_dispatch(),
@@ -9191,7 +9125,7 @@ test "the local transcript heartbeat distinguishes a step from live reasoning" {
   )
   assert_true(
     reasoning.local_transcript_run(reasoning.active())
-    is Some({ stage: Thinking, step: Some(2), .. }),
+    is Some({ stage: Thinking, }),
   )
 }
 
@@ -9302,7 +9236,6 @@ test "a stream retry clears previews and shows the retry until a delta lands" {
           max_attempts=5,
           reason="Stream ended before [DONE]",
         ),
-        ..
       },
     ),
   )
@@ -9317,10 +9250,7 @@ test "a stream retry clears previews and shows the retry until a delta lands" {
     retrying,
   )
   assert_eq(streaming.active().turn.live.response, Some("again"))
-  assert_true(
-    streaming.active().run_heartbeat()
-    is Some({ stage: Working, step: Some(2), .. }),
-  )
+  assert_true(streaming.active().run_heartbeat() is Some({ stage: Working, }))
 }
 
 ///|
@@ -9351,8 +9281,7 @@ test "a retry notice ends at the model's next progress, not at unrelated events"
     retrying,
   )
   assert_true(
-    still.active().run_heartbeat()
-    is Some({ stage: Retrying(attempt=2, ..), .. }),
+    still.active().run_heartbeat() is Some({ stage: Retrying(attempt=2, ..), }),
   )
   // A tool-only response streams no deltas; its usage report is the first
   // sign the replacement attempt completed.
@@ -9371,10 +9300,7 @@ test "a retry notice ends at the model's next progress, not at unrelated events"
     ),
     still,
   )
-  assert_true(
-    resumed.active().run_heartbeat()
-    is Some({ stage: Working, step: Some(2), .. }),
-  )
+  assert_true(resumed.active().run_heartbeat() is Some({ stage: Working, }))
 }
 
 ///|
@@ -9634,7 +9560,6 @@ test "session rotation activates a fresh conversation, keeping the old one" {
   )
   inspect(next.active_session, content="desktop-fresh")
   inspect(next.active().messages.length(), content="0")
-  inspect(next.active().turn.usage_tokens, content="0")
   assert_true(next.display_status() is Ready)
   // The previous conversation keeps running in the background.
   guard next.find_conversation(@interop.ChannelId::Local, "desktop-test")
@@ -11592,7 +11517,6 @@ test "session loaded swaps the active conversation onto the stored session" {
       ],
       turn: {
         ..test_conversation().turn,
-        usage_tokens: 42,
         live: { ..test_conversation().turn.live, response: Some("leftover"), },
       },
     })
@@ -11666,7 +11590,6 @@ test "session loaded swaps the active conversation onto the stored session" {
   inspect(once.active().messages.length(), content="2")
   assert_eq(once.active().messages[0].text(), Some("stored question"))
   assert_eq(once.active().turn.live.response, None)
-  inspect(once.active().turn.usage_tokens, content="0")
   assert_eq(
     once.active().workspace,
     Project(root=@interop.ChannelId::Local.test_project()),
@@ -11934,7 +11857,6 @@ test "a run boundary discards the previous turn's live state whole" {
     id: "sub-1",
     kind: "task",
     label: "sub-run",
-    steps: 2,
     activity: "running",
     run: Some("r-old"),
   }
@@ -11946,7 +11868,6 @@ test "a run boundary discards the previous turn's live state whole" {
       retrying: None,
       reasoning_frontier: 0,
       subruns: [lane],
-      usage_tokens: 4200,
     },
   }
   let (_, next) = update_dev(
@@ -11968,7 +11889,6 @@ test "a run boundary discards the previous turn's live state whole" {
   }
   assert_eq(next.active().turn.live.response, None)
   inspect(next.active().turn.subruns.length(), content="0")
-  inspect(next.active().turn.usage_tokens, content="0")
 }
 
 ///|
@@ -11985,7 +11905,6 @@ test "a distinct started id replaces a stale open run as foreign" {
           response: Some("old answer fragment"),
         },
       },
-      run_started_ms: Some(1_000.0),
     },
     ["old steer"],
     run_id="r-old",
@@ -12013,9 +11932,6 @@ test "a distinct started id replaces a stale open run as foreign" {
   guard next.active().sync is Reloading(generation=1, attempt=1, ..) else {
     fail("a foreign replacement did not refresh the transcript")
   }
-  // The replaced run's start belonged to the run that just lost the seat.
-  // Carrying it over would age the new run from a moment it never had.
-  assert_eq(next.active().run_started_ms, None)
 }
 
 ///|
@@ -12520,9 +12436,6 @@ test "an old empty runs snapshot cannot close a start sent after reconnect" {
   })
   let (_, sent) = update(dispatch, Send, drafted)
   assert_true(sent.active().run is Starting(..))
-  // The submit is where the user's wait begins, so the elapsed span the tail
-  // lane reports has to be established here — before any host round trip.
-  assert_true(sent.active().run_started_ms is Some(_))
   let (_, stale_snapshot) = update_dev(
     dispatch,
     RunsSettled(live=[], frontier=[]),
@@ -21718,7 +21631,6 @@ fn subrun_page(active~ : String, child_sync? : TranscriptSync) -> Model {
     id: "sr-1",
     kind: "explore",
     label: "where is X",
-    steps: 0,
     activity: "",
     run: Some("r7"),
   }
@@ -21758,12 +21670,7 @@ test "a sub-run's progress refreshes the child transcript on screen" {
   let page = subrun_page(active="desktop-test-sr-1")
   let (_, next) = update_dev(
     test_dispatch(),
-    SubrunProgressed(
-      id="sr-1",
-      session="desktop-test-sr-1",
-      steps=3,
-      activity="shell",
-    ),
+    SubrunProgressed(id="sr-1", session="desktop-test-sr-1", activity="shell"),
     page,
   )
   // A fresh generation was minted for the read. `Cmd` is opaque, so this is
@@ -21813,7 +21720,6 @@ test "a sub-run's progress refreshes the child transcript on screen" {
     is Some(parent) else {
     fail("expected the parent conversation to survive")
   }
-  assert_eq(parent.turn.subruns[0].steps, 3)
   assert_eq(parent.turn.subruns[0].activity, "shell")
 }
 
@@ -21823,12 +21729,7 @@ test "a sub-run's progress leaves a child nobody is viewing alone" {
   // a record no one is looking at is work with no reader.
   let (_, next) = update_dev(
     test_dispatch(),
-    SubrunProgressed(
-      id="sr-1",
-      session="desktop-test-sr-1",
-      steps=3,
-      activity="shell",
-    ),
+    SubrunProgressed(id="sr-1", session="desktop-test-sr-1", activity="shell"),
     subrun_page(active="desktop-test"),
   )
   assert_true(subrun_child_of(next).sync is Synced)
@@ -21836,7 +21737,7 @@ test "a sub-run's progress leaves a child nobody is viewing alone" {
     is Some(parent) else {
     fail("expected the parent conversation to survive")
   }
-  assert_eq(parent.turn.subruns[0].steps, 3)
+  assert_eq(parent.turn.subruns[0].activity, "shell")
 }
 
 ///|
@@ -21847,12 +21748,7 @@ test "progress during an in-flight read is coalesced, not dropped" {
   // step short with nothing left to correct it.
   let (_, next) = update_dev(
     test_dispatch(),
-    SubrunProgressed(
-      id="sr-1",
-      session="desktop-test-sr-1",
-      steps=3,
-      activity="shell",
-    ),
+    SubrunProgressed(id="sr-1", session="desktop-test-sr-1", activity="shell"),
     subrun_page(
       active="desktop-test-sr-1",
       child_sync=Reloading(
@@ -21882,12 +21778,7 @@ test "a lane whose parent is gone still refreshes the child on screen" {
   }
   let (_, next) = update_dev(
     test_dispatch(),
-    SubrunProgressed(
-      id="sr-1",
-      session="desktop-test-sr-1",
-      steps=3,
-      activity="shell",
-    ),
+    SubrunProgressed(id="sr-1", session="desktop-test-sr-1", activity="shell"),
     orphaned,
   )
   guard subrun_child_of(next).sync is Reloading(..) else {
