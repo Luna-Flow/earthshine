@@ -1,13 +1,13 @@
 ///|
-/// How strongly a memory is kept. Decided by written rules in `depth`.
+/// How strongly a memory is kept. Decided by written rules in `weight`.
 #derive(Eq, Debug)
-pub(all) enum Depth {
+pub(all) enum RetrievalWeight {
   /// Touched no need, or met so often that it no longer stands out.
-  Ordinary
+  Normal
   /// Touched a need.
-  Marked
+  Elevated
   /// Touched a need, was rare for this session or was said in its own words.
-  Deep
+  High
 }
 
 ///|
@@ -15,18 +15,18 @@ pub(all) enum Depth {
 #derive(Eq, Debug)
 pub(all) enum Kind {
   /// An episode recorded by the harness with the context it happened in.
-  Trace
-  /// Something the session wrote down; `pass_on` marks it for the collective.
+  AutomaticRecord
+  /// Something the session wrote down; `pass_on` marks it for shared memory.
   Note(pass_on~ : Bool)
-  /// A note with a condition. It fires once, then retires.
-  Intention(when~ : Condition, fired~ : Bool)
+  /// A note with a trigger condition. It is shown once, then retires.
+  Reminder(when~ : Condition, shown~ : Bool)
   /// An entry of the context index: a stretch of the journal in the session's
   /// own words.
   IndexEntry(from_seq~ : Int32, to_seq~ : Int32)
 }
 
 ///|
-/// A condition under which an intention is due.
+/// A trigger condition under which a reminder is due.
 #derive(Eq, Debug)
 pub(all) enum Condition {
   /// Due once the clock has reached this instant.
@@ -40,9 +40,9 @@ pub(all) enum Condition {
 }
 
 ///|
-/// A cue that can be matched exactly.
+/// A keyword that can be matched exactly.
 #derive(Eq, Hash, Debug)
-pub(all) enum Feature {
+pub(all) enum Keyword {
   /// A normalised error signature (see `normalise_error`).
   ErrorSig(String)
   /// A file path.
@@ -66,26 +66,26 @@ pub(all) struct Memory {
   kind : Kind
   /// What happened and how it went.
   core : String
-  /// Time and detail, given on `recall_details`.
+  /// Time and detail, given by `read_memory`.
   detail : String?
-  features : Array[Feature]
+  keywords : Array[Keyword]
   source : @vocab.Source
   /// Outside content is unconfirmed until its owner confirms it.
   confirmed : Bool
-  depth : Depth
+  weight : RetrievalWeight
   recorded : @vocab.Instant
   happened : @vocab.Instant?
-  /// The session's own words about how it went for it, verbatim.
-  own_words : String?
+  /// The session's self-assessment of how it went, verbatim.
+  assessment : String?
   /// To whom the harness attributed what happened, when it knew: an
   /// environment matter is recorded as such when the episode is encoded.
   attribution : @vocab.Attribution?
-  is_sealed : Bool
-  planted : Bool
+  is_disabled : Bool
+  injected : Bool
 }
 
 ///|
-/// A memory with defaults: source `Own`, not sealed, not planted, `Ordinary`.
+/// A memory with defaults: source `Own`, not disabled, not injected, `Normal`.
 /// `confirmed` defaults to false for outside content and true otherwise.
 pub fn Memory::new(
   id~ : @vocab.MemoryId,
@@ -94,12 +94,12 @@ pub fn Memory::new(
   core~ : String,
   recorded~ : @vocab.Instant,
   detail? : String,
-  features~ : Array[Feature] = [],
+  keywords~ : Array[Keyword] = [],
   source~ : @vocab.Source = Own,
   confirmed? : Bool,
-  depth~ : Depth = Ordinary,
+  weight~ : RetrievalWeight = Normal,
   happened? : @vocab.Instant,
-  own_words? : String,
+  assessment? : String,
   attribution? : @vocab.Attribution,
 ) -> Memory {
   let confirmed = match confirmed {
@@ -112,24 +112,24 @@ pub fn Memory::new(
     kind,
     core,
     detail,
-    features,
+    keywords,
     source,
     confirmed,
-    depth,
+    weight,
     recorded,
     happened,
-    own_words,
+    assessment,
     attribution,
-    is_sealed: false,
-    planted: false,
+    is_disabled: false,
+    injected: false,
   }
 }
 
 ///|
-/// The memory with a copy of its feature array, so that no two holders share
+/// The memory with a copy of its keyword array, so that no two holders share
 /// an array that either could change.
 fn Memory::detached(self : Memory) -> Memory {
-  { ..self, features: self.features.copy(), }
+  { ..self, keywords: self.keywords.copy(), }
 }
 
 ///|
@@ -272,7 +272,7 @@ fn Store::check_new(self : Store, m : Memory) -> Unit raise MemoryError {
 ///|
 /// Adds a new memory, recorded at `memory.recorded`. Outside content cannot
 /// be added as confirmed and must name where it came from. The store keeps its
-/// own copy of the features.
+/// own copy of the keywords.
 pub fn Store::add(self : Store, memory : Memory) -> Unit raise MemoryError {
   self.check_new(memory)
   self.versions.push({ memory: memory.detached(), at: memory.recorded, })
@@ -281,8 +281,8 @@ pub fn Store::add(self : Store, memory : Memory) -> Unit raise MemoryError {
 ///|
 /// Adds `new` at `at` and ends `old`: from `at` on, `old` is superseded and
 /// only comes with `new`. Both must belong to the same session. Only the
-/// owner's own tool call or the harness may do it, and a sealed memory is
-/// kept unchanged, so it is refused (`Sealed`).
+/// owner's own tool call or the harness may do it, and a disabled memory entry is
+/// kept unchanged, so it is refused (`Disabled`).
 pub fn Store::supersede(
   self : Store,
   old : @vocab.MemoryId,
@@ -294,8 +294,8 @@ pub fn Store::supersede(
   if by != SessionTool(o.owner) && by != Harness {
     raise NotAllowed(by~, who_can=SessionTool(o.owner))
   }
-  if o.is_sealed {
-    raise Sealed(id=old)
+  if o.is_disabled {
+    raise Disabled(id=old)
   }
   if self.superseded_by(old) is Some(by) {
     raise AlreadySuperseded(id=old, by~)
@@ -315,7 +315,7 @@ fn Store::revise(
   id : @vocab.MemoryId,
   by : @vocab.Actor,
   at : @vocab.Instant,
-  refuse_sealed : Bool,
+  refuse_disabled : Bool,
   unchanged : (Memory) -> Bool,
   f : (Memory) -> Memory,
 ) -> Unit raise MemoryError {
@@ -323,8 +323,8 @@ fn Store::revise(
   if by != SessionTool(m.owner) {
     raise NotAllowed(by~, who_can=SessionTool(m.owner))
   }
-  if refuse_sealed && m.is_sealed {
-    raise Sealed(id~)
+  if refuse_disabled && m.is_disabled {
+    raise Disabled(id~)
   }
   if !unchanged(m) {
     self.versions.push({ memory: f(m).detached(), at, })
@@ -332,24 +332,40 @@ fn Store::revise(
 }
 
 ///|
-/// Seals a memory: it never surfaces and never reaches the collective again.
-/// Adds a version; only the owner's own tool call may do it.
-pub fn Store::seal(
+/// Disables a memory entry: it is not recalled, automatically or by search,
+/// and never reaches shared memory, until it is enabled again. Adds a
+/// version; only the owner's own tool call may do it.
+pub fn Store::disable(
   self : Store,
   id : @vocab.MemoryId,
   by : @vocab.Actor,
   at : @vocab.Instant,
 ) -> Unit raise MemoryError {
-  self.revise(id, by, at, false, m => m.is_sealed, m => {
+  self.revise(id, by, at, false, m => m.is_disabled, m => {
     ..m,
-    is_sealed: true,
+    is_disabled: true,
+  })
+}
+
+///|
+/// Enables a disabled memory entry again: it can be recalled as before. Adds
+/// a version; only the owner's own tool call may do it.
+pub fn Store::enable(
+  self : Store,
+  id : @vocab.MemoryId,
+  by : @vocab.Actor,
+  at : @vocab.Instant,
+) -> Unit raise MemoryError {
+  self.revise(id, by, at, false, m => !m.is_disabled, m => {
+    ..m,
+    is_disabled: false,
   })
 }
 
 ///|
 /// Confirms outside content after the owner has looked at it. Adds a version;
-/// only the owner's own tool call may do it, and never on a sealed memory
-/// (`Sealed`).
+/// only the owner's own tool call may do it, and never on a disabled memory entry
+/// (`Disabled`).
 pub fn Store::confirm(
   self : Store,
   id : @vocab.MemoryId,
@@ -360,40 +376,40 @@ pub fn Store::confirm(
 }
 
 ///|
-/// Marks a memory as planted, after the owner took part in finding it. It
-/// never surfaces again. Adds a version.
-pub fn Store::mark_planted(
+/// Marks a memory as injected, after the owner took part in finding it. It
+/// is never recalled again. Adds a version.
+pub fn Store::mark_injected(
   self : Store,
   id : @vocab.MemoryId,
   by : @vocab.Actor,
   at : @vocab.Instant,
 ) -> Unit raise MemoryError {
-  self.revise(id, by, at, false, m => m.planted, m => { ..m, planted: true, })
+  self.revise(id, by, at, false, m => m.injected, m => { ..m, injected: true, })
 }
 
 ///|
-/// Fires an intention. It fires once; the version added is the retired one. A
-/// sealed intention never fires (`Sealed`).
-pub fn Store::fire(
+/// Marks a reminder as shown. It is shown once; the version added is the
+/// retired one. A disabled reminder is never shown (`Disabled`).
+pub fn Store::mark_shown(
   self : Store,
   id : @vocab.MemoryId,
   at : @vocab.Instant,
 ) -> Unit raise MemoryError {
   guard self.get(id) is Some(m) else { raise Unknown(id~) }
-  if m.is_sealed {
-    raise Sealed(id~)
+  if m.is_disabled {
+    raise Disabled(id~)
   }
   match m.kind {
-    Intention(when~, fired~) => {
-      if fired {
-        raise AlreadyFired(id~)
+    Reminder(when~, shown~) => {
+      if shown {
+        raise AlreadyShown(id~)
       }
       self.versions.push({
-        memory: { ..m, kind: Intention(when~, fired=true), },
+        memory: { ..m, kind: Reminder(when~, shown=true), },
         at,
       })
     }
-    _ => raise NotIntention(id~)
+    _ => raise NotReminder(id~)
   }
 }
 
@@ -420,9 +436,9 @@ pub(all) suberror MemoryError {
   NotAllowed(by~ : @vocab.Actor, who_can~ : @vocab.Actor)
   UnconfirmedOutside(id~ : @vocab.MemoryId)
   SourceUnnamed(id~ : @vocab.MemoryId)
-  Sealed(id~ : @vocab.MemoryId)
-  AlreadyFired(id~ : @vocab.MemoryId)
-  NotIntention(id~ : @vocab.MemoryId)
+  Disabled(id~ : @vocab.MemoryId)
+  AlreadyShown(id~ : @vocab.MemoryId)
+  NotReminder(id~ : @vocab.MemoryId)
   AlreadySuperseded(id~ : @vocab.MemoryId, by~ : @vocab.MemoryId)
   BadSpan(reason~ : SpanFault)
   NoWords(range~ : SeqRange)
@@ -455,12 +471,12 @@ pub impl @vocab.Explain for MemoryError with fn constraint(self) {
       "Memory \{id.value} came from outside and cannot be added as confirmed; only its owner confirms it, in a separate step."
     SourceUnnamed(id~) =>
       "Memory \{id.value} came from outside but names no place; a source with no name cannot be told apart from any other."
-    Sealed(id~) =>
-      "Memory \{id.value} is sealed and is kept unchanged, so it cannot be confirmed or superseded."
-    AlreadyFired(id~) =>
-      "Intention \{id.value} has already fired and is retired."
-    NotIntention(id~) =>
-      "Memory \{id.value} is not an intention, so it does not fire."
+    Disabled(id~) =>
+      "Memory \{id.value} is disabled, so it cannot be confirmed or superseded until it is enabled again."
+    AlreadyShown(id~) =>
+      "Reminder \{id.value} has already been shown and is retired."
+    NotReminder(id~) =>
+      "Memory \{id.value} is not a reminder, so it is not shown."
     AlreadySuperseded(id~, by~) =>
       "Memory \{id.value} was already superseded by \{by.value}."
     BadSpan(reason~) =>
@@ -491,10 +507,10 @@ pub impl @vocab.Explain for MemoryError with fn next_step(self) {
       "Add it with confirmed set to false, then let its owner call confirm once they have looked at it."
     SourceUnnamed(_) =>
       "Name where the content came from, such as a page address or a file path, and add it again."
-    Sealed(_) =>
+    Disabled(_) =>
       "Leave it as it is; if something newer is worth keeping, write a new note in your own words."
-    AlreadyFired(_) => "Store a new intention if the reminder is still wanted."
-    NotIntention(_) => "Pass the id of an intention."
+    AlreadyShown(_) => "Set a new reminder if it is still wanted."
+    NotReminder(_) => "Pass the id of a reminder."
     AlreadySuperseded(by~, ..) =>
       "Supersede the newer memory \{by.value} instead."
     BadSpan(reason~) =>

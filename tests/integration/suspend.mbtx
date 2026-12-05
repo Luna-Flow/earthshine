@@ -1,0 +1,227 @@
+---
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/http",
+  "moonbitlang/async/process",
+  "moonbitlang/async/socket",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+---
+
+///|
+fn has_event(value : Json, name : String) -> Bool {
+  value is { "event": String(event), .. } && event == name
+}
+
+///|
+async fn send(writer : @process.WriteToProcess, value : Json) -> Unit {
+  writer.write(value.stringify() + "\n")
+}
+
+///|
+/// The `status` the session list reports for `session_id`.
+async fn listed_status(
+  executable : String,
+  directory : String,
+  store_root : String,
+  session_id : String,
+) -> Json {
+  let (reader, out) = @process.read_from_process()
+  defer reader.close()
+  let code = @process.run(
+    executable,
+    [
+      "sessions", "list", "--format", "json", "--dir", directory, "--session-root",
+      store_root,
+    ],
+    stdout=out,
+    stderr=out,
+  )
+  let text = reader.read_all().text()
+  guard code == 0 else { fail("sessions list: \{text}") }
+  guard @json.parse(text) is Array(rows) else { fail("not a list: \{text}") }
+  for row in rows {
+    if row is { "id": String(id), "status": status, .. } && id == session_id {
+      return status
+    }
+  }
+  fail("session \{session_id} not listed: \{text}")
+}
+
+///|
+// A durable serve session with an offline model. The provider answers the
+// first turn with a 429: the turn fails on the wire, and the session is
+// suspended instead of failing. The next prompt resumes it, and its first
+// request tells the model how long it was suspended and that a rate limit was
+// the reason.
+fn main {
+  guard @env.args() is [_, executable] else {
+    fail("Usage: moon run tests/integration/suspend.mbtx <native-earthshine>")
+  }
+  let executable = @fs.realpath(executable)
+  let directory = @fs.tmpdir(prefix="earthshine-suspend-")
+  defer @fs.rmdir(directory, recursive=true)
+  let store_root = directory + "/store"
+  let session_id = "suspend-session"
+  let mut requests = 0
+  let mut turn_failed = false
+  let statuses : Array[String] = []
+  let mut listed_suspended = Json::null()
+  @async.with_timeout(60000, () => {
+    @async.with_task_group(group => {
+      let (child_stdin, writer) = @process.write_to_process()
+      defer writer.close()
+      let (reader, child_stdout) = @process.read_from_process()
+      defer reader.close()
+      let (errors, child_stderr) = @process.read_from_process()
+      defer errors.close()
+      let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+      group.spawn_bg(no_wait=true) <| () => {
+        server.run_forever(
+          (_, body, conn) => {
+            let request = @json.parse(body.read_all().text())
+            // A prediction after a finished turn: answer and ignore it.
+            if !(request is { "stream": True, .. }) {
+              conn.send_response(200, "OK", extra_headers={
+                "Content-Type": "application/json",
+              })
+              let response : Json = {
+                "choices": [{ "message": { "content": "{\"text\":null}" } }],
+              }
+              conn.write(response.stringify())
+              conn.end_response()
+              conn.close()
+              return
+            }
+            requests += 1
+            let all = request.stringify()
+            match requests {
+              1 => {
+                conn.send_response(429, "Too Many Requests", extra_headers={
+                  "Content-Type": "application/json",
+                })
+                conn.write("{\"error\":{\"message\":\"rate limited\"}}")
+                conn.end_response()
+                conn.close()
+              }
+              2 => {
+                // The resume notice reaches the model before the new prompt.
+                assert_true(all.contains("You were suspended from"))
+                assert_true(all.contains("rate limited (429) after retries"))
+                assert_true(all.contains("Nothing of your work was lost."))
+                conn.send_response(200, "OK", extra_headers={
+                  "Content-Type": "text/event-stream",
+                })
+                let payload : Json = {
+                  "choices": [{ "delta": { "content": "I am here." } }],
+                }
+                conn.write("data: \{payload.stringify()}\n\ndata: [DONE]\n\n")
+                conn.end_response()
+                conn.close()
+              }
+              _ => fail("Unexpected model request \{requests}: \{all}")
+            }
+          },
+          max_connections=8,
+          allow_failure=false,
+        )
+      }
+      let process = @process.spawn(
+        group,
+        executable,
+        [
+          "serve", "--dir", directory, "--api-key", "test", "--model", "deepseek-flash",
+          "--api-url", "http://127.0.0.1:\{server.addr.port()}/chat/completions",
+          "--max-steps", "8", "--mcp-config", "", "--session", session_id,
+          "--session-root", store_root,
+        ],
+        extra_env={ "DEEPSEEK": "test", "EARTHSHINE_RETRY_ATTEMPTS": "1" },
+        stdin=child_stdin,
+        stdout=child_stdout,
+        stderr=child_stderr,
+        cancel_handler=@process.hard_cancel(),
+      )
+      let stderr = group.spawn(() => errors.read_all().text())
+      send(writer, {
+        "command": "prompt",
+        "content": "Please summarise the notes.",
+        "submission_id": "s1",
+      })
+      let mut finished = false
+      while reader.read_until("\n") is Some(line) {
+        if !line.has_prefix("{") {
+          continue
+        }
+        let event = @json.parse(line)
+        if has_event(event, "turn_failed") {
+          // The wire still reports the failed turn; the session's own view
+          // is suspended, which `session_status` and the session list show.
+          turn_failed = true
+        } else if event
+          is { "event": "session_status", "status": String(status), .. } {
+          statuses.push(status)
+          if status == "suspended" {
+            assert_true(turn_failed)
+            assert_true(
+              event
+              is {
+                "since_ms": Number(_),
+                "reason": "rate limited (429) after retries",
+                ..
+              },
+            )
+            listed_suspended = listed_status(
+              executable, directory, store_root, session_id,
+            )
+            send(writer, {
+              "command": "prompt",
+              "content": "Are you there?",
+              "submission_id": "s2",
+            })
+          }
+        } else if has_event(event, "agent_finished") {
+          finished = true
+        } else if has_event(event, "prediction_result") && finished {
+          writer.close()
+        }
+      }
+      let code = process.wait()
+      let diagnostics = stderr.wait()
+      guard code == 0 else { fail("CLI exit \{code}: \{diagnostics}") }
+    })
+  })
+  assert_true(turn_failed)
+  assert_eq(requests, 2)
+  // Live: active on start, suspended after the 429, active when the next
+  // turn starts.
+  assert_eq(statuses, ["active", "suspended", "active"])
+  // Suspended after the 429, active again after the next turn.
+  assert_true(
+    listed_suspended
+    is {
+      "status": "suspended",
+      "since_ms": Number(_),
+      "reason": "rate limited (429) after retries",
+      ..
+    },
+  )
+  assert_true(
+    listed_status(executable, directory, store_root, session_id)
+    is { "status": "active", "since_ms": Null, "reason": Null, .. },
+  )
+  let session_dir = store_root + "/sessions/" + session_id
+  let journal = @fs.read_file(session_dir + "/luna.jsonl").text()
+  assert_true(journal.contains("\"Suspended\""))
+  assert_true(journal.contains("\"Resumed\""))
+  assert_true(journal.contains("\"ModelUsed\""))
+  let log = @fs.read_file(
+    session_dir + "/openseek_session-" + session_id + ".jsonl",
+  ).text()
+  // The resume notice is part of the durable conversation.
+  assert_true(log.contains("You were suspended from"))
+  println(
+    "suspend: a 429 suspends the session, the next prompt resumes it and tells it why",
+  )
+}

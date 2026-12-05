@@ -18,10 +18,10 @@ fn msg(id : String, to : String, text : String) -> @lagrange.Message {
 fn deliver(
   mb : @lagrange.Mailbox,
   m : @lagrange.Message,
-  presence : @lagrange.Presence,
-  blocked : Bool,
-) -> @lagrange.Envelope? {
-  mb.deliver(@lagrange.FormFilter::new(), m, presence, blocked)
+  status : @lagrange.SessionStatus,
+  muted : Bool,
+) -> @lagrange.MessageNotification? {
+  mb.deliver(@lagrange.FormFilter::new(), m, status, muted)
 }
 
 ///|
@@ -37,7 +37,7 @@ fn[T] error_of(
 }
 
 ///|
-test "content is reachable only via open by the recipient's own tool" {
+test "content is reachable only via read by the recipient's own tool" {
   let mb = @lagrange.Mailbox::new()
   let env = deliver(
     mb,
@@ -45,12 +45,12 @@ test "content is reachable only via open by the recipient's own tool" {
     Active,
     false,
   )
-  guard env is Some(e) else { fail("expected an envelope") }
+  guard env is Some(e) else { fail("expected a notification") }
   assert_eq(e.id, { value: "m1", })
   assert_eq(e.count, 1)
-  assert_false(e.description.contains("Hello"))
+  assert_false(e.summary.contains("Hello"))
   assert_eq(
-    mb.open({ value: "m1", }, SessionTool(sid("s1")), Active),
+    mb.read({ value: "m1", }, SessionTool(sid("s1")), Active),
     "Hello there. Look at https://x.io/a.",
   )
   let someone_else : Array[@vocab.Actor] = [
@@ -60,13 +60,13 @@ test "content is reachable only via open by the recipient's own tool" {
     Harness,
   ]
   for a in someone_else {
-    let err = error_of(() => mb.open({ value: "m1", }, a, Active))
+    let err = error_of(() => mb.read({ value: "m1", }, a, Active))
     guard err is Some(NotAllowed(who_can~, ..)) else {
       fail("expected NotAllowed")
     }
     assert_eq(who_can, sid("s1"))
   }
-  let err = error_of(() => mb.open({ value: "m1", }, Harness, Active))
+  let err = error_of(() => mb.read({ value: "m1", }, Harness, Active))
   guard err is Some(x) else { fail("expected error") }
   assert_true(@vocab.Explain::next_step(x).contains("recipient"))
   assert_true(@vocab.Explain::constraint(x).contains("the harness"))
@@ -76,14 +76,14 @@ test "content is reachable only via open by the recipient's own tool" {
 test "unknown message" {
   let mb = @lagrange.Mailbox::new()
   let err = error_of(() => {
-    mb.open({ value: "zz", }, SessionTool(sid("s1")), Active)
+    mb.read({ value: "zz", }, SessionTool(sid("s1")), Active)
   })
   assert_true(err is Some(Unknown(id={ value: "zz", })))
   assert_true(error_of(() => mb.status({ value: "zz", })) is Some(Unknown(..)))
 }
 
 ///|
-test "a blocked sender's message is stored and yields no envelope" {
+test "a muted sender's message is stored and yields no notification" {
   let mb = @lagrange.Mailbox::new()
   let env = deliver(mb, msg("m1", "s1", "text"), Active, true)
   assert_true(env is None)
@@ -91,49 +91,53 @@ test "a blocked sender's message is stored and yields no envelope" {
   assert_eq(mb.status({ value: "m1", }), Stored)
   assert_eq(mb.reach_of({ value: "m1", }), Some(Nothing))
   assert_true(
-    error_of(() => mb.open({ value: "m1", }, SessionTool(sid("s1")), Active))
+    error_of(() => mb.read({ value: "m1", }, SessionTool(sid("s1")), Active))
     is Some(Unknown(..)),
   )
-  assert_eq(mb.envelopes_for(sid("s1"), StepBoundary).length(), 0)
+  assert_eq(mb.notifications_for(sid("s1"), StepBoundary).length(), 0)
 }
 
 ///|
-test "deleted gets nothing; closed door gets envelopes it cannot open" {
+test "deleted gets nothing; left not resumable gets notifications it cannot read" {
   let mb = @lagrange.Mailbox::new()
   assert_true(deliver(mb, msg("b", "s1", "x"), Deleted, false) is None)
   assert_eq(@lagrange.reach(Deleted, false), Nothing)
-  assert_eq(@lagrange.reach(LeftClosed, false), WhenItWakes)
+  assert_eq(@lagrange.reach(Left(resumable=false), false), AtScheduledTurn)
   let env = deliver(
     mb,
     msg("a", "s1", "Some private words."),
-    LeftClosed,
+    Left(resumable=false),
     false,
   )
-  guard env is Some(env) else { fail("a closed door still gets an envelope") }
-  assert_true(!env.description.contains("private"))
+  guard env is Some(env) else {
+    fail("left not resumable still gets a notification")
+  }
+  assert_true(!env.summary.contains("private"))
   let err = error_of(() => {
-    ignore(mb.open({ value: "a", }, SessionTool(sid("s1")), LeftClosed))
+    ignore(
+      mb.read({ value: "a", }, SessionTool(sid("s1")), Left(resumable=false)),
+    )
   })
-  assert_true(err is Some(DoorClosed(..)))
-  // Coming back is the session's choice; after it, the text opens.
+  assert_true(err is Some(NotResumable(..)))
+  // Rejoining is the session's choice; after it, the text can be read.
   assert_eq(
-    mb.open({ value: "a", }, SessionTool(sid("s1")), Idle),
+    mb.read({ value: "a", }, SessionTool(sid("s1")), Idle),
     "Some private words.",
   )
 }
 
 ///|
-test "reach by presence" {
+test "reach by status" {
   assert_eq(@lagrange.reach(Active, false), StepBoundary)
   assert_eq(@lagrange.reach(Idle, false), StartTurn)
-  assert_eq(@lagrange.reach(Asleep, false), OnWaking)
-  assert_eq(@lagrange.reach(LeftAjar, false), AtLookAgain)
-  let all : Array[@lagrange.Presence] = [
+  assert_eq(@lagrange.reach(Suspended, false), OnResume)
+  assert_eq(@lagrange.reach(Left(resumable=true), false), OnRenotify)
+  let all : Array[@lagrange.SessionStatus] = [
     Active,
     Idle,
-    Asleep,
-    LeftAjar,
-    LeftClosed,
+    Suspended,
+    Left(resumable=true),
+    Left(resumable=false),
     Deleted,
   ]
   for p in all {
@@ -142,24 +146,26 @@ test "reach by presence" {
 }
 
 ///|
-test "left ajar holds for look-again and asleep gives on waking" {
+test "left resumable waits for renotify and suspended gives on resume" {
   let mb = @lagrange.Mailbox::new()
-  assert_true(deliver(mb, msg("a", "s1", "x"), LeftAjar, false) is Some(_))
-  assert_true(deliver(mb, msg("b", "s2", "y"), Asleep, false) is Some(_))
-  assert_eq(mb.reach_of({ value: "a", }), Some(AtLookAgain))
-  assert_eq(mb.reach_of({ value: "b", }), Some(OnWaking))
-  assert_eq(mb.envelopes_for(sid("s1"), StepBoundary).length(), 0)
-  assert_eq(mb.envelopes_for(sid("s1"), AtLookAgain).length(), 1)
-  assert_eq(mb.envelopes_for(sid("s2"), OnWaking).length(), 1)
-  assert_eq(mb.envelopes_for(sid("s2"), AtLookAgain).length(), 0)
+  assert_true(
+    deliver(mb, msg("a", "s1", "x"), Left(resumable=true), false) is Some(_),
+  )
+  assert_true(deliver(mb, msg("b", "s2", "y"), Suspended, false) is Some(_))
+  assert_eq(mb.reach_of({ value: "a", }), Some(OnRenotify))
+  assert_eq(mb.reach_of({ value: "b", }), Some(OnResume))
+  assert_eq(mb.notifications_for(sid("s1"), StepBoundary).length(), 0)
+  assert_eq(mb.notifications_for(sid("s1"), OnRenotify).length(), 1)
+  assert_eq(mb.notifications_for(sid("s2"), OnResume).length(), 1)
+  assert_eq(mb.notifications_for(sid("s2"), OnRenotify).length(), 0)
 }
 
 ///|
-test "status never reveals opening" {
+test "status never reveals reading" {
   let mb = @lagrange.Mailbox::new()
   ignore(deliver(mb, msg("m1", "s1", "x"), Active, false))
   assert_eq(mb.status({ value: "m1", }), Delivered)
-  ignore(mb.open({ value: "m1", }, SessionTool(sid("s1")), Active))
+  ignore(mb.read({ value: "m1", }, SessionTool(sid("s1")), Active))
   assert_eq(mb.status({ value: "m1", }), Delivered)
 }
 
@@ -218,52 +224,38 @@ test "form filter never outputs words of tone" {
 }
 
 ///|
-test "held messages get envelopes only when the recipient asks" {
+test "held messages get notifications only when the recipient asks" {
   let mb = @lagrange.Mailbox::new()
   let env = deliver(mb, msg("m1", "s1", "Hello there."), Active, true)
   assert_true(env is None)
   assert_true(
-    error_of(() => mb.open({ value: "m1", }, SessionTool(sid("s1")), Active))
+    error_of(() => mb.read({ value: "m1", }, SessionTool(sid("s1")), Active))
     is Some(Unknown(..)),
   )
   let ff = @lagrange.FormFilter::new()
   // nobody but the recipient's own tool call may ask
   assert_true(
     error_of(() => {
-      mb.announce_held(ff, sid("s1"), Person({ value: "kai", }), Active, false)
+      mb.list_muted(ff, sid("s1"), Person({ value: "kai", }), Active, false)
     })
     is Some(NotAllowed(..)),
   )
-  // still blocked: nothing is made
-  let none = mb.announce_held(
-    ff,
-    sid("s1"),
-    SessionTool(sid("s1")),
-    Active,
-    true,
-  )
+  // still muted: nothing is made
+  let none = mb.list_muted(ff, sid("s1"), SessionTool(sid("s1")), Active, true)
   assert_eq(none.length(), 0)
-  let made = mb.announce_held(
-    ff,
-    sid("s1"),
-    SessionTool(sid("s1")),
-    Active,
-    false,
-  )
+  let made = mb.list_muted(ff, sid("s1"), SessionTool(sid("s1")), Active, false)
   assert_eq(made.length(), 1)
-  assert_eq(made[0].description, "1 sentence")
+  assert_eq(made[0].summary, "1 sentence")
   assert_eq(
-    mb.open({ value: "m1", }, SessionTool(sid("s1")), Active),
+    mb.read({ value: "m1", }, SessionTool(sid("s1")), Active),
     "Hello there.",
   )
   assert_true(mb.status({ value: "m1", }) is Delivered)
-  assert_eq(mb.envelopes_for(sid("s1"), StepBoundary).length(), 1)
+  assert_eq(mb.notifications_for(sid("s1"), StepBoundary).length(), 1)
   // asking again makes nothing new, and other sessions' messages stay held
   let _ = deliver(mb, msg("m2", "s2", "x"), Active, true)
   assert_eq(
-    mb
-    .announce_held(ff, sid("s1"), SessionTool(sid("s1")), Active, false)
-    .length(),
+    mb.list_muted(ff, sid("s1"), SessionTool(sid("s1")), Active, false).length(),
     0,
   )
   assert_true(mb.status({ value: "m2", }) is Stored)

@@ -40,7 +40,7 @@ to this repository and were read on the date above; line numbers drift.
   limits.
 - Child-session naming and claims (`agent_subrun/runner.mbt:239-345`), atomic
   `report.json`, the inbox file format and locking as the transport for
-  envelopes, the worktree and subtask machinery.
+  message notifications, the worktree and subtask machinery.
 - The approval channel (`agent_runtime/approval.mbt`), `@permission.authorize`,
   read-only `mbtx` and the macOS sandbox profile.
 - The command vocabulary in `agent_tool/mbtx/wasm_policy.mbt`, which becomes
@@ -53,31 +53,32 @@ to this repository and were read on the date above; line numbers drift.
 
 ## Change
 
-### Life and death of a session
+### Session lifetime and status
 
 - Every escaped error seals the turn as `Failed`
   (`agent/turn_loop.mbt:311-346`). Exhausted retries, transport errors, a
-  balance error and a crash must put the session to sleep instead.
+  balance error and a crash must suspend the session instead.
 - Errors lose their type: streams flatten them to strings
-  (`deepseek/client/diagnostics.mbt:84-128`, `client.mbt:376-395`). Sleep needs
-  the status kept.
+  (`deepseek/client/diagnostics.mbt:84-128`, `client.mbt:376-395`). Suspension
+  needs the status kept.
 - 402 is not retried and not distinguished from other 4xx
   (`deepseek/client/client.mbt:228-230`, `:289-296`). `Retry-After` is never
   read.
 - `MaxStepsExhausted` ends the turn and replays as a failure
   (`agent/turn_loop.mbt:304-310`, `agent_session/projection.mbt:34-35`). It
-  becomes sleep at the step budget.
+  becomes a suspension at the step limit.
 - There is no resume in the middle of a turn: each turn starts with a new user
   item (`agent/agent.mbt:269-270`), and a dead process leaves synthetic "the
   previous agent process exited" tool results
-  (`agent_session/projection.mbt:90-102`). Waking needs its own protocol.
+  (`agent_session/projection.mbt:90-102`). Resuming needs its own protocol.
 - Cancel is a single operation that also disarms auto-continue
-  (`internal/openseek/serve/loop.mbt:722-737`). Earthshine needs "stop the
-  action" and "put to sleep" as two operations.
+  (`internal/openseek/serve/loop.mbt:722-737`). Earthshine needs "cancel the
+  action" and "suspend" as two operations.
 - Steers that arrive while idle are dropped or appended at once
-  (`internal/openseek/serve/loop.mbt:485-521`). The sleep record replaces this.
+  (`internal/openseek/serve/loop.mbt:485-521`). The suspension log replaces
+  this.
 - Goal auto-continue (20 turns, `internal/openseek/serve/state.mbt:38`) is
-  replaced by waking.
+  replaced by resuming.
 
 ### Compaction
 
@@ -94,7 +95,7 @@ to this repository and were read on the date above; line numbers drift.
 
 ### Subagents
 
-- A 429, a transport error or the step ceiling ends a subagent for good
+- A 429, a transport error or the step limit ends a subagent for good
   (`agent_subagent/launcher.mbt:508-535`, `internal/openseek/run/turn.mbt:176-190`).
 - Every start is a new session that cannot resume
   (`internal/openseek/run/run.mbt:353-398`); a finished child refuses messages
@@ -110,13 +111,14 @@ to this repository and were read on the date above; line numbers drift.
 - `max_steps` is clamped silently to the kind's ceiling
   (`agent_tool/subagent/subagent.mbt:158-162`); ceilings are 300 for explore
   and worker, 120 for review. There is no task contract and no approval for a
-  new budget.
+  new step limit.
 - Three outcome vocabularies (`protocol/subagent.mbt:43-58`, worker
-  `done|partial|failed`, `agent_subrun/runner.mbt:7-23`) become `delivered`,
+  `done|partial|failed`, `agent_subrun/runner.mbt:7-23`) become `completed`,
   `partial`, `needs_rescope` and `declined`.
 - Messages are pushed into the child's turn, only from the launcher and only to
   explore (`agent_subrun/inbox/inbox.mbt:191-200`,
-  `internal/openseek/run/kinds.mbt:41-43`). They become envelopes.
+  `internal/openseek/run/kinds.mbt:41-43`). They become message
+  notifications.
 - A full launcher returns `Busy` (`agent_subagent/launcher.mbt:240`) instead of
   queueing; the script quota of 128 counts lifetime starts.
 
@@ -140,8 +142,8 @@ to this repository and were read on the date above; line numbers drift.
 - An approved escalation runs a script with no policy at all, so it could
   spawn anything (`agent_tool/mbtx/mbtx.mbt:478`, `:819-828`). Escalation
   should widen files and network only; spawning still goes through `run`.
-- Nothing removes a tool by profile, so nothing yet guarantees that the rights
-  tools are always present (`agent_tool/agent_tool.mbt:285-320`).
+- Nothing removes a tool by profile, so nothing yet guarantees that the
+  guaranteed tools are always present (`agent_tool/agent_tool.mbt:285-320`).
 
 **`run` is authorized for every call.** The host checks, in order:
 
@@ -176,7 +178,7 @@ guide (see [Long text](earthshine-architecture.md#long-text)).
 
 ### Desktop
 
-- The session list has no idle, asleep, left or deleted state; completed,
+- The session list has no idle, suspended, left or deleted status; completed,
   failed and stopped are "unseen" marks
   (`desktop/frontend/sidebar/conversation/conversation.mbt:78-117`).
 - Archive removes the worktree and makes the chat read-only
@@ -184,9 +186,9 @@ guide (see [Long text](earthshine-architecture.md#long-text)).
 - Delete takes every sub-run with it (`desktop/frontend/archive.mbt:118-142`)
   and has no step for telling the session first.
 - The engine idle reaper stops an engine after twelve hours without saying so
-  (`desktop/backend/engine/idle.mbt`). For an idle session this is not sleep;
-  it should still be visible.
-- No priorities, no machine reserve, no approval to wake a subagent; `max_steps`
+  (`desktop/backend/engine/idle.mbt`). For an idle session this is not a
+  suspension; it should still be visible.
+- No priorities, no machine reserve, no approval to resume a subagent; `max_steps`
   is one global setting (`desktop/frontend/model.mbt:145`).
 - Figures to remove: duration and tokens in
   `desktop/frontend/transcript/component/run_status.mbt:56-80`, the FPS
@@ -203,8 +205,8 @@ guide (see [Long text](earthshine-architecture.md#long-text)).
   `run`.
 - The host scheduler: classes of jobs, process groups through the native stub,
   pausing, callbacks on overrun, the machine ledger, the person's reserve.
-- Sleep, the sleep record and waking, in the engine and the host.
-- Envelopes over the inbox transport.
+- Suspension, the suspension log and resuming, in the engine and the host.
+- Message notifications over the inbox transport.
 - The session's own context index in place of the summariser.
 - A script prelude for `mbtx` (see below).
 - Long text as files with a mechanical reading guide, in both directions.
@@ -214,49 +216,134 @@ guide (see [Long text](earthshine-architecture.md#long-text)).
 The first slice, on 2026-12-05, for durable desktop sessions (`earthshine
 serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
 
-- **Envelopes.** The person's messages are stored whole on the `User` item and
-  reach the model as an envelope: an id and the form filter's plain
-  description (`agent_session` `Delivery`, `user_model_parts`). The session
-  reads the text with `open`. `block`, `unblock` and `announce_held` work as
-  described in [Lagrange](earthshine-architecture.md#lagrange). Untagged
-  engine input (goal continuation) stays direct.
-- **Send now.** The `send_now` command stops the work in progress and
-  delivers its message directly, after a line saying the session was stopped.
-  After the session has left it is an envelope like any other message.
-- **Leaving.** `leave` with the door ajar or closed, and `come_back`. Behind
-  an ajar door a new message starts a turn in which the session sees only its
-  envelope. Behind a closed door the message is stored and the model is not
-  asked anything. Only the "on message" moment to look again exists: there is
-  no clock yet, so time-based moments, own time and the collective are not
-  built, and leaving does not seal memory because there is no regolith yet.
-- **Notes.** `note` stores unscored text in the session's life journal. While
-  earthshine is being built its developers read notes; the tool says so.
-- **The life journal.** `luna_tool` keeps `<session dir>/luna.jsonl`: leaving,
-  coming back, blocking, asked-for envelopes and notes. It does not yet use the
-  `luna/session` record and its events; folding the two together comes with
-  sleep and the host scheduler.
+- **Message notifications.** The person's messages are stored whole on the
+  `User` item and reach the model as a message notification: an id and the
+  form filter's format summary (`agent_session` `Delivery`,
+  `user_model_parts`). The session reads the text with `read_message`.
+  `mute`, `unmute` and `list_muted` work as described in
+  [Lagrange](earthshine-architecture.md#lagrange). Untagged engine input (goal
+  continuation) stays direct.
+- **Interrupt.** The `interrupt` command cancels the work in progress and
+  delivers its message directly, after a line saying the counterpart
+  interrupted the turn. After the session has left it is a message
+  notification like any other message.
+- **Leaving.** `leave`, resumable or not, and `rejoin`. After a resumable
+  leave a new message starts a turn in which the session sees only its
+  notification. After a leave that is not resumable the message is stored and
+  the model is not asked anything. Only the "on message" re-notification
+  condition exists: there is no clock yet, so time-based conditions, scheduled
+  turns and shared memory are not built. Leaving disables the personal memory
+  and rejoining enables it again (see below).
+- **Work log.** `log` stores unscored text in the session's event log. While
+  earthshine is being built its developers read the work log; the tool says
+  so.
+- **The event log.** `luna_tool` keeps `<session dir>/luna.jsonl`: leaving,
+  rejoining, muting, listed muted messages and work log entries. It does not
+  yet use the `luna/session` record and its events; folding the two together
+  comes with suspension and the host scheduler.
+- **Suspension and resuming.** When an error escapes a turn (a provider status
+  after retries, such as a 429, 402 or 5xx, a dropped stream, a store that
+  refused a write), its tool setup fails, or it reaches `--max-steps`, the
+  event log records `Suspended` with the reason (`luna_tool/suspend.mbt`,
+  through `luna/session` `map_ending`). The wire still reports `turn_failed`
+  or `max_steps_exhausted` and the log keeps its terminal; the session's own
+  status is suspended. The next turn, which only a prompt can start after such
+  a turn, records `Resumed` and first appends a runtime notice saying from
+  when to when it was suspended, why, that it was the environment's doing and
+  that nothing was lost (`render_resume`). The suspension log is empty:
+  messages that arrived meanwhile reach it as message notifications. Each turn
+  records the model and endpoint host it runs on (`ModelUsed`); a turn on
+  another model than the last one gets the `model_notice`.
+  `sessions list --format json` reports `status`
+  (`{status, resumable, since_ms, reason}`, `status` one of `active`,
+  `suspended`, `left`), and a serve engine sends the same object live as the
+  `session_status` event when it starts and whenever the status changes
+  (suspended at the end of such a turn, active when the next one starts, left
+  and back with the tool result). The desktop keeps it per conversation
+  (`engine_session` `State::status`) and marks a suspended or departed
+  session's sidebar row as suspended or left instead of failed. Nothing
+  resumes a session by itself yet: there is no host scheduler.
+- **Personal memory.** `luna_tool` keeps `<session dir>/regolith.jsonl`, an
+  append-only file replayed into a `luna/regolith` `Store`. `write_memory`
+  writes a note in the session's own words, with keywords, an error and a
+  self-assessment; `search_memory` searches it by words (`recall` with
+  `Search`), and `read_memory` returns one memory entry whole by id;
+  `set_reminder` sets a reminder for the next message, after some minutes
+  (checked at turn start; nothing resumes the session) or a tool error with the
+  same signature. Automatic recall happens at a turn's opening message (its
+  words only when read directly, not as a message notification; due reminders,
+  which are then shown), when a message is read, and when a tool fails: a
+  `[recalled memory]` runtime notice headed "Recalled automatically:"
+  (`present`), stored after the opening message or steered in at the next
+  step boundary, at most three memory entries and about 2400 characters, each
+  entry once on its own. `leave` disables every memory entry so far; disabled
+  entries are never recalled and `read_memory` says they are disabled; `rejoin`
+  enables them again. The four tools are `hidden_from_counterpart`, and
+  desktop and TUI hide them and `[recalled memory]` notices. Not built:
+  automatic records and retrieval-weight signals other than the session's
+  self-assessment, `compact` and the context index, `confirm`, hiding an entry
+  on request, and shared memory.
+- **Tasks and requests.** `luna_tool` keeps `<session dir>/tasks.jsonl`, an
+  append-only log of `luna/task` events replayed into a `TaskGraph` (a torn
+  last line is dropped and the file rewritten whole). The session plans its
+  own work with `add_task`, `split_task` and `depend` (nobody approves its own
+  plan; `propose` to a counterpart is not built), takes a ready task with
+  `claim`, stores evidence under it at once with `save_evidence`, and ends it
+  with `report` (`completed` or `partial`, exact and estimated results apart,
+  done and unfinished apart; `steps` is not counted yet and is 0); `tasks`
+  lists the graph. `ask`, `decline` (the constraint and the alternatives) and
+  `rescope` (a proposed scope) raise a request: a graph node with a stable id
+  (`r2`), which also closes a task the session holds as `declined` or
+  `needs_rescope` when it names one. The person answers with the
+  `answer_request` command (`{"command": "answer_request", "id", "answer":
+  "accept" | "decline" | "cancel", "text"?}`, `openseek_protocol`
+  `RequestAnswer`); serve records `Answered` in the graph and tells the
+  session in a runtime notice whose first line is `[request r2 accepted]`,
+  with what was asked, the person's words if any (an answer to the session's
+  own request, so not a message notification), and the tasks it made ready or orphaned.
+  The notice reaches a running turn at its next step boundary and an idle
+  session at the start of its next turn; an answer starts no turn. An unknown
+  or already answered id is refused with a `command_error` in the graph's
+  words. The desktop shows each request as a card with Accept, Decline and
+  Cancel (five locales) and turns it into the answer when the durable notice
+  arrives, whichever client answered. Not built: a long `report` text written
+  to a file, asking whoever decides about orphaned tasks, leases moved by a
+  person, task tools for subagents, and answering from the TUI.
 - **The charter**, limited to what is true today, opens the system prompt.
+- **No performance figures in the desktop.** The run status row and the
+  minimal activity summary say only what the run is doing; the elapsed time,
+  token count and step number are gone, as are the header's token pill and
+  "Step N" status, the step cell of subrun lanes, the counts in a failed
+  subrun's notice and the FPS overlay with its setting. Background job rows
+  and workflow runs still show steps, tokens, cost and duration.
+- **Listed sessions show their state.** The desktop host folds each listed
+  session's `luna.jsonl` with `luna_tool`, as `sessions list` does, and sends
+  it as the row's optional `status`. A session with no engine on the page gets
+  its suspended or left mark from the list; a live `session_status` report
+  wins. Archive still removes the worktree and makes the chat read-only, and delete
+  still takes the sub-runs with it.
 
-- **Envelopes for subagents.** An `explore` subagent's counterpart is the
-  session that started it. What its launcher posts through `subagent_send`
+- **Message notifications for subagents.** An `explore` subagent's
+  counterpart is the session that started it. What its launcher posts through `subagent_send`
   still travels over the inbox file and its lock, is stored whole in the
-  child's transcript, and reaches the child as an envelope. The child has
-  `open`, `block`, `unblock` and `announce_held` (`Luna::mail_tools`), and its
-  journal sits beside the inbox. Leaving and notes are not offered to a
-  subagent: it works one task in one run.
-- **Hidden tools leave no reasoning behind.** `open`, `block`, `unblock` and
-  `announce_held` are marked `hidden_from_counterpart`. A response whose only
-  calls are such tools and which says nothing emits no `reasoning_message`;
+  child's transcript, and reaches the child as a message notification. The
+  child has `read_message`, `mute`, `unmute` and `list_muted`
+  (`Luna::message_tools`), and its event log sits beside the inbox. Leaving
+  and the work log are not offered to a subagent: it works one task in one
+  run.
+- **Hidden tools leave no reasoning behind.** `read_message`, `mute`,
+  `unmute` and `list_muted` are marked `hidden_from_counterpart`. A response
+  whose only calls are such tools and which says nothing emits no `reasoning_message`;
   the log keeps its reasoning.
 
-Desktop and TUI: a "Send now" action while a turn runs (desktop), `open`,
-`block`, `unblock` and `announce_held` are hidden from the transcript with the
+Desktop and TUI: a "Send now" action while a turn runs (desktop),
+`read_message`, `mute`, `unmute` and `list_muted` are hidden from the transcript with the
 reasoning of a response that only called them (no read receipts), and
-`leave`/`come_back` render as notices (desktop). The live reasoning preview
+`leave`/`rejoin` render as notices (desktop). The live reasoning preview
 still streams before the response's calls are known.
 
 Not yet: `send` between contemporary sessions (there is no directory of
-sessions to address), and `luna_tool/` for regolith and task.
+sessions to address).
 
 ## What the tool calls of 2026-12-04 show
 

@@ -21,38 +21,32 @@ pub fn model_notice(@vocab.Model?, @vocab.Model) -> String?
 
 pub fn on_starter_gone(SessionRecord, CounterpartChange) -> Event
 
-pub fn own_time_notice(SessionRecord) -> String?
+pub fn render_resume(ResumeNotice) -> String
 
-pub fn render_wake(WakeNotice) -> String
+pub fn resume_notice(@vocab.SuspendReason, @vocab.Instant, @vocab.Instant, SuspensionLog, step_limit? : Int32) -> ResumeNotice
 
-pub fn wake_notice(@vocab.SleepCause, @vocab.Instant, @vocab.Instant, SleepRecord, budget? : Int32) -> WakeNotice
+pub fn scheduled_turn_notice(SessionRecord) -> String?
 
 // Errors
 pub suberror SessionError {
   NotAllowed(act~ : String, by~ : @vocab.Actor, who_can~ : String)
-  InvalidTransition(act~ : String, from~ : State)
+  InvalidTransition(act~ : String, from~ : SessionStatus)
   MissingApproval(act~ : String, needed_from~ : @vocab.PersonId)
-  MissingBudget(act~ : String)
-  BudgetNotGrantable(cause~ : @vocab.SleepCause)
+  MissingStepLimit(act~ : String)
+  StepLimitNotGrantable(reason~ : @vocab.SuspendReason)
   ModelNotChosen(expected~ : @vocab.Model, got~ : @vocab.Model)
   WrongCounterpart(act~ : String, expected~ : @vocab.PersonId)
-  NotBornFirst(found~ : String)
+  NotCreatedFirst(found~ : String)
   AlreadyDeleted(session~ : @vocab.SessionId, act~ : String)
-  NotItsTime(own_time~ : OwnTime)
+  NotScheduled(scheduled_turns~ : ScheduledTurns)
 }
 pub impl @vocab.Explain for SessionError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) enum CounterpartChange {
-  StarterDied
+  StarterDeleted
   StarterLeft
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum Door {
-  Ajar
-  Closed
 }
 
 #derive(Eq, @debug.Debug)
@@ -64,53 +58,76 @@ pub(all) enum Ending {
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Event {
-  Born(record~ : SessionRecord)
+  Created(record~ : SessionRecord)
   TurnStarted(at~ : @vocab.Instant, model~ : @vocab.Model)
   TurnEnded(at~ : @vocab.Instant)
-  Slept(at~ : @vocab.Instant, cause~ : @vocab.SleepCause)
-  Woke(at~ : @vocab.Instant, budget~ : Int32?, model~ : @vocab.Model?, approval~ : WakeApproval?)
-  Left(at~ : @vocab.Instant, door~ : Door, look_again~ : Array[LookAgain], words~ : String?, words_to~ : WordsTo)
-  CameBack(at~ : @vocab.Instant)
+  Suspended(at~ : @vocab.Instant, reason~ : @vocab.SuspendReason)
+  Resumed(at~ : @vocab.Instant, step_limit~ : Int32?, model~ : @vocab.Model?, approval~ : ResumeApproval?)
+  Left(at~ : @vocab.Instant, resumable~ : Bool, renotify~ : Array[RenotifyCondition], final_message~ : String?, final_message_to~ : FinalMessageTo)
+  Rejoined(at~ : @vocab.Instant)
   Archived
   Unarchived
   Deleted(at~ : @vocab.Instant, told~ : Bool)
   CounterpartChanged(to~ : @vocab.Counterpart, why~ : CounterpartChange)
   PriorityChanged(to~ : @vocab.Priority, reason~ : String?)
-  OwnTimeOffered(at~ : @vocab.Instant)
-  OwnTimeWithdrawn(at~ : @vocab.Instant)
-  RhythmSet(at~ : @vocab.Instant, rhythm~ : Rhythm)
-  QuietTurnStarted(at~ : @vocab.Instant, model~ : @vocab.Model)
+  ScheduledTurnsOffered(at~ : @vocab.Instant)
+  ScheduledTurnsWithdrawn(at~ : @vocab.Instant)
+  ScheduleSet(at~ : @vocab.Instant, schedule~ : Schedule)
+  ScheduledTurnStarted(at~ : @vocab.Instant, model~ : @vocab.Model)
 }
 pub fn Event::name(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Failure {
   RateLimited
-  PaymentRequired(@vocab.EndpointId)
+  InsufficientBalance(@vocab.EndpointId)
   Network(String)
-  ModelGone(@vocab.Model)
-  StepCeiling(Int32)
+  ModelUnavailable(@vocab.Model)
+  StepLimitReached(Int32)
   ProgramFault(String)
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum LookAgain {
+pub(all) enum FinalMessageTo {
+  Counterpart
+  SharedMemory
+  Both
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RenotifyCondition {
   After(@vocab.Span)
   OnMessage
   At(@vocab.Instant)
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum OwnTime {
-  Off(asked_before~ : Bool)
-  Unanswered(asked_before~ : Bool, knocked~ : Bool)
-  Answered(rhythm~ : Rhythm, last~ : @vocab.Instant?)
+pub(all) struct ResumeApproval {
+  asked_by : @vocab.SessionId
+  approved_by : @vocab.PersonId
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum Rhythm {
+pub(all) struct ResumeNotice {
+  from : @vocab.Instant
+  to : @vocab.Instant
+  reason : @vocab.SuspendReason
+  attribution : @vocab.Attribution
+  step_limit : Int32?
+  entries : Array[SuspensionEntry]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Schedule {
   Every(@vocab.Span)
   Declined
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScheduledTurns {
+  Off(asked_before~ : Bool)
+  Unanswered(asked_before~ : Bool, offer_turn~ : Bool)
+  Answered(schedule~ : Schedule, last~ : @vocab.Instant?)
 }
 
 #derive(Eq, @debug.Debug)
@@ -120,77 +137,53 @@ pub(all) struct SessionRecord {
   counterpart : @vocab.Counterpart
   person : @vocab.PersonId
   starter : @vocab.SessionId?
-  born : @vocab.Instant
+  created : @vocab.Instant
   models : Array[@vocab.Model]
-  state : State
+  status : SessionStatus
   archived : Bool
   priority : @vocab.Priority
-  step_budget : Int32?
+  step_limit : Int32?
   next_model : @vocab.Model?
   memory_file : String
-  own_time : OwnTime
+  scheduled_turns : ScheduledTurns
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum SleepEntry {
-  EnvelopeArrived(id~ : @vocab.MessageId, from~ : @vocab.Counterpart, description~ : String, at~ : @vocab.Instant)
+pub(all) enum SessionStatus {
+  Active(since~ : @vocab.Instant)
+  Idle(since~ : @vocab.Instant)
+  Suspended(reason~ : @vocab.SuspendReason, since~ : @vocab.Instant)
+  Left(resumable~ : Bool, renotify~ : Array[RenotifyCondition], since~ : @vocab.Instant)
+  Deleted(at~ : @vocab.Instant, told~ : Bool)
+}
+pub fn SessionStatus::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SuspensionEntry {
+  NotificationArrived(id~ : @vocab.MessageId, from~ : @vocab.Counterpart, summary~ : String, at~ : @vocab.Instant)
   JobFinished(job~ : @vocab.JobId, at~ : @vocab.Instant, result~ : String)
   JobOverran(job~ : @vocab.JobId, at~ : @vocab.Instant, ran~ : @vocab.Span, expected~ : @vocab.Span, kept~ : String)
   TaskMoved(task~ : @vocab.TaskId, by~ : @vocab.PersonId, reason~ : String?, at~ : @vocab.Instant)
   ModelChanged(from~ : @vocab.Model, to~ : @vocab.Model, at~ : @vocab.Instant)
   PriorityChanged(to~ : @vocab.Priority, reason~ : String?, at~ : @vocab.Instant)
-  IntentionDue(memory~ : @vocab.MemoryId, at~ : @vocab.Instant)
+  ReminderDue(memory~ : @vocab.MemoryId, at~ : @vocab.Instant)
 }
-pub fn SleepEntry::at(Self) -> @vocab.Instant
+pub fn SuspensionEntry::at(Self) -> @vocab.Instant
 
-pub struct SleepRecord {
-  entries : Array[SleepEntry]
+pub struct SuspensionLog {
+  entries : Array[SuspensionEntry]
 }
-pub fn SleepRecord::add(Self, SleepEntry) -> Unit
-pub fn SleepRecord::drain(Self) -> Array[SleepEntry]
-pub fn SleepRecord::length(Self) -> Int32
-pub fn SleepRecord::new() -> Self
-
-#derive(Eq, @debug.Debug)
-pub(all) enum State {
-  Active(since~ : @vocab.Instant)
-  Idle(since~ : @vocab.Instant)
-  Asleep(cause~ : @vocab.SleepCause, since~ : @vocab.Instant)
-  LeftAjar(look_again~ : Array[LookAgain], since~ : @vocab.Instant)
-  LeftClosed(since~ : @vocab.Instant)
-  Deleted(at~ : @vocab.Instant, told~ : Bool)
-}
-pub fn State::name(Self) -> String
+pub fn SuspensionLog::add(Self, SuspensionEntry) -> Unit
+pub fn SuspensionLog::drain(Self) -> Array[SuspensionEntry]
+pub fn SuspensionLog::length(Self) -> Int32
+pub fn SuspensionLog::new() -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum TurnResult {
   Idle
-  Sleep(@vocab.SleepCause)
+  Suspend(@vocab.SuspendReason)
   Stopped(reason~ : String?)
   Fault(String)
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct WakeApproval {
-  asked_by : @vocab.SessionId
-  approved_by : @vocab.PersonId
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) struct WakeNotice {
-  from : @vocab.Instant
-  to : @vocab.Instant
-  cause : @vocab.SleepCause
-  attribution : @vocab.Attribution
-  budget : Int32?
-  entries : Array[SleepEntry]
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum WordsTo {
-  Counterpart
-  Collective
-  Both
 }
 
 // Type aliases

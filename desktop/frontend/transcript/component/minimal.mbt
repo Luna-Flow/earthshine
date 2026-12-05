@@ -161,6 +161,8 @@ priv enum MinimalContent {
   )
   Activity(Array[MinimalActivity], live_run~ : @transcript.RunHeartbeat?)
   Note(text~ : String, error~ : Bool)
+  /// A request the session raised, as its card.
+  Request(RequestView)
   ContextSummary(String)
   Messages(Array[MinimalPart])
 }
@@ -295,6 +297,7 @@ fn MinimalStream::finish(
             assistant_name=ui(locale, AssistantLabel),
             subrun_parent=None,
             wait_labels=Map([]),
+            requests=[],
           ),
         })
       Process(parts) =>
@@ -329,6 +332,7 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
   }
   let assistant = self.source.assistant_name()
   let descriptions : Map[String, String] = Map([])
+  let answered = self.answered_requests()
   let mut previous_turn : String? = None
   for index, row in self.items {
     // A later Codex answer only retires the process in its own turn.
@@ -382,7 +386,20 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
           collect_job_description(call, descriptions)
         }
         let mut activity : Array[MinimalActivity] = []
+        let requests = self.request_views(row.item, answered)
         for call_index, call in calls {
+          // A request reads as its card in the flow, like a notice.
+          if request_view_for(requests, call) is Some(view) {
+            if !activity.is_empty() {
+              builder.push_activity(activity)
+              activity = []
+            }
+            builder.push_part(
+              "request\u{0}\{identity}\u{0}\{call_index}",
+              Request(view),
+            )
+            continue
+          }
           // A session leaving or coming back is a notice in the work log's
           // flow, not a tool call; the calls before it stay above it.
           if call.presence_notice() is Some(notice) {
@@ -660,7 +677,6 @@ fn MinimalContent::render(
   locale~ : @i18n.Locale = English,
   self : MinimalContent,
   actions : Actions,
-  clock_ms~ : Double = 0.0,
   content_version~ : Int32 = 0,
   live_version~ : Int32 = 0,
   artifact_view? : (@workspace_file_ref.WorkspaceFileRef) -> @html.Html,
@@ -669,8 +685,8 @@ fn MinimalContent::render(
     Messages(parts) => {
       // Preserve each child's identity while tool outcomes and live prose
       // update. Grouping must not recreate an already-open disclosure.
-      // Memoize settled parts by `content_version` so 1s clock ticks only
-      // re-render the live heartbeat summary.
+      // Memoize settled parts by `content_version` so a heartbeat change only
+      // re-renders the live summary.
       let children : Map[String, @html.Html] = Map([])
       for part in parts {
         let version = if part.content.has_live_process() {
@@ -684,7 +700,6 @@ fn MinimalContent::render(
             part.content.render(
               locale~,
               actions,
-              clock_ms~,
               content_version~,
               live_version~,
               artifact_view?,
@@ -697,7 +712,7 @@ fn MinimalContent::render(
     }
     ContextSummary(text) =>
       @html.details(class="minimal-context-summary", [
-        self.summary_view(locale~, clock_ms~),
+        self.summary_view(locale~),
         @html.div(
           class="minimal-process-body msg-content markdown moonbit-viewer-markdown-content",
           @markdown.markdown_nodes(locale~, text, open_file=path => {
@@ -718,6 +733,10 @@ fn MinimalContent::render(
         fork?=fork.map(value => value.render(locale~, actions.fork)),
         streaming=live,
       )
+    Request(view) =>
+      request_card_view(locale~, view, (id, answer) => {
+        (actions.answer_request)((id, answer))
+      })
     Note(text~, error~) =>
       @html.div(
         class=if error {
@@ -730,11 +749,11 @@ fn MinimalContent::render(
     Activity(entries, live_run~) =>
       @html.details(
         class=match live_run {
-          Some({ stage: Retrying(..), .. }) => "minimal-tools retrying"
+          Some({ stage: Retrying(..), }) => "minimal-tools retrying"
           _ => "minimal-tools"
         },
         [
-          self.summary_view(locale~, clock_ms~),
+          self.summary_view(locale~),
           @html.memo_by(
             entries,
             entries => {
@@ -753,13 +772,12 @@ fn MinimalContent::render(
 ///|
 /// Keep native disclosure semantics while drawing the same chevron used by
 /// application controls. When an activity group owns the active run heartbeat,
-/// show the animated dots and live status metadata directly in the summary row.
+/// show the animated dots and the live status directly in the summary row.
 fn MinimalContent::summary_view(
   locale~ : @i18n.Locale = English,
   self : MinimalContent,
-  clock_ms~ : Double = 0.0,
 ) -> @html.Html {
-  let (leading, stage_sr, text, meta, status) = match self {
+  let (leading, stage_sr, text, status) = match self {
     ContextSummary(_) =>
       (
         @html.span(
@@ -769,15 +787,13 @@ fn MinimalContent::summary_view(
         ),
         @html.nothing,
         ui(locale, ContextSummary),
-        None,
         @html.nothing,
       )
     Activity(entries, live_run=Some(run)) => {
       let latest = latest_activity_call(entries)
-      let (text, meta) = run_status_parts(
+      let text = run_status_text(
         locale,
         run,
-        clock_ms,
         working_caption?=latest.map(call => call.caption),
       )
       // When the visible summary shows the latest tool caption instead of the
@@ -790,7 +806,7 @@ fn MinimalContent::summary_view(
           )
         _ => @html.nothing
       }
-      (run_status_dots(run.stage), stage_sr, text, meta, @html.nothing)
+      (run_status_dots(run.stage), stage_sr, text, @html.nothing)
     }
     Activity(entries, live_run=None) => {
       let latest = latest_activity_call(entries)
@@ -805,7 +821,6 @@ fn MinimalContent::summary_view(
         ),
         @html.nothing,
         activity_summary_caption(locale~, entries),
-        None,
         if has_pending_activity(entries) {
           @html.span(
             class="minimal-tool-status",
@@ -816,23 +831,12 @@ fn MinimalContent::summary_view(
         },
       )
     }
-    _ =>
-      (
-        @html.nothing,
-        @html.nothing,
-        ui(locale, ViewActivity),
-        None,
-        @html.nothing,
-      )
+    _ => (@html.nothing, @html.nothing, ui(locale, ViewActivity), @html.nothing)
   }
   @html.summary(class="minimal-activity-summary", [
     leading,
     stage_sr,
     @html.span(class="minimal-summary-text", title=text, text),
-    match meta {
-      Some(label) => @html.span(class="minimal-summary-meta", label)
-      None => @html.nothing
-    },
     @html.span(
       class="minimal-chevron",
       attrs=@html.Attrs::build().aria_hidden("true"),

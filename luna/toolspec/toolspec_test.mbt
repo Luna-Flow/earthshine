@@ -12,9 +12,9 @@ fn named(name : String) -> @toolspec.ToolSpec raise {
 fn spec(
   name : String,
   description : String,
-  right : Bool,
+  guaranteed : Bool,
 ) -> @toolspec.ToolSpec {
-  { name, layer: Task, args: [], description, right, control: false, }
+  { name, layer: Task, args: [], description, guaranteed, control: false, }
 }
 
 ///|
@@ -26,21 +26,21 @@ test "the catalogue lints clean" {
 test "the catalogue holds the architecture table" {
   let names = @toolspec.catalogue().map(fn(t) { t.name })
   let expected = [
-    "leave", "come_back", "farewell", "open", "send", "block", "unblock", "announce_held",
-    "ask", "note", "remember", "recall_details", "compact", "write_down", "remind",
-    "confirm", "seal", "limits", "run", "record", "propose", "report", "decline",
-    "rescope",
+    "leave", "rejoin", "send_final_message", "read_message", "send", "mute", "unmute",
+    "list_muted", "ask", "log", "search_memory", "read_memory", "compact", "write_memory",
+    "set_reminder", "confirm", "hide", "limits", "run", "save_evidence", "propose",
+    "report", "decline", "rescope",
   ]
   assert_eq(names, expected)
 }
 
 ///|
-test "rights are marked, and only leave is a control tool" {
-  for name in @toolspec.rights {
-    assert_true(named(name).right)
+test "guaranteed tools are marked, and only leave is a control tool" {
+  for name in @toolspec.guaranteed_tools {
+    assert_true(named(name).guaranteed)
   }
   for t in @toolspec.catalogue() {
-    assert_eq(t.right, @toolspec.rights.contains(t.name))
+    assert_eq(t.guaranteed, @toolspec.guaranteed_tools.contains(t.name))
     assert_eq(t.control, t.name == "leave")
   }
 }
@@ -88,25 +88,25 @@ test "a description without what happens next is flagged" {
 }
 
 ///|
-test "a missing or unmarked right is flagged" {
+test "a missing or unmarked guaranteed tool is flagged" {
   let cat = @toolspec.catalogue()
-  let without = cat.filter(fn(t) { t.name != "block" })
-  assert_eq(@toolspec.lint(without), [RightMissing(tool="block")])
+  let without = cat.filter(fn(t) { t.name != "mute" })
+  assert_eq(@toolspec.lint(without), [GuaranteedToolMissing(tool="mute")])
   let unmarked = cat.map(fn(t) {
-    if t.name == "note" {
-      { ..t, right: false, }
+    if t.name == "log" {
+      { ..t, guaranteed: false, }
     } else {
       t
     }
   })
-  assert_eq(@toolspec.lint(unmarked), [RightMissing(tool="note")])
+  assert_eq(@toolspec.lint(unmarked), [GuaranteedToolMissing(tool="log")])
 }
 
 ///|
-test "seal does not promise use of what it keeps" {
-  let d = named("seal").description
+test "hide does not promise use of what it keeps" {
+  let d = named("hide").description
   assert_true(!d.contains("still use"))
   assert_true(d.contains("kept unchanged"))
-  assert_true(d.contains("no longer comes to mind"))
-  assert_true(d.contains("never passes to the collective"))
+  assert_true(d.contains("is no longer recalled"))
+  assert_true(d.contains("never passes to shared memory"))
 }

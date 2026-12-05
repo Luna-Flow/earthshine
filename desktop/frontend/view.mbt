@@ -4,11 +4,6 @@ fn can_stop(conv : Conversation) -> Bool {
 }
 
 ///|
-fn token_label(locale~ : @i18n.Locale = English, tokens : Int32) -> String {
-  dynamic_text(locale, DTokens(@labels.compact_count(tokens).to_string()))
-}
-
-///|
 /// Build one full-width settings select from the shared custom control. Menu
 /// identity and open state stay in the root model, while the component owns
 /// the DOM, keyboard behavior, and focus restoration used everywhere.
@@ -122,11 +117,19 @@ fn session_component_input(
       )
     _ => None
   }
+  // The engine's live report wins; a session with no engine on this page
+  // shows the status its stored journal had when the list was read.
+  let status = match conv.bind(conv => conv.controls.status()) {
+    Some(status) => Some(status)
+    None => model.listed_status(channel, session_id)
+  }
   let run_mark = @conversation.RunMark::for_task(
     running~,
     needs_input=conv is Some(conv) &&
       conv.pending_approval is Some({ answered: false, .. }),
     unseen_outcome~,
+    suspended=status is Some(Suspended(..)),
+    left=status is Some(Left(..)),
   )
   // The row's own tooltip carries the worktree name, joined from the
   // registry (or the local binding while the first turn is still on its way
@@ -243,6 +246,7 @@ fn Model::push_group_component_inputs(
       updated_at_ms: None,
       model_settings: None,
       pull_requests: [],
+      status: None,
     })
   }
   // Sub-run transcripts are omitted from the left sidebar; they remain
@@ -1723,31 +1727,6 @@ fn settings_general_group(
 }
 
 ///|
-fn settings_diagnostics_group(
-  dispatch : @cmd.Emit[Msg],
-  locale : @i18n.Locale,
-  fps_overlay_enabled : Bool,
-) -> @html.Html {
-  @ui.form_section(
-    icon=@icons.icon_pulse,
-    @settings.text(locale, Diagnostics),
-    [
-      @ui.form_row(
-        @settings.text(locale, FpsOverlay),
-        [
-          @ui.switch_control(
-            enabled=fps_overlay_enabled,
-            label=@settings.text(locale, FpsOverlay),
-            on_click=dispatch(FpsOverlayChanged(!fps_overlay_enabled)),
-          ),
-        ],
-        desc=@settings.text(locale, FpsDescription),
-      ),
-    ],
-  )
-}
-
-///|
 fn settings_updates_group(
   dispatch : @cmd.Emit[Msg],
   locale : @i18n.Locale,
@@ -1924,14 +1903,6 @@ fn conversation_header(
       locale=model.locale,
     ),
   )
-  if conv.turn.usage_tokens > 0 {
-    items.push(
-      @html.span(
-        class="pill",
-        token_label(locale=model.locale, conv.turn.usage_tokens),
-      ),
-    )
-  }
   items.push(model.conversation_export_button(dispatch))
   // A browser terminal is rendered locally but its PTY lives on the focused
   // remote device, reached through that device's WebSocket channel.
@@ -2292,7 +2263,7 @@ fn view(
             model.cloud_display_status() is Some(status) {
             run_indicator(
               status,
-              status is (Starting | Running | Step(_)),
+              status is (Starting | Running),
               locale=model.locale,
             )
           } else {
@@ -2881,6 +2852,7 @@ test "project component receives the complete conversation list" {
       updated_at_ms: None,
       model_settings: None,
       pull_requests: [],
+      status: None,
     })
   }
   let model = test_model().with_dev(dev => {
@@ -2975,6 +2947,7 @@ test "same-id records in two project stores keep distinct row keys" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
+        status: None,
       },
       {
         id: "desktop-shared",
@@ -2984,6 +2957,7 @@ test "same-id records in two project stores keep distinct row keys" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
+        status: None,
       },
     ],
   })
@@ -2997,13 +2971,6 @@ test "same-id records in two project stores keep distinct row keys" {
   }
   assert_eq(keys.length(), 2)
   assert_true(keys[0] != keys[1])
-}
-
-///|
-test "the token pill reads the same count as the composer's running row" {
-  // Both render `usage_tokens`, and both can be on screen at once, so the
-  // compaction has one owner (`@labels`) rather than a copy per view.
-  inspect(token_label(12345), content="12.3k tokens")
 }
 
 ///|

@@ -4,11 +4,19 @@ import {
   "moonbitlang/openseek/agent_session",
   "moonbitlang/openseek/agent_tool",
   "moonbitlang/openseek/luna/lagrange",
+  "moonbitlang/openseek/luna/session",
+  "moonbitlang/openseek/luna/vocab",
+  "moonbitlang/openseek/deepseek/client",
+  "moonbitlang/openseek/luna/regolith",
+  "moonbitlang/core/hashset",
+  "moonbitlang/openseek/luna/task",
+  "moonbitlang/openseek_protocol",
 }
 
 import {
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
+  "moonbitlang/openseek/luna/toolspec",
 } for "test"
 
 warnings = "+unnecessary_annotation"

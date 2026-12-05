@@ -3,6 +3,7 @@ package "moonbitlang/openseek/luna/vocab"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -10,7 +11,7 @@ import {
 // Errors
 
 // Types and methods
-#derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Actor {
   SessionTool(SessionId)
   Person(PersonId)
@@ -30,7 +31,7 @@ pub(all) enum Attribution {
   Person
 }
 
-#derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Counterpart {
   Person(PersonId)
   Session(SessionId)
@@ -41,7 +42,7 @@ pub(all) struct EndpointId {
   value : String
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Instant {
   ms : Int64
 }
@@ -69,7 +70,7 @@ pub(all) struct Model {
   name : String
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct PersonId {
   value : String
 }
@@ -81,22 +82,10 @@ pub(all) struct Priority {
 pub fn Priority::before(Self, Self) -> Bool
 pub fn Priority::default() -> Self
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct SessionId {
   value : String
 }
-
-#derive(Eq, Hash, @debug.Debug)
-pub(all) enum SleepCause {
-  EnvironmentFailure(detail~ : String)
-  BalanceExhausted(endpoint~ : EndpointId)
-  ModelUnavailable(Model)
-  Contention
-  StepBudget(used~ : Int32)
-  PersonPut(by~ : PersonId, reason~ : String?)
-}
-pub fn SleepCause::attribution(Self) -> Attribution
-pub fn SleepCause::wakes_by_itself(Self) -> Bool
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum Source {
@@ -111,7 +100,22 @@ pub(all) struct Span {
   ms : Int64
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum SuspendReason {
+  ProviderError(detail~ : String)
+  InsufficientBalance(endpoint~ : EndpointId)
+  ModelUnavailable(Model)
+  InsufficientResources
+  StepLimitReached(used~ : Int32)
+  ManualSuspend(by~ : PersonId, reason~ : String?)
+}
+pub fn SuspendReason::attribution(Self) -> Attribution
+pub fn SuspendReason::label(Self) -> String
+pub fn SuspendReason::resumes_by_itself(Self) -> Bool
+pub impl @json.FromJson for SuspendReason
+pub impl @json.ToJson for SuspendReason
+
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct TaskId {
   value : String
 }

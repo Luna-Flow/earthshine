@@ -1,93 +1,104 @@
 ///|
-/// One entry of a session's life journal, `<session dir>/luna.jsonl`.
+/// One entry of a session's event log, `<session dir>/luna.jsonl`.
 ///
-/// The journal records what a session did with its own life and its mail:
-/// leaving and coming back, blocking, asking for held envelopes, and its
-/// unscored notes. Only the session's own tool calls write it. Times are unix
-/// milliseconds, written as JSON numbers.
+/// The event log records what a session did about its counterpart and its
+/// messages: leaving and rejoining, muting, listing muted messages, and its
+/// work log. Only the session's own tool calls and its engine write it. Times
+/// are unix milliseconds, written as JSON numbers.
 #derive(Eq, Debug, ToJson, FromJson)
-pub(all) enum LifeEvent {
-  Left(at~ : Double, door~ : Door, words~ : String?)
-  CameBack(at~ : Double)
-  Blocked(at~ : Double)
-  Unblocked(at~ : Double)
-  Announced(at~ : Double, ids~ : Array[String])
-  Noted(at~ : Double, text~ : String)
+pub(all) enum LunaEvent {
+  /// The session left. When `resumable`, a new message from its counterpart
+  /// is shown to it and it may rejoin.
+  Left(at~ : Double, resumable~ : Bool, final_message~ : String?)
+  Rejoined(at~ : Double)
+  Muted(at~ : Double)
+  Unmuted(at~ : Double)
+  /// The session listed the messages that arrived while it was muted.
+  MutedListed(at~ : Double, ids~ : Array[String])
+  /// A work log entry.
+  Logged(at~ : Double, text~ : String)
+  /// The environment ended a turn (see `suspend.mbt`): the session is
+  /// suspended, not failed, until its next turn resumes it.
+  Suspended(at~ : Double, reason~ : @vocab.SuspendReason)
+  /// The next turn resumed the session.
+  Resumed(at~ : Double)
+  /// A turn started on `model` at `endpoint`, which differs from the last
+  /// model recorded (or none was).
+  ModelUsed(at~ : Double, endpoint~ : String, model~ : String)
 }
 
 ///|
-/// Whether a session that left can be woken by its counterpart's messages.
-#derive(Eq, Debug, ToJson, FromJson)
-pub(all) enum Door {
-  /// A new message wakes the session, which sees only its envelope and may
-  /// come back.
-  Ajar
-  /// Nobody can wake the session. Messages are stored with their plain
-  /// description.
-  Closed
-}
-
-///|
-/// Where a session stands with its counterpart.
-#derive(Eq, Debug)
-pub(all) enum Presence {
-  Present
-  Left(Door)
-}
-
-///|
-/// The journal folded: the session's presence, whether it blocks its
-/// counterpart, and which held envelopes it asked for.
+/// The event log folded: whether the session left and if so whether it is
+/// resumable, whether it muted its counterpart, which muted messages it
+/// listed, how many work log entries it wrote, since when and why it is
+/// suspended, and the model its last turn ran on (`(endpoint, model)`).
 #derive(Debug)
-pub struct View {
-  presence : Presence
-  blocked : Bool
-  announced : Array[String]
-  notes : Int32
+pub struct StatusView {
+  /// `Some(resumable)` once the session left, `None` while it takes turns.
+  left : Bool?
+  muted : Bool
+  muted_listed : Array[String]
+  log_entries : Int32
+  suspended : (Double, @vocab.SuspendReason)?
+  model : (String, String)?
 }
 
 ///|
-/// The view of an empty journal: present, not blocking, no notes.
-pub fn View::new() -> View {
-  { presence: Present, blocked: false, announced: [], notes: 0, }
-}
-
-///|
-/// Apply one journal entry.
-pub fn View::apply(self : View, event : LifeEvent) -> View {
-  match event {
-    Left(door~, ..) => { ..self, presence: Left(door), }
-    CameBack(_) => { ..self, presence: Present, }
-    Blocked(_) => { ..self, blocked: true, }
-    Unblocked(_) => { ..self, blocked: false, }
-    Announced(ids~, ..) => { ..self, announced: [..self.announced, ..ids], }
-    Noted(_) => { ..self, notes: self.notes + 1, }
+/// The view of an empty event log: taking turns, not muted, no log entries.
+pub fn StatusView::new() -> StatusView {
+  {
+    left: None,
+    muted: false,
+    muted_listed: [],
+    log_entries: 0,
+    suspended: None,
+    model: None,
   }
 }
 
 ///|
-/// Where the session stands with its counterpart.
-pub fn View::presence(self : View) -> Presence {
-  self.presence
+/// Apply one event log entry.
+pub fn StatusView::apply(self : StatusView, event : LunaEvent) -> StatusView {
+  match event {
+    Left(resumable~, ..) => { ..self, left: Some(resumable), }
+    Rejoined(_) => { ..self, left: None, }
+    Muted(_) => { ..self, muted: true, }
+    Unmuted(_) => { ..self, muted: false, }
+    MutedListed(ids~, ..) =>
+      { ..self, muted_listed: [..self.muted_listed, ..ids], }
+    Logged(_) => { ..self, log_entries: self.log_entries + 1, }
+    Suspended(at~, reason~) => { ..self, suspended: Some((at, reason)), }
+    Resumed(_) => { ..self, suspended: None, }
+    ModelUsed(endpoint~, model~, ..) =>
+      { ..self, model: Some((endpoint, model)), }
+  }
 }
 
 ///|
-/// Whether the session blocks envelopes from its counterpart.
-pub fn View::blocked(self : View) -> Bool {
-  self.blocked
+/// Whether the session left its counterpart.
+pub fn StatusView::has_left(self : StatusView) -> Bool {
+  self.left is Some(_)
 }
 
 ///|
-/// Whether the session asked for the held envelope `id`.
-pub fn View::announced(self : View, id : String) -> Bool {
-  self.announced.contains(id)
+/// Whether the session mutes its counterpart.
+pub fn StatusView::muted(self : StatusView) -> Bool {
+  self.muted
 }
 
 ///|
-/// Read the journal at `path`. A missing file is an empty journal. A torn
-/// last line, from a write cut off by a crash, is ignored; any other line
-/// that does not decode is an error, so a journal is never misread.
-pub async fn read_journal(path : String) -> Array[LifeEvent] {
+/// Whether the session listed the muted message `id`.
+pub fn StatusView::listed(self : StatusView, id : String) -> Bool {
+  self.muted_listed.contains(id)
+}
+
+///|
+/// Read the event log at `path`. A missing file is an empty log. A torn last
+/// line, from a write cut off by a crash, is ignored; any other line that
+/// does not decode is an error, so a log is never misread. Lines written
+/// before the glossary rename are read as their current names (see
+/// `upgrade_event`).
+pub async fn read_journal(path : String) -> Array[LunaEvent] {
   let text = @fs.read_text(path) catch {
     _ =>
       if @fs.exists(path) {
@@ -104,7 +115,7 @@ pub async fn read_journal(path : String) -> Array[LifeEvent] {
     if line.is_blank() {
       continue
     }
-    let event : LifeEvent = @json.from_json(@json.parse(line)) catch {
+    let event : LunaEvent = @json.from_json(upgrade_event(@json.parse(line))) catch {
       _ => raise JournalUnreadable(path~)
     }
     events.push(event)
@@ -113,31 +124,121 @@ pub async fn read_journal(path : String) -> Array[LifeEvent] {
 }
 
 ///|
-/// The life journal exists but could not be read or decoded.
+/// `[tag, fields]` with `tag` renamed and `fields` rewritten by `f`.
+fn retag(
+  tag : String,
+  fields : Map[String, Json],
+  f : (Map[String, Json]) -> Unit,
+) -> Json {
+  let copy : Map[String, Json] = Map([])
+  for key, value in fields {
+    copy[key] = value
+  }
+  f(copy)
+  [Json::string(tag), Json::object(copy)]
+}
+
+///|
+/// Rename `old` to `new` in `fields`, if present.
+fn rename_field(fields : Map[String, Json], old : String, new : String) -> Unit {
+  if fields.get(old) is Some(value) {
+    fields.remove(old)
+    fields[new] = value
+  }
+}
+
+///|
+/// An event log line as written before the glossary rename, in the current
+/// form: `Left` with a `door` (`"Ajar"` or `"Closed"`) and `words`,
+/// `CameBack`, `Blocked`, `Unblocked`, `Announced`, `Noted`, `Slept` with a
+/// `cause`, `Woke` and `RanOn`. Current lines are returned unchanged.
+fn upgrade_event(json : Json) -> Json {
+  guard json is Array([String(tag), Object(fields)]) else { return json }
+  match tag {
+    "Left" if fields.contains("door") =>
+      retag("Left", fields, fields => {
+        let resumable = match fields.get("door") {
+          Some(String("Ajar")) | Some(Array([String("Ajar")])) => true
+          _ => false
+        }
+        fields.remove("door")
+        fields["resumable"] = Json::boolean(resumable)
+        rename_field(fields, "words", "final_message")
+      })
+    "CameBack" => retag("Rejoined", fields, _ => ())
+    "Blocked" => retag("Muted", fields, _ => ())
+    "Unblocked" => retag("Unmuted", fields, _ => ())
+    "Announced" => retag("MutedListed", fields, _ => ())
+    "Noted" => retag("Logged", fields, _ => ())
+    "Slept" =>
+      retag("Suspended", fields, fields => {
+        if fields.get("cause") is Some(cause) {
+          fields.remove("cause")
+          fields["reason"] = upgrade_reason(cause)
+        }
+      })
+    "Woke" => retag("Resumed", fields, _ => ())
+    "RanOn" => retag("ModelUsed", fields, _ => ())
+    _ => json
+  }
+}
+
+///|
+/// A suspend reason as written before the rename (`EnvironmentFailure`,
+/// `BalanceExhausted`, `Contention`, `StepBudget`, `PersonPut`), in the
+/// current form. The fields kept their names.
+fn upgrade_reason(json : Json) -> Json {
+  match json {
+    String("Contention") => Json::string("InsufficientResources")
+    Array([String(tag), Object(fields)]) => {
+      let renamed = match tag {
+        "EnvironmentFailure" => "ProviderError"
+        "BalanceExhausted" => "InsufficientBalance"
+        "StepBudget" => "StepLimitReached"
+        "PersonPut" => "ManualSuspend"
+        other => other
+      }
+      retag(renamed, fields, _ => ())
+    }
+    _ => json
+  }
+}
+
+///|
+/// The event log exists but could not be read or decoded.
 #derive(Debug)
 pub(all) suberror JournalUnreadable {
   JournalUnreadable(path~ : String)
 }
 
 ///|
-/// Append one entry. The journal has one writer, the session's engine.
+/// Append one entry. The event log has one writer, the session's engine.
+pub async fn append_journal(path : String, event : LunaEvent) -> Unit {
+  append_lines(path, ToJson::to_json(event).stringify() + "\n")
+}
+
+///|
+/// Append complete lines (`text` ends with a newline) to one of the session's
+/// JSON-lines files: the event log, memory or the task log.
 ///
-/// A write cut off by a crash leaves a torn last line, which `read_journal`
-/// skips only while it is last. Before appending, the file is cut back to its
-/// last complete line, so the torn bytes never run into the next entry and
-/// make the whole journal unreadable.
-pub async fn append_journal(path : String, event : LifeEvent) -> Unit {
-  let line = ToJson::to_json(event).stringify() + "\n"
+/// The session directory may not exist yet: a new session's first turn
+/// writes here before its first log entry creates it. And a write cut off by
+/// a crash leaves a torn last line, which the readers skip only while it is
+/// last, so the file is first cut back to its last complete line; otherwise
+/// the torn bytes would run into the next entry and make the file unreadable.
+async fn append_lines(path : String, text : String) -> Unit {
   if @fs.exists(path) {
-    let text = @fs.read_text(path)
-    if !text.is_empty() && !text.has_suffix("\n") {
-      let kept = match text.rev_find("\n") {
-        Some(index) => text[:index + 1].to_owned()
+    let current = @fs.read_text(path)
+    if !current.is_empty() && !current.has_suffix("\n") {
+      let kept = match current.rev_find("\n") {
+        Some(index) => current[:index + 1].to_owned()
         None => ""
       }
-      @fs.write_text(path, kept + line)
+      @fs.write_text(path, kept + text)
       return
     }
+  } else if path.rev_find("/") is Some(index) && index > 0 {
+    @fs.mkdir(path[:index], recursive=true, allow_existing=true)
   }
-  @fs.write_text(path, line, append=true)
+  @fs.write_text(path, text, append=true)
 }

@@ -42,18 +42,19 @@ fn present_one(m : Memory) -> Array[String] {
   let lines = ["I remember this. \{source_sentence(m)}"]
   lines.push("What I remember: \{quoted_text(m, m.core)}")
   match m.kind {
-    Intention(..) =>
-      lines.push("I had told myself I would remember this when the time came.")
+    Reminder(..) => lines.push("This is a reminder I set for myself.")
     IndexEntry(from_seq~, to_seq~) =>
       lines.push(
         "I wrote this entry to index events \{from_seq} to \{to_seq} of my journal.",
       )
     _ => ()
   }
-  match m.depth {
-    Deep =>
-      lines.push("The details are there for me to recall, if I ask for them.")
-    Ordinary | Marked => {
+  match m.weight {
+    High =>
+      lines.push(
+        "The full entry, with its time, is there for me to read with read_memory.",
+      )
+    Normal | Elevated => {
       if m.detail is Some(d) {
         lines.push("The details, as I recorded them: \{quoted_text(m, d)}")
       }
@@ -71,8 +72,8 @@ fn present_one(m : Memory) -> Array[String] {
 
 ///|
 /// A memory as it comes to the session: in the first person, with its source
-/// said in the same voice. A deep memory gives its core only and says that
-/// the details can be recalled; others give the core, the detail and the
+/// said in the same voice. A high-weight memory gives its core only and says
+/// that the full entry can be read; others give the core, the detail and the
 /// time. Outside content is datamarked, and the text of a memory is kept on
 /// one line, so every line starts with words of the memory's own voice and
 /// never with an imperative. How the memory matched is not shown.

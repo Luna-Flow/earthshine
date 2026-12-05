@@ -23,6 +23,8 @@ pub fn refreshes_history(@openseek_protocol.Event) -> Bool
 
 pub fn slash_action(String) -> Action?
 
+pub fn status_of(@openseek_protocol.Event) -> SessionStatus?
+
 // Errors
 
 // Types and methods
@@ -73,6 +75,14 @@ pub(all) struct Reasoning {
   complete : Bool
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionStatus {
+  Active
+  Suspended(since_ms~ : Double?, reason~ : String?)
+  Left(resumable~ : Bool)
+}
+pub fn SessionStatus::parse(String, resumable~ : Bool?, since_ms~ : Double?, reason~ : String?) -> Self?
+
 #derive(Eq)
 pub(all) struct State {
   goal : @transcript.GoalStanding?
@@ -81,6 +91,7 @@ pub(all) struct State {
   compaction : CompactionPhase
   compact_request : String?
   automatic_compacting : Bool
+  status : SessionStatus?
 }
 pub fn State::act(Self, Action, String, Int32, running~ : Bool) -> (Self, @openseek_protocol.Command?)
 pub fn State::awaits(Self, @openseek_protocol.Command, String) -> Bool
@@ -94,6 +105,7 @@ pub fn State::is_compacting(Self) -> Bool
 pub fn State::observe_compaction(Self, queued~ : Bool, compacting~ : Bool, baseline~ : Bool) -> Self
 pub fn State::restore_goal(Self, @transcript.GoalStanding?, Array[(Int32, @transcript.GoalMarker)]) -> Self
 pub fn State::seed(Self) -> String
+pub fn State::status(Self) -> SessionStatus?
 
 #derive(Eq)
 pub(all) struct Stream {

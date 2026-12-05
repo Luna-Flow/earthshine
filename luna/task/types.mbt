@@ -1,6 +1,6 @@
 ///|
 /// The id of a proposal of changes to the task graph.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) struct ProposalId {
   value : String
 }
@@ -8,20 +8,20 @@ pub(all) struct ProposalId {
 ///|
 /// What was agreed about when a task is done. The scheduler records the
 /// agreement and shows it back; it does not decide whether a task is done.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct StopRule {
   /// What counts as done.
   done_when : String
   /// When the session may stop before that, if anything was agreed.
   may_stop_early : String?
   /// The agreed number of steps.
-  step_budget : Int32
+  step_limit : Int32
 }
 
 ///|
 /// The agreement between a session and whoever asked for the task, made
 /// before the work starts.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Contract {
   task : @vocab.TaskId
   asked_by : @vocab.Counterpart
@@ -30,13 +30,13 @@ pub(all) struct Contract {
 }
 
 ///|
-/// How a task ended, as the session reports it. A reached step budget and an
-/// environment failure put a session to sleep; they are not outcomes, so there
+/// How a task ended, as the session reports it. A reached step limit and an
+/// environment failure suspend a session; they are not outcomes, so there
 /// is no constructor for them.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Outcome {
   /// The agreed work is done.
-  Delivered
+  Completed
   /// Some of it is done and the rest is listed as unfinished.
   Partial
   /// The task would fit better reshaped; `proposal` says how.
@@ -47,7 +47,7 @@ pub(all) enum Outcome {
 
 ///|
 /// A value that was estimated rather than measured, with its basis.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Estimate {
   what : String
   value : String
@@ -57,7 +57,7 @@ pub(all) struct Estimate {
 ///|
 /// What a session returns for a task. Exact and estimated values are kept
 /// apart, and so are done and unfinished items.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Report {
   outcome : Outcome
   summary : String
@@ -79,8 +79,8 @@ pub(all) enum ReportProblem {
   EmptySummary
   /// A partial outcome lists nothing as unfinished.
   PartialWithoutUnfinished
-  /// A delivered outcome lists `count` unfinished items.
-  DeliveredWithUnfinished(count~ : Int32)
+  /// A completed outcome lists `count` unfinished items.
+  CompletedWithUnfinished(count~ : Int32)
   /// A declined outcome names no constraint.
   DeclinedWithoutConstraint
   /// The estimate of `what` has no basis.
@@ -89,7 +89,7 @@ pub(all) enum ReportProblem {
 
 ///|
 /// What a task is: work for a session, or a question for a person.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Node {
   Work(title~ : String)
   Request(question~ : String, options~ : Array[String])
@@ -97,7 +97,7 @@ pub(all) enum Node {
 
 ///|
 /// A person's answer to a request.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Answer {
   Accept(String)
   Decline
@@ -126,7 +126,7 @@ pub(all) struct Evidence {
 
 ///|
 /// One change a session proposes to the graph.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Change {
   NewTask(id~ : @vocab.TaskId, title~ : String)
   Split(task~ : @vocab.TaskId, into~ : Array[@vocab.TaskId])
@@ -135,7 +135,7 @@ pub(all) enum Change {
 
 ///|
 /// Who decides a proposal.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Decider {
   Parent(@vocab.SessionId)
   Person(@vocab.PersonId)
@@ -143,18 +143,18 @@ pub(all) enum Decider {
 
 ///|
 /// What was decided about a proposal, and by whom.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Decision {
   Adopted(by~ : Decider)
   /// An answer to the proposal, not a judgment of the proposer.
   NotAdopted(by~ : Decider, reason~ : String?)
   /// The parent hands the proposal to a person, with its own view beside it.
-  PassedOn(by~ : @vocab.SessionId, to~ : @vocab.PersonId, view~ : String?)
+  Forwarded(by~ : @vocab.SessionId, to~ : @vocab.PersonId, view~ : String?)
 }
 
 ///|
 /// An event in the append-only log the task graph is folded from.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum TaskEvent {
   Created(
     id~ : @vocab.TaskId,
@@ -191,7 +191,7 @@ pub(all) enum TaskEvent {
     changes~ : Array[Change],
   )
   Decided(id~ : ProposalId, decision~ : Decision)
-  /// The session `session` died or left: the pending proposals it was to
+  /// The session `session` was deleted or left: the pending proposals it was to
   /// decide go to `person`, the person behind it. The session layer appends
   /// this; the graph knows no sessions' people.
   DeciderGone(session~ : @vocab.SessionId, person~ : @vocab.PersonId)
@@ -201,24 +201,24 @@ pub(all) enum TaskEvent {
 /// The count of tasks by where they ended up. See `account`.
 #derive(Eq, Debug)
 pub(all) struct Accounting {
-  delivered : Int32
+  completed : Int32
   partial : Int32
   rescoped : Int32
   declined : Int32
   open_running : Int32
-  open_asleep : Int32
+  open_suspended : Int32
   withdrawn : Int32
 }
 
 ///|
 /// The sum of every place a started task can be.
 pub fn Accounting::total(self : Accounting) -> Int32 {
-  self.delivered +
+  self.completed +
   self.partial +
   self.rescoped +
   self.declined +
   self.open_running +
-  self.open_asleep +
+  self.open_suspended +
   self.withdrawn
 }
 
@@ -248,14 +248,14 @@ pub fn decider(
 /// An open task left waiting on dependencies that were withdrawn. It is never
 /// released or withdrawn by the framework: whoever decides for it is asked.
 #derive(Eq, Debug)
-pub(all) struct Stranded {
+pub(all) struct Orphaned {
   task : @vocab.TaskId
   waits_on : Array[@vocab.TaskId]
 }
 
 ///|
-/// The question put to whoever decides for the stranded task, and its options.
-pub fn Stranded::question(self : Stranded) -> (String, Array[String]) {
+/// The question put to whoever decides for the orphaned task, and its options.
+pub fn Orphaned::question(self : Orphaned) -> (String, Array[String]) {
   let on = self.waits_on.map(t => t.value).join(", ")
   (
     "Task \{self.task.value} is waiting on \{on}, which did not go ahead (withdrawn, declined or sent back for a rescope). Should it go ahead without it, wait on something else, or be withdrawn too?",

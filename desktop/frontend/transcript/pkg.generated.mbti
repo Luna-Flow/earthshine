@@ -12,6 +12,10 @@ import {
 }
 
 // Values
+pub const RequestNoticeLabel : String = "request"
+
+pub fn answered_requests(Array[TranscriptItem]) -> Map[String, @openseek_protocol.RequestAnswer]
+
 pub fn apply_goal_marker(GoalStanding?, GoalMarker) -> GoalStanding?
 
 pub fn apply_session_item(Array[TranscriptItem], @protocol.SessionItem, ts? : Double, sequence? : Int32) -> Bool
@@ -22,7 +26,7 @@ pub fn file_target(@common.Uri?, @common.Uri?, String, Bool, String) -> (@common
 
 pub fn goal_marker(String) -> GoalMarker?
 
-pub fn is_private_session_tool(String) -> Bool
+pub fn is_hidden_session_tool(String) -> Bool
 
 pub fn live_run_status(RunHeartbeat?, reasoning~ : Bool, compacting~ : Bool, awaiting_approval~ : Bool, awaiting_answer~ : Bool) -> RunHeartbeat?
 
@@ -105,23 +109,29 @@ pub(all) enum ItemKind {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum LeaveDoor {
-  Ajar
-  Closed
+pub(all) enum PresenceNotice {
+  SessionLeft(resumable~ : Bool)
+  SessionRejoined
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum PresenceNotice {
-  SessionLeft(LeaveDoor)
-  SessionCameBack
+pub(all) struct RequestCard {
+  id : String
+  kind : RequestKind
+  text : String
+  options : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RequestKind {
+  Ask
+  Decline
+  Rescope
 }
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RunHeartbeat {
   stage : RunStage
-  step : Int32?
-  started_ms : Double?
-  tokens : Int32
 }
 
 #derive(Eq, @debug.Debug)
@@ -145,6 +155,7 @@ pub(all) struct SessionListItem {
   updated_at_ms : Double?
   model_settings : @protocol.SessionModelSettings?
   pull_requests : Array[String]
+  status : @protocol.SessionStatus?
 }
 
 pub struct SessionLoadView {
@@ -170,6 +181,7 @@ pub(all) struct ToolCall {
   children : Array[ToolCall]
 }
 pub fn ToolCall::presence_notice(Self) -> PresenceNotice?
+pub fn ToolCall::request_card(Self) -> RequestCard?
 
 #derive(Eq)
 pub(all) enum ToolOutcome {
@@ -191,6 +203,7 @@ pub(all) struct TranscriptItem {
   sequence : Int32?
 }
 pub fn TranscriptItem::fork_through(Self) -> Int32?
+pub fn TranscriptItem::request_answer(Self) -> (String, @openseek_protocol.RequestAnswer)?
 pub fn TranscriptItem::text(Self) -> String?
 
 // Type aliases

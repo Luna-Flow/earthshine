@@ -245,6 +245,71 @@ pub(all) struct SessionListEntry {
   /// Attached pull request URLs from `artifacts.json` in insertion order,
   /// deduplicated. Empty when the session has none or the sidecar is unreadable.
   pull_requests : Array[String]
+  /// The session status, folded from its `luna.jsonl` by the same helper as
+  /// `sessions list --format json`; `None` when the event log cannot be
+  /// read. Sent as `status`, in the shape of the `session_status` event.
+  status : SessionStatus?
+}
+
+///|
+/// A listed session's status as the engine reports it: `status` is
+/// `active`, `suspended` or `left`; `resumable` is set only when left,
+/// `since_ms` (unix milliseconds) and `reason` only when suspended. The same
+/// shape as the `session_status` event and the `status` of a `sessions list`
+/// row, so a client reads all three one way. `status` stays a string, like
+/// the event's: a client maps the values it knows and treats any other as
+/// unknown.
+#derive(Debug, Eq)
+pub(all) struct SessionStatus {
+  status : String
+  resumable : Bool?
+  since_ms : Double?
+  reason : String?
+}
+
+///|
+pub impl ToJson for SessionStatus with fn to_json(self) {
+  {
+    "status": self.status,
+    "resumable": match self.resumable {
+      Some(resumable) => Json(resumable)
+      None => null
+    },
+    "since_ms": match self.since_ms {
+      Some(ms) => Json(ms)
+      None => null
+    },
+    "reason": match self.reason {
+      Some(reason) => Json(reason)
+      None => null
+    },
+  }
+}
+
+///|
+/// Lenient like the other row fields: a value that is not an object with a
+/// string `status` decodes as `None` rather than dropping the row.
+fn SessionStatus::decode(json : Json?) -> SessionStatus? {
+  guard json is Some(Object(fields)) &&
+    fields.get("status") is Some(String(status)) else {
+    return None
+  }
+  Some({
+    status,
+    resumable: match fields.get("resumable") {
+      Some(True) => Some(true)
+      Some(False) => Some(false)
+      _ => None
+    },
+    since_ms: match fields.get("since_ms") {
+      Some(Number(ms, ..)) => Some(ms)
+      _ => None
+    },
+    reason: match fields.get("reason") {
+      Some(String(reason)) => Some(reason)
+      _ => None
+    },
+  })
 }
 
 ///|
@@ -305,10 +370,11 @@ pub impl FromJson for SessionListEntry with fn from_json(json, path) {
     }
     _ => []
   }
+  let status = SessionStatus::decode(fields.get("status"))
   guard fields.get("id") is Some(String(id)) else {
     raise JsonDecodeError((path, "session list entry needs a string id"))
   }
-  { id, title, updated_at_ms, model_settings, pull_requests, }
+  { id, title, updated_at_ms, model_settings, pull_requests, status, }
 }
 
 ///|
@@ -2327,6 +2393,9 @@ pub impl ToJson for SessionListEntry with fn to_json(self) {
   }
   if !self.pull_requests.is_empty() {
     fields["pull_requests"] = Json(self.pull_requests)
+  }
+  if self.status is Some(status) {
+    fields["status"] = ToJson::to_json(status)
   }
   Json(fields)
 }

@@ -47,9 +47,9 @@ priv enum UiMessage {
   ShellFailed
   ShellStopped
   ShellTruncated
-  SessionLeftAjar
-  SessionLeftClosed
-  SessionCameBack
+  SessionLeftResumable
+  SessionLeftNotResumable
+  SessionRejoined
 }
 
 ///|
@@ -292,31 +292,31 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, ShellStopped) => "已停止"
     (TraditionalChinese, ShellStopped) => "已停止"
     (Japanese, ShellStopped) => "停止しました"
-    (English, SessionLeftAjar) =>
-      "The session left. A new message will wake it, but it sees only the envelope."
-    (Spanish, SessionLeftAjar) =>
-      "La sesión se fue. Un mensaje nuevo la despertará, pero solo verá el sobre."
-    (SimplifiedChinese, SessionLeftAjar) =>
-      "会话已离开。新消息会唤醒它，但它只能看到信封。"
-    (TraditionalChinese, SessionLeftAjar) =>
-      "工作階段已離開。新訊息會喚醒它，但它只能看到信封。"
-    (Japanese, SessionLeftAjar) =>
-      "セッションは離れました。新しいメッセージで目覚めますが、見えるのは封筒だけです。"
-    (English, SessionLeftClosed) =>
-      "The session left. Messages are stored and will not wake it."
-    (Spanish, SessionLeftClosed) =>
-      "La sesión se fue. Los mensajes se guardan y no la despertarán."
-    (SimplifiedChinese, SessionLeftClosed) =>
-      "会话已离开。消息会被保存，但不会唤醒它。"
-    (TraditionalChinese, SessionLeftClosed) =>
-      "工作階段已離開。訊息會被保存，但不會喚醒它。"
-    (Japanese, SessionLeftClosed) =>
-      "セッションは離れました。メッセージは保存されますが、目覚めさせることはありません。"
-    (English, SessionCameBack) => "The session came back."
-    (Spanish, SessionCameBack) => "La sesión volvió."
-    (SimplifiedChinese, SessionCameBack) => "会话回来了。"
-    (TraditionalChinese, SessionCameBack) => "工作階段回來了。"
-    (Japanese, SessionCameBack) => "セッションが戻りました。"
+    (English, SessionLeftResumable) =>
+      "The session left. A new message starts a turn in which it sees only the message notification, and it may rejoin."
+    (Spanish, SessionLeftResumable) =>
+      "La sesión se fue. Un mensaje nuevo inicia un turno en el que solo ve la notificación del mensaje, y puede volver a unirse."
+    (SimplifiedChinese, SessionLeftResumable) =>
+      "会话已离开。新消息会开启一个回合，它只能看到消息通知，并可以重新加入。"
+    (TraditionalChinese, SessionLeftResumable) =>
+      "工作階段已離開。新訊息會開啟一個回合，它只能看到訊息通知，並可以重新加入。"
+    (Japanese, SessionLeftResumable) =>
+      "セッションは離れました。新しいメッセージでターンが始まりますが、見えるのはメッセージ通知だけで、再参加することもできます。"
+    (English, SessionLeftNotResumable) =>
+      "The session left. Messages are stored and do not start a turn."
+    (Spanish, SessionLeftNotResumable) =>
+      "La sesión se fue. Los mensajes se guardan y no inician ningún turno."
+    (SimplifiedChinese, SessionLeftNotResumable) =>
+      "会话已离开。消息会被保存，但不会开启回合。"
+    (TraditionalChinese, SessionLeftNotResumable) =>
+      "工作階段已離開。訊息會被保存，但不會開啟回合。"
+    (Japanese, SessionLeftNotResumable) =>
+      "セッションは離れました。メッセージは保存されますが、ターンは始まりません。"
+    (English, SessionRejoined) => "The session rejoined."
+    (Spanish, SessionRejoined) => "La sesión volvió a unirse."
+    (SimplifiedChinese, SessionRejoined) => "会话已重新加入。"
+    (TraditionalChinese, SessionRejoined) => "工作階段已重新加入。"
+    (Japanese, SessionRejoined) => "セッションが再参加しました。"
     (English, ShellTruncated) => "Output truncated"
     (Spanish, ShellTruncated) => "Salida truncada"
     (SimplifiedChinese, ShellTruncated) => "输出已截断"

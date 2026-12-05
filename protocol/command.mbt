@@ -21,10 +21,10 @@ pub(all) enum Command {
   /// later be reconciled by exact id rather than by matching text. Controllers
   /// that do not reconcile deliveries (the TUI) send none.
   Prompt(content~ : Content, submission_id~ : String?)
-  /// "Send now": stop the work in progress and deliver this message at once,
-  /// as an interruption the model reads directly instead of an envelope. With
-  /// nothing running it starts a turn like `Prompt`.
-  SendNow(content~ : Content, submission_id~ : String?)
+  /// Interrupt (the "Send now" button): cancel the running turn and give this
+  /// message to the model directly instead of as a message notification.
+  /// With nothing running it starts a turn like `Prompt`.
+  Interrupt(content~ : Content, submission_id~ : String?)
   /// User text for the turn in progress, folded in at its next step boundary.
   /// The tag follows steering through the runtime queue, durable User item,
   /// and applied/dropped receipt. Untagged controllers send none.
@@ -50,6 +50,11 @@ pub(all) enum Command {
   /// class is, which nothing on either end of this wire can currently define.
   ApprovalDecision(id~ : String, allow~ : Bool)
   AnswerQuestion(UserQuestionAnswer)
+  /// The person's answer to the session's request `id` (a question, a
+  /// refusal or a rescope), with their words if they gave any. The engine
+  /// records it in the session's task graph and tells the session in a
+  /// runtime notice; nothing is blocked waiting for it.
+  AnswerRequest(id~ : String, answer~ : RequestAnswer, text~ : String?)
 }
 
 ///|
@@ -68,11 +73,11 @@ pub fn Command::to_json(self : Command) -> Json {
       } else {
         { "command": "steer", "content": content }
       }
-    SendNow(content~, submission_id~) =>
+    Interrupt(content~, submission_id~) =>
       if submission_id is Some(id) {
-        { "command": "send_now", "content": content, "submission_id": id }
+        { "command": "interrupt", "content": content, "submission_id": id }
       } else {
-        { "command": "send_now", "content": content }
+        { "command": "interrupt", "content": content }
       }
     JobsSnapshot(request_id~) =>
       { "command": "jobs_snapshot", "request_id": request_id }
@@ -99,6 +104,17 @@ pub fn Command::to_json(self : Command) -> Json {
       { "command": "question_answer", "answer": answer.to_json() }
     ApprovalDecision(id~, allow~) =>
       { "command": "approval", "id": id, "allow": allow }
+    AnswerRequest(id~, answer~, text~) =>
+      if text is Some(text) {
+        {
+          "command": "answer_request",
+          "id": id,
+          "answer": answer.wire(),
+          "text": text,
+        }
+      } else {
+        { "command": "answer_request", "id": id, "answer": answer.wire() }
+      }
   }
 }
 
@@ -156,7 +172,7 @@ pub fn Command::parse(line : Json) -> Result[Command, String] {
       }
       Ok(Prompt(content~, submission_id~))
     }
-    { "command": "send_now", .. } => {
+    { "command": "interrupt", .. } => {
       let content = match parse_command_content(line) {
         Ok(content) => content
         Err(error) => return Err(error)
@@ -167,7 +183,7 @@ pub fn Command::parse(line : Json) -> Result[Command, String] {
           return Err("expected a string \"submission_id\" field")
         _ => None
       }
-      Ok(SendNow(content~, submission_id~))
+      Ok(Interrupt(content~, submission_id~))
     }
     { "command": "steer", .. } => parse_steer(line)
     { "command": "jobs_snapshot", "request_id": String(request_id), .. } if !request_id.is_empty() =>
@@ -226,6 +242,27 @@ pub fn Command::parse(line : Json) -> Result[Command, String] {
       }
       Ok(AnswerQuestion(answer))
     }
+    // `text` is optional since the command shipped: the person may answer
+    // without words.
+    {
+      "command": "answer_request",
+      "id": String(id),
+      "answer": String(answer),
+      ..
+    } => {
+      guard RequestAnswer::from_wire(answer) is Some(answer) else {
+        return Err("expected \"answer\" to be accept, decline or cancel")
+      }
+      match line {
+        { "text": String(text), .. } =>
+          Ok(AnswerRequest(id~, answer~, text=Some(text)))
+        { "text": _, .. } => Err("expected a string \"text\" field")
+        _ => Ok(AnswerRequest(id~, answer~, text=None))
+      }
+    }
+    { "command": "answer_request", "id": String(_), .. } =>
+      Err("expected a string \"answer\" field")
+    { "command": "answer_request", .. } => Err("expected a string \"id\" field")
     { "command": String(other), .. } => Err("unknown command: \{other}")
     _ => Err("expected a {\"command\": ...} object")
   }

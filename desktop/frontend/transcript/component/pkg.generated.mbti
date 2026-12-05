@@ -7,6 +7,7 @@ import {
   "moonbit-community/rabbita/html",
   "moonbitlang/core/json",
   "moonbitlang/editor/base/common",
+  "moonbitlang/openseek_protocol",
   "openseek_desktop/frontend/composer",
   "openseek_desktop/frontend/i18n",
   "openseek_desktop/frontend/interop",
@@ -43,6 +44,7 @@ pub(all) struct Actions {
   project_query_changed : @cmd.Emit[String]
   departed : @cmd.Emit[ScrollPosition]
   load_older : @cmd.Cmd
+  answer_request : @cmd.Emit[(String, @openseek_protocol.RequestAnswer)]
 }
 
 pub(all) enum ArtifactInteraction {

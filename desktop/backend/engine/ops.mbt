@@ -318,12 +318,12 @@ pub async fn session_command(
         GoalSet(text=text.trim().to_owned(), auto=false),
       )
     }
-    // Mid-turn, "send now" goes through the same pending slot as a queued
+    // Mid-turn, an interrupt ("Send now") goes through the same pending slot as a queued
     // message sent now, so the turn it starts is tracked like any other run.
-    SendNow(content~, submission_id~) if payload.run_id is Some(_) => {
+    Interrupt(content~, submission_id~) if payload.run_id is Some(_) => {
       require_command_run(manager, payload)
       guard normalize_submission_id(submission_id) is Some(id) else {
-        raise EngineError("send now needs a submission id")
+        raise EngineError("an interrupt needs a submission id")
       }
       guard open_run_engine(manager, run_id?=payload.run_id) is Some(live) else {
         raise EngineError("the target turn has ended")
@@ -331,13 +331,13 @@ pub async fn session_command(
       if !command_images(content).is_empty() && !live.supports_images {
         raise EngineError("this engine does not accept images")
       }
-      guard submit_send_now(live, { id, run_id: mint_run_id(), content, }) else {
-        raise EngineError("the engine did not accept send now")
+      guard submit_interrupt(live, { id, run_id: mint_run_id(), content, }) else {
+        raise EngineError("the engine did not accept the interrupt")
       }
       { accepted: true, }
     }
-    // With nothing running, "send now" is an ordinary prompt.
-    Prompt(content~, submission_id~) | SendNow(content~, submission_id~) => {
+    // With nothing running, an interrupt is an ordinary prompt.
+    Prompt(content~, submission_id~) | Interrupt(content~, submission_id~) => {
       let reply = start_run(sink, manager, {
         system_prompt: settings.system_prompt,
         session: settings.session,
@@ -547,7 +547,7 @@ pub fn queue_run(
     | QueueEdit(id~, ..)
     | QueueWithdraw(id~)
     | QueueSteer(id~)
-    | QueueSendNow(id~) => id.trim().to_owned()
+    | QueueInterrupt(id~) => id.trim().to_owned()
   }
   guard !id.is_empty() else { return { accepted: false, } }
   guard open_run_engine(manager, run_id=payload.run_id) is Some(live) else {
@@ -610,11 +610,11 @@ pub fn queue_run(
       live.steer_runs.record_sent(submission_id=id)
       ignore(live.queued_runs.remove(index))
     }
-    QueueSendNow(..) => {
+    QueueInterrupt(..) => {
       guard live.queued_runs.search_by(queued => queued.id == id) is Some(index) else {
         return { accepted: false, }
       }
-      guard submit_send_now(live, live.queued_runs[index]) else {
+      guard submit_interrupt(live, live.queued_runs[index]) else {
         return { accepted: false, }
       }
       ignore(live.queued_runs.remove(index))
@@ -627,17 +627,19 @@ pub fn queue_run(
 /// Interrupt the open turn with `next`: the engine aborts the turn and starts
 /// `next` as the following one. Written and recorded in one synchronous step,
 /// so the open turn's terminal event — whenever it arrives — finds the run to
-/// open in its place. A second "send now" before that terminal is refused:
+/// open in its place. A second interrupt before that terminal is refused:
 /// the first already owns the next turn.
-fn submit_send_now(live : ServeEngine, next : QueuedRun) -> Bool {
-  guard live.phase is Running(..) && live.send_now is None else { return false }
+fn submit_interrupt(live : ServeEngine, next : QueuedRun) -> Bool {
+  guard live.phase is Running(..) && live.interrupt is None else {
+    return false
+  }
   guard live.submit(
-    @protocol.send_now(next.content, submission_id=next.id),
+    @protocol.interrupt(next.content, submission_id=next.id),
     failure_reason="failed to write send-now to the engine",
   ) else {
     return false
   }
-  live.send_now = Some(next)
+  live.interrupt = Some(next)
   true
 }
 

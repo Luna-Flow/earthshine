@@ -411,9 +411,9 @@ async fn run_preset(
         None
       }
       // The launcher is this run's counterpart. Its messages are kept whole
-      // in the transcript and reach the model as envelopes it may open,
-      // decline to open, or block (`luna_tool`); the journal sits beside the
-      // transcript like the inbox.
+      // in the transcript and reach the model as message notifications it
+      // may read, leave unread, or mute (`luna_tool`); the event log sits
+      // beside the transcript like the inbox.
       let current : Ref[@agent_session.Session?] = { val: None, }
       let luna = match inbox {
         Some(_) =>
@@ -427,8 +427,8 @@ async fn run_preset(
         None => None
       }
       // Receipts of the launcher's messages handed to the turn, with the
-      // text the sender wrote: the envelope describes that text, not the
-      // framing around it.
+      // text the sender wrote: the format summary describes that text, not
+      // the framing around it.
       let posted : Map[String, String] = Map([])
       // Named only once something is recorded: a preset refused for want of
       // a key, or the modelless `echo`, leaves no transcript to point at.
@@ -447,7 +447,7 @@ async fn run_preset(
                   luna.delivery(
                     Content([Text(text)]),
                     sequence=session.last_sequence() + 1,
-                    urgent=false,
+                    interrupt=false,
                   ),
                 ),
               )
@@ -486,7 +486,7 @@ async fn run_preset(
           }
         }),
         match luna {
-          Some(luna) => luna.mail_tools()
+          Some(luna) => luna.message_tools()
           None => []
         },
       )

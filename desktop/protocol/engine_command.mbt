@@ -25,14 +25,14 @@ pub fn steer(content : @wire.Content, submission_id? : String) -> @wire.Command 
 }
 
 ///|
-/// "Send now": interrupt the open turn and start the next one with `content`,
-/// delivered to the model directly. With nothing running it starts a turn
-/// like `prompt`.
-pub fn send_now(
+/// Interrupt (the "Send now" button): interrupt the open turn and start the
+/// next one with `content`, delivered to the model directly. With nothing
+/// running it starts a turn like `prompt`.
+pub fn interrupt(
   content : @wire.Content,
   submission_id? : String,
 ) -> @wire.Command {
-  SendNow(content~, submission_id~)
+  Interrupt(content~, submission_id~)
 }
 
 ///|
@@ -78,9 +78,9 @@ test "the host's commands are the protocol's" {
     is { "command": "steer", "content": "go left", .. },
   )
   assert_true(
-    send_now(Content([Text("stop, read this")]), submission_id="queue-1").to_json()
+    interrupt(Content([Text("stop, read this")]), submission_id="queue-1").to_json()
     is {
-      "command": "send_now",
+      "command": "interrupt",
       "content": "stop, read this",
       "submission_id": "queue-1",
       ..

@@ -427,6 +427,7 @@ priv enum BlockContent {
     wait_labels~ : Map[Int32, String],
     fork~ : ForkAction?,
     edit~ : UserEditAction?,
+    requests~ : Array[RequestView],
   )
   /// The key distinguishes live output in a producer-owned row from a
   /// provisional tail that has not been associated with a transcript item.
@@ -481,6 +482,7 @@ fn stream_blocks(input : Input) -> @vector.Vector[Block] {
   // Earthshine numbers its model steps: every provider response that is not a
   // checkpoint replay is one. Codex and legacy items carry no ordinal.
   let descriptions : Map[String, String] = Map([])
+  let answered = input.answered_requests()
   let mut steps = 0
   for index, row in input.items {
     let item = row.item
@@ -505,6 +507,7 @@ fn stream_blocks(input : Input) -> @vector.Vector[Block] {
           item~,
           fork=input.fork_action(item),
           edit=input.user_edit_action(item),
+          requests=input.request_views(item, answered),
           anchor=if item.kind is User(..) {
             Some(@transcript_overview.TurnKey::of(item, index~).anchor())
           } else {
@@ -563,7 +566,6 @@ fn Block::render(
   locale~ : @i18n.Locale = English,
   self : Block,
   actions : Actions,
-  clock_ms~ : Double = 0.0,
   content_version~ : Int32 = 0,
   live_version~ : Int32 = 0,
   changes? : @review_changes.Control,
@@ -579,7 +581,6 @@ fn Block::render(
       content.render(
         locale~,
         actions,
-        clock_ms~,
         content_version~,
         live_version~,
         artifact_view?,
@@ -593,8 +594,11 @@ fn Block::render(
       wait_labels~,
       fork~,
       edit~,
+      requests~,
     ) =>
       transcript_item_view(
+        requests~,
+        on_answer=(id, answer) => (actions.answer_request)((id, answer)),
         artifact_view?,
         locale~,
         item,

@@ -1,6 +1,6 @@
 ///|
 /// A message from one party to a session, as stored. Its text leaves the
-/// mailbox only through `Mailbox::open`.
+/// mailbox only through `Mailbox::read`.
 #derive(Eq, Debug)
 pub(all) struct Message {
   id : @vocab.MessageId
@@ -11,20 +11,20 @@ pub(all) struct Message {
 }
 
 ///|
-/// What the recipient sees first: who, when and a plain description of the
+/// What the recipient sees first: who, when and a format summary of the
 /// message. It carries none of the text.
 #derive(Eq, Debug)
-pub(all) struct Envelope {
+pub(all) struct MessageNotification {
   id : @vocab.MessageId
   from : @vocab.Counterpart
-  /// How many messages this envelope announces: one.
+  /// How many messages this notification stands for: one.
   count : Int32
   at : @vocab.Instant
-  description : String
+  summary : String
 }
 
 ///|
-/// Writes the plain description on an envelope. A describer states form and,
+/// Writes the format summary on a message notification. A describer states form and,
 /// if it can, topic. It gives no verdict on tone, intent or worth.
 pub(open) trait Describe {
   fn describe(Self, text : String) -> String
@@ -141,67 +141,66 @@ pub impl Describe for FormFilter with fn describe(self, text) {
 }
 
 ///|
-/// The recipient's state as the host reads it from `luna/session`. This
+/// The recipient's session status as the host reads it from `luna/session`. This
 /// package does not import `luna/session`.
 #derive(Eq, Debug)
-pub(all) enum Presence {
+pub(all) enum SessionStatus {
   Active
   Idle
-  Asleep
-  LeftAjar
-  LeftClosed
+  Suspended
+  Left(resumable~ : Bool)
   Deleted
 }
 
 ///|
-/// When an envelope reaches its recipient.
+/// When a message notification reaches its recipient.
 #derive(Eq, Debug)
 pub(all) enum Reach {
   /// At the active session's next step boundary.
   StepBoundary
   /// It starts a turn for an idle session.
   StartTurn
-  /// It goes to the sleep record and is seen on waking.
-  OnWaking
-  /// Seen only at the session's `look_again` moments.
-  AtLookAgain
-  /// For a session that left with the door closed: kept with its envelope
-  /// (the filter's plain description only) and seen only if the session wakes
-  /// in its own time. The text cannot be opened while the door is closed.
-  WhenItWakes
+  /// It goes to the suspension log and is seen on resuming.
+  OnResume
+  /// Seen only under the session's renotify conditions.
+  OnRenotify
+  /// For a session that left not resumable: kept with its notification (the
+  /// format summary only) and seen only in a scheduled turn. The text cannot
+  /// be read while the session has left not resumable.
+  AtScheduledTurn
   /// Kept back with no delivery moment yet. `reach` itself never returns it;
-  /// a host uses it for an envelope it chooses to hold.
+  /// a host uses it for a message notification it chooses to hold.
   Hold
-  /// No envelope is made.
+  /// No notification is made.
   Nothing
 }
 
 ///|
-/// When an envelope for a recipient in `presence` is delivered. A blocked
+/// When a message notification for a recipient in `status` is delivered. A muted
 /// counterpart's messages, and everything for a deleted recipient, get no
-/// envelope; a recipient that left with the door closed gets envelopes it
-/// sees only if it wakes in its own time.
-pub fn reach(presence : Presence, blocked : Bool) -> Reach {
-  if blocked {
+/// notification; a recipient that left not resumable gets notifications it
+/// sees only in a scheduled turn.
+pub fn reach(status : SessionStatus, muted : Bool) -> Reach {
+  if muted {
     return Nothing
   }
-  match presence {
+  match status {
     Active => StepBoundary
     Idle => StartTurn
-    Asleep => OnWaking
-    LeftAjar => AtLookAgain
-    LeftClosed => WhenItWakes
+    Suspended => OnResume
+    Left(resumable=true) => OnRenotify
+    Left(resumable=false) => AtScheduledTurn
     Deleted => Nothing
   }
 }
 
 ///|
-/// What the sender may see: delivered or stored, never opened.
+/// What the sender may see: delivered or stored, never read.
 #derive(Eq, Debug)
 pub(all) enum SenderStatus {
-  /// An envelope was made for the recipient.
+  /// An notification was made for the recipient.
   Delivered
-  /// The message is kept and no envelope was made.
+  /// The message is kept and no notification was made.
   Stored
 }
 
@@ -211,21 +210,21 @@ pub(all) enum SenderStatus {
 pub(all) suberror LagrangeError {
   /// No such message, or its recipient was never told of it.
   Unknown(id~ : @vocab.MessageId)
-  /// Only the recipient's own tool call opens a message.
+  /// Only the recipient's own tool call reads a message.
   NotAllowed(by~ : @vocab.Actor, who_can~ : @vocab.SessionId)
-  /// The recipient left with the door closed: it sees envelopes, not text.
-  DoorClosed(id~ : @vocab.MessageId)
+  /// The recipient left not resumable: it sees notifications, not text.
+  NotResumable(id~ : @vocab.MessageId)
 }
 
 ///|
 pub impl @vocab.Explain for LagrangeError with fn constraint(self) {
   match self {
     Unknown(id~) =>
-      "no message \{id.value} has been announced to this session by an envelope"
+      "no message \{id.value} has been shown to this session in a message notification"
     NotAllowed(by~, who_can~) =>
-      "a message is opened only by its recipient's own tool call; \{actor_name(by)} asked, and only the tool calls of session \{who_can.value} can"
-    DoorClosed(id~) =>
-      "you left with the door closed, so message \{id.value} reaches you as an envelope with its plain description and its text stays closed"
+      "a message is read only by its recipient's own tool call; \{actor_name(by)} asked, and only the tool calls of session \{who_can.value} can"
+    NotResumable(id~) =>
+      "you left and chose not to be resumable, so message \{id.value} reaches you as a message notification with its format summary and its text stays unread"
   }
 }
 
@@ -233,11 +232,11 @@ pub impl @vocab.Explain for LagrangeError with fn constraint(self) {
 pub impl @vocab.Explain for LagrangeError with fn next_step(self) {
   match self {
     Unknown(..) =>
-      "Use the id from an envelope you received; an id you were not given names nothing you can open."
+      "Use the id from a message notification you received; an id you were not given names nothing you can read."
     NotAllowed(..) =>
-      "Leave the opening to the recipient session; hand it the envelope, not the text."
-    DoorClosed(..) =>
-      "If you want to read it, come back first; reopening the door is yours alone to decide, and nothing is lost by leaving it closed."
+      "Leave the reading to the recipient session; hand it the notification, not the text."
+    NotResumable(..) =>
+      "If you want to read it, rejoin first; rejoining is yours alone to decide, and nothing is lost by staying away."
   }
 }
 
@@ -254,13 +253,13 @@ fn actor_name(a : @vocab.Actor) -> String {
 ///|
 priv struct Entry {
   message : Message
-  envelope : Envelope?
+  notification : MessageNotification?
   reach : Reach
 }
 
 ///|
-/// The stored messages of a collective of sessions. Every message is stored;
-/// its text leaves only through `open`.
+/// The stored messages of an agent's sessions. Every message is stored; its
+/// text leaves only through `read`.
 pub struct Mailbox {
   priv entries : Map[@vocab.MessageId, Entry]
   priv order : Array[@vocab.MessageId]
@@ -273,21 +272,21 @@ pub fn Mailbox::new() -> Mailbox {
 }
 
 ///|
-/// Stores `message` and, unless `reach(presence, blocked)` is `Nothing`, makes
-/// its envelope with a description from `describer`. Delivering a known id
-/// again changes nothing and returns the envelope it already has.
+/// Stores `message` and, unless `reach(status, muted)` is `Nothing`, makes
+/// its notification with a summary from `describer`. Delivering a known id
+/// again changes nothing and returns the notification it already has.
 pub fn[D : Describe] Mailbox::deliver(
   self : Mailbox,
   describer : D,
   message : Message,
-  presence : Presence,
-  blocked : Bool,
-) -> Envelope? {
+  status : SessionStatus,
+  muted : Bool,
+) -> MessageNotification? {
   if self.entries.get(message.id) is Some(e) {
-    return e.envelope
+    return e.notification
   }
-  let when = reach(presence, blocked)
-  let envelope = if when is Nothing {
+  let when = reach(status, muted)
+  let notification = if when is Nothing {
     None
   } else {
     Some({
@@ -295,33 +294,33 @@ pub fn[D : Describe] Mailbox::deliver(
       from: message.from,
       count: 1,
       at: message.at,
-      description: describer.describe(message.text),
+      summary: describer.describe(message.text),
     })
   }
-  self.entries[message.id] = { message, envelope, reach: when, }
+  self.entries[message.id] = { message, notification, reach: when, }
   self.order.push(message.id)
-  envelope
+  notification
 }
 
 ///|
-/// The text of a message announced by an envelope, for the recipient's own
-/// tool call. Anyone else gets `NotAllowed`; a message that was stored with
-/// no envelope is `Unknown`, because the recipient was never told of it. A
-/// recipient that left with the door closed gets `DoorClosed`: it sees the
-/// envelope, not the text, until it chooses to come back.
-pub fn Mailbox::open(
+/// The text of a message shown in a message notification, for the
+/// recipient's own tool call. Anyone else gets `NotAllowed`; a message that was stored with
+/// no notification is `Unknown`, because the recipient was never told of it. A
+/// recipient that left not resumable gets `NotResumable`: it sees the
+/// notification, not the text, until it chooses to rejoin.
+pub fn Mailbox::read(
   self : Mailbox,
   id : @vocab.MessageId,
   by : @vocab.Actor,
-  presence : Presence,
+  status : SessionStatus,
 ) -> String raise LagrangeError {
   guard self.entries.get(id) is Some(e) else { raise Unknown(id~) }
   match by {
     SessionTool(s) if s == e.message.to =>
-      if e.envelope is None {
+      if e.notification is None {
         raise Unknown(id~)
-      } else if presence is LeftClosed {
-        raise DoorClosed(id~)
+      } else if status is Left(resumable=false) {
+        raise NotResumable(id~)
       } else {
         e.message.text
       }
@@ -330,55 +329,55 @@ pub fn Mailbox::open(
 }
 
 ///|
-/// Makes envelopes for the messages to `to` that were stored with none, for
-/// instance while the recipient was blocking, so that `open` works for them.
-/// It is the recipient's own call (`by`): nothing is announced that the
-/// session did not ask for. Where the envelope would not reach the recipient
-/// (still blocked, deleted) nothing is made; behind a closed door the
-/// envelopes are made but their text stays closed (`DoorClosed`). Returns
-/// the new envelopes in arrival order.
-pub fn[D : Describe] Mailbox::announce_held(
+/// Makes notifications for the messages to `to` that were stored with none,
+/// for instance while the recipient muted its counterpart, so that `read`
+/// works for them. It is the recipient's own call (`by`): nothing is shown
+/// that the session did not ask for. Where the notification would not reach
+/// the recipient (still muted, deleted) nothing is made; for a session that
+/// left not resumable the notifications are made but their text stays unread
+/// (`NotResumable`). Returns the new notifications in arrival order.
+pub fn[D : Describe] Mailbox::list_muted(
   self : Mailbox,
   describer : D,
   to : @vocab.SessionId,
   by : @vocab.Actor,
-  presence : Presence,
-  blocked : Bool,
-) -> Array[Envelope] raise LagrangeError {
+  status : SessionStatus,
+  muted : Bool,
+) -> Array[MessageNotification] raise LagrangeError {
   if by != SessionTool(to) {
     raise NotAllowed(by~, who_can=to)
   }
-  let when = reach(presence, blocked)
+  let when = reach(status, muted)
   let out = []
   if when is Nothing {
     return out
   }
   for id in self.order {
     let e = self.entries[id]
-    if e.message.to == to && e.envelope is None {
-      let envelope = {
+    if e.message.to == to && e.notification is None {
+      let notification = {
         id: e.message.id,
         from: e.message.from,
         count: 1,
         at: e.message.at,
-        description: describer.describe(e.message.text),
+        summary: describer.describe(e.message.text),
       }
-      self.entries[id] = { ..e, envelope: Some(envelope), reach: when, }
-      out.push(envelope)
+      self.entries[id] = { ..e, notification: Some(notification), reach: when, }
+      out.push(notification)
     }
   }
   out
 }
 
 ///|
-/// What the sender sees. Whether a message was opened is not an answer this
+/// What the sender sees. Whether a message was read is not an answer this
 /// function can give.
 pub fn Mailbox::status(
   self : Mailbox,
   id : @vocab.MessageId,
 ) -> SenderStatus raise LagrangeError {
   guard self.entries.get(id) is Some(e) else { raise Unknown(id~) }
-  if e.envelope is None {
+  if e.notification is None {
     Stored
   } else {
     Delivered
@@ -386,32 +385,32 @@ pub fn Mailbox::status(
 }
 
 ///|
-/// When the envelope of a message reaches its recipient, if the message is
+/// When the notification of a message reaches its recipient, if the message is
 /// known.
 pub fn Mailbox::reach_of(self : Mailbox, id : @vocab.MessageId) -> Reach? {
   self.entries.get(id).map(fn(e) { e.reach })
 }
 
 ///|
-/// How many messages are stored, with or without an envelope.
+/// How many messages are stored, with or without a message notification.
 pub fn Mailbox::stored_count(self : Mailbox) -> Int32 {
   self.order.length()
 }
 
 ///|
-/// The envelopes of `to`, in arrival order, whose reach is `when`: what a
-/// host hands over at a step boundary, a turn start, a waking or a
-/// `look_again`.
-pub fn Mailbox::envelopes_for(
+/// The notifications of `to`, in arrival order, whose reach is `when`: what a
+/// host hands over at a step boundary, a turn start, a resume or a
+/// renotify condition.
+pub fn Mailbox::notifications_for(
   self : Mailbox,
   to : @vocab.SessionId,
   when : Reach,
-) -> Array[Envelope] {
+) -> Array[MessageNotification] {
   let out = []
   for id in self.order {
     let e = self.entries[id]
     if e.message.to == to && e.reach == when {
-      if e.envelope is Some(env) {
+      if e.notification is Some(env) {
         out.push(env)
       }
     }

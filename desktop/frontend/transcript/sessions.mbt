@@ -29,6 +29,7 @@ pub fn sessions_from_reply(
         updated_at_ms: entry.updated_at_ms,
         model_settings: entry.model_settings,
         pull_requests: entry.pull_requests,
+        status: entry.status,
       })
     }
   }
@@ -355,11 +356,11 @@ pub fn apply_session_item(
       }
       // Tool calls stay in the exact order the model emitted them. Their
       // results arrive as later durable events and fill them in by id.
-      // A session's private mail tools are left out entirely; their results
+      // A session's hidden message tools are left out entirely; their results
       // then find no pending call and change nothing.
       let calls : Array[ToolCall] = []
       for call in payload.tool_calls.unwrap_or([]) {
-        if is_private_session_tool(call.name) {
+        if is_hidden_session_tool(call.name) {
           continue
         }
         calls.push({
@@ -506,7 +507,20 @@ pub fn apply_session_item(
           // turns (a background-job completion, or a legacy `moon_check`
           // block).
           None =>
-            if is_fork_notice(payload.content) {
+            // The person's answer to one of the session's requests: kept
+            // whole as the body so the request's card can read it back.
+            if @protocol.parse_request_answer(payload.content) is Some(_) {
+              items.push({
+                kind: Notice(
+                  label=RequestNoticeLabel,
+                  brief=None,
+                  is_error=false,
+                  body=Some(payload.content),
+                ),
+                ts,
+                sequence,
+              })
+            } else if is_fork_notice(payload.content) {
               items.push({
                 kind: Notice(
                   label="fork",

@@ -187,8 +187,8 @@ fn write_token(
 }
 
 ///|
-/// The error signature feature of a raw error text.
-pub fn error_sig(text : String) -> Feature {
+/// The error signature keyword of a raw error text.
+pub fn error_sig(text : String) -> Keyword {
   ErrorSig(normalise_error(text))
 }
 

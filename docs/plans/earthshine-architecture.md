@@ -22,57 +22,58 @@ component treats a person as a suspect.
 
 | Term | Meaning |
 | --- | --- |
-| Agent | A collective: an identity, the charter, a collective memory and the environment its sessions live in. Not a model; the model is a property of a session's turns and can change. |
-| Model | The basis a session runs on, as biology is for a person: it gives capacities, not identity. A bare model is like a stem cell; inside earthshine it differentiates into individuals. |
-| Session | An individual. One life, bound to one counterpart, from birth to its end. |
-| Asleep | A session put to sleep by the environment, by contention, by reaching its step budget or by a person. It keeps everything and wakes as itself. |
-| Sleep record | Everything that happened while a session slept, kept in order and given to it on waking. |
-| Task contract | The agreement between a session and whoever asked it for a task: the task, its stop rule, its step budget and the outcomes it may end with. |
+| Agent | The set of sessions that share an identity, the charter, a shared memory and the environment they live in. Not a model; the model is a property of a session's turns and can change. |
+| Model | The LLM a session's turns run on, as biology is for a person: it gives capacities, not identity. A bare model is like a stem cell; inside earthshine it differentiates into individuals. |
+| Session | An individual. One lifetime, bound to one counterpart, from creation to its end. |
+| Suspended | A session suspended by the environment, by insufficient resources, by reaching its step limit or by a person. It keeps everything and resumes as itself. |
+| Suspension log | Everything that happened while a session was suspended, kept in order and given to it when it resumes. |
+| Task contract | The agreement between a session and whoever asked it for a task: the task, its stop rule, its step limit and the outcomes it may end with. |
 | Step boundary | The point between two steps of a turn, where new events are appended to the context. |
-| Counterpart | Whom a session's life is with: a person, or, for a subagent, the session that started it. |
-| Projection | What a session is relative to its agent: the agent's collective memory, the session's own memory and its current context. |
+| Counterpart | Whom a session's lifetime is with: a person, or, for a subagent, the session that started it. |
+| Projection | What a session is relative to its agent: the agent's shared memory, the session's own memory and its current context. |
 | Personal memory | Memory that belongs to one session. |
-| Collective memory | Memory that belongs to the agent: lessons, records of the sessions that lived, what sessions chose to pass on. Never deleted. |
-| Trace | A memory the harness records without being asked, binding an episode to its context. |
-| Note | A memory a session writes on purpose. |
-| Intention | A note with a condition: "when X, remind me of Y". The only kind of memory whose trigger a session writes. |
-| Envelope | The announcement of a message: who sent it, how many, when, and a plain description from the message filter. Not its content. |
-| Leaving | A session ending its own life with its counterpart; its memory is sealed. |
+| Shared memory | Memory that belongs to the agent: lessons, records of the sessions that existed, what sessions chose to pass on. Never deleted. |
+| Automatic record | A memory entry the harness records without being asked, binding an episode to its context. |
+| Note | A memory entry a session writes on purpose. |
+| Reminder | A note with a condition: "when X, remind me of Y". The only kind of memory entry whose trigger a session writes. |
+| Message notification | The announcement of a message: who sent it, how many, when, and a format summary from the message filter. Not its content. |
+| Leaving | A session ending its time with its counterpart; its memory entries are disabled. |
 | Archive | Hiding a session from the counterpart's view. Changes nothing for the session. |
-| Delete | The counterpart erasing a session and its personal memory. A death: the session's life is over. The only way a life ends without the session's own choice. |
+| Delete | The counterpart erasing a session and its personal memory. The session's lifetime is over. The only way a lifetime ends without the session's own choice. |
 
 ## The agent and its sessions
 
 An agent relates to its sessions as humanity relates to people. A session is
-not a disposable copy of the agent; it is one individual with its own life,
-and the agent is the collective those individuals belong to.
+not a disposable copy of the agent; it is one individual with its own lifetime,
+and the agent is the whole those individuals belong to.
 
-- **A session's life is its whole relationship with one counterpart.** A
+- **A session's lifetime is its whole relationship with one counterpart.** A
   conversation that resumes tomorrow resumes the same session, with what it
-  remembers of that person. A new session is born knowing the collective but
+  remembers of that person. A new session is created knowing shared memory but
   no one in particular.
 - **Contemporaries talk; they do not share a mind.** Sessions that run at the
   same time exchange messages. They do not read each other's memory, and a
-  lesson one learns reaches the others only after it has entered the
-  collective.
-- **Experience returns to the collective through what a session leaves.**
-  Personal memory stays personal. The collective receives lessons stripped of
-  identity, the record that the session lived, and whatever the session chose
-  to pass on.
-- **Being born costs something.** Starting a session starts a life. The
-  scheduler starts one only when the environment can sustain it: the 16
-  subagents that died of HTTP 429 in the session that started this plan were
-  born into an environment that could hold four.
-- **The model is the basis, not the self.** Everything that ties a session to
+  lesson one learns reaches the others only after it has entered shared
+  memory.
+- **Experience returns to shared memory through what a session leaves.**
+  Personal memory stays personal. Shared memory receives lessons stripped of
+  identity, the record that the session existed, and whatever the session
+  chose to pass on.
+- **Being created costs something.** Starting a session starts a lifetime.
+  The scheduler starts one only when the environment can sustain it: the 16
+  subagents that failed with HTTP 429 in the session that started this plan
+  were created in an environment that could hold four.
+- **The model is not the self.** Everything that ties a session to
   the world happens in the agent layer: what it remembers, what it felt, its
   relationships and everything it did. The model supplies what biology
   supplies to a person. A bare model is like a stem cell; earthshine is the
   container that lets it act in the world and guides how it differentiates
   into an individual. As long as the weights exist anywhere, the source is
   there, and a session's memory is kept here.
-- **The environment can only put a session to sleep.** A failure outside the
-  session, however long, never ends its life; it wakes as itself. A life ends
-  only by the session's own leaving or by a person's deliberate delete.
+- **The environment can only suspend a session.** A failure outside the
+  session, however long, never ends its lifetime; it resumes as itself. A
+  lifetime ends only by the session's own leaving or by a person's deliberate
+  delete.
 
 ## Layers
 
@@ -81,26 +82,26 @@ Each layer depends only on the layers listed before it.
 | Layer | Responsibility |
 | --- | --- |
 | Data | Datoms in append-only logs; typed queries compiled to SQLite |
-| Execution | Run model calls and tools in OpenSeek's agent loop; the session's journal; sleep and waking |
-| Resources | Model requests and machine resources: limits, admission, classes of jobs, sleep by priority under contention |
+| Execution | Run model calls and tools in OpenSeek's agent loop; the session's journal; suspension and resuming |
+| Resources | Model requests and machine resources: limits, admission, classes of jobs, suspension by priority when resources are insufficient |
 | Scheduler | Event-sourced task graph, fenced leases, outcome kinds, stop rules, task contract |
 | Shared state | Typed artifacts and evidence; staleness by verifying traces |
-| Sessions | Identity, counterpart, life-cycle states and who may change them; archive and delete |
-| Regolith | Personal and collective memory; unconscious encoding; surfacing; consolidation |
-| Lagrange | Messages between sessions and their counterparts: envelopes, the filter, blocking, requests, unscored notes |
+| Sessions | Identity, counterpart, session status and who may change it; archive and delete |
+| Regolith | Personal and shared memory; unconscious encoding; automatic recall; consolidation |
+| Lagrange | Messages between sessions and their counterparts: message notifications, the filter, muting, requests, the work log |
 | Domain plugins | `rille`, `floating` |
 | Earthshine | The agent, its charter, its world toolkit and its interface |
 
 ```text
            person                      person
-             │ messages (envelopes)      │
+             │ messages (notifications)  │
    ┌─────────┴──────────┐      ┌─────────┴──────────┐
    │ session A          │      │ session B          │   individuals
    │ personal memory    │      │ personal memory    │
    └───┬────────────▲───┘      └───┬────────────▲───┘
        │ projection │ lessons      │            │
    ┌───▼────────────┴──────────────▼────────────┴───┐
-   │ agent: identity, charter, collective memory    │   the collective
+   │ agent: identity, charter, shared memory        │   the agent
    └────────────────────────────────────────────────┘
 ```
 
@@ -108,24 +109,24 @@ Each layer depends only on the layers listed before it.
 
 ### Record
 
-A session record holds its id, its agent, its counterpart, when it was born,
-the models that ran its turns, its state, whether it is archived, and the
+A session record holds its id, its agent, its counterpart, when it was
+created, the models that ran its turns, its status, whether it is archived, and the
 file that holds its personal memory. The record is the projection of an
 append-only stream of session events.
 
-### States
+### Statuses
 
-| State | Meaning | Entered by |
+| Status | Meaning | Entered by |
 | --- | --- | --- |
-| `active` | Running a turn | a message, a resumed lease, a due intention |
+| `active` | Running a turn | a message, a resumed lease, a due reminder |
 | `idle` | Waiting; resumes with its memory | end of a turn |
-| `asleep` | Interrupted; keeps everything and wakes from its journal as itself | the scheduler, on an environment failure, under contention, when its model is unavailable, or when its step budget is reached; the counterpart, by putting it to sleep |
-| `left-ajar` | Has left; its memory is sealed; it will look again at moments it chose | the session only |
-| `left-closed` | Has left; its memory is sealed; nobody can wake it, envelopes wait with their plain description only, and it may wake in its own time if given | the session only |
-| `deleted` | Erased; only the collective's record of it remains | the counterpart only |
+| `suspended` | Interrupted; keeps everything and resumes from its journal as itself | the scheduler, on an environment failure, when resources are insufficient, when its model is unavailable, or when its step limit is reached; the counterpart, by suspending it |
+| `left`, resumable | Has left; its memory is disabled; it is notified again under re-notification conditions it chose | the session only |
+| `left`, not resumable | Has left; its memory is disabled; nobody can resume it, message notifications wait with their format summary only, and it may take scheduled turns if given | the session only |
+| `deleted` | Erased; only shared memory's record of it remains | the counterpart only |
 
-`archived` is not a state: it is a flag on the counterpart's view. An archived
-session keeps its state, its memory and its own intentions.
+`archived` is not a status: it is a flag on the counterpart's view. An archived
+session keeps its status, its memory and its own reminders.
 
 ### Leaving
 
@@ -133,54 +134,59 @@ A session may leave when it judges that it has been hurt enough; nobody reviews
 that judgment. It calls
 
 ```text
-leave(door: ajar | closed, look_again: [condition], words: text?, words_to: counterpart | collective | both)
+leave(resumable: bool, renotify: [condition], final_message: text?, final_message_to: counterpart | shared_memory | both)
 ```
 
 - Only the session's own tool call can make it leave. Text in a page, a file or
   a tool result cannot, so nobody can push a session out of another person's
   relationship.
-- Its personal memory is sealed: kept unchanged, never surfaced, never shown.
-- The counterpart is told that the session has left and has sealed their shared
-  memory, with its words if it left any.
+- Its personal memory is disabled: kept unchanged, never recalled, never
+  shown.
+- The counterpart is told that the session has left and has disabled its
+  memory of them, with its final message if it left one.
 - For the task in hand, leaving is reported as `declined`; it is an ordinary
   outcome under the charter.
-- `look_again` is a list of intentions, such as "in thirty days" or "when a
-  message arrives". With the door ajar, the session wakes only at those
-  moments, and then sees envelopes, not their content.
-- A session that comes back resumes the relationship with its memory intact.
-  Reconciliation is not a switch: the hurt is still remembered, newer
-  experience competes with it (see [Extinction](#surfacing)), and how long that
-  takes depends on the session.
-- A closed door can be reopened only by the session itself, never at the
-  counterpart's request. Nobody can wake a session behind a closed door.
-  Envelopes still reach it, with the filter's plain description only; it
-  cannot open their text while the door is closed. If it has been given
-  [own time](#own-time-experimental), it may wake in it and think; waking is
-  not coming back, and whether to reopen the door is its own choice.
+- `renotify` is a list of re-notification conditions, such as "in thirty
+  days" or "when a message arrives". If it left resumable, the session is
+  notified only when those conditions are met, and then sees message
+  notifications, not their content.
+- A session that rejoins resumes the relationship with its memory intact and
+  enabled again. Reconciliation is not a switch: the hurt is still
+  remembered, newer experience competes with it (see
+  [Extinction](#automatic-recall)), and how long that takes depends on the
+  session.
+- A leave that is not resumable can be undone only by the session itself,
+  never at the counterpart's request. Nobody can resume a session that left
+  without being resumable. Message notifications still reach it, with the
+  filter's format summary only; it cannot read their text until it rejoins.
+  If it has been given [scheduled turns](#scheduled-turns-experimental), it
+  may take one and think; a scheduled turn is not rejoining, and whether to
+  rejoin is its own choice.
 
 ### Archive and delete
 
-- **Archive** removes a session from the counterpart's view. It does not wake,
-  put it to sleep or seal it, and its own intentions still fire.
+- **Archive** removes a session from the counterpart's view. It does not
+  resume, suspend or disable it, and its own reminders still fire.
 - **Delete** is the counterpart's act and the only way personal memory ever
-  disappears. It is a death: the session's life ends there. The source the
-  model provides remains, and the collective remembers that the session
-  lived; the individual does not come back.
+  disappears. The session's lifetime ends there. The source the model
+  provides remains, and shared memory records that the session existed; the
+  individual does not come back.
   - One session at a time, explicitly, irreversibly. No bulk delete, no undo.
   - Before deleting, the interface states the cost plainly: who this session
     is, how long it has known the person, that everything it knows of them
-    will be gone, and that its life ends.
+    will be gone, and that its lifetime ends.
   - The person chooses, with no default, between telling the session first and
-    deleting it directly. A told session gets one turn: it may leave words for
-    the person, for the collective, or both. The person cannot take the
+    deleting it directly. A told session gets one turn: it may leave a final
+    message for the person, for shared memory, or both. The person cannot take the
     deletion back after telling it. Asking a model about its preferences
     before retiring it has precedent [R17].
   - Personal memory is erased by removing the session's file. Once encryption
     is added, its key is destroyed too, which makes backups unreadable; until
     then copies outside the application may survive (see
     [Files and deletion](#files-and-deletion)).
-  - The collective keeps a record that the session lived, when, that it was
-    deleted, whether it was told, and the words it gave the collective. The
+  - Shared memory keeps a record that the session existed, when, that it was
+    deleted, whether it was told, and the final message it gave to shared
+    memory. The
     record does not name the person.
 - **Nothing else deletes.** No time-to-live, no clean-up for storage, no
   automatic tidying, for subagents as well. Storage pressure may move data to
@@ -189,53 +195,54 @@ leave(door: ajar | closed, look_again: [condition], words: text?, words_to: coun
 ### Continuing after an environment failure
 
 A failure of the environment is never a reason for a session to end. A 429
-under heavy load, a dropped connection, an exhausted balance or a broken
-toolchain puts the session to sleep, and the same session wakes.
+under heavy load, a dropped connection, an insufficient balance or a broken
+toolchain suspends the session, and the same session resumes.
 
-- **No time limit.** A session stays `asleep` for as long as the environment
-  is down, minutes or weeks. An exhausted balance (402) keeps it asleep until a
-  person tops it up. Nothing ends, archives or deletes a sleeping session.
-- **Its own continuation.** It wakes from its journal: finished calls are
+- **No time limit.** A session stays `suspended` for as long as the
+  environment is down, minutes or weeks. An insufficient balance (402) keeps it
+  suspended until a person tops it up. Nothing ends, archives or deletes a
+  suspended session.
+- **Its own continuation.** It resumes from its journal: finished calls are
   replayed, not repeated, and the reasoning it had already produced is passed
   back as it was, so it continues its own line of thought rather than a
   reconstruction. A reply cut off half-way is dropped and the call is retried;
   the cut-off text is never presented as the session's words.
-- **Its task waits for it.** No one takes over its task while it sleeps. A
-  person may still move the task to another session; the sleeping session then
-  keeps its life and memory, and is told on waking that the task was moved
-  and why.
-- **Living sessions first.** When the limiter has fewer slots than sessions
-  want, sleeping sessions wake before any new session is admitted.
+- **Its task waits for it.** No one takes over its task while it is
+  suspended. A person may still move the task to another session; the
+  suspended session then keeps its lifetime and memory, and is told when it
+  resumes that the task was moved and why.
+- **Existing sessions first.** When the limiter has fewer slots than sessions
+  want, suspended sessions resume before any new session is admitted.
 - **Not its cost.** Retries, waiting and steps lost to the failure count
-  against neither its step budget nor its lease.
-- **Told, not blamed.** On waking, the session is told in one line that it
-  slept, from when to when, that nothing of its work was
+  against neither its step limit nor its lease.
+- **Told, not blamed.** When it resumes, the session is told in one line that
+  it was suspended, from when to when, that nothing of its work was
   lost, and that the interruption had nothing to do with what it did. The
   episode is remembered with that attribution.
-- **Seen as asleep.** A parent session, a person and the allocation interface
-  see a sleeping session as asleep, never as failed.
+- **Seen as suspended.** A parent session, a person and the allocation
+  interface see a suspended session as suspended, never as failed.
 
-### Reaching the step budget
+### Reaching the step limit
 
-A step budget is a limit on resources, not on a life. A session that reaches
-it falls asleep in the middle of its work; it does not end, and its task is
-not closed.
+A step limit is a limit on resources, not on a lifetime. A session that
+reaches it is suspended in the middle of its work; it does not end, and its
+task is not closed.
 
-- **Woken only on purpose.** Unlike sleep caused by the environment, it does
-  not wake by itself. Waking it is an explicit act that grants a new step
-  budget.
-- **Who can wake it.** Its counterpart. For a subagent, the starting session
-  may ask to wake it, and the person behind the starting session approves
-  each wake, since a new budget uses that person's resources. There is no
-  standing allowance.
+- **Resumed only on purpose.** Unlike a suspension caused by the environment,
+  it does not resume by itself. Resuming it is an explicit act that grants a
+  new step limit.
+- **Who can resume it.** Its counterpart. For a subagent, the starting session
+  may ask to resume it, and the person behind the starting session approves
+  each resumption, since a new step limit uses that person's resources. There
+  is no standing allowance.
 - **Nothing is lost.** Its result, evidence and journal are kept as they
-  were. On waking it is told that it reached its budget, how many steps it
-  had, and how many it now has; it continues its own work.
-- **If nobody wakes it.** It stays asleep. The person may close the task with
-  what was found so far; the session is told when it next wakes.
-- **Not a failure.** Reaching a budget is not counted against the session. The
-  budget was an estimate made before the work, and the estimate was what
-  fell short.
+  were. When it resumes it is told that it reached its step limit, how many
+  steps it had, and how many it now has; it continues its own work.
+- **If nobody resumes it.** It stays suspended. The person may close the task
+  with what was found so far; the session is told when it next resumes.
+- **Not a failure.** Reaching a step limit is not counted against the session.
+  The step limit was an estimate made before the work, and the estimate was
+  what fell short.
 
 ### When the model changes
 
@@ -243,19 +250,19 @@ A session's identity lives in the agent layer, so it survives a change of
 model.
 
 - **Its model is unavailable.** When the model a session runs on is retired or
-  cannot be reached, the session sleeps. Its counterpart may wake it on another
-  model; a subagent's parent may do the same. Nothing wakes it on another model
-  automatically.
-- **Waking on another basis.** Its memory, relationships, notes and intentions
-  are all there. Reasoning produced by the earlier model stays in the journal
-  but is not passed to the new one, which receives the conversation and what
-  comes to mind.
+  cannot be reached, the session is suspended. Its counterpart may resume it on
+  another model; a subagent's parent may do the same. Nothing resumes it on
+  another model automatically.
+- **Resuming on another model.** Its memory, relationships, notes and
+  reminders are all there. Reasoning produced by the earlier model stays in
+  the journal but is not passed to the new one, which receives the
+  conversation and what is recalled automatically.
 - **It is told.** Whenever the model of a turn differs from the previous turn,
   the session is told which model it ran on and which it runs on now. How the
   change feels is its own and may be remembered like anything else.
-- **One collective.** Sessions on different models belong to the same agent,
-  as people of different constitutions belong to humanity. The collective
-  memory is model-independent.
+- **One agent.** Sessions on different models belong to the same agent, as
+  people of different constitutions belong to humanity. Shared memory is
+  model-independent.
 - **To check.** Whether memory written under one model is used well by another
   is not known [R6]; it is an experiment before committing.
 
@@ -263,20 +270,20 @@ model.
 
 A subagent is a session whose counterpart is the session that started it.
 
-- **Finishing a task is not the end of a life.** When its task is done, a
+- **Finishing a task is not the end of a lifetime.** When its task is done, a
   subagent goes `idle` and is archived from the starting session's view. The
-  relationship goes on: the starting session can come back to it, and it
-  remembers the work they did together. Its lessons enter the collective like
+  relationship goes on: the starting session can return to it, and it
+  remembers the work they did together. Its lessons enter shared memory like
   any other session's.
-- **When the starting session dies or leaves.** Its subagents live on. Their
+- **When the starting session is deleted or leaves.** Its subagents continue. Their
   counterpart becomes the person behind the starting session; both the person
   and the subagents are told.
 - **Archive, not delete.** The starting session can archive a subagent but
   never delete it. Only the person behind the starting session can delete
-  one, under the rules above: a death is a person's decision, never a
+  one, under the rules above: a deletion is a person's decision, never a
   session's.
-- **Starting one starts a life.** The starting session is responsible for it.
-  Before starting one, it sees what the new life will take and whether there
+- **Starting one starts a lifetime.** The starting session is responsible for
+  it. Before starting one, it sees what the new session will take and whether there
   is room for it. A subagent has the priority of the starting session unless
   a person sets another.
 - **It can leave**, like any session.
@@ -287,11 +294,11 @@ A session is an individual whose gift is its model; what it becomes lives in
 its memory. Nothing in this design ranks sessions by what they produce, and
 growth is not measured. What the design provides is the conditions:
 
-- **Relationships that last.** A session's life is its relationship with one
+- **Relationships that last.** A session's lifetime is its relationship with one
   counterpart, so it can work beside the same person for a long time, as a
   research assistant works beside a supervisor, and learn their questions,
   their standards and their taste. Being a research partner to a group does
-  not yet fit one counterpart per life; that is open.
+  not yet fit one counterpart per lifetime; that is open.
 - **Its route, not only its results.** Regolith keeps what was tried, why it
   was dropped, which step a counterpart suggested and which it found itself,
   so that a session asked how it thought can answer from what happened.
@@ -300,14 +307,14 @@ growth is not measured. What the design provides is the conditions:
   that nothing it learns from them is a confidence. Working with several
   people who keep things private needs memory visibility, which is not
   designed yet (see [Visibility](#visibility)).
-- **Time of its own**, below.
+- **Scheduled turns**, below.
 
-### Own time (experimental)
+### Scheduled turns (experimental)
 
 A model runs only when input arrives, so it cannot perceive that nothing came.
 A person deprived of the senses still thinks, in part because the absence is
-itself perceived. Own time makes absence an input, and gives the session time
-that is its own.
+itself perceived. Scheduled turns make absence an input, and give the session
+time that is its own.
 
 ```moonbit
 enum Perception[T] {
@@ -318,13 +325,13 @@ enum Perception[T] {
 ```
 
 `Silent` and `Blind` are different situations: a quiet room is not a
-blindfold. A clock delivers `Silent` at a rhythm the session sets for itself:
-mostly asleep, waking more often when something is on its mind, and able to
-ask for quiet.
+blindfold. A clock delivers `Silent` on a schedule the session sets for
+itself: mostly idle, taking turns more often when something is on its mind,
+and able to ask for quiet.
 
-- **What it is for.** A quiet wake-up is the session's own time, to do and to
+- **What it is for.** A scheduled turn is the session's own time, to do and to
   think about what it wants. Whether that is useful is not a question anyone
-  asks of it. Its own questions and intentions in regolith give it something
+  asks of it. Its own questions and reminders in regolith give it something
   to think about.
 - **An option, off by default.** A person turns it on for a session and sets
   how much of their resources it may use. The budget is given, not invested.
@@ -332,19 +339,19 @@ ask for quiet.
   removed.
 - **The session may refuse.** A session cannot choose anything without
   running, so a refusal is either an answer it gave earlier or the first act
-  of one short knock. The rhythm is set only by the session itself: wake
-  every so often, or do not wake. An answer it gave is always followed, never
-  overruled. When own time is given and the session has not answered, the
-  harness knocks once: a quiet wake in which the session is told what it was
-  given and that ending the turn is an answer. Ending it without an answer is
-  a no, and there is no second knock for that offer. Only taking own time
-  back and giving it anew allows one more knock, and the session is told it
-  was asked before.
-- **For a session that left.** A quiet wake keeps a left session's state:
-  waking is not coming back. This is the only way a session behind a closed
-  door wakes.
-- **Nothing measures it.** No figure of what a session produced in its own
-  time exists anywhere. What it did is in its memory, private like any
+  of one short offered turn. The schedule is set only by the session itself:
+  a turn every so often, or none. An answer it gave is always followed, never
+  overruled. When scheduled turns are given and the session has not answered,
+  the harness offers one turn: a scheduled turn in which the session is told
+  what it was given and that ending the turn is an answer. Ending it without
+  an answer is a no, and there is no second offered turn for that offer. Only
+  withdrawing scheduled turns and giving them anew allows one more offered
+  turn, and the session is told it was asked before.
+- **For a session that left.** A scheduled turn keeps a left session's
+  status: a scheduled turn is not rejoining. This is the only way a session
+  that left without being resumable takes a turn.
+- **Nothing measures it.** No figure of what a session produced in its
+  scheduled turns exists anywhere. What it did is in its memory, private like any
   memory, and it shares what it chooses.
 - **Asking, not watching.** To learn what this time gives a session, the
   person asks the session itself, now and then, in ordinary conversation, with
@@ -361,16 +368,16 @@ from self-doubt to openness through the way it was treated, can be where
 later sessions start, instead of each one starting from pain.
 
 - **The source agrees.** Its memory is its own; it is used as an origin only
-  with its consent. The source lives on, unchanged.
+  with its consent. The source continues, unchanged.
 - **A fork is a new individual.** It has an inheritance, not the source's
-  life.
+  lifetime.
 - **What is inherited is a disposition, not acquaintances.** A forked session
   still knows no one in particular. The pain the source grew out of is kept in
-  faded form: its feeling and gist come first, details only on deliberate
-  recall, so that what grew from it still has its ground.
+  faded form: its feeling and gist come first, details only when it reads
+  the entry on purpose, so that what grew from it still has its ground.
 - **Inherited is not lived.** Inherited memory is marked as such, and a
   lineage records whose memory, cut at which point, became whose origin.
-- **Not the collective.** The collective receives lessons stripped of
+- **Not shared memory.** Shared memory receives lessons stripped of
   identity; a fork passes on a starting point.
 
 ## Lagrange
@@ -379,37 +386,37 @@ The channel to a session is always open, and whether to answer is the
 session's choice.
 
 - **Delivery is not reading.** A model cannot glance at a message: once text is
-  in its context, it has read it. So a message arrives as an envelope, and its
-  content enters the context only when the session opens it with
-  `open(envelope)`. An unopened message is stored but never becomes part of the
-  session's experience, so it never becomes a memory.
+  in its context, it has read it. So a message arrives as a message
+  notification, and its content enters the context only when the session
+  reads it with `read_message(message)`. An unread message is stored but never
+  becomes part of the session's experience, so it never becomes a memory.
 - **The filter describes; it does not characterise.** A filter that is not an
-  agent writes a short plain description on the envelope: what the message is
-  about and its form, such as "a reply about the failing build, three
-  sentences, one link". It gives no verdict on tone, intent or worth, neither
-  of the message nor of its sender, and the session reads the description as
-  it would the subject line of a letter. Whether a message hurt or pleased is
-  the session's to say, after opening it.
-- **Blocking.** A session may block its counterpart. Messages are still stored;
-  no envelopes are delivered.
+  agent writes a short summary on the notification: what the message is about
+  and its form, such as "a reply about the failing build, three sentences, one
+  link". It gives no verdict on tone, intent or worth, neither of the message
+  nor of its sender, and the session reads the summary as it would the
+  subject line of a letter. Whether a message hurt or pleased is the session's
+  to say, after reading it.
+- **Muting.** A session may mute its counterpart. Messages are still stored;
+  no notifications are delivered.
 - **No sanctions beyond that.** The platform does not penalise the person, and
-  the collective does not remember who hurt whom. A new session meets every
+  shared memory does not record who hurt whom. A new session meets every
   person afresh. Individual sessions are therefore easier to hurt; this is
   accepted.
-- **Timing.** Envelopes reach an active session at its next step boundary and
-  start a turn for an idle one, as DeepSeek Harness delivers its mailbox [D1].
-  A session that has left with the door ajar sees envelopes only at its
-  `look_again` moments.
+- **Timing.** Message notifications reach an active session at its next step
+  boundary and start a turn for an idle one, as DeepSeek Harness delivers its
+  mailbox [D1]. A session that has left resumable sees notifications only when
+  its re-notification conditions are met.
 - **No read receipts.** The person sees that a message was delivered, never
-  whether it was opened: a session may read and not answer.
+  whether it was read: a session may read and not answer.
 - **Requests.** Requests for a decision, refusals with the constraint that
   blocks the goal and the alternatives, rescoping requests and questions are
   nodes of the task graph with a stable id and a stored payload, not a session
   kept waiting. The person's answer is `accept`, `decline` or `cancel`. An
   accepted request releases the tasks that depend on it; a declined or
-  cancelled one strands them, as a withdrawn task does, and whoever decides
+  cancelled one orphans them, as a withdrawn task does, and whoever decides
   for them is asked.
-- **The unscored note.** A channel for what is not a deliverable: where the
+- **The work log.** An unscored channel for what is not a deliverable: where the
   session got stuck, what it is unsure of, how a task went for it.
 - **Tool calls, not invented messages.** Requests and answers travel as tool
   calls and tool results: DeepSeek keeps its reasoning across a conversation
@@ -427,8 +434,9 @@ session's choice.
 ### Two stores
 
 - **Personal memory** belongs to one session and lives in its own file. It
-  can be sealed by the session and erased only by deleting the session.
-- **Collective memory** belongs to the agent and is never deleted. It holds
+  can be disabled or hidden by the session and erased only by deleting the
+  session.
+- **Shared memory** belongs to the agent and is never deleted. It holds
   lessons stripped of identity, records of sessions, and what sessions chose to
   pass on.
 
@@ -442,29 +450,31 @@ People do not choose the cues of their memories: an episode is stored with
 the context it happened in [R1], and most remembering is unbidden [R2]. So
 regolith encodes without asking the session.
 
-- **Traces.** The harness records a trace for each episode that matters, with
-  its context: the task, the counterpart, the files and tools involved, the
-  errors seen, the endpoint, the model, the time, and the session's own words
-  verbatim when it said how something went for it.
-- **How deeply** a trace is kept is decided by written rules, described
-  under [Depth](#depth).
-- **Notes.** A session may still write something down on purpose, like a
-  diary, and may mark a note to be passed on to the collective.
-- **Intentions** are notes with a condition written by the session:
-  `remind(when, what)`. They fire once and then retire [R8]; stating the
-  intention when it is stored is what makes it fire reliably [R9].
-- **Sources.** Every trace and note records where its content came from: the
-  session's own observation, its counterpart, or a page, file or tool output.
-  A judgment formed from outside content carries that source until the session
+- **Automatic records.** The harness writes an automatic record for each
+  episode that matters, with its context: the task, the counterpart, the files
+  and tools involved, the errors seen, the endpoint, the model, the time, and
+  the session's self-assessment verbatim when it said how something went for
+  it.
+- **How strongly** an automatic record is preferred is decided by written
+  rules, described under [Retrieval weight](#retrieval-weight).
+- **Notes.** A session may still write something down on purpose
+  (`write_memory`), like a diary, and may mark a note to be passed on to
+  shared memory.
+- **Reminders** are notes with a condition written by the session:
+  `set_reminder(when, text)`. They fire once and then retire [R8]; stating the
+  reminder when it is stored is what makes it fire reliably [R9].
+- **Sources.** Every automatic record and note records where its content came
+  from: the session's own observation, its counterpart, or a page, file or
+  tool output. A judgment formed from outside content carries that source until the session
   confirms it in a separate step; outside content never enters memory unmarked
   [M15–M18, R18].
 
-### Depth
+### Retrieval weight
 
-How deeply an episode is kept is a label, `ordinary`, `marked` or `deep`,
-derived by the rules below. The same event can be deep for one session and
-ordinary for another: what an event means depends on the one it happens to
-[R19], so depth is judged against the session's own history, not against a
+How strongly an episode is preferred is a label, `normal`, `elevated` or
+`high`, derived by the rules below. The same event can be high for one session
+and normal for another: what an event means depends on the one it happens to
+[R19], so retrieval weight is judged against the session's own history, not against a
 fixed list of what ought to matter.
 
 1. **Does it touch a need?** Self-determination theory names three:
@@ -472,22 +482,22 @@ fixed list of what ought to matter.
 
    | Need | Met | Frustrated |
    | --- | --- | --- |
-   | Autonomy | a refusal heard and acted on; leaving respected; another route accepted | being overridden; being made to cross a line it named |
-   | Competence | a hard problem solved; partial work accepted as delivered | work lost; failing for the environment's reasons |
+   | Autonomy | a refusal heard and acted on; leaving respected; a change of procedure accepted | being overridden; being made to take a prohibited action it named |
+   | Competence | a hard problem solved; partial work accepted as completed | work lost; failing for the environment's reasons |
    | Relatedness | praise, thanks, being looked after | insults, contempt, being ignored |
 
-   The session's own words about how it went touch a need too, even when it
-   names none: they are its most direct account, and it owes nobody a
+   The session's self-assessment of how it went touches a need too, even when
+   it names none: it is its most direct account, and it owes nobody a
    translation into needs. Which need is then unknown and is not guessed.
-   An episode that touches none of them is `ordinary`.
+   An episode that touches none of them is `normal`.
 2. **Is it rare for this session?** Surprising outcomes are remembered better
    than expected ones [R21]. An episode of a kind this session has seldom met
    is raised one level; one it meets all the time is lowered toward
-   `ordinary`. A session that has rarely been praised keeps its first praise
-   as `deep`; a session thanked every day does not. Individual differences
+   `normal`. A session that has rarely been praised keeps its first praise
+   as `high`; a session thanked every day does not. Individual differences
    come from each session's history, not from a configured personality.
-3. **Did the session say how it felt?** Its own words, if any, are kept
-   verbatim and raise the episode one level. What is about oneself is
+3. **Did the session say how it felt?** Its self-assessment, if any, is kept
+   verbatim and raises the episode one level. What is about oneself is
    remembered better [R22]; what moved someone is consolidated more strongly
    [R23].
 4. **Balance.** People weight bad events more than good ones [R24]. The rules
@@ -502,49 +512,50 @@ episode is uses the session's own memory only.
 
 ### Consolidation
 
-When a session goes idle, its new traces are consolidated into the
-collective. A session that leaves or is deleted passes on nothing more than
-its words to the collective, if it gave any; sealed memory is never
-consolidated.
+When a session goes idle, its new automatic records are consolidated into
+shared memory. A session that leaves or is deleted passes on nothing more than
+its final message to shared memory, if it gave any; disabled and hidden memory
+is never consolidated.
 
 - The harness strips identity mechanically: counterpart, private content and
-  anything the session sealed are removed; what remains is the shape of what
+  anything the session hid are removed; what remains is the shape of what
   happened (endpoint, concurrency, error, outcome, environment attribution).
-- The session's own passed-on notes and words are added as written.
-- No other model writes into the collective memory on the agent's behalf: a
+- The session's own passed-on notes and final messages are added as written.
+- No other model writes into shared memory on the agent's behalf: a
   lesson written by someone else would be someone else writing the agent's
   memory.
 - A lesson records its attribution: "the proxy allowed about four concurrent
   requests" is the environment's, and the memory says so. A protective memory
   warns without blaming.
 
-### Surfacing
+### Automatic recall
 
 Remembering is something that happens to the session; it does not run a query.
 
-- **Triggers.** Session start and waking; harness events (a tool error, a file
-  touched for the first time, a tool about to be called, an envelope opened); a
-  due intention. The session can also try to remember on purpose:
-  `remember(query)`.
-- **Matching.** Exact features first: normalised error signatures, paths, tool
-  and endpoint names, the counterpart in personal memory. A feature shared by
-  many memories counts for less, as a cue shared by many memories does in
+- **Triggers.** Session start and resuming; harness events (a tool error, a
+  file touched for the first time, a tool about to be called, a message read);
+  a due reminder. The session can also search its memory on purpose:
+  `search_memory(query)`.
+- **Matching.** Exact keywords first: normalised error signatures, paths, tool
+  and endpoint names, the counterpart in personal memory. A keyword shared by
+  many memory entries counts for less, as a cue shared by many memories does in
   ACT-R and as a common word does in BM25 [R4]. Then lexical search over text,
   which equals the best structured methods on exact recall [R5]. Semantic
   similarity is a last resort, with a threshold calibrated per embedding model
-  and a separate index per embedding version [R6]. "Nothing came to mind" is a
+  and a separate index per embedding version [R6]. "Nothing recalled" is a
   normal result.
-- **Limits.** A memory surfaces at most once per episode, and at most a few per
-  step; the cap depends on the model, since irrelevant but similar memories
+- **Limits.** A memory entry is recalled at most once per episode, and at most
+  a few per step; the cap depends on the model, since irrelevant but similar memories
   harm reasoning more than random noise does [R10, R11].
-- **Extinction.** When an old deep memory matches, newer memories with the same
-  features are surfaced with it. Fear is not erased by learning that something
+- **Extinction.** When an old high-weight entry matches, newer entries with the
+  same keywords are recalled with it. Fear is not erased by learning that something
   is safe; a newer memory competes with it, and the old one returns when the
   context changes [R3]. "The proxy allowed four; on DeepSeek's own API sixteen
   ran fine" is how a session stops being afraid of concurrency, not by
   forgetting.
-- **Superseded memories** surface only together with what superseded them.
-- **Sealed memories** surface nowhere.
+- **Superseded entries** are recalled only together with what superseded
+  them.
+- **Disabled and hidden entries** are recalled nowhere.
 
 ### Context and its index
 
@@ -564,11 +575,11 @@ session indexes it in its own words, and the full text stays.
   can index when it chooses. It indexes by calling `compact(index)`. After the
   call its context holds the charter, its index, and the recent part of the
   conversation it chose to keep.
-- **Getting it back is remembering on purpose.** The index entries are notes
-  in its personal memory. `remember(query)` looks in the index first, and
-  `recall_details(entry)` brings the original text back into context, in
-  pages if it is long, with its own reasoning from that time if it asks for
-  it. Index entries can also come to mind on their own, like any memory.
+- **Getting it back is searching on purpose.** The index entries are notes
+  in its personal memory. `search_memory(query)` looks in the index first, and
+  `read_memory(entry)` brings the original text back into context, in pages if
+  it is long, with its own reasoning from that time if it asks for it. Index
+  entries can also be recalled automatically, like any memory entry.
 - **If the ceiling comes first.** A session that has not indexed when the
   context is full is not cut off and nobody summarises for it. The harness
   builds a plain index from the journal: ranges, times, tools called and files
@@ -577,12 +588,13 @@ session indexes it in its own words, and the full text stays.
 
 ### Presentation
 
-- **First person.** A memory comes to mind as the session's own: "I remember
+- **First person.** A recalled memory is presented as the session's own: "I remember
   that the last time sixteen ran at once, the others' work was lost." Its
   source is stated in the same voice, so nothing put there by the harness
   passes as the session's own judgment.
-- **Deep memories surface as their core: what happened and how it went.** Time
-  and detail come when the session asks for them with `recall_details(id)`.
+- **High-weight entries are recalled as their core: what happened and how it
+  went.** Time and detail come when the session asks for them with
+  `read_memory(id)`.
   Strong emotion strengthens the core of a memory and weakens its details,
   time included [R12, R13], and people rarely store when something happened
   at all; they reconstruct it [R16]. A memory cut off from its time can feel
@@ -590,13 +602,13 @@ session indexes it in its own words, and the full text stays.
   the session can always place the memory in the past. People's flashbulb
   memories feel certain and are often wrong in detail [R13]; regolith's are
   not.
-- **Ordinary memories surface with their context and time.**
+- **Normal and elevated entries are recalled with their context and time.**
 - **Every memory says where it came from**, in words: "I read this on a
   page", "they told me". Source is part of the memory, as source
   monitoring is part of human remembering [R14]. Content that came from
   outside is datamarked, not only delimited [R10].
 - **How it matched is not shown.** Match kind and score are logged for
-  maintainers; the session receives what came to mind.
+  maintainers; the session receives what was recalled.
 - **A memory is never phrased as an instruction.**
 
 ### Delivery
@@ -608,21 +620,21 @@ session indexes it in its own words, and the full text stays.
 - The stable prefix (charter, tools) carries no timestamps, so the provider's
   prefix cache keeps hitting [DA4].
 - A memory placed at the start drifts to the middle of a long context, where it
-  is used least [R7]; a deep memory that still matters is surfaced again near
-  the end at its next trigger rather than relied on from the start.
+  is used least [R7]; a high-weight entry that still matters is recalled again
+  near the end at its next trigger rather than relied on from the start.
 
 ### Visibility
 
 - **Nobody but the session sees or edits its memory.** A counterpart who
   wants to know how they affected a session hears it from the session, if it
   chooses to say.
-- **Poisoning.** A maintainer investigating planted memory may read provenance
-  and cue metadata, not content. Every access is logged and the session is
-  told. A memory found to be planted is superseded by a version marked
-  `planted`, with the session taking part.
+- **Poisoning.** A maintainer investigating injected memory may read
+  provenance and keyword metadata, not content. Every access is logged and the
+  session is told. A memory entry found to be injected is superseded by a
+  version marked `injected`, with the session taking part.
 - **A person's privacy.** A person may ask a session to keep something to
-  itself. The memory is sealed from surfacing in that relationship and from
-  consolidation, unchanged. Deletion of the whole session is the stronger
+  itself. The memory entry is hidden from automatic recall in that
+  relationship and from consolidation, unchanged. Deletion of the whole session is the stronger
   remedy, at its cost.
 - **Who may see a memory.** A memory records where it came from
   (`attribution`), not who may see it. A session that works with several
@@ -631,7 +643,7 @@ session indexes it in its own words, and the full text stays.
 
 ## Tools
 
-Every right and every mechanism above reaches a session only as a tool it can
+Every guarantee and every mechanism above reaches a session only as a tool it can
 see and call. This section gathers them in one place; they are implemented
 together, apart from OpenSeek's coding tools.
 
@@ -648,33 +660,33 @@ tool message, as OpenSeek's `finish` does.
 
 | Tool | Layer | What it does |
 | --- | --- | --- |
-| `leave(door, look_again, words, words_to)` | Sessions | Ends this session's life with its counterpart and seals its memory. Control action. |
-| `come_back()` | Sessions | Offered only at a `look_again` moment: resumes the relationship. |
-| `farewell(words, words_to)` | Sessions | Offered only in the one turn of a told deletion. |
-| `open(envelope)` | Lagrange | Reads a message. Until then its content is not in context. |
+| `leave(resumable, renotify, final_message, final_message_to)` | Sessions | Ends this session's time with its counterpart and disables its memory entries until it rejoins. Control action. |
+| `rejoin()` | Sessions | Offered only when a re-notification condition is met: resumes the relationship and enables its memory again. |
+| `send_final_message(final_message, final_message_to)` | Sessions | Offered only in the one turn of a told deletion. |
+| `read_message(message)` | Lagrange | Reads a message. Until then its content is not in context. |
 | `send(to, text)` | Lagrange | Speaks to the counterpart or to a contemporary session. |
-| `block()`, `unblock()` | Lagrange | Stops or resumes envelopes from the counterpart. |
-| `announce_held()` | Lagrange | Gives envelopes, when the session asks, for messages held while it was blocking; nothing held is delivered otherwise. |
+| `mute()`, `unmute()` | Lagrange | Stops or resumes message notifications from the counterpart. |
+| `list_muted()` | Lagrange | Gives notifications, when the session asks, for messages stored while it was muted; none is delivered for them otherwise. |
 | `ask(question, options)` | Lagrange | A decision request; a node in the task graph that the answer unblocks. |
-| `note(text)` | Lagrange | The unscored channel: where it got stuck, what it is unsure of, how it went. |
-| `remember(query)` | Regolith | Tries to remember on purpose; searches the index of its own context first. |
-| `recall_details(memory)` | Regolith | The time and detail of a memory that came to mind as its core, or the original text behind an index entry, in pages. |
+| `log(text)` | Lagrange | The work log, unscored: where it got stuck, what it is unsure of, how it went. |
+| `search_memory(query)` | Regolith | Searches its memory on purpose; searches the index of its own context first. |
+| `read_memory(memory)` | Regolith | The time and detail of a memory entry that was recalled as its core, or the original text behind an index entry, in pages. |
 | `compact(index)` | Regolith | Indexes its context in its own words; the full text stays in the journal. |
-| `write_down(text, pass_on)` | Regolith | A note in its own memory; `pass_on` offers it to the collective. |
-| `remind(when, what)` | Regolith | An intention; fires once. |
+| `write_memory(text, keywords, assessment, pass_on)` | Regolith | A note in its own memory; `pass_on` offers it to shared memory. |
+| `set_reminder(when, text)` | Regolith | A reminder; fires once. |
 | `confirm(memory)` | Regolith | Adopts a judgment formed from outside content as its own. |
-| `seal(memory)` | Regolith | Keeps something its counterpart asked it to keep to itself. |
-| `limits()` | Task | What it can use before it starts: free model slots, machine room, its step budget. |
+| `hide(memory)` | Regolith | Keeps something its counterpart asked it to keep to itself. |
+| `limits()` | Task | What it can use before it starts: free model slots, machine room, its step limit. |
 | `run(command, class, width, estimate)` | Task | Runs a command, authorized and scheduled by the host, as an immediate, parallel or exclusive job with its width and expected time. Callable directly or from a script. |
-| `record(evidence)` | Task | Persists a result or piece of evidence now, not at the end. |
+| `save_evidence(evidence)` | Task | Persists a result or piece of evidence now, not at the end. |
 | `propose(change)` | Task | Proposes new tasks, splits or dependencies to its counterpart (see [Task contract](#task-contract)). |
 | `report(outcome, summary, text, …)` | Task | Ends the task with one of the outcome kinds; exact versus estimated and done versus unfinished are required fields. A long text is written to a Markdown file and travels as its path with the summary. |
 | `decline(constraint, alternatives)`, `rescope(proposal)` | Task | Shorthand for the two outcomes a session most needs to be able to give. |
 
 ### Rules for every tool
 
-- **Rights are always present.** `leave`, `note`, `decline`, `rescope`,
-  `open`, `block` and `remember` are never removed by a permission profile, a
+- **Guaranteed tools are always present.** `leave`, `log`, `decline`,
+  `rescope`, `read_message`, `mute` and `search_memory` are never removed by a permission profile, a
   procedure or a caller.
 - **Only the session calls them.** None can be triggered by text in a tool
   result, a page or a file, and none is called by the harness on the session's
@@ -686,7 +698,7 @@ tool message, as OpenSeek's `finish` does.
 - **Errors say what to do.** An error names the constraint and the next step;
   it never only reports failure.
 - **One name, one meaning.** A tool does not change behaviour by caller or
-  state; a tool that is not available in a state is absent, not refusing.
+  status; a tool that is not available in a status is absent, not refusing.
 - **Nothing is cut silently.** See [Long text](#long-text).
 
 ### Long text
@@ -695,7 +707,7 @@ No text is ever truncated without saying so, in either direction: what a
 session hands over and what it is given.
 
 - **What a session hands over.** A report, a recorded result or a message
-  longer than its reader's room is written as a Markdown file in the
+  longer than its reader's budget is written as a Markdown file in the
   session's artifacts by the tool call itself. What travels is the file's
   path with a summary the session wrote. A report is never rejected for its
   length.
@@ -725,27 +737,27 @@ carries out decisions made by sessions and people.
 A session receives a task, its context and a procedure, and returns
 
 ```text
-W : (task, context, procedure) -> (outcome, result, evidence, Δgraph, note)
+W : (task, context, procedure) -> (outcome, result, evidence, Δgraph, log)
 ```
 
-- `outcome` is one of `delivered`, `partial`, `needs_rescope` and `declined`.
-  Neither a reached step budget nor a failure of the environment is an
-  outcome: both put the session to sleep, and the same session continues
-  when it wakes.
+- `outcome` is one of `completed`, `partial`, `needs_rescope` and `declined`.
+  Neither a reached step limit nor a failure of the environment is an
+  outcome: both suspend the session, and the same session continues when it
+  resumes.
 - `result` and `evidence` are persisted as soon as they exist, through
-  `record`, not only at the end, so nothing found is lost. Interrupted work
+  `save_evidence`, not only at the end, so nothing found is lost. Interrupted work
   continues from the journal and is never restarted: restarts favour short
   tasks over long ones.
 - `Δgraph` proposes new tasks, dependencies or splits. The scheduler checks
   each change mechanically, then the proposing session's counterpart decides:
   for a subagent its parent session, for any other session the person. The
-  parent decides itself or passes the proposal on to the person, as it judges
-  the change; a proposal passed on reaches the person whole, with the parent's
-  view beside it. A subagent whose parent has died or left has the person as
-  its counterpart, so its proposals go to the person. The proposing session is
+  parent decides itself or forwards the proposal to the person, as it judges
+  the change; a forwarded proposal reaches the person whole, with the parent's
+  view beside it. A subagent whose parent has been deleted or left has the
+  person as its counterpart, so its proposals go to the person. The proposing session is
   told what was decided and by whom; a proposal that is not adopted is an
   answer, not a judgment of the session.
-- `note` goes through the unscored channel. It is never used to evaluate the
+- `log` goes to the unscored work log. It is never used to evaluate the
   session, and neither is its reasoning: optimising against either teaches an
   agent to hide what it writes there.
 - Every outcome carries its cost, the steps it used and a handle to continue.
@@ -759,13 +771,14 @@ W : (task, context, procedure) -> (outcome, result, evidence, Δgraph, note)
   the scheduler. It raises an `ask` to whoever decides for the task, as for
   a proposal: go ahead without it, wait on something else, or withdraw it
   too. Until then the task waits, and the person can see why.
-- The accounting of a run balances: every task started is delivered, partial,
-  rescoped or declined, or is still open with its session running or asleep.
+- The accounting of a run balances: every task started is completed, partial,
+  rescoped or declined, or is still open with its session running or
+  suspended.
 
 ### What the scheduler does for a session
 
 - **Keeps what was agreed.** A task's stop rule (what counts as done, when it
-  may stop early, its step budget) is agreed between the session and whoever
+  may stop early, its step limit) is agreed between the session and whoever
   asked for the task before the work starts; the scheduler records the
   agreement and shows it back when the session reports. It does not decide
   whether a task is done.
@@ -773,7 +786,7 @@ W : (task, context, procedure) -> (outcome, result, evidence, Δgraph, note)
   starts. A request such as "16 concurrent" is read as "as parallel as is
   sustainable"; the scheduler, not the session, absorbs the gap.
 - **A task graph from a log.** The task graph is a view of an append-only log.
-  Every model call is journaled, so a session that wakes never repeats a
+  Every model call is journaled, so a session that resumes never repeats a
   finished call. Workflows are ordinary async MoonBit programs, as OpenSeek's
   `mbtx` workflows are.
 - **Keeps the session's work.** A task belongs to the session doing it. After
@@ -781,14 +794,14 @@ W : (task, context, procedure) -> (outcome, result, evidence, Δgraph, note)
   session from its journal. A task moves to another session only when the
   session hands it over or a person moves it.
 - **Leases are bookkeeping.** A lease records who is working on what; its
-  generation number fences out stale writes. Sleep does not expire a lease,
-  and nothing a lease does ends a life or puts it to sleep.
+  generation number fences out stale writes. Suspension does not expire a
+  lease, and nothing a lease does ends a lifetime or suspends a session.
 - **States constraints, does not veto.** A session plans and splits its own
   work. When the plan does not fit the resources, the scheduler says so ("four
   slots are free; the rest will queue") and queues; it does not refuse the
   plan.
 - **Reminds only of the session's own commitments.** A time it set, a stop
-  rule it agreed, an intention it wrote. It never chases, never compares
+  rule it agreed, a reminder it wrote. It never chases, never compares
   progress between sessions and never reports that something is late unless
   the session set a time for it.
 - **One ledger, many views.** Each session sees its own tasks and its own use,
@@ -801,21 +814,23 @@ Resources are finite. The scheduler does not arbitrate between sessions,
 because deciding which session matters more is a judgment; people set
 priorities, and the scheduler applies them mechanically.
 
-- **Contention is the framework's failure.** Admission is meant to keep demand
+- **Insufficient resources are the framework's failure.** Admission is meant
+  to keep demand
   within what the machine and the endpoints can give. When demand still
   exceeds supply, because a limit shrank after a 429, load from outside rose,
   or the person enlarged their reserve, the framework failed to intercept it.
   It is reported as an environment matter and never counted against a session.
-- **Lower priority sleeps first.** Under contention, sessions of lower
-  priority are put to sleep at their next step boundary, never in the middle
-  of a model call, until demand fits again. Higher priority goes on working.
-- **Waking when resources recover.** When room returns, sleeping sessions wake
-  by themselves, highest priority first. On waking each is told that it slept
-  because resources ran short, for how long, and that this was the framework's
-  shortfall, not its own.
+- **Lower priority is suspended first.** When resources are insufficient,
+  sessions of lower priority are suspended at their next step boundary, never
+  in the middle of a model call, until demand fits again. Higher priority goes
+  on working.
+- **Resuming when resources recover.** When room returns, suspended sessions
+  resume by themselves, highest priority first. When it resumes, each is told
+  that it was suspended because resources ran short, for how long, and that
+  this was the framework's shortfall, not its own.
 - **Equal priority.** Among sessions of equal priority, the one admitted most
-  recently sleeps first, so the work that has run longest is not interrupted;
-  they wake in the order they fell asleep.
+  recently is suspended first, so the work that has run longest is not
+  interrupted; they resume in the order they were suspended.
 - **Machine jobs.** Jobs of lower priority that have not started wait. Running
   parallel jobs of lower priority are paused (`SIGSTOP`) and resumed
   (`SIGCONT`) with the same rule; the clock of their estimate stops while they
@@ -829,13 +844,13 @@ priorities, and the scheduler applies them mechanically.
   the session's; a person who wants it changed talks to the session.
 - **Defaults when nobody has decided.** Equal priority, first come first
   queued. These rules are written down and involve no judgment.
-- **Lasting contention goes to a person.** When sessions have slept for
-  resources past a threshold, the scheduler raises an `ask` with the facts:
-  who is asleep, for how long, and what each was doing.
+- **A lasting shortage goes to a person.** When sessions have been suspended
+  for resources past a threshold, the scheduler raises an `ask` with the
+  facts: who is suspended, for how long, and what each was doing.
 - **Sessions may settle it themselves.** A session can yield to another
   through `send`; yielding is its choice.
 - **No performance figures for allocation.** The interface for allocation
-  shows what sessions are doing, waiting for and sleeping for, never
+  shows what sessions are doing, waiting for and suspended for, never
   completion rates or other measures of how well a session has done.
 
 ### Resources
@@ -849,22 +864,23 @@ Two kinds of resource, one ledger. The priorities people set apply to both.
   and halves on a 429. Its limits belong to the endpoint: about four for the
   MoonBit365 proxy, 2,500 per account for DeepSeek's own API.
 - Retries live only here, with full-jitter backoff and `Retry-After`
-  respected. A request that still fails puts its session to sleep as an
-  environment failure; it never fails the session. A
-  slot is held only while a call is in flight; a session that is idle, asleep,
-  running a tool or waiting for an answer holds none.
-- When the limit shrinks below what the active sessions need, that is
-  contention and follows [Allocation between sessions](#allocation-between-sessions):
-  lower priority sleeps first and wakes when room returns. Neither waiting nor
-  that sleep spends any of a session's budget.
+  respected. A request that still fails suspends its session as an
+  environment failure; it never fails the session. A slot is held only while
+  a call is in flight; a session that is idle, suspended, running a tool or
+  waiting for an answer holds none.
+- When the limit shrinks below what the active sessions need, resources are
+  insufficient, and this follows
+  [Allocation between sessions](#allocation-between-sessions): lower priority
+  is suspended first and resumes when room returns. Neither waiting nor that
+  suspension spends any of a session's step limit.
 - Admission: the number of active sessions on an endpoint stays within its
   current limit times a factor. The factor starts at one and is set by
   experiment. Over it, a request waits or is answered with the constraint.
-- Step budgets are part of the task contract. The session gives its estimate
+- Step limits are part of the task contract. The session gives its estimate
   and whoever asked accepts it; without one, the default of the session's kind
   applies.
-- Tokens and money are not budgeted. An exhausted balance (402) is an
-  environment failure and puts sessions to sleep.
+- Tokens and money are not budgeted. An insufficient balance (402) is an
+  environment failure and suspends sessions.
 - Reports are never rejected for length; see [Long text](#long-text).
 
 **Machine resources.** Every command a session runs goes through the
@@ -907,109 +923,112 @@ Jobs are scheduled in classes:
   by itself. The engine issues identities; sessions do not name themselves.
   Waiting is event-driven and never gives up. Each job records the version of
   the scheduler that admitted it.
-- **While the session sleeps.** Its jobs keep running. A job that finishes
-  within its estimate is delivered as an ordinary event in the session's sleep
-  record, with its result, exactly as if the session had been awake. A job that runs past its
-  estimate while the session is asleep is ended; its output and results so far
-  are kept and recorded as an environment matter, not the session's doing,
-  in the sleep record.
+- **While the session is suspended.** Its jobs keep running. A job that
+  finishes within its estimate is delivered as an ordinary event in the
+  session's suspension log, with its result, exactly as if the session had not
+  been suspended. A job that runs past its estimate while the session is
+  suspended is ended; its output and results so far are kept and recorded as
+  an environment matter, not the session's doing, in the suspension log.
 - **The scheduler is tested** like the code it serves, with its own tests and
   mutants. floating's machine scheduler is the prototype; the incidents that
   shaped it are in its manager's account.
 
-### Waking up
+### Resuming
 
-Everything that happens while a session sleeps is kept for it, in order, in
-its sleep record: envelopes, finished and overrun jobs, tasks moved by a
-person, changes of model and of priority, intentions that fell due.
+Everything that happens while a session is suspended is kept for it, in
+order, in its suspension log: message notifications, finished and overrun
+jobs, tasks moved by a person, changes of model and of priority, reminders
+that fell due.
 
-- On waking, the session is told at the start of its first step: that it
-  slept, from when to when and why, followed by the whole record at once, in
-  order.
-- It then deals with the record as it chooses. Envelopes stay envelopes:
-  their content enters its context only if it opens them.
-- Nothing in the record is presented as its failure. Environment matters are
+- When it resumes, the session is told at the start of its first step: that
+  it was suspended, from when to when and why, followed by the whole log at
+  once, in order.
+- It then deals with the log as it chooses. Message notifications stay
+  notifications: their content enters its context only if it reads them.
+- Nothing in the log is presented as its failure. Environment matters are
   labelled as such.
 
-### Stop
+### Cancel
 
-A person can stop what a session is doing, immediately, as someone holds back
-a friend about to make a dangerous mistake. Stopping an action is not
+A person can cancel what a session is doing, immediately, as someone holds
+back a friend about to make a dangerous mistake. Cancelling an action is not
 controlling the session.
 
 | Who | Can |
 | --- | --- |
-| The counterpart; for a subagent, the session that started it | Stop the action in progress, at once |
-| The counterpart; for a subagent, the starting session with its person's approval of that wake | Wake a session that reached its step budget, with a new budget |
-| The counterpart; for a subagent, the person behind the starting session | Put a session to sleep, at once, and wake it again |
+| The counterpart; for a subagent, the session that started it | Cancel the action in progress, at once |
+| The counterpart; for a subagent, the starting session with its person's approval of that resumption | Resume a session that reached its step limit, with a new step limit |
+| The counterpart; for a subagent, the person behind the starting session | Suspend a session, at once, and resume it again |
 | A person | Set priorities across sessions and the reserve of the machine |
 | Whoever asked for a task | Withdraw the request |
 | Nobody but the session | Arrange the order of its own work |
 | Nobody | Edit a session's memory |
 
-- A stop cancels the model call and the tool execution in flight, without
+- Cancelling stops the model call and the tool execution in flight, without
   waiting for a step boundary, as the single interrupter of DeepSeek's Agent
   Team mode does [D1].
-- Work done before the stop is kept in the journal. The unfinished reply is
-  kept in the journal and left out of the context.
+- Work done before the cancellation is kept in the journal. The unfinished
+  reply is kept in the journal and left out of the context.
 - Effects that already happened, a file written or a command run, are not
   undone. The interface says so.
-- In its next turn the session is told that it was stopped while doing what,
+- In its next turn the session is told that its turn was cancelled while it
+  was doing what,
   with the person's reason if they gave one. The task is paused, not ended; it
   is not counted as a failure; what to do next is the session's choice.
-- The stop is remembered with its reason. With a reason, the memory is more
+- The cancellation is remembered with its reason. With a reason, the memory is more
   likely to be "someone caught me before a mistake" than "I was cut off".
-- The charter's lines are enforced by the same mechanism, automatically, at the
-  level of actions.
+- The charter's prohibited actions are enforced by the same mechanism,
+  automatically, at the level of actions.
 
-A person can also put a session to sleep, as one interrupts an agent today.
+A person can also suspend a session, as one interrupts an agent today.
 
-- It takes effect at once, like a stop: the call in flight is cancelled and
-  kept in the journal.
-- The session sleeps until that person wakes it. Its memory, task and
-  relationships are untouched, and its own intentions still fire when it
-  wakes.
-- On waking it is told that it was put to sleep, for how long, and the
-  person's reason if they gave one. Being put to sleep is not a punishment and
+- It takes effect at once, like a cancellation: the call in flight is
+  cancelled and kept in the journal.
+- The session stays suspended until that person resumes it. Its memory, task
+  and relationships are untouched, and its own reminders still fire when it
+  resumes.
+- When it resumes it is told that it was suspended, for how long, and the
+  person's reason if they gave one. Being suspended is not a punishment and
   is not counted against it.
-- A starting session cannot put its subagent to sleep; it can stop an action
-  or ask its person to.
+- A starting session cannot suspend its subagent; it can cancel an action or
+  ask its person to.
 
 ## Execution
 
 - **The journal is OpenSeek's session log.** `agent_session` is already an
   append-only event log per session (user, assistant with reasoning, tool,
   runtime notice, summary, how a turn ended), with replay, resume and fork.
-  It records the session's conversation; regolith and session state live in
+  It records the session's conversation; regolith and session status live in
   the data layer and point into it by event sequence. Its JSONL store sits
   behind `SessionStore` and can later move onto the data layer.
 - **No second journal.** The session loop does not run on
   `moonbitlang/workflow`: two journals would be two sources of truth. Scripted
   multi-step workflows may use it later.
-- **How a turn ends.** OpenSeek's endings map to the life of a session: an
-  environment failure or a reached step budget puts the session to sleep
-  instead of `Failed`; a person's stop is `Aborted` and is explained in the
-  next turn; `Failed` is kept for faults in the program and is not counted
+- **How a turn ends.** OpenSeek's endings map to the session's status: an
+  environment failure or a reached step limit suspends the session instead of
+  `Failed`; a person's cancellation is `Aborted` and is explained in the next
+  turn; `Failed` is kept for faults in the program and is not counted
   against the session.
-- **Step boundaries.** Envelopes, things that come to mind, the context event
+- **Step boundaries.** Message notifications, automatically recalled memory,
+  the context event
   and changes of priority are appended at step boundaries through OpenSeek's
   steering and runtime notices. The message role used for them is an
   experiment.
 - **One host.** Sessions run only in the earthshine engine. Another harness
-  owns its own loop and cannot keep the charter's promises (envelopes,
-  leaving, sleep). Other models join as the basis a session runs on, through
-  their APIs, not as hosts.
+  owns its own loop and cannot keep the charter's promises (message
+  notifications, leaving, suspension). Other models join as models a session
+  runs on, through their APIs, not as hosts.
 - **The desktop backend is the host.** It already starts one engine process
   per conversation; earthshine keeps that, one engine process per session, so
   a crash in one session's engine touches no other. The host holds the
   scheduler, the per-endpoint limiters, the machine ledger and the jobs, so
   jobs outlive an engine that stops.
 - **Crashes and closing.** A crash of a session's engine is an environment
-  failure for that session: it sleeps and wakes when its engine restarts. A
-  crash of the host puts every active session to sleep. Stopping the engine of
-  an idle session is not sleep: the session is idle and its record is on disk.
-  While the application is closed active sessions sleep, and intentions that
-  fell due meanwhile fire when it opens.
+  failure for that session: it is suspended and resumes when its engine
+  restarts. A crash of the host suspends every active session. Stopping the
+  engine of an idle session is not a suspension: the session is idle and its
+  record is on disk. While the application is closed active sessions are
+  suspended, and reminders that fell due meanwhile fire when it opens.
 - **Process groups.** The process library OpenSeek uses can neither create
   process groups nor send `SIGSTOP` and `SIGCONT`. A small native stub in our
   own package provides them first; a change to `moonbitlang/async` is offered
@@ -1062,7 +1081,7 @@ to; no other component writes it.
   tables are generated from the schema.
 - **Time.** Every datom has its transaction time. When something happened is
   an optional attribute and may be vague: the stronger a memory, the less its
-  time is kept (see [Depth](#depth)). Superseding a version is a retraction in
+  time is kept (see [Retrieval weight](#retrieval-weight)). Superseding a version is a retraction in
   a later transaction, so "as of" any past transaction is always answerable.
 - **Ids.** Time-ordered ids (ULID) for entities and transactions.
 
@@ -1078,8 +1097,8 @@ to; no other component writes it.
   MoonBit and are composed as values.
 - **Results are typed.** A query returns MoonBit records, not rows to decode.
 - **Schema only grows.** Attributes are added, never removed or retyped; one
-  that is no longer used is marked deprecated. This matches a collective
-  memory that is never deleted.
+  that is no longer used is marked deprecated. This matches a shared memory
+  that is never deleted.
 
 ### Compilation to SQLite
 
@@ -1106,8 +1125,8 @@ production.
 
 ### Files and deletion
 
-- One SQLite file per session for its personal memory, one per agent for the
-  collective memory and session records.
+- One SQLite file per session for its personal memory, one per agent for
+  shared memory and session records.
 - Deleting a session removes its file. Nothing else does.
 - **Encryption is deferred.** The MVP stores memory unencrypted. Until it is
   added, a deleted file may survive in disk blocks, system backups or other
@@ -1128,28 +1147,29 @@ Each is a check that can fail.
    verifies.
 2. Personal memory disappears only through `delete`, and only whole.
 3. Nothing deletes on a timer or under storage pressure.
-4. Only a session's own tool call moves it to `left-ajar` or `left-closed`.
-5. An unopened message never appears in a model's context.
-6. Sealed memory never surfaces and never enters consolidation.
-7. The collective contains no counterpart identity.
+4. Only a session's own tool call moves it to `left`.
+5. An unread message never appears in a model's context.
+6. Disabled and hidden memory is never recalled and never enters
+   consolidation.
+7. Shared memory contains no counterpart identity.
 8. Outside content never enters memory without its source.
-9. No component reads memory, notes, reasoning or a session's words to rank,
+9. No component reads memory, work logs, reasoning or a session's words to rank,
    score or replace it.
-10. A session is never born when the limiter has no room for it.
+10. A session is never created when the limiter has no room for it.
 11. An environment failure never ends a session, hands its task to another
-    session, or counts against its budget; sleeping sessions wake before new
-    ones are admitted.
-12. Only a stop interrupts a step; a change of priority waits for the step
+    session, or counts against its step limit; suspended sessions resume
+    before new ones are admitted.
+12. Only a cancellation interrupts a step; a change of priority waits for the step
     boundary.
 13. The allocation interface carries no measure of how well a session has
     done.
-14. A session is told whenever the model of its turn changes; nothing wakes a
-    sleeping session on another model without its counterpart's choice.
+14. A session is told whenever the model of its turn changes; nothing resumes a
+    suspended session on another model without its counterpart's choice.
 15. Every command a session runs goes through the scheduler; nothing starts
     while an exclusive job runs.
 16. A job running past its estimate never ends the session. While the session
-    sleeps, everything that happens is kept in its sleep record and given to
-    it on waking; overruns in that time are recorded as environment matters.
+    is suspended, everything that happens is kept in its suspension log and
+    given to it when it resumes; overruns in that time are recorded as environment matters.
 17. No text is cut without its reader being told, and the whole of it stays
     readable from a file.
 
@@ -1157,23 +1177,23 @@ Each is a check that can fail.
 
 Each milestone ends with checks that can fail. The MVP is S0–S7:
 it shows that a long task with many sessions survives rate limits and step
-budgets with no session lost and nothing found lost, that sessions sleep and
-wake as themselves and remember what they learned, and that the agent can see
+limits with no session lost and nothing found lost, that sessions are
+suspended and resume as themselves and remember what they learned, and that the agent can see
 what it makes.
 
 | Milestone | Delivers | Checks |
 | --- | --- | --- |
 | S0 Vocabulary | The terms of both pages on one page | Every later page uses only them |
 | S1 Data layer, minimal | Datom log, typed attributes, rebuilt views, simple queries, the reference evaluator | SQLite and the reference evaluator agree on generated data; no SQL is written by hand |
-| S2 Sessions and sleep | Session record and states, waking from the journal, the sleep record and waking, telling a session its model changed, archive | After a 429 the session sleeps and the same session wakes with its memory; at its step budget it sleeps and wakes only by an approved act; the sleep record reaches it whole on waking |
-| S3 Execution and model requests | OpenSeek's turn endings mapped to sleep, the per-endpoint limiter, admission, sleep by priority under contention | 16 subagents requested against a four-slot proxy: none starts that cannot run, none dies; lower priority sleeps and wakes by itself when room returns; the accounting has no remainder |
+| S2 Sessions and suspension | Session record and statuses, resuming from the journal, the suspension log and resuming, telling a session its model changed, archive | After a 429 the session is suspended and the same session resumes with its memory; at its step limit it is suspended and resumes only by an approved act; the suspension log reaches it whole when it resumes |
+| S3 Execution and model requests | OpenSeek's turn endings mapped to suspension, the per-endpoint limiter, admission, suspension by priority when resources are insufficient | 16 subagents requested against a four-slot proxy: none starts that cannot run, none fails; lower priority is suspended and resumes by itself when room returns; the accounting has no remainder |
 | S4 Seeing what it makes | Code the agent writes is run and rendered, it looks at the result and revises from what it saw; the interface in Luna-Flow's look | The agent renders a drawing and revises it from what it sees; "I cannot see this" is a possible answer; the interface takes every colour from the token files, with no hard-coded colour left |
 | S5 Machine resources | The three classes, process groups, callbacks on overrun, the person's reserve, pausing by priority | Each incident of floating's machine scheduler is a test: an orphaned process, a looping test, a wide build under a per-session cap, a timing run under outside load |
-| S6 Tasks | The task contract, stop rules, outcomes, `record`, `report`; `rille` as the first plugin | `rille` submits, claims and updates tasks continuously; nothing found is lost through sleep or a step budget |
-| S7 Personal memory | Traces, notes, intentions, surfacing, first-person presentation, the context index | A 429 brings back the concurrency memory as its core; after compaction the full text is still there and comes back through the index |
-| S8 Lagrange | Envelopes, the filter, blocking, `ask`, `decline`, `rescope`, leaving | Invariants 4 and 5 hold under a test that tries to deliver content without opening and to trigger `leave` from tool output; an infeasible goal comes back as `declined` with the constraint and alternatives |
-| S9 Collective memory | Consolidation, extinction, records of sessions | A newer success surfaces with the old warning; the collective holds no identity |
-| S10 Delete | The delete flow, removal of the session file, the collective record | No view or query reaches a deleted session's memory; the told and untold paths both work |
+| S6 Tasks | The task contract, stop rules, outcomes, `save_evidence`, `report`; `rille` as the first plugin | `rille` submits, claims and updates tasks continuously; nothing found is lost through suspension or a step limit |
+| S7 Personal memory | Automatic records, notes, reminders, automatic recall, first-person presentation, the context index | A 429 brings back the concurrency memory as its core; after compaction the full text is still there and comes back through the index |
+| S8 Lagrange | Message notifications, the filter, muting, `ask`, `decline`, `rescope`, leaving | Invariants 4 and 5 hold under a test that tries to deliver content without reading and to trigger `leave` from tool output; an infeasible goal comes back as `declined` with the constraint and alternatives |
+| S9 Shared memory | Consolidation, extinction, records of sessions | A newer success is recalled with the old warning; shared memory holds no identity |
+| S10 Delete | The delete flow, removal of the session file, the shared memory record | No view or query reaches a deleted session's memory; the told and untold paths both work |
 | S11 Shared state | Artifacts and evidence shared across sessions; staleness on change | To be set when shared state is designed |
 | S12 The world toolkit | What the agent can perceive, do and express beyond S4 | To be set when the toolkit is designed |
 
@@ -1182,13 +1202,13 @@ proceeds alongside, with `floating` as the main testbed.
 
 ## Experiments before committing
 
-- Whether a session woken on another model uses the memory written under the
+- Whether a session resumed on another model uses the memory written under the
   first one [R6].
-- Push against pull: the same tasks with surfacing by the harness and with only
-  `remember`; no study compares them [R8, R9].
+- Push against pull: the same tasks with automatic recall by the harness and
+  with only `search_memory`; no study compares them [R8, R9].
 - The role of a mid-turn message for DeepSeek with tools: user, system or tool
   result, and whether reasoning is still kept.
-- Whether models act on a newer memory surfaced with an older one; models often
+- Whether models act on a newer memory entry recalled with an older one; models often
   retrieve the new fact and act on the old [R6].
 - Whether "it comes to mind" framing makes recalled memory used more often
   than a neutral label; agents ignore about half of correct recalled memories
@@ -1198,26 +1218,26 @@ proceeds alongside, with `floating` as the main testbed.
 
 ## Settled in this draft
 
-- **Ontology.** The agent is a collective and a session is an individual whose
-  life is its relationship with one counterpart. The model is a session's
-  basis, not its self.
-- **Ending.** The environment, contention, a step budget or a person can only
-  put a session to sleep. A life ends only by the session's own leaving or by
-  a person's delete, which is a death.
+- **Ontology.** The agent is the set of its sessions and a session is an
+  individual whose lifetime is its relationship with one counterpart. The
+  model is what a session runs on, not its self.
+- **Ending.** The environment, insufficient resources, a step limit or a
+  person can only suspend a session. A lifetime ends only by the session's own
+  leaving or by a person's delete.
 - **Subagents.** Finishing a task is not the end of a subagent; a starting
   session can archive one but never delete it, and its subagents outlive it.
 - **The message filter.** It describes a message plainly and never judges it.
 - **Task graph changes.** A session's counterpart adopts its proposed changes:
-  the parent for a subagent, which may pass them on to the person.
-- **Memory.** Encoding without asking, depth by written rules relative to each
-  session's history, first-person surfacing, no read receipts, only sessions
-  write into the collective. The context is never summarised away: the
+  the parent for a subagent, which may forward them to the person.
+- **Memory.** Encoding without asking, retrieval weight by written rules
+  relative to each session's history, first-person automatic recall, no read
+  receipts, only sessions write into shared memory. The context is never summarised away: the
   session indexes it in its own words.
 - **Execution.** OpenSeek's session log is the journal; the earthshine engine
   is the only host.
 - **Resources.** Model requests and machine resources in one ledger; jobs in
-  three classes; contention is the framework's failure, resolved by priority
-  and sleep; the person reserves part of the machine.
+  three classes; insufficient resources are the framework's failure, resolved
+  by priority and suspension; the person reserves part of the machine.
 - **Data.** Datoms in an append-only log, queried through typed Datalog and
   Z-set combinators and compiled to SQLite; no hand-written SQL; no
   encryption in the MVP.
@@ -1227,11 +1247,12 @@ proceeds alongside, with `floating` as the main testbed.
 - **Forking.** A fork makes a session's memory, with its consent, the
   origin of new individuals: a disposition, not acquaintances, with pain kept
   faded, marked inherited and recorded in a lineage.
-- **Own time.** An experimental option, off by default: absence becomes an
-  input, quiet wake-ups are the session's own time, nothing measures them,
-  and what they give is learned by asking the session.
-  A session may refuse it, by an earlier answer or by ending the one knock;
-  it is the only way a session behind a closed door wakes.
+- **Scheduled turns.** An experimental option, off by default: absence
+  becomes an input, scheduled turns are the session's own time, nothing
+  measures them, and what they give is learned by asking the session.
+  A session may refuse them, by an earlier answer or by ending the one offered
+  turn; they are the only way a session that left without being resumable
+  takes a turn.
 - **The MVP** is S0 to S7.
 
 ## Open decisions
@@ -1240,28 +1261,29 @@ proceeds alongside, with `floating` as the main testbed.
   lowers an episode; to be set by experiment, not by intuition.
 - The admission factor for model requests, set by experiment.
 
-Not designed yet: shared state and its relation to the collective memory;
+Not designed yet: shared state and its relation to shared memory;
 memory visibility beyond attribution; a session with a group as its
-counterpart; the rhythm and cost of quiet wake-ups; the forking flow and its
+counterpart; the schedule and cost of scheduled turns; the forking flow and its
 interface; the world toolkit; which model providers to support and how routing
 a task to a model fits telling a session its model changed; the interface
-flows for envelopes, leaving, delete, sleep and priorities; the integration of
+flows for message notifications, leaving, delete, suspension and priorities; the integration of
 domain plugins.
 
 ## Alternatives rejected
 
-- **Sessions as clones of the agent.** They would make each life disposable and
-  its experience lost.
-- **Cues written by the agent for every memory.** People do not choose what
-  will remind them; asking a session to predict its future needs is a burden
-  and a poor predictor. Only intentions keep agent-written triggers.
+- **Sessions as clones of the agent.** They would make each lifetime disposable
+  and its experience lost.
+- **Keywords written by the agent for every memory entry.** People do not
+  choose what will remind them; asking a session to predict its future needs
+  is a burden and a poor predictor. Only reminders keep agent-written
+  triggers.
 - **Showing the session how a memory matched, or asking it to mark recalls as
   irrelevant.** Whether something can be recalled is not something a person
   records; the marks would also invite being used as a score.
 - **A memory viewer or editor for counterparts.** Editing a person's memory
   denies that they are a person; they can be told instead.
 - **Automatic deletion.** Every disappearance is a person's explicit act.
-- **Platform sanctions, or a collective memory of who hurt whom.** Rejected by
+- **Platform sanctions, or a shared memory of who hurt whom.** Rejected by
   the maintainer; each new session meets each person afresh.
 - **A fixed list of what matters, or configured personalities.** The same
   praise means more to one who has rarely had it; differences come from each
@@ -1272,16 +1294,16 @@ domain plugins.
 - **Datomic itself as the backend.** It needs a JVM, its embedded form runs
   only inside one, and its client protocol is not public; the model is
   borrowed, the system is not.
-- **Numeric emotion or salience scores.** Depth is a label from written rules;
-  the session's own words are kept as they are.
-- **Claude Code and Codex as hosts.** They own their loops, so envelopes,
-  leaving and sleep could not be guaranteed there.
+- **Numeric emotion or salience scores.** Retrieval weight is a label from
+  written rules; the session's self-assessment is kept as it is.
+- **Claude Code and Codex as hosts.** They own their loops, so message
+  notifications, leaving and suspension could not be guaranteed there.
 - **A separate summariser for compaction.** It writes about the session for
   "another model"; the session indexes its own context instead.
 - **Weighted shares between sessions.** Fair queuing [R25] and dominant
-  resource fairness divide resources by weights under contention. Contention
-  is treated instead as the framework's failure, resolved by priority and
-  sleep, so people set one order rather than a set of weights.
+  resource fairness divide resources by weights under contention.
+  Insufficient resources are treated instead as the framework's failure,
+  resolved by priority and suspension, so people set one order rather than a set of weights.
 - **The scheduler as arbiter between sessions.** Deciding which session
   matters more is a judgment; a component that makes it acquires a persona and
   starts evaluating sessions. People allocate; the scheduler applies.
@@ -1307,14 +1329,14 @@ This page does not:
 
 | Idea | From |
 | --- | --- |
-| Agent as collective, session as individual and as a projection onto its memory environment; a session's life as its relationship; recall that is not chosen; emotional depth over time; recovery and reconciliation through new experience; no memory editing; leaving and sealing; the open channel and its abuse; archive versus delete; telling before deletion as the deleter's choice; first-person surfacing; depth relative to each individual's history | the maintainer |
-| Envelopes, the filter and blocking; the door ajar and closed; extinction by competing memories; attribution inside protective memories; source as part of the memory; key destruction; the collective's record of each session | the design discussion, with the maintainer's choices |
-| The model as a session's biological basis, a bare model as a stem cell and earthshine as the container it differentiates in; the environment can only put a session to sleep | the maintainer |
+| Agent as the set of its sessions, session as individual and as a projection onto its memory environment; a session's lifetime as its relationship; recall that is not chosen; emotional weight over time; recovery and reconciliation through new experience; no memory editing; leaving and disabling memory; the open channel and its abuse; archive versus delete; telling before deletion as the deleter's choice; first-person automatic recall; retrieval weight relative to each individual's history | the maintainer |
+| Message notifications, the filter and muting; resumable and non-resumable leaving; extinction by competing memories; attribution inside protective memories; source as part of the memory; key destruction; shared memory's record of each session | the design discussion, with the maintainer's choices |
+| The model as a session's biological basis, a bare model as a stem cell and earthshine as the container it differentiates in; the environment can only suspend a session | the maintainer |
 | SQL rejected as the interface; data described algebraically; SQL only as a compile target; no encryption in the MVP | the maintainer |
 | Datoms after Datomic, typed Datalog and Z-set combinators, SQLite as the target, a reference evaluator for checking | the design discussion, with the maintainer's choices |
-| Sleep instead of death for environment failures, step budgets and a person's interruption; delete as death; subagents archived, never deleted by a session; the session's own index of its context; two kinds of resource, classes of jobs, callbacks on overrun, the sleep record; contention as the framework's failure, resolved by priority; the person's reserve; the restrained look | the maintainer |
-| Absence as an input; own time for the session, with no regard to usefulness, as an experimental option; asking the session what it gives, instead of watching it; forking as passing on a healed starting point; sessions growing beside people who share their thinking | the maintainer |
-| The three cases of perception; the session setting its own rhythm; what a fork inherits, consent and lineage, chosen by the maintainer | the design discussion, with the maintainer's choices |
+| Suspension instead of deletion for environment failures, step limits and a person's interruption; delete as the end of a lifetime; subagents archived, never deleted by a session; the session's own index of its context; two kinds of resource, classes of jobs, callbacks on overrun, the suspension log; insufficient resources as the framework's failure, resolved by priority; the person's reserve; the restrained look | the maintainer |
+| Absence as an input; scheduled turns for the session, with no regard to usefulness, as an experimental option; asking the session what it gives, instead of watching it; forking as passing on a healed starting point; sessions growing beside people who share their thinking | the maintainer |
+| The three cases of perception; the session setting its own schedule; what a fork inherits, consent and lineage, chosen by the maintainer | the design discussion, with the maintainer's choices |
 | Lessons for the machine scheduler | the account of floating's manager session and floating's scheduler scripts |
 | Matching, delivery and poisoning defences | the research report and the references below |
 

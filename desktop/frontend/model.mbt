@@ -170,9 +170,6 @@ const WorkSidebarLayoutStorageKey : String = "openseek.work_sidebar_layout"
 const ThemeStorageKey : String = "openseek.theme"
 
 ///|
-const FpsOverlayStorageKey : String = "openseek.fps_overlay"
-
-///|
 const MinimalTranscriptStorageKey : String = "openseek.minimal_transcript"
 
 ///|
@@ -629,7 +626,6 @@ priv struct RunState {
   // nothing persists a sub-run's progress, so a reload mid-turn shows the
   // tool call pending with no lane under it.
   subruns : Array[@subrun.Lane]
-  usage_tokens : Int32
 }
 
 ///|
@@ -641,7 +637,6 @@ fn RunState::empty() -> RunState {
     retrying: None,
     reasoning_frontier: 0,
     subruns: [],
-    usage_tokens: 0,
   }
 }
 
@@ -729,11 +724,6 @@ priv struct Conversation {
   // not looked since: the sidebar's running pulse settles into a solid dot
   // (accent for success, warn otherwise) until the conversation is opened.
   unseen_finish : Bool
-  // When this page saw the current run begin, for the composer row's elapsed
-  // span. `None` whenever that moment is not this page's to know — a run
-  // adopted from a reconnect started before we were watching, and guessing
-  // from the moment we noticed would report a wrong, always-too-short age.
-  run_started_ms : Double?
   // The git branch checked out in the workspace, reported by the host's
   // `workspace_branch` op — display only (composer chip). `None` until a probe
   // answers (or when it fails); `Some("")` when the workspace is not a
@@ -1459,7 +1449,6 @@ priv struct Model {
   system_dark : Bool
   display : DisplayPreferences
   locale : @i18n.Locale
-  fps_overlay_enabled : Bool
   // Whether the viewport is phone-narrow (at most `NarrowBreakpoint` wide).
   // Seeded from the window at startup and kept fresh by the resize
   // subscription; the value must agree with index.html's one mobile media
@@ -1792,7 +1781,6 @@ priv enum Msg {
     tree_layout~ : String?,
     theme~ : String?,
     font_size~ : String?,
-    fps_overlay_enabled~ : Bool,
     minimal_transcript~ : Bool,
     model~ : String?,
     conversation_approvals~ : String?,
@@ -1953,7 +1941,6 @@ priv enum Msg {
   LanguageChanged(String, Array[String])
   SystemLanguagesChanged(Array[String])
   LanguageStorageFailed(String)
-  FpsOverlayChanged(Bool)
   MinimalTranscriptChanged(Bool)
   // A Settings selection changes the shared app/editor/terminal type scale.
   FontSizeChanged(String)
@@ -2015,6 +2002,12 @@ priv enum Msg {
     draft~ : @composer.Draft,
   )
   ForkRequested(slot~ : String, through~ : Int32)
+  // The person answered one of the session's requests from its card.
+  RequestAnswerChosen(
+    slot~ : String,
+    id~ : String,
+    answer~ : @wire.RequestAnswer,
+  )
   ForkCompleted(
     ConversationFork,
     Result[@protocol.SessionForkReply, String],
@@ -2359,7 +2352,7 @@ priv enum DeviceMsg {
   )
   // "Send now" did not reach the host, or the host refused it: the run keeps
   // going and the message stays queued.
-  QueueSendNowRejected(
+  QueueInterruptRejected(
     session~ : String,
     submission_id~ : String,
     run_id~ : String,
@@ -2435,13 +2428,9 @@ priv enum DeviceMsg {
   )
   // The host's `subrun.progress` broadcast: a running sub-run advanced. Not
   // durable and not lifecycle — the raw stream's brackets own the sub-run's
-  // start and end, and this only refreshes what it is doing in between.
-  SubrunProgressed(
-    id~ : String,
-    session~ : String,
-    steps~ : Int32,
-    activity~ : String,
-  )
+  // start and end, and this only refreshes what it is doing in between. The
+  // payload's step count is not carried: it is not shown.
+  SubrunProgressed(id~ : String, session~ : String, activity~ : String)
   // The host's `workflow.entry` broadcast: one resolved call of a workflow a
   // snippet is running, read from the run's journal. Routed to the parent
   // conversation by the entry's own session, like sub-run progress.
@@ -2734,7 +2723,6 @@ fn empty_conversation(
     last_run_id: None,
     controls: @engine_session.State::empty(),
     unseen_finish: false,
-    run_started_ms: None,
     branch: None,
     diffstat: None,
     diffstat_hint: None,
@@ -2884,7 +2872,6 @@ fn initial_model(
       work_sidebar_layout: BrowseByProject,
     },
     locale: English,
-    fps_overlay_enabled: false,
     narrow,
     // An iPhone keeps its native drawer when rotation exposes a wide viewport.
     sidebar: { desktop_open: !native_sidebar, drawer_open: false, },
@@ -3598,8 +3585,7 @@ fn Model::display_status(self : Model) -> Status {
         Some(NoRun(ended=Some(RunErrored))) => Errored
         Some(NoRun(ended=Some(RunFinished(outcome)))) => Finished(outcome)
         Some(Starting(..)) => Starting
-        Some(Open(stage=Opened, ..)) => Running
-        Some(Open(stage=AtStep(step), ..)) => Step(step)
+        Some(Open(stage=Opened | AtStep(_), ..)) => Running
         Some(Open(stage=Cancelling, ..)) => Cancelling
       }
   }
@@ -4511,17 +4497,16 @@ fn Conversation::visible_subruns(self : Conversation) -> Array[@subrun.Lane] {
 }
 
 ///|
-/// Baseline progress from the run phase and its reported step. Neither an
-/// open run nor a step event is evidence of a live reasoning stream.
+/// Baseline progress from the run phase. Neither an open run nor a step event
+/// is evidence of a live reasoning stream.
 fn Conversation::run_heartbeat(
   self : Conversation,
 ) -> @transcript.RunHeartbeat? {
-  let (stage, step) : (@transcript.RunStage, Int32?) = match self.run {
+  let stage : @transcript.RunStage = match self.run {
     NoRun(..) => return None
-    Starting(..) => (Starting, None)
-    Open(stage=Opened, ..) => (Working, None)
-    Open(stage=AtStep(step), ..) => (Working, step)
-    Open(stage=Cancelling, ..) => (Stopping, None)
+    Starting(..) => Starting
+    Open(stage=Opened | AtStep(_), ..) => Working
+    Open(stage=Cancelling, ..) => Stopping
   }
   // A pending retry replaces the step wording; a Stop already sent still wins.
   let stage : @transcript.RunStage = if self.turn.retrying is Some(retrying) &&
@@ -4534,12 +4519,7 @@ fn Conversation::run_heartbeat(
   } else {
     stage
   }
-  Some({
-    stage,
-    step,
-    started_ms: self.run_started_ms,
-    tokens: self.turn.usage_tokens,
-  })
+  Some({ stage, })
 }
 
 ///|
@@ -5129,9 +5109,6 @@ priv enum Status {
   Starting
   Running
   Cancelling
-  // The engine's 1-based step counter; `None` for an engine build that does
-  // not number its steps.
-  Step(Int32?)
   Failed
   Errored
   Finished(RunOutcome)
@@ -5151,7 +5128,6 @@ fn Status::label(self : Status, locale~ : @i18n.Locale = English) -> String {
     Starting => shell_text(locale, StatusStarting)
     Running => shell_text(locale, StatusRunning)
     Cancelling => shell_text(locale, StatusCancelling)
-    Step(step) => shell_text(locale, StatusStep(step))
     Failed => shell_text(locale, StatusFailed)
     Errored => shell_text(locale, StatusErrored)
     Finished(outcome) => outcome.label(locale~)
@@ -5164,12 +5140,7 @@ fn Status::kind(self : Status) -> StatusKind {
   match self {
     WaitingBridge | Reconnecting | Loading | ReadOnly => Neutral
     Ready => Ok
-    SetupRequired
-    | ApiKeyRequired
-    | Starting
-    | Running
-    | Cancelling
-    | Step(_) => Warn
+    SetupRequired | ApiKeyRequired | Starting | Running | Cancelling => Warn
     Failed | Errored | Unavailable(_) => Danger
     Finished(outcome) => if outcome is Completed { Ok } else { Warn }
   }

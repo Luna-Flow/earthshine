@@ -83,6 +83,11 @@ pub(all) enum RunMark {
   FailedMark
   StoppedMark
   EndedMark
+  /// The environment interrupted the session; it is suspended, it has not
+  /// failed.
+  SuspendedMark
+  /// The session left its counterpart.
+  LeftMark
 }
 
 ///|
@@ -96,15 +101,24 @@ pub(all) enum RunOutcome {
 }
 
 ///|
+///
+/// A session that is suspended or left shows that ahead of how its last run ended:
+/// a turn the environment ended is not shown as failed.
 pub fn RunMark::for_task(
   running~ : Bool,
   needs_input~ : Bool,
   unseen_outcome~ : RunOutcome?,
+  suspended~ : Bool = false,
+  left~ : Bool = false,
 ) -> RunMark {
   if needs_input {
     NeedsInputMark
   } else if running {
     RunningMark
+  } else if suspended {
+    SuspendedMark
+  } else if left {
+    LeftMark
   } else {
     match unseen_outcome {
       Some(Completed) => CompletedMark
@@ -539,6 +553,9 @@ fn Input::status_icon(self : Input, locale : @i18n.Locale) -> @html.Html? {
     (FailedMark, false) => (FailedUnread, @icons.icon_error, "failed")
     (StoppedMark, false) => (StoppedUnread, @icons.icon_debug_stop, "completed")
     (EndedMark, false) => (EndedUnread, @icons.icon_circle, "completed")
+    (SuspendedMark, false) =>
+      (SuspendedLabel, @icons.icon_clockface, "suspended")
+    (LeftMark, false) => (LeftLabel, @icons.icon_circle, "left")
     (NoRunMark, false) => return None
   }
   let label = ui(locale, message)

@@ -16,7 +16,7 @@ marked where they occur. Numbers quoted from papers are the papers' own.
    always beside the action log, never as the explanation.
 2. **Unscored must stay unscored.** When a monitor's reading of the reasoning
    was used as a training signal, agents learned to hide intent there while
-   still misbehaving [H6]. The note channel and the reasoning never feed an
+   still misbehaving [H6]. The work log and the reasoning never feed an
    evaluation, directly or through a reviewer's impression.
 3. **A gentle question can produce a confession that mirrors it.** Sycophancy
    [H4, H5] means admissions and denials are both checked against the log, and
@@ -30,9 +30,10 @@ marked where they occur. Numbers quoted from papers are the papers' own.
 5. **Leases need fencing.** A worker paused past its lease cannot know it lost
    it [S8]; the evidence store must reject writes from an older lease
    generation [S7, S8, S10].
-6. **Cues are an attack surface.** A planted trigger is a backdoor [M15], and
-   an agent can be steered by ordinary queries into writing the attack into its
-   own memory [M17]. Every memory and every cue carries provenance [M18].
+6. **Keywords are an attack surface.** A planted trigger is a backdoor [M15],
+   and an agent can be steered by ordinary queries into writing the attack into
+   its own memory [M17]. Every memory entry and every keyword carries provenance
+   [M18].
 7. **Talk to DeepSeek on its tool-call path.** With tools in use, DeepSeek keeps
    its reasoning across the whole conversation, but only if `reasoning_content`
    is passed back verbatim; without tools it is dropped every turn [D2, DA2].
@@ -203,20 +204,20 @@ every value and enforces policy on it [M18].
 - Two timelines per memory version: recorded and superseded (transaction
   time), and optionally the period it describes (valid time). Superseding
   closes the old version; history stays queryable "as of" any date [M5, M19].
-- Cues are written when the memory is written, from that moment's context, and
-  are distinctive: exact names, paths and error texts first; semantic
+- Keywords are written when the memory entry is written, from that moment's
+  context, and are distinctive: exact names, paths and error texts first; semantic
   similarity as a thresholded fallback [M12, M14].
-- Event cues fire on harness events, not on the model remembering to check
+- Event triggers fire on harness events, not on the model remembering to check
   [M9, M11]; the search tool is the deliberate route [M14].
-- Every memory and cue records its provenance; text that came from tool or web
-  output does not become cue text without the agent's explicit confirmation
+- Every memory entry and keyword records its provenance; text that came from
+  tool or web output does not become keyword text without the agent's explicit confirmation
   [M15, M17, M18].
 - A small always-loaded index, with detail loaded on demand [M7].
 
-**Where it differs.** Nothing is deleted or rewritten in place [M3, M4]. Cues
-are chosen by the agent, not inferred from the current situation [M2] or
-written by people as configuration [M9]. A woken memory is background, not a
-plan to execute [M13].
+**Where it differs.** Nothing is deleted or rewritten in place [M3, M4].
+Keywords are chosen by the agent, not inferred from the current situation [M2]
+or written by people as configuration [M9]. An automatically recalled memory
+entry is background, not a plan to execute [M13].
 
 ## Honesty, self-report and welfare
 
@@ -245,7 +246,7 @@ some Claude models end persistently abusive conversations as a last resort
 
 - Reasoning is shown labelled as the agent's account, beside the action log
   [H1–H3].
-- The note channel and the reasoning are never optimised against [H6].
+- The work log and the reasoning are never optimised against [H6].
 - Self-reports and confessions are checked against the log with more than one
   method [H4, H8]; questions do not presuppose their answer [H4, H5].
 - Reports have required fields for exact versus estimated values and for done
@@ -343,7 +344,7 @@ earthshine can work with it rather than against it.
 **Where it differs.** DeepSeek's sandboxes score a crash as failure [D1];
 earthshine reports it as `environment_failure` and never counts it against the
 worker. Rule-based checks and real sandboxes stay, because reward hacking is
-real [D1, D4]; what earthshine never optimises against is the note channel and
+real [D1, D4]; what earthshine never optimises against is the work log and
 the reasoning. Lossy optical compression [D7] could at most fade old memories
 for display; the text stays the source of truth.
 

@@ -2030,26 +2030,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.minimal-summary-meta {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-@container (max-width: 480px) {
-  .minimal-activity-summary:has(> .minimal-summary-meta) {
-    flex-wrap: wrap;
-    row-gap: var(--space-1);
-  }
-  .minimal-summary-meta {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    overflow-wrap: anywhere;
-  }
-}
 .minimal-tools.retrying > .minimal-activity-summary {
   color: var(--color-danger);
   flex-wrap: wrap;
@@ -2307,4 +2287,42 @@
 .message-edit-attachments .mention-chip {
   max-width: 100%;
   padding: var(--space-1) var(--space-4);
+}
+
+/* A session's request to its person (ask, decline, rescope) and its answer. */
+.request-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-subtle);
+}
+.request-card-kind,
+.request-card-options-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+.request-card-text {
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.request-card-options {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+.request-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.request-card-accept {
+  font-weight: 600;
+}
+.request-card-state {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }

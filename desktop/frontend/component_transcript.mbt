@@ -393,11 +393,7 @@ fn cloud_transcript_run(
   awaiting_answer~ : Bool = false,
 ) -> @transcript.RunHeartbeat? {
   let run = if conversation.sending || conversation.generating {
-    Some(
-      conversation
-      .run_heartbeat()
-      .unwrap_or({ stage: Working, step: None, started_ms: None, tokens: 0, }),
-    )
+    Some(conversation.run_heartbeat().unwrap_or({ stage: Working, }))
   } else {
     None
   }

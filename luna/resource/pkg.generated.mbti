@@ -13,9 +13,9 @@ pub fn authorize(@vocab.Actor, Array[String], Scope, Vocabulary) -> Authorizatio
 
 pub fn decide(RetryParams, @vocab.EndpointId, Int32, Int32, @vocab.Span?, Double) -> RetryDecision
 
-pub fn to_sleep(Array[Claimant], Int32) -> Array[@vocab.SessionId]
+pub fn resume_order(Array[SuspendedSession], Int32) -> Array[@vocab.SessionId]
 
-pub fn wake_order(Array[Sleeper], Int32) -> Array[@vocab.SessionId]
+pub fn to_suspend(Array[Claimant], Int32) -> Array[@vocab.SessionId]
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -165,7 +165,7 @@ pub(all) enum Response {
 #derive(Eq, @debug.Debug)
 pub(all) enum RetryDecision {
   RetryAfter(@vocab.Span)
-  Sleep(@vocab.SleepCause)
+  Suspend(@vocab.SuspendReason)
   NotRetryable(status~ : Int32)
 }
 
@@ -191,10 +191,10 @@ pub(all) struct Scope {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) struct Sleeper {
+pub(all) struct SuspendedSession {
   id : @vocab.SessionId
   priority : @vocab.Priority
-  slept : @vocab.Instant
+  suspended_at : @vocab.Instant
 }
 
 #derive(Eq, @debug.Debug)

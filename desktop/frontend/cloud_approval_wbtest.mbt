@@ -71,7 +71,7 @@ test "a Cloud approval question asks for attention until it is answered" {
     asked
     .cloud_conversation()
     .bind(conversation => cloud_transcript_run(conversation))
-    is Some({ stage: AwaitingApproval, .. }),
+    is Some({ stage: AwaitingApproval, }),
   )
   assert_eq(asked.notification_badge_count(), before + 1)
   let needs_input = @conversation.RunMark::for_task(
@@ -106,7 +106,7 @@ test "a Cloud approval question asks for attention until it is answered" {
     answered
     .cloud_conversation()
     .bind(conversation => cloud_transcript_run(conversation))
-    is Some({ stage: Working, .. }),
+    is Some({ stage: Working, }),
   )
   assert_eq(answered.notification_badge_count(), before)
   assert_eq(

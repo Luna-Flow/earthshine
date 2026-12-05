@@ -473,15 +473,14 @@ test "Cloud reasoning settles into one canonical assistant and rejects late frag
 }
 
 ///|
-test "Cloud stage and usage use validated per-response values rather than cumulative or missing counters" {
+test "Cloud stage follows step, usage and retry events" {
   let sending = progress_test_state()
   assert_true(
-    sending.conversations["session"].heartbeat is Some({ stage: Starting, .. }),
+    sending.conversations["session"].heartbeat is Some({ stage: Starting, }),
   )
   let started = sending.progress_test_event(1, "task_started", {})
   assert_true(
-    started.conversations["session"].heartbeat
-    is Some({ stage: Working, step: None, .. }),
+    started.conversations["session"].heartbeat is Some({ stage: Working, }),
   )
   let step = started.progress_test_event(2, "step", { "step": 3 })
   let used = step.progress_test_event(3, "usage", {
@@ -494,8 +493,7 @@ test "Cloud stage and usage use validated per-response values rather than cumula
     },
   })
   assert_true(
-    used.conversations["session"].heartbeat
-    is Some({ stage: Working, step: Some(3), started_ms: None, tokens: 120, }),
+    used.conversations["session"].heartbeat is Some({ stage: Working, }),
   )
   let malformed_usage : Array[Json] = [
     { "usage": { "prompt_tokens": 200 } },
@@ -523,13 +521,7 @@ test "Cloud stage and usage use validated per-response values rather than cumula
   })
   assert_true(
     retry.conversations["session"].run_heartbeat()
-    is Some(
-      {
-        stage: Retrying(attempt=1, max_attempts=3, reason="network"),
-        tokens: 120,
-        ..
-      },
-    ),
+    is Some({ stage: Retrying(attempt=1, max_attempts=3, reason="network"), }),
   )
   let response = retry.progress_test_event(6, "usage", {
     "usage": {
@@ -542,10 +534,7 @@ test "Cloud stage and usage use validated per-response values rather than cumula
   })
   assert_true(
     response.conversations["session"].run_heartbeat()
-    is Some({ stage: Working, step: Some(3), tokens: 230, .. }),
-  )
-  assert_true(
-    response.conversations["session"].heartbeat is Some({ tokens: 230, .. }),
+    is Some({ stage: Working, }),
   )
   let finished = response.progress_test_event(7, "task_finished", {
     "status": "completed",
@@ -567,7 +556,7 @@ test "Cloud retry ends on same-step progress without waiting for another step" {
     })
   assert_true(
     retry.conversations["session"].run_heartbeat()
-    is Some({ stage: Retrying(..), .. }),
+    is Some({ stage: Retrying(..), }),
   )
   let background = retry.progress_test_event(4, "auto_compaction_started", {
     "from_sequence": 1,
@@ -575,7 +564,7 @@ test "Cloud retry ends on same-step progress without waiting for another step" {
   })
   assert_true(
     background.conversations["session"].run_heartbeat()
-    is Some({ stage: Retrying(..), .. }),
+    is Some({ stage: Retrying(..), }),
   )
   let progress : Array[(String, Json)] = [
     ("reasoning_delta", { "content": "thinking" }),
@@ -596,7 +585,7 @@ test "Cloud retry ends on same-step progress without waiting for another step" {
     let recovered = retry.progress_test_event(4, kind, data)
     assert_true(
       recovered.conversations["session"].run_heartbeat()
-      is Some({ stage: Working, step: Some(3), .. }),
+      is Some({ stage: Working, }),
     )
   }
 }

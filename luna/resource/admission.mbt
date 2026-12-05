@@ -1,5 +1,5 @@
 ///|
-/// A session that holds a share of an endpoint, as contention sees it.
+/// A session that holds a share of an endpoint, as admission sees it.
 #derive(Eq, Debug)
 pub(all) struct Claimant {
   id : @vocab.SessionId
@@ -17,30 +17,30 @@ pub(all) enum Admission {
 }
 
 ///|
-/// Admits a new session only while `active + waking < limit * factor`.
-/// Sleeping sessions that are waking are counted first, so living sessions
-/// come before new ones. Nobody is put to sleep by a refusal.
+/// Admits a new session only while `active + resuming < limit * factor`.
+/// Suspended sessions that are resuming are counted first, so existing sessions
+/// come before new ones. Nobody is suspended by a refusal.
 pub fn admit(
   limit : Int32,
   factor : Double,
   active : Int32,
-  waking : Int32,
+  resuming : Int32,
 ) -> Admission {
   let ceiling = limit.to_double() * factor
-  if (active + waking).to_double() < ceiling {
+  if (active + resuming).to_double() < ceiling {
     Admit
   } else {
     Wait(
-      constraint="\{active} active and \{waking} waking sessions already fill the endpoint's current limit of \{limit} (factor \{factor})",
+      constraint="\{active} active and \{resuming} resuming sessions already fill the endpoint's current limit of \{limit} (factor \{factor})",
     )
   }
 }
 
 ///|
-/// Who sleeps when `claimants` exceed `room`: the lowest priority first, and
+/// Who is suspended when `claimants` exceed `room`: the lowest priority first, and
 /// among equals the most recently admitted, until the rest fit. Empty when
 /// demand fits.
-pub fn to_sleep(
+pub fn to_suspend(
   claimants : Array[Claimant],
   room : Int32,
 ) -> Array[@vocab.SessionId] {
@@ -62,27 +62,27 @@ pub fn to_sleep(
 }
 
 ///|
-/// A sleeping session as waking sees it.
+/// A suspended session as resuming sees it.
 #derive(Eq, Debug)
-pub(all) struct Sleeper {
+pub(all) struct SuspendedSession {
   id : @vocab.SessionId
   priority : @vocab.Priority
-  slept : @vocab.Instant
+  suspended_at : @vocab.Instant
 }
 
 ///|
-/// Who wakes into `room` free places: the highest priority first, and among
-/// equals in the order they fell asleep. At most `room` ids.
-pub fn wake_order(
-  sleepers : Array[Sleeper],
+/// Who resumes into `room` free places: the highest priority first, and among
+/// equals in the order they were suspended. At most `room` ids.
+pub fn resume_order(
+  suspended : Array[SuspendedSession],
   room : Int32,
 ) -> Array[@vocab.SessionId] {
   let take = if room < 0 { 0 } else { room }
-  let order = sorted(sleepers, fn(a, b) {
+  let order = sorted(suspended, fn(a, b) {
     if a.priority != b.priority {
       a.priority.before(b.priority)
-    } else if a.slept != b.slept {
-      a.slept < b.slept
+    } else if a.suspended_at != b.suspended_at {
+      a.suspended_at < b.suspended_at
     } else {
       a.id < b.id
     }

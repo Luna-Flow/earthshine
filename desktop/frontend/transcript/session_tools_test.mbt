@@ -1,27 +1,33 @@
 ///|
-test "a stored session hides the private mail tools and keeps the rest" {
+test "a stored session hides the hidden message tools and keeps the rest" {
   let events =
-    #|{"sequence":1,"item":{"kind":"assistant","payload":{"content":"","tool_calls":[{"id":"o","name":"open","arguments":"{\"envelope\":\"e1\"}"},{"id":"b","name":"block","arguments":"{}"},{"id":"u","name":"unblock","arguments":"{}"},{"id":"a","name":"announce_held","arguments":"{}"},{"id":"n","name":"note","arguments":"{\"text\":\"remember\"}"}]}}},
-    #|{"sequence":2,"item":{"kind":"tool_result","payload":{"tool_call_id":"o","tool_name":"open","content":"the letter","is_error":false}}},
-    #|{"sequence":3,"item":{"kind":"tool_result","payload":{"tool_call_id":"n","tool_name":"note","content":"Stored.","is_error":false,"brief":"noted"}}},
-    #|{"sequence":4,"item":{"kind":"assistant","payload":{"content":"","tool_calls":[{"id":"o2","name":"open","arguments":"{}"}]}}},
-    #|{"sequence":5,"item":{"kind":"tool_result","payload":{"tool_call_id":"o2","tool_name":"open","content":"another letter","is_error":false}}}
+    #|{"sequence":1,"item":{"kind":"assistant","payload":{"content":"","tool_calls":[{"id":"o","name":"read_message","arguments":"{\"message\":\"m1\"}"},{"id":"b","name":"mute","arguments":"{}"},{"id":"u","name":"unmute","arguments":"{}"},{"id":"a","name":"list_muted","arguments":"{}"},{"id":"n","name":"log","arguments":"{\"text\":\"remember\"}"}]}}},
+    #|{"sequence":2,"item":{"kind":"tool_result","payload":{"tool_call_id":"o","tool_name":"read_message","content":"the letter","is_error":false}}},
+    #|{"sequence":3,"item":{"kind":"tool_result","payload":{"tool_call_id":"n","tool_name":"log","content":"Stored.","is_error":false,"brief":"logged"}}},
+    #|{"sequence":4,"item":{"kind":"assistant","payload":{"content":"","tool_calls":[{"id":"o2","name":"read_message","arguments":"{}"}]}}},
+    #|{"sequence":5,"item":{"kind":"tool_result","payload":{"tool_call_id":"o2","tool_name":"read_message","content":"another letter","is_error":false}}}
   let items = transcript_from_session(session_reply(events))
-  // A response that only opened an envelope leaves nothing behind.
+  // A response that only read a message leaves nothing behind.
   inspect(items.length(), content="1")
   guard items[0].kind is @transcript.Assistant(calls=[note], ..) else {
-    fail("expected only the note call")
+    fail("expected only the log call")
   }
-  assert_eq(note.name, "note")
-  assert_true(note.outcome is @transcript.Done(brief=Some("noted"), ..))
+  assert_eq(note.name, "log")
+  assert_true(note.outcome is @transcript.Done(brief=Some("logged"), ..))
   for item in items {
     assert_false(item.text().unwrap_or("").contains("letter"))
   }
 }
 
 ///|
-test "the live stream drops results of the private mail tools" {
-  for name in ["open", "block", "unblock", "announce_held"] {
+test "the live stream drops results of the hidden message tools" {
+  for
+    name in [
+      "read_message", "mute", "unmute", "list_muted", "write_memory", "search_memory",
+      "read_memory", "set_reminder",
+      // Names stored before the glossary rename.
+       "open", "block", "unblock", "announce_held", "remember", "recall", "remind_me",
+    ] {
     assert_true(
       @transcript.decode_engine_event(
         event_fields({
@@ -46,7 +52,7 @@ test "the live stream drops results of the private mail tools" {
       is None,
     )
   }
-  for name in ["note", "leave", "come_back"] {
+  for name in ["log", "leave", "rejoin"] {
     assert_true(
       @transcript.decode_engine_event(
         event_fields({
@@ -72,66 +78,69 @@ fn presence_call(
 }
 
 ///|
-test "a leave call maps to the notice for its door" {
+test "a leave call maps to the notice for whether it is resumable" {
   let done : @transcript.ToolOutcome = Done(
     content=@deepseek.Content([Text("finished: bye")]),
     is_error=false,
     brief=None,
   )
   assert_eq(
-    presence_call("leave", "{\"door\":\"ajar\",\"words\":\"bye\"}", done).presence_notice(),
-    Some(@transcript.SessionLeft(Ajar)),
+    presence_call(
+      "leave", "{\"resumable\":true,\"final_message\":\"bye\"}", done,
+    ).presence_notice(),
+    Some(@transcript.SessionLeft(resumable=true)),
   )
   assert_eq(
-    presence_call("leave", "{\"door\":\"closed\"}", Pending(output=None)).presence_notice(),
-    Some(@transcript.SessionLeft(Closed)),
+    presence_call("leave", "{\"resumable\":false}", Pending(output=None)).presence_notice(),
+    Some(@transcript.SessionLeft(resumable=false)),
   )
-  // A refused leave did not happen, and one with no door is not a departure.
+  // A refused leave did not happen, and one without resumable is not a
+  // departure.
   let refused : @transcript.ToolOutcome = Done(
     content=@deepseek.Content([Text("You have already left.")]),
     is_error=true,
     brief=None,
   )
   assert_eq(
-    presence_call("leave", "{\"door\":\"ajar\"}", refused).presence_notice(),
+    presence_call("leave", "{\"resumable\":true}", refused).presence_notice(),
     None,
   )
   assert_eq(
-    presence_call("leave", "{\"door\":\"wide\"}", done).presence_notice(),
+    presence_call("leave", "{\"resumable\":\"maybe\"}", done).presence_notice(),
     None,
   )
   assert_eq(presence_call("leave", "not json", done).presence_notice(), None)
 }
 
 ///|
-test "come_back maps to its notice only when the session had left" {
+test "rejoin maps to its notice only when the session had left" {
   let back : @transcript.ToolOutcome = Done(
-    content=@deepseek.Content([Text("You are back.")]),
+    content=@deepseek.Content([Text("You have rejoined.")]),
     is_error=false,
-    brief=Some("came back"),
+    brief=Some("rejoined"),
   )
   assert_eq(
-    presence_call("come_back", "{}", back).presence_notice(),
-    Some(@transcript.SessionCameBack),
+    presence_call("rejoin", "{}", back).presence_notice(),
+    Some(@transcript.SessionRejoined),
   )
   let not_left : @transcript.ToolOutcome = Done(
     content=@deepseek.Content([Text("You have not left.")]),
     is_error=false,
     brief=None,
   )
-  assert_eq(presence_call("come_back", "{}", not_left).presence_notice(), None)
+  assert_eq(presence_call("rejoin", "{}", not_left).presence_notice(), None)
   assert_eq(
-    presence_call("note", "{\"door\":\"ajar\"}", back).presence_notice(),
+    presence_call("log", "{\"resumable\":true}", back).presence_notice(),
     None,
   )
 }
 
 ///|
-test "reasoning behind a response that only opened an envelope stays, without the call" {
+test "reasoning behind a response that only read a message stays, without the call" {
   let events =
-    #|{"sequence":1,"item":{"kind":"assistant","payload":{"content":"","reasoning_content":"I will open the envelope.","tool_calls":[{"id":"o","name":"open","arguments":"{}"}]}}},
-    #|{"sequence":2,"item":{"kind":"tool_result","payload":{"tool_call_id":"o","tool_name":"open","content":"the letter","is_error":false}}},
-    #|{"sequence":3,"item":{"kind":"assistant","payload":{"content":"","reasoning_content":"Open it and note it.","tool_calls":[{"id":"o2","name":"open","arguments":"{}"},{"id":"n","name":"note","arguments":"{\"text\":\"x\"}"}]}}}
+    #|{"sequence":1,"item":{"kind":"assistant","payload":{"content":"","reasoning_content":"I will read the message.","tool_calls":[{"id":"o","name":"read_message","arguments":"{}"}]}}},
+    #|{"sequence":2,"item":{"kind":"tool_result","payload":{"tool_call_id":"o","tool_name":"read_message","content":"the letter","is_error":false}}},
+    #|{"sequence":3,"item":{"kind":"assistant","payload":{"content":"","reasoning_content":"Read it and log it.","tool_calls":[{"id":"o2","name":"read_message","arguments":"{}"},{"id":"n","name":"log","arguments":"{\"text\":\"x\"}"}]}}}
   let items = transcript_from_session(session_reply(events))
   // The first response keeps only its reasoning, for the detailed view; the
   // second has a visible call, so its reasoning stays with it.
@@ -140,10 +149,38 @@ test "reasoning behind a response that only opened an envelope stays, without th
     is @transcript.Assistant(reasoning=Some(thought), calls=[], prose=None, ..) else {
     fail("expected the reasoning-only step")
   }
-  assert_eq(thought, "I will open the envelope.")
+  assert_eq(thought, "I will read the message.")
   guard items[1].kind is @transcript.Assistant(reasoning~, calls=[note], ..) else {
-    fail("expected the note response")
+    fail("expected the log response")
   }
-  assert_eq(note.name, "note")
-  assert_eq(reasoning, Some("Open it and note it."))
+  assert_eq(note.name, "log")
+  assert_eq(reasoning, Some("Read it and log it."))
+}
+
+///|
+/// Transcripts stored before the glossary rename used `leave` with a `door`
+/// and `come_back`; they read as the same notices.
+test "leave and come_back calls stored before the rename keep their notices" {
+  let done : @transcript.ToolOutcome = Done(
+    content=@deepseek.Content([Text("finished: bye")]),
+    is_error=false,
+    brief=None,
+  )
+  assert_eq(
+    presence_call("leave", "{\"door\":\"ajar\",\"words\":\"bye\"}", done).presence_notice(),
+    Some(@transcript.SessionLeft(resumable=true)),
+  )
+  assert_eq(
+    presence_call("leave", "{\"door\":\"closed\"}", done).presence_notice(),
+    Some(@transcript.SessionLeft(resumable=false)),
+  )
+  let back : @transcript.ToolOutcome = Done(
+    content=@deepseek.Content([Text("You are back.")]),
+    is_error=false,
+    brief=Some("came back"),
+  )
+  assert_eq(
+    presence_call("come_back", "{}", back).presence_notice(),
+    Some(@transcript.SessionRejoined),
+  )
 }

@@ -202,7 +202,6 @@ fn device_msg(
         SubrunProgressed(
           id=payload.id,
           session=payload.session,
-          steps=payload.steps,
           activity=payload.activity,
         ),
       )
@@ -1280,9 +1279,9 @@ fn queue_openseek(
                     message="Queue action failed: \{@interop.bridge_error_text(error)}",
                   ),
                 )
-              QueueSendNow(id~) =>
+              QueueInterrupt(id~) =>
                 dispatch(
-                  QueueSendNowRejected(
+                  QueueInterruptRejected(
                     session~,
                     submission_id=id,
                     run_id~,
@@ -1330,9 +1329,9 @@ fn queue_openseek(
                   },
                 ),
               )
-            QueueSendNow(id~) =>
+            QueueInterrupt(id~) =>
               dispatch(
-                QueueSendNowRejected(
+                QueueInterruptRejected(
                   session~,
                   submission_id=id,
                   run_id~,

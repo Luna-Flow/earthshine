@@ -108,7 +108,7 @@ struct UserMessage {
   content : Content
   submission_id : String?
   /// How the content reached the model. Absent for direct input, which is
-  /// every message written before envelopes existed.
+  /// every message written before message notifications existed.
   delivery : Delivery?
 }
 
@@ -117,17 +117,41 @@ struct UserMessage {
 ///
 /// The content is always stored in full on the `UserMessage`, so the person's
 /// transcript shows what they wrote. Only the model-facing projection differs.
-#derive(Eq, Debug, ToJson, FromJson)
+#derive(Eq, Debug, ToJson)
 pub(all) enum Delivery {
-  /// The model sees an envelope: an id and a plain description, never the
-  /// text. The text enters its context only through the `open` tool. A
-  /// `held` envelope arrived while the session was blocking its counterpart:
-  /// it projects as nothing until the session asks for held envelopes.
-  Envelope(id~ : String, description~ : String, held~ : Bool)
-  /// The counterpart stopped the running turn to say this at once ("send
-  /// now"). The model sees the text directly, after a line saying that it
-  /// was stopped.
+  /// The model sees a message notification: an id and a format summary,
+  /// never the text. The text enters its context only through the
+  /// `read_message` tool. A `muted` notification arrived while the session
+  /// muted its counterpart: it projects as nothing until the session lists
+  /// its muted messages.
+  Notification(id~ : String, summary~ : String, muted~ : Bool)
+  /// The counterpart interrupted the running turn to say this at once ("Send
+  /// now"). The model sees the text directly, after a line saying that the
+  /// turn was interrupted.
   Interrupt
+}
+
+///|
+/// Reads both the current form and the one session logs were written in
+/// before the rename, `["Envelope", {"id", "description", "held"}]`.
+pub impl @json.FromJson for Delivery with fn from_json(json, path) {
+  match json {
+    "Interrupt" => Interrupt
+    [
+      "Notification",
+      { "id": String(id), "summary": String(summary), "muted": muted, .. },
+    ]
+    | [
+      "Envelope",
+      { "id": String(id), "description": String(summary), "held": muted, .. },
+    ] =>
+      match muted {
+        true => Notification(id~, summary~, muted=true)
+        false => Notification(id~, summary~, muted=false)
+        _ => raise path.error("expected a boolean")
+      }
+    _ => raise path.error("expected a message delivery")
+  }
 }
 
 ///|

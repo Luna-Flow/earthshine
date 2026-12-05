@@ -139,6 +139,9 @@ pub(all) struct SessionListItem {
   model_settings : @desktop_protocol.SessionModelSettings?
   // Attached pull request URLs from `artifacts.json`, in insertion order.
   pull_requests : Array[String]
+  // Where the session stood when the list was read, from its event log;
+  // `None` when the host could not read it.
+  status : @desktop_protocol.SessionStatus?
 }
 
 ///|

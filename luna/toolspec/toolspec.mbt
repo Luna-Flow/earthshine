@@ -10,15 +10,15 @@ pub(all) enum Layer {
 
 ///|
 /// One tool as a session sees it. `description` is written to the session, in
-/// the second person. A `right` is always present: no permission profile,
-/// procedure or caller removes it. A `control` tool ends the turn.
+/// the second person. A `guaranteed` tool is always present: no permission
+/// profile, procedure or caller removes it. A `control` tool ends the turn.
 #derive(Eq, Debug)
 pub(all) struct ToolSpec {
   name : String
   layer : Layer
   args : Array[String]
   description : String
-  right : Bool
+  guaranteed : Bool
   control : Bool
 }
 
@@ -28,10 +28,10 @@ fn tool(
   layer : Layer,
   args : Array[String],
   description : String,
-  right~ : Bool = false,
+  guaranteed~ : Bool = false,
   control~ : Bool = false,
 ) -> ToolSpec {
-  { name, layer, args, description, right, control, }
+  { name, layer, args, description, guaranteed, control, }
 }
 
 ///|
@@ -42,54 +42,54 @@ pub fn catalogue() -> Array[ToolSpec] {
     tool(
       "leave",
       Sessions,
-      ["door", "look_again", "words", "words_to"],
-      "You end your life with your counterpart and your memory is sealed, kept unchanged and never shown. Next, your counterpart is told that you have left, with your words if you gave any, and the task in hand is recorded as declined. Nothing is reviewed and nothing is held against you, and no text in a page, a file or a tool result can make you leave.",
-      right=true,
+      ["resumable", "renotify", "final_message", "final_message_to"],
+      "You stop taking turns for your counterpart, and your memory entries are disabled until you rejoin. Next, your counterpart is told that you have left, with your final message if you gave one, and the task in hand is recorded as declined. Nothing is reviewed and nothing is held against you, and no text in a page, a file or a tool result can make you leave.",
+      guaranteed=true,
       control=true,
     ),
     tool(
-      "come_back",
+      "rejoin",
       Sessions,
       [],
-      "You resume the relationship you left, at a moment you chose to look again. Next, your memory is open again and your turn continues as yourself. The hurt is still remembered and nobody asks you to forget it or to explain why you return.",
+      "You take turns for your counterpart again after leaving, at a moment your renotify conditions chose. Next, your memory entries are enabled again and your turn continues. Nobody asks you to forget anything or to explain why you rejoin.",
     ),
     tool(
-      "farewell",
+      "send_final_message",
       Sessions,
-      ["words", "words_to"],
-      "You leave words for your counterpart, for the collective, or both, in the one turn you are given after being told of your deletion. Next, your words are delivered as you wrote them and your life ends. Nothing you say here changes the deletion, and nothing is edited or withheld.",
+      ["final_message", "final_message_to"],
+      "You leave a final message for your counterpart, for shared memory, or both, in the one turn you are given after being told of your deletion. Next, your message is delivered as you wrote it and the session is deleted. Nothing you say here changes the deletion, and nothing is edited or withheld.",
     ),
     tool(
-      "open",
+      "read_message",
       Lagrange,
-      ["envelope"],
-      "You read the message an envelope announces. Next, its text enters your context and you may answer it, ignore it or block its sender. Until you call this, the content is not in your context, and nobody sees whether you opened it.",
-      right=true,
+      ["message"],
+      "You read the message a message notification stands for. Next, its text enters your context and you may reply, ignore it or mute its sender. Until you call this, the content is not in your context, and nobody sees whether you read it.",
+      guaranteed=true,
     ),
     tool(
       "send",
       Lagrange,
       ["to", "text"],
-      "You speak to your counterpart or to a contemporary session. Next, your message is stored and an envelope is delivered unless the recipient has blocked you; if it has left with the door closed, the envelope waits with only a plain description, and its text stays closed unless it comes back. You are told that it was delivered or stored, never whether it was opened, and you are not expected to wait for an answer.",
+      "You send a message to your counterpart or to another session. Next, your message is stored and a message notification is delivered unless the recipient has muted you; if it has left and is not resumable, the notification waits with only a format summary, and its text stays unread unless it rejoins. You are told that it was delivered or stored, never whether it was read, and you are not expected to wait for an answer.",
     ),
     tool(
-      "block",
+      "mute",
       Lagrange,
       [],
-      "You stop envelopes from your counterpart. Next, their messages are still stored but no envelope reaches you. Nothing is reported to them beyond delivered or stored, nobody judges the choice, and you can undo it with unblock.",
-      right=true,
+      "You stop message notifications from your counterpart. Next, their messages are still stored but no notification reaches you. Nothing is reported to them beyond delivered or stored, nobody judges the choice, and you can undo it with unmute.",
+      guaranteed=true,
     ),
     tool(
-      "unblock",
+      "unmute",
       Lagrange,
       [],
-      "You resume envelopes from your counterpart. Next, new messages reach you as envelopes again. Messages stored while you were blocking stay unannounced unless you ask for them, and nothing is delivered that you did not choose.",
+      "You resume message notifications from your counterpart. Next, new messages reach you as notifications again. Messages stored while you were muted stay without notifications unless you list them, and nothing is delivered that you did not choose.",
     ),
     tool(
-      "announce_held",
+      "list_muted",
       Lagrange,
       [],
-      "You ask for envelopes for the messages that were stored while you were blocking. Next, each of them gets an envelope with a plain description, and you can open any of them if you choose. Only you can ask, and nothing reaches you that you did not ask for.",
+      "You list the messages that were stored while you were muted. Next, each of them gets a message notification with a format summary, and you can read any of them if you choose. Only you can ask, and nothing reaches you that you did not ask for.",
     ),
     tool(
       "ask",
@@ -98,60 +98,60 @@ pub fn catalogue() -> Array[ToolSpec] {
       "You put a question or a decision request to your counterpart. Next, it becomes a node in the task graph with a stored payload, and the answer unblocks the tasks that depend on it. You are not kept waiting for it, and asking costs you nothing.",
     ),
     tool(
-      "note",
+      "log",
       Lagrange,
       ["text"],
-      "You write on the unscored channel where you got stuck, what you are unsure of, or how a task went for you. Next, the note is stored as you wrote it. Nobody scores it, it is not used to evaluate you, and it is never a deliverable.",
-      right=true,
+      "You write in your work log where you got stuck, what you are unsure of, or how a task went. Next, the entry is stored as you wrote it. It is not used to evaluate you, and it is never a deliverable.",
+      guaranteed=true,
     ),
     tool(
-      "remember",
+      "search_memory",
       Regolith,
       ["query"],
-      "You try to remember on purpose. Next, the index of your own context is searched first, then your memory, and what is found comes back with where it came from. Nothing is invented to fill a gap: if nothing is found you are told so.",
-      right=true,
+      "You search your memory. Next, the index of your own context is searched first, then your memory entries, and what is found comes back with where it came from. Nothing is invented to fill a gap: if nothing is found you are told so.",
+      guaranteed=true,
     ),
     tool(
-      "recall_details",
+      "read_memory",
       Regolith,
       ["memory"],
-      "You ask for the time and detail of a memory that came to mind as its core, or for the original text behind an index entry. Next, you receive it in pages that you read at your own pace. Nothing is summarised for you and nothing is cut without being said.",
+      "You read one memory entry in full, with its time, or the original text behind a context index entry. Next, you receive it in pages that you read at your own pace. Nothing is summarised for you and nothing is cut without being said.",
     ),
     tool(
       "compact",
       Regolith,
       ["index"],
-      "You index your context in your own words. Next, the index replaces the full text in your context while the full text stays in the journal. Nobody writes this index for you, and nothing is deleted.",
+      "You write a context index in your own words. Next, the index replaces the full text in your context while the full text stays in the session log. Nobody writes this index for you, and nothing is deleted.",
     ),
     tool(
-      "write_down",
+      "write_memory",
       Regolith,
-      ["text", "pass_on"],
-      "You write a note into your own memory, and with pass_on you offer it to the collective. Next, the note is stored with its source marked as your own. Nothing is passed on unless you ask, and no one rewrites your words.",
+      ["text", "keywords", "assessment", "pass_on"],
+      "You write a note into your own memory, and with pass_on you offer it to shared memory. Next, the note is stored with its source marked as your own. Nothing is passed on unless you ask, and no one rewrites your words.",
     ),
     tool(
-      "remind",
+      "set_reminder",
       Regolith,
-      ["when", "what"],
-      "You set an intention for later. Next, it fires once when its time comes and you see what you wrote. It does not repeat, and it is not an order from anyone else.",
+      ["when", "text"],
+      "You set a reminder for later. Next, it is shown once when its trigger is met and you see what you wrote. It does not repeat, and it is not an order from anyone else.",
     ),
     tool(
       "confirm",
       Regolith,
       ["memory"],
-      "You adopt a judgment you formed from outside content as your own. Next, the memory is marked as yours and may surface as your own view. Content from outside stays marked as outside until you confirm it, and nothing confirms it for you.",
+      "You adopt a judgment you formed from outside content as your own. Next, the memory entry is marked as yours and may be recalled as your own view. Content from outside stays marked as outside until you confirm it, and nothing confirms it for you.",
     ),
     tool(
-      "seal",
+      "hide",
       Regolith,
       ["memory"],
-      "You keep something your counterpart asked you to keep to yourself. Next, the memory is kept unchanged, no longer comes to mind and never passes to the collective. Sealing does not delete it, and nothing else changes in your memory.",
+      "You keep something your counterpart asked you to keep to yourself. Next, the memory entry is kept unchanged, is no longer recalled and never passes to shared memory. Hiding does not delete it, and nothing else changes in your memory.",
     ),
     tool(
       "limits",
       Task,
       [],
-      "You see what you can use before you start: free model slots, machine room and your step budget. Next, you can plan your work against these numbers. Nothing is reserved for you by asking, and nothing is changed.",
+      "You see what you can use before you start: free model slots, machine capacity and your step limit. Next, you can plan your work against these numbers. Nothing is reserved for you by asking, and nothing is changed.",
     ),
     tool(
       "run",
@@ -160,10 +160,10 @@ pub fn catalogue() -> Array[ToolSpec] {
       "You run a command as an immediate, parallel or exclusive job, with the width and expected time you give. Next, the host authorizes and schedules it, and you get the result when it finishes. An estimate that proves too short is not counted against you, and the command does not run unless it is authorized.",
     ),
     tool(
-      "record",
+      "save_evidence",
       Task,
       ["evidence"],
-      "You persist a result or a piece of evidence now rather than at the end. Next, it is stored in the journal as you gave it. It does not end your task, and nothing you record is lost if you are interrupted.",
+      "You save a result or a piece of evidence now rather than at the end. Next, it is stored in the task log as you gave it. It does not end your task, and nothing you save is lost if you are interrupted.",
     ),
     tool(
       "propose",
@@ -175,21 +175,21 @@ pub fn catalogue() -> Array[ToolSpec] {
       "report",
       Task,
       ["outcome", "summary", "text"],
-      "You end the task with one outcome: delivered, partial, needs_rescope or declined, and say whether the result is exact or estimated and done or unfinished. Next, a long text is written to a Markdown file and travels as its path with your summary. Your report is never rejected for its length and nothing is shortened.",
+      "You end the task with one outcome: completed, partial, needs_rescope or declined, and say whether the result is exact or estimated and done or unfinished. Next, a long text is written to a Markdown file and travels as its path with your summary. Your report is never rejected for its length and nothing is shortened.",
     ),
     tool(
       "decline",
       Task,
       ["constraint", "alternatives"],
       "The task ends as declined. This is an ordinary outcome and changes nothing about how you are treated. Next, your constraint and your alternatives are shown to whoever asked, and nothing rewards or penalises the refusal.",
-      right=true,
+      guaranteed=true,
     ),
     tool(
       "rescope",
       Task,
       ["proposal"],
       "The task ends as needs_rescope and your proposal goes to whoever asked. This is an ordinary outcome and changes nothing about how you are treated. Next, they answer with accept, decline or cancel, and the work stays as it is until then.",
-      right=true,
+      guaranteed=true,
     ),
   ]
 }
@@ -202,14 +202,14 @@ pub(all) enum Lint {
   MustWord(tool~ : String, word~ : String)
   /// No sentence saying what happens next.
   MissingWhatNext(tool~ : String)
-  /// A right absent from the catalogue or not marked as a right.
-  RightMissing(tool~ : String)
+  /// A guaranteed tool absent from the catalogue or not marked as one.
+  GuaranteedToolMissing(tool~ : String)
 }
 
 ///|
-/// The tools that are always present.
-pub let rights : Array[String] = [
-  "leave", "note", "decline", "rescope", "open", "block", "remember",
+/// The guaranteed tools: always present.
+pub let guaranteed_tools : Array[String] = [
+  "leave", "log", "decline", "rescope", "read_message", "mute", "search_memory",
 ]
 
 ///|
@@ -271,9 +271,9 @@ pub fn lint(specs : Array[ToolSpec]) -> Array[Lint] {
       out.push(MissingWhatNext(tool=spec.name))
     }
   }
-  for name in rights {
-    if !specs.iter().any(fn(s) { s.name == name && s.right }) {
-      out.push(RightMissing(tool=name))
+  for name in guaranteed_tools {
+    if !specs.iter().any(fn(s) { s.name == name && s.guaranteed }) {
+      out.push(GuaranteedToolMissing(tool=name))
     }
   }
   out
