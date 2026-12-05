@@ -147,9 +147,9 @@ async test "the engine's own MCP client lists and calls this server's tools" {
       {
         "mcpServers": {
           "seekmoon": {
-            "url": "${OPENSEEK_DESKTOP_TOOLS_URL}",
+            "url": "${EARTHSHINE_DESKTOP_TOOLS_URL}",
             "headers": {
-              "Authorization": "Bearer ${OPENSEEK_DESKTOP_TOOLS_TOKEN}",
+              "Authorization": "Bearer ${EARTHSHINE_DESKTOP_TOOLS_TOKEN}",
             },
           },
         },
@@ -390,9 +390,9 @@ async test "a tool's images reach the engine's MCP client as images" {
       {
         "mcpServers": {
           "seekmoon": {
-            "url": "${OPENSEEK_DESKTOP_TOOLS_URL}",
+            "url": "${EARTHSHINE_DESKTOP_TOOLS_URL}",
             "headers": {
-              "Authorization": "Bearer ${OPENSEEK_DESKTOP_TOOLS_TOKEN}",
+              "Authorization": "Bearer ${EARTHSHINE_DESKTOP_TOOLS_TOKEN}",
             },
           },
         },

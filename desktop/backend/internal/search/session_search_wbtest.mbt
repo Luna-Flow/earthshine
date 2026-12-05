@@ -120,9 +120,9 @@ test "build_session_excerpt bounds long messages and computes exact highlight sp
 
 ///|
 async test "search_session_bodies finds escaped JSON text, filters metadata, and picks first verified match" {
-  let dir = @fs.tmpdir(prefix="openseek-session-body-search-")
+  let dir = @fs.tmpdir(prefix="earthshine-session-body-search-")
   defer @fs.remove(dir, recursive=true)
-  let sessions_dir = dir + "/.openseek/sessions"
+  let sessions_dir = dir + "/.earthshine/sessions"
   // Session 1: acceptance example + earlier false positive in tool_result + second assistant match.
   let s1_dir = sessions_dir + "/s-release"
   @fs.mkdir(s1_dir, recursive=true)

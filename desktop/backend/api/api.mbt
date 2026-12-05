@@ -12,7 +12,7 @@
 struct ApiState {
   connectors : @connectors.Service
   // One Codex app-server process for this Desktop process. It is independent
-  // of the OpenSeek engine actor and owns Codex account/thread state through
+  // of the Earthshine engine actor and owns Codex account/thread state through
   // Codex's own data directory.
   codex : @codex.Actor
   // App-server returns each thread cwd but not its owning local project. Keep
@@ -113,7 +113,7 @@ priv struct CodexWorkspaceBinding {
 
 ///|
 /// Desktop adds `force` to Codex's archive command because app-server does
-/// not know about SeekMoon-owned worktree checkouts. This value validates the
+/// not know about Earthshine-owned worktree checkouts. This value validates the
 /// extended request once and can then produce app-server's narrower payload.
 priv struct CodexArchiveRequest {
   thread_id : String
@@ -163,8 +163,8 @@ fn CodexArchiveRequest::retained_worktree(
 
 ///|
 /// Desktop-owned Codex worktree placements captured from the same registry
-/// used by OpenSeek conversations. App-server still owns thread data; this
-/// catalog adds only the placement that SeekMoon itself created.
+/// used by Earthshine conversations. App-server still owns thread data; this
+/// catalog adds only the placement that Earthshine itself created.
 priv struct CodexWorktreeCatalog {
   bindings : Array[@worktree.CodexWorktreeBinding]
 }
@@ -776,7 +776,7 @@ pub fn endpoints(
             thread_id,
             payload.workspace,
           )
-          // Codex-only projects need not already appear in OpenSeek's
+          // Codex-only projects need not already appear in Earthshine's
           // workspace registry. Choosing Worktree on first Send is the user's
           // explicit request to attach that main checkout and create beneath
           // it, so perform both operations in this host command.
@@ -1006,7 +1006,7 @@ async fn ApiState::codex_file_search(
 
 ///|
 /// Give a fresh Codex draft the same exact cwd-scoped host authority as an
-/// OpenSeek scratch conversation, without persisting a workspace or creating
+/// Earthshine scratch conversation, without persisting a workspace or creating
 /// an app-server thread. Only a generated Desktop id and the main project row
 /// selected by the add button are accepted.
 async fn ApiState::open_codex_draft(
@@ -1250,7 +1250,7 @@ async fn ApiState::codex_request(
     // Custom app-server clients currently persist ordinary interactive
     // threads as `vscode`, while older/newer records may use `appServer`.
     // Preserve the caller's source filter (or Codex's interactive default)
-    // instead of hiding threads that OpenSeek itself just created.
+    // instead of hiding threads that Earthshine itself just created.
     ("codex.thread.list", Object(fields)) => {
       let scoped = fields.copy()
       // JSONL scan-and-repair can exceed the Proton request deadline on a

@@ -46,7 +46,7 @@ const EsbuildVersion = "0.28.1";
 // `desktop/app/main.mbt` too.
 const DevelopmentSuffix = ".dev";
 const DevelopmentConfig = "proton.project.dev.json";
-const DevelopmentProduct = "MoonBit365Dev";
+const DevelopmentProduct = "EarthshineDev";
 
 // Remove every `_build` directory under `root`. A packaged app must not carry
 // one: it is a local build's leftover, it perturbs the resource hash, and a
@@ -370,7 +370,7 @@ class Build {
       const output = this.browserOutput;
       await rm(output, { recursive: true, force: true });
       await this.stageFrontend(output, profile, profile === "release");
-      const release = process.env.SEEKMOON_BROWSER_RELEASE;
+      const release = process.env.EARTHSHINE_BROWSER_RELEASE;
       if (profile === "release" && release) {
         const index = await readFile(join(output, "index.html"), "utf8");
         await writeFile(join(output, "cloud.html"), cloudPage(index, release));
@@ -397,7 +397,7 @@ class Build {
       // Keep the compiler's IIFE scope; only minify, never bundle/tree-shake.
       await this.commandRun(this.esbuildBinary, [
         this.frontendBundle(profile), "--minify", "--format=iife", "--platform=browser",
-        `--define:globalThis.__SEEKMOON_BROWSER_RELEASE__=${JSON.stringify(process.env.SEEKMOON_BROWSER_RELEASE || "unknown")}`,
+        `--define:globalThis.__EARTHSHINE_BROWSER_RELEASE__=${JSON.stringify(process.env.EARTHSHINE_BROWSER_RELEASE || "unknown")}`,
         `--outfile=${join(assets, "frontend.js")}`,
       ]);
     } else {
@@ -477,14 +477,14 @@ class Build {
       throw new Error(`downloaded MoonBit ${actual}, expected ${version}`);
     }
     await writeFile(
-      join(seed, ".openseek-moonbit-seed-version"),
+      join(seed, ".earthshine-moonbit-seed-version"),
       `${version}\n`,
     );
     return { seed };
   }
 
   async stage(profile, engine, vendors) {
-    const root = join(this.desktop, "seekmoon");
+    const root = join(this.desktop, "earthshine");
     await rm(root, { recursive: true, force: true });
     await mkdir(join(root, "web/viz"), { recursive: true });
     await mkdir(join(root, "bin"), { recursive: true });
@@ -493,8 +493,8 @@ class Build {
     await cp(join(this.repo, "web/index.html"), join(root, "web/viz/index.html"));
     await cp(join(this.repo, `_build/js/${profile}/build/moonbitlang/openseek-viz-app/openseek-viz-app.js`), join(root, "web/viz/viz_app.js"));
     const suffix = this.command === "windows" ? ".exe" : "";
-    await cp(engine, join(root, `bin/openseek${suffix}`));
-    // OpenSeek locates resources relative to its own executable.
+    await cp(engine, join(root, `bin/earthshine${suffix}`));
+    // The engine locates resources relative to its own executable.
     await stageResources(join(this.repo, "share"), join(root, "share"));
     await cp(vendors.seed, join(root, `toolchains/moonbit/${this.host.platform}`), { recursive: true, dereference: true });
     // Build output anywhere in the staged tree poisons the finished bundle: a
@@ -507,9 +507,9 @@ class Build {
     await pruneBuildDirs(join(root, "share"));
     await pruneBuildDirs(join(root, "toolchains"));
     if (this.command !== "windows") {
-      await chmod(join(root, "bin/openseek"), 0o755);
+      await chmod(join(root, "bin/earthshine"), 0o755);
     } else {
-      const path = join(root, "bin/openseek.exe");
+      const path = join(root, "bin/earthshine.exe");
       const bytes = Buffer.from(await readFile(path));
       if (bytes[0] !== 0x4d || bytes[1] !== 0x5a) throw new Error(`${engine} is not a PE executable`);
       const pe = bytes.readUInt32LE(0x3c);
@@ -521,7 +521,7 @@ class Build {
 
   // The engine runs the packaged toolchain where it sits: `MOON_HOME` names the
   // seed and `moon` comes from the seed's own `bin`. Before it does, it asks for
-  // `.openseek-moonbit-bundle-version` and for one bundled core prelude per
+  // `.earthshine-moonbit-bundle-version` and for one bundled core prelude per
   // target, and treats a seed without them as not yet usable — it builds the
   // core bundles on first use, into whatever `MOON_HOME` names.
   //
@@ -532,10 +532,10 @@ class Build {
   // run touches the seed first. Shipping the seed already initialized — the same
   // two `moon bundle` passes and the same stamp — leaves no first run to race.
   async initializeToolchain() {
-    const toolchain = join(this.desktop, `seekmoon/toolchains/moonbit/${this.host.platform}`);
+    const toolchain = join(this.desktop, `earthshine/toolchains/moonbit/${this.host.platform}`);
     const binDir = join(toolchain, "bin");
     const moon = join(binDir, this.command === "windows" ? "moon.exe" : "moon");
-    const seedStamp = join(toolchain, ".openseek-moonbit-seed-version");
+    const seedStamp = join(toolchain, ".earthshine-moonbit-seed-version");
     if (!existsSync(moon) || !existsSync(seedStamp)) return;
     const env = {
       MOON_HOME: toolchain,
@@ -553,7 +553,7 @@ class Build {
     const version = (await readFile(seedStamp, "utf8")).trim();
     // Written last, exactly as the engine writes it: the stamp is its evidence
     // that the bundles above are complete.
-    await writeFile(join(toolchain, ".openseek-moonbit-bundle-version"), `version=${version}`);
+    await writeFile(join(toolchain, ".earthshine-moonbit-bundle-version"), `version=${version}`);
   }
 
   // Derive the project config a development build runs under: the checked-in
@@ -594,16 +594,16 @@ class Build {
     // release build can take it so the artifact keeps production speed while
     // staying a separate app from the shipped one.
     const devIdentity = !options.release || options.devIdentity;
-    const product = devIdentity ? DevelopmentProduct : "MoonBit365";
+    const product = devIdentity ? DevelopmentProduct : "Earthshine";
     await this.web(profile);
     const engine = await this.native(profile);
     const vendors = await this.vendors();
     await this.stage(profile, engine, vendors);
-    if (this.command === "windows" && !devIdentity && process.env.OPENSEEK_WINDOWS_UPDATE_PUBLIC_KEY?.trim()) {
-      const endpoint = process.env.OPENSEEK_WINDOWS_UPDATE_ENDPOINT?.trim()
+    if (this.command === "windows" && !devIdentity && process.env.EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY?.trim()) {
+      const endpoint = process.env.EARTHSHINE_WINDOWS_UPDATE_ENDPOINT?.trim()
         || "https://github.com/moonbitlang/openseek/releases/latest/download/windows-update.json";
-      await writeFile(join(this.desktop, "seekmoon/windows-update-channel.json"), JSON.stringify({
-        endpoint, public_key: process.env.OPENSEEK_WINDOWS_UPDATE_PUBLIC_KEY,
+      await writeFile(join(this.desktop, "earthshine/windows-update-channel.json"), JSON.stringify({
+        endpoint, public_key: process.env.EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY,
       }));
     }
     await this.initializeToolchain();
@@ -611,7 +611,7 @@ class Build {
     // and they are the reason it carries none anywhere else: a checker that
     // noticed the freshly staged sources can have written output under `share`
     // while that build ran, and Proton signs whatever is there.
-    await pruneBuildDirs(join(this.desktop, "seekmoon/share"));
+    await pruneBuildDirs(join(this.desktop, "earthshine/share"));
     const formats = this.command === "macos"
       ? ["app", ...options.targets.filter(target => target !== "app")]
       : this.command === "windows"
@@ -623,7 +623,7 @@ class Build {
       // LLDB may attach to a running development app. Keep get-task-allow
       // out of the shipped app by selecting its entitlements separately.
       env.PROTON_MACOS_ENTITLEMENTS = join(this.desktop, "package/macos",
-        devIdentity ? "MoonBit365Dev.entitlements" : "MoonBit365.entitlements");
+        devIdentity ? "EarthshineDev.entitlements" : "Earthshine.entitlements");
     }
     if (options.sign) env.PROTON_MACOS_SIGNING_IDENTITY = options.sign;
     if (options.notarize) env.PROTON_NOTARY_PROFILE = options.notarize;
@@ -644,7 +644,7 @@ class Build {
     try {
       const output = join(this.desktop, "dist");
       for (const entry of await readdir(output, { withFileTypes: true })) {
-        if (entry.isDirectory() && (entry.name.startsWith(".moonbit365") || entry.name.startsWith(".seekmoon")) && entry.name.endsWith(".staging")) {
+        if (entry.isDirectory() && (entry.name.startsWith(".earthshine") || entry.name.startsWith(".moonbit365") || entry.name.startsWith(".seekmoon")) && entry.name.endsWith(".staging")) {
           await removeBuildTree(join(output, entry.name));
         }
       }

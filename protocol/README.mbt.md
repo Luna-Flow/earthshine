@@ -1,4 +1,4 @@
-# OpenSeek Protocol
+# Earthshine Protocol
 
 `moonbitlang/openseek_protocol` owns **both directions** of the serve protocol: the
 stdout event stream the engine reports (`Event`), and the stdin command stream it
@@ -179,7 +179,7 @@ durable session record.
 ## Session questions
 
 A controller that supports question cards may start a durable `serve` session
-with `OPENSEEK_SESSION_QUESTIONS=1`. Scripts can then call
+with `EARTHSHINE_SESSION_QUESTIONS=1`. Scripts can then call
 `@mcp.call("seekmoon", "ask_user", {"questions":[{"id":"branch","title":"Which branch?"}]})`.
 The engine appends a `question_requested` journal item, publishes
 `{"event":"question_snapshot","snapshot":{"generation":1,"requests":[...]}}`, and immediately returns

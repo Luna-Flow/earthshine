@@ -39,14 +39,14 @@ async test "a committed fork succeeds even when its title cannot be saved" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.realpath(@fs.tmpdir(prefix="openseek-fork-title-failure-"))
+  let dir = @fs.realpath(@fs.tmpdir(prefix="earthshine-fork-title-failure-"))
   defer @fs.remove(dir, recursive=true)
   let workspace = dir + "/workspace"
   @sys.set_env_var("HOME", dir + "/home")
-  @fs.mkdir(dir + "/home/.openseek", recursive=true)
-  @fs.mkdir(workspace + "/.openseek", recursive=true)
+  @fs.mkdir(dir + "/home/.earthshine", recursive=true)
+  @fs.mkdir(workspace + "/.earthshine", recursive=true)
   @fs.write_text(
-    dir + "/home/.openseek/workspaces.json",
+    dir + "/home/.earthshine/workspaces.json",
     ({ "workspaces": [workspace] } : Json).stringify(),
   )
   let newline = "\\n"
@@ -84,7 +84,7 @@ async test "a committed fork succeeds even when its title cannot be saved" {
     on_worktree_changed=(_, _) => (),
   )
   assert_eq(reply.title, "Original title")
-  let store = @store.SessionStore(workspace + "/.openseek")
+  let store = @store.SessionStore(workspace + "/.earthshine")
   let id : @agent_session.SessionId = SessionId(reply.session)
   assert_eq(store.load(id).id().value(), reply.session)
   assert_true(manager.record_guards.get("source") is None)

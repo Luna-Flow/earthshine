@@ -1,6 +1,6 @@
 ///|
 /// Mock-endpoint harness for the CHILD-side worker execution (`run_child`
-/// runs the worker's turn in this process, exactly as `openseek run --kind
+/// runs the worker's turn in this process, exactly as `earthshine run --kind
 /// worker` does in a child process). The parent-side spawn/reap path is
 /// covered by the runner's own tests with scripted children.
 async fn bind_test_server(skip_message : String) -> @http.Server? {
@@ -84,7 +84,7 @@ fn good_report_json() -> Json {
 /// A realistic worker geometry inside one tmpdir: a repo root (denied), a
 /// nested worker tree (allowed), and an admin dir below the denied root.
 async fn with_worker_fixture(body : async (Json) -> Unit) -> Unit {
-  @vfs.with_tmpdir(prefix="openseek-worker-kind-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-worker-kind-", dir => {
     let root = @fs.realpath(dir)
     @fs.mkdir("\{root}/w")
     @fs.mkdir("\{root}/w/lib")

@@ -1,7 +1,7 @@
 ///|
 /// `ReviewReport` is the stable, versioned contract returned by every review
 /// front-end (the headless `--review` CLI today; TUI / MCP later) and consumed
-/// by external agents that dispatch a review to OpenSeek. The JSON shape is the
+/// by external agents that dispatch a review to Earthshine. The JSON shape is the
 /// integration boundary, so it is kept deliberately flat and string-typed.
 
 ///|

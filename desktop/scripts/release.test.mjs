@@ -87,16 +87,16 @@ const browserPage = '<div id="app"></div><script type="module" src="/assets/fron
 test("verify checks the current Browser bundle the API serves", async t => {
   const release = new Release();
   t.mock.method(release, "verifyPublicWindowsUpdate", async () => {});
-  release.desktop = await fs.mkdtemp(join(tmpdir(), "openseek-release-"));
+  release.desktop = await fs.mkdtemp(join(tmpdir(), "earthshine-release-"));
   release.dist = join(release.desktop, "dist");
   await fs.mkdir(release.dist, { recursive: true });
   t.after(() => fs.rm(release.desktop, { recursive: true, force: true }));
   t.mock.method(release, "moduleVersion", async () => "0.1.9");
   const files = {
-    "macos-arm64": "MoonBit365.app.zip",
-    "macos-arm64-dmg": "MoonBit365.dmg",
-    browser: "SeekMoon.browser.tar.gz", android: "MoonBit365-android.apk",
-    "windows-x64": "MoonBit365-windows-x64-setup.exe",
+    "macos-arm64": "Earthshine.app.zip",
+    "macos-arm64-dmg": "Earthshine.dmg",
+    browser: "SeekMoon.browser.tar.gz", android: "Earthshine-android.apk",
+    "windows-x64": "Earthshine-windows-x64-setup.exe",
   };
   const bytes = Buffer.from("release artifact fixture");
   const sha256 = createHash("sha256").update(bytes).digest("hex");
@@ -155,12 +155,12 @@ test("artifact checks preserve non-missing filesystem errors", async t => {
   const mocked = t.mock.method(fs, "stat", async () => { throw error; });
   syncBuiltinESMExports();
   t.after(() => { mocked.mock.restore(); syncBuiltinESMExports(); });
-  await assert.rejects(new Release().localArtifact({ file: "MoonBit365.app.zip" }), actual => actual === error);
+  await assert.rejects(new Release().localArtifact({ file: "Earthshine.app.zip" }), actual => actual === error);
 });
 
 async function stampFixture(t) {
   const release = new Release();
-  const repo = await fs.mkdtemp(join(tmpdir(), "openseek-release-stamp-"));
+  const repo = await fs.mkdtemp(join(tmpdir(), "earthshine-release-stamp-"));
   release.desktop = join(repo, "desktop");
   release.dist = join(release.desktop, "dist");
   t.after(() => fs.rm(repo, { recursive: true, force: true }));
@@ -228,8 +228,8 @@ test("missing artifacts have a useful message and retain the filesystem cause", 
   const mocked = t.mock.method(fs, "stat", async () => { throw error; });
   syncBuiltinESMExports();
   t.after(() => { mocked.mock.restore(); syncBuiltinESMExports(); });
-  await assert.rejects(new Release().localArtifact({ file: "MoonBit365.app.zip" }), actual => {
-    assert.match(actual.message, /artifact not found: .*MoonBit365\.app\.zip/);
+  await assert.rejects(new Release().localArtifact({ file: "Earthshine.app.zip" }), actual => {
+    assert.match(actual.message, /artifact not found: .*Earthshine\.app\.zip/);
     assert.equal(actual.cause, error);
     return true;
   });
@@ -237,11 +237,11 @@ test("missing artifacts have a useful message and retain the filesystem cause", 
 
 
 const ReleaseFiles = {
-  "macos-arm64": "MoonBit365.app.zip",
-  "macos-arm64-dmg": "MoonBit365.dmg",
+  "macos-arm64": "Earthshine.app.zip",
+  "macos-arm64-dmg": "Earthshine.dmg",
   browser: "SeekMoon.browser.tar.gz",
-  android: "MoonBit365-android.apk",
-  "windows-x64": "MoonBit365-windows-x64-setup.exe",
+  android: "Earthshine-android.apk",
+  "windows-x64": "Earthshine-windows-x64-setup.exe",
 };
 const GithubFiles = [...Object.values(ReleaseFiles), windowsManifest, windowsSignature];
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
@@ -269,7 +269,7 @@ function asset(name, bytes) {
 // against an in-memory GitHub repository that `gh` reads and writes.
 async function githubFixture(t, { published = false } = {}) {
   const release = new Release();
-  release.desktop = await fs.mkdtemp(join(tmpdir(), "openseek-release-github-"));
+  release.desktop = await fs.mkdtemp(join(tmpdir(), "earthshine-release-github-"));
   release.dist = join(release.desktop, "dist");
   await fs.mkdir(release.dist, { recursive: true });
   t.after(() => fs.rm(release.desktop, { recursive: true, force: true }));
@@ -279,7 +279,7 @@ async function githubFixture(t, { published = false } = {}) {
   t.mock.method(release, "unpackBrowser", async () => {});
   t.mock.method(release, "isPublished", async () => published);
   t.mock.method(release, "env", name => {
-    if (name === "OPENSEEK_WINDOWS_UPDATE_PUBLIC_KEY") return publicKey;
+    if (name === "EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY") return publicKey;
     assert.equal(name, "GITHUB_SHA");
     return "0123456789abcdef";
   });
@@ -369,10 +369,10 @@ test("upload attaches every artifact to a new draft tagged at the built commit, 
   assert.equal(stage.mock.callCount(), 1);
 
   // A retry of an unpublished release replaces the draft's provisional assets.
-  await fs.writeFile(join(release.dist, "MoonBit365.dmg"), "rebuilt DMG");
+  await fs.writeFile(join(release.dist, "Earthshine.dmg"), "rebuilt DMG");
   await release.run("upload", "v0.1.9");
   assert.equal(ghCalls(gh, "create").length, 1);
-  assert.equal(releases.get("v0.1.9").assets.find(asset => asset.name === "MoonBit365.dmg").bytes.toString(), "rebuilt DMG");
+  assert.equal(releases.get("v0.1.9").assets.find(asset => asset.name === "Earthshine.dmg").bytes.toString(), "rebuilt DMG");
 });
 
 test("upload refuses assets GitHub reports differently before staging the Browser", async t => {
@@ -380,8 +380,8 @@ test("upload refuses assets GitHub reports differently before staging the Browse
   releases.set("v0.1.9", { tag_name: "v0.1.9", draft: true, assets: [] });
   gh.mock.mockImplementation(args => {
     const result = github(args);
-    if (args[1] === "upload" && basename(args[3]) === "MoonBit365-android.apk") {
-      releases.get("v0.1.9").assets.find(asset => asset.name === "MoonBit365-android.apk").digest = `sha256:${"b".repeat(64)}`;
+    if (args[1] === "upload" && basename(args[3]) === "Earthshine-android.apk") {
+      releases.get("v0.1.9").assets.find(asset => asset.name === "Earthshine-android.apk").digest = `sha256:${"b".repeat(64)}`;
     }
     return result;
   });
@@ -477,8 +477,8 @@ test("publish makes the release public and latest before the API publishes GitHu
   await release.run("publish", "v0.1.9");
   assert.deepEqual(Object.keys(published.platforms).sort(), Object.keys(ReleaseFiles).sort());
   assert.equal(published.platforms.android.sha256,
-    createHash("sha256").update("built MoonBit365-android.apk").digest("hex"));
-  assert.equal(published.platforms.android.size, Buffer.byteLength("built MoonBit365-android.apk"));
+    createHash("sha256").update("built Earthshine-android.apk").digest("hex"));
+  assert.equal(published.platforms.android.size, Buffer.byteLength("built Earthshine-android.apk"));
   assert.equal(ghCalls(gh, "edit").length, 1);
 });
 
@@ -518,15 +518,15 @@ test("public Windows channel authenticates the exact manifest and versioned inst
 test("signing rejects a mismatched package key or missing private key", async t => {
   const { release } = await githubFixture(t);
   const target = { ...release.windowsTarget("v0.1.9"), path: join(release.dist, ReleaseFiles["windows-x64"]) };
-  await assert.rejects(signWindowsUpdate(target), /OPENSEEK_WINDOWS_UPDATE_PRIVATE_KEY/);
+  await assert.rejects(signWindowsUpdate(target), /EARTHSHINE_WINDOWS_UPDATE_PRIVATE_KEY/);
   const other = generateKeyPairSync("rsa", { modulusLength: 2048 });
   await assert.rejects(signWindowsUpdate({ ...target, privateKey: other.privateKey }), /does not match the packaged public key/);
 });
 
 for (const scenario of [
-  { name: "a missing asset", change: assets => assets.filter(asset => asset.name !== "MoonBit365-android.apk"), error: /has no MoonBit365-android\.apk/ },
+  { name: "a missing asset", change: assets => assets.filter(asset => asset.name !== "Earthshine-android.apk"), error: /has no Earthshine-android\.apk/ },
   { name: "an asset without a digest", change: assets => assets.map(asset => ({ ...asset, digest: null })), error: /no SHA-256 digest/ },
-  { name: "an asset other than the built one", change: assets => assets.map(asset => asset.name === "MoonBit365.dmg" ? { ...asset, size: 1 } : asset), error: /does not match the built artifact: macos-arm64-dmg/ },
+  { name: "an asset other than the built one", change: assets => assets.map(asset => asset.name === "Earthshine.dmg" ? { ...asset, size: 1 } : asset), error: /does not match the built artifact: macos-arm64-dmg/ },
   { name: "a superseded legacy asset", change: assets => [...assets, asset("SeekMoon.dmg", Buffer.from("legacy"))], error: /superseded assets: SeekMoon\.dmg/ },
   { name: "a missing updater signature", change: assets => assets.filter(asset => asset.name !== windowsSignature), error: /has no windows-update\.json\.sig/ },
 ]) {
@@ -595,7 +595,7 @@ test("rollback refuses a release with both current and legacy filenames for one 
   mixed.assets.push(asset("SeekMoon.dmg", Buffer.from("legacy SeekMoon.dmg")));
   releases.set("v0.1.8", mixed);
   const request = t.mock.method(release, "fetchJson", async () => assert.fail("must not publish"));
-  await assert.rejects(release.publish("v0.1.8", { fromCheckout: false }), /has both MoonBit365\.dmg and SeekMoon\.dmg/);
+  await assert.rejects(release.publish("v0.1.8", { fromCheckout: false }), /has more than one of Earthshine\.dmg, MoonBit365\.dmg, SeekMoon\.dmg/);
   assert.equal(ghCalls(gh, "edit").length, 0);
   assert.equal(request.mock.callCount(), 0);
 });
@@ -639,7 +639,7 @@ test("release lookup finds drafts by tag and refuses ambiguous tags", t => {
 
 test("public verification follows redirects and hashes the downloaded bytes", async t => {
   const release = new Release();
-  release.dist = await fs.mkdtemp(join(tmpdir(), "openseek-download-"));
+  release.dist = await fs.mkdtemp(join(tmpdir(), "earthshine-download-"));
   t.after(() => fs.rm(release.dist, { recursive: true, force: true }));
   const bytes = Buffer.from("canonical release bytes");
   const sha256 = createHash("sha256").update(bytes).digest("hex");
@@ -665,7 +665,7 @@ test("public verification follows redirects and hashes the downloaded bytes", as
 
 test("browser releases dist/'s archive to the console alone, and a retry publishes the staged bytes again", async t => {
   const release = new Release();
-  release.dist = await fs.mkdtemp(join(tmpdir(), "openseek-release-browser-"));
+  release.dist = await fs.mkdtemp(join(tmpdir(), "earthshine-release-browser-"));
   t.after(() => fs.rm(release.dist, { recursive: true, force: true }));
   const archive = Buffer.from("browser archive fixture");
   const sha256 = createHash("sha256").update(archive).digest("hex");
@@ -676,7 +676,7 @@ test("browser releases dist/'s archive to the console alone, and a retry publish
     await fs.writeFile(join(release.dist, "browser/assets/frontend.js"), "packaged frontend");
   });
   t.mock.method(release, "env", name => {
-    assert.equal(name, "OPENSEEK_DEPLOY_TOKEN");
+    assert.equal(name, "EARTHSHINE_DEPLOY_TOKEN");
     return "deploy-token";
   });
   let extracted = false;
@@ -726,7 +726,7 @@ test("browser releases dist/'s archive to the console alone, and a retry publish
 
 test("releasePolicy validates thresholds and trims messages", async t => {
   const release = new Release();
-  release.desktop = await fs.mkdtemp(join(tmpdir(), "openseek-release-policy-"));
+  release.desktop = await fs.mkdtemp(join(tmpdir(), "earthshine-release-policy-"));
   t.after(() => fs.rm(release.desktop, { recursive: true, force: true }));
   await fs.writeFile(
     join(release.desktop, "release-policy.json"),
@@ -768,7 +768,7 @@ test("rollback preserves the target tag's policy and publish rejects invalid pol
     platforms: {
       "macos-arm64": {
         min_autoupdate_version: "0.1.8",
-        message: "Reinstall MoonBit 365.",
+        message: "Reinstall Earthshine.",
       },
     },
   });
@@ -790,7 +790,7 @@ test("rollback preserves the target tag's policy and publish rejects invalid pol
   });
   await release.run("rollback", "v0.1.8");
   assert.equal(platforms["macos-arm64"].min_autoupdate_version, "0.1.8");
-  assert.equal(platforms["macos-arm64"].message, "Reinstall MoonBit 365.");
+  assert.equal(platforms["macos-arm64"].message, "Reinstall Earthshine.");
 
   // Invalid policy fails before `gh release edit --latest`.
   const badDraft = { ...publicRelease("v0.1.9", file => readFileSync(join(release.dist, file)), GithubFiles), draft: true };
@@ -806,7 +806,7 @@ test("rollback preserves the target tag's policy and publish rejects invalid pol
 
 test("verify checks checkout release policy against the live manifest", async t => {
   const release = new Release();
-  release.desktop = await fs.mkdtemp(join(tmpdir(), "openseek-release-verify-policy-"));
+  release.desktop = await fs.mkdtemp(join(tmpdir(), "earthshine-release-verify-policy-"));
   release.dist = join(release.desktop, "dist");
   await fs.mkdir(release.dist, { recursive: true });
   t.after(() => fs.rm(release.desktop, { recursive: true, force: true }));

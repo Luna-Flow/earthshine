@@ -86,7 +86,7 @@ pub(all) struct GoalInput {
 
 ///|
 /// One slash-command row supplied by the conversation implementation. The
-/// component owns filtering and selection, while OpenSeek and Codex retain
+/// component owns filtering and selection, while Earthshine and Codex retain
 /// their distinct command catalogs and execution semantics.
 #derive(Eq, @debug.Debug)
 pub(all) struct SlashCommand {
@@ -131,7 +131,7 @@ pub(all) enum PrimaryAction {
 }
 
 ///|
-/// The exact permission question currently blocking an OpenSeek tool. This is
+/// The exact permission question currently blocking an Earthshine tool. This is
 /// plain state: the composer owns its presentation and emits a typed answer.
 #derive(Eq)
 pub(all) struct ApprovalNotice {
@@ -190,7 +190,7 @@ pub(all) enum ContextComponent {
   ConnectionBanner(device_name~ : String?)
   SubrunDock(lanes~ : Array[@subrun.Lane])
   ApiSetupNotice(text~ : String)
-  // The provider balance or MoonBit 365 quota is about to stop runs; the
+  // The provider balance or Cloud quota is about to stop runs; the
   // button opens API settings where the details live.
   BalanceNotice(text~ : String, button~ : String)
   MoonBit365PrivacyNotice
@@ -232,7 +232,7 @@ pub(all) struct PermissionControl {
 }
 
 ///|
-/// OpenSeek's approval mode menu: whether the person answers this
+/// Earthshine's approval mode menu: whether the person answers this
 /// conversation's permission questions or a reviewer answers them first.
 #derive(Eq)
 pub(all) struct ApprovalSelect {
@@ -281,12 +281,12 @@ pub(all) struct Input {
   goal : GoalInput
   // Canonical turn identity, including transitions while this entry is hidden.
   turn_id : String?
-  // Eligible finished OpenSeek snapshot; absent for hidden or other-engine composers.
+  // Eligible finished Earthshine snapshot; absent for hidden or other-engine composers.
   prediction_source : Int32?
   prediction : @wire.PredictionRecord?
   slash_commands : Array[SlashCommand]
   // Whether a draft beginning with `!` is a shell command (see
-  // `Input::shell_command`). Only an OpenSeek conversation runs one.
+  // `Input::shell_command`). Only an Earthshine conversation runs one.
   shell_available : Bool
   // The prompts this conversation has already sent, oldest first, as the
   // composer recalls them with the arrow keys.

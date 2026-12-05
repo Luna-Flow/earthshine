@@ -4,7 +4,7 @@
 ///|
 async test "native host reads root-relative text files" {
   @async.with_task_group() <| group => {
-    let root = @fs.tmpdir(prefix="openseek-native-host-read")
+    let root = @fs.tmpdir(prefix="earthshine-native-host-read")
     group.add_defer() <| () => {
       @async.protect_from_cancel(() => @fs.remove(root, recursive=true))
     }
@@ -38,7 +38,7 @@ async test "native host reads root-relative text files" {
 ///|
 async test "native host resolves one directory level with minted uris" {
   @async.with_task_group() <| group => {
-    let root = @fs.tmpdir(prefix="openseek-native-host-resolve")
+    let root = @fs.tmpdir(prefix="earthshine-native-host-resolve")
     group.add_defer() <| () => {
       @async.protect_from_cancel(() => @fs.remove(root, recursive=true))
     }
@@ -121,7 +121,7 @@ fn stat_kind(stats : Array[@workspace.WorkspaceStat], uri : String) -> String {
 ///|
 async test "native host polling watch emits changed and deleted" {
   @async.with_task_group() <| group => {
-    let root = @fs.tmpdir(prefix="openseek-native-host-watch")
+    let root = @fs.tmpdir(prefix="earthshine-native-host-watch")
     group.add_defer() <| () => {
       @async.protect_from_cancel(() => @fs.remove(root, recursive=true))
     }

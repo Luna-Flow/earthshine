@@ -455,7 +455,7 @@ async test "scheduled CLI writes bounded-memory logs and settles an independent 
   service.commit({ entries: [entry], runs: [], })
   let launches = service.take_due(at=100000)
   assert_eq(launches.length(), 1)
-  let session_store = @store.SessionStore(workspace + "/.openseek")
+  let session_store = @store.SessionStore(workspace + "/.earthshine")
   session_store.create(
     @agent_session.Session(
       SessionId(launches[0].1.session),
@@ -582,7 +582,7 @@ async test "scheduled run Stop and timeout reap CLI processes" {
       }
     })
     let run = launches[0].1
-    let store = @store.SessionStore(workspace + "/.openseek")
+    let store = @store.SessionStore(workspace + "/.earthshine")
     store.create(
       @agent_session.Session(SessionId(run.session), system_prompt="test").append(
         Terminal(Finished("tail proof")),

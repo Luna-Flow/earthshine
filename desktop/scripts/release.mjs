@@ -16,19 +16,19 @@
 // told about, so a release becomes visible once every file is in place, and
 // rolling back is publishing an older version again.
 //
-// upload, publish, and rollback need OPENSEEK_API_ORIGIN,
-// OPENSEEK_DEPLOY_TOKEN, GITHUB_REPOSITORY (owner/name), and an authenticated
+// upload, publish, and rollback need EARTHSHINE_API_ORIGIN,
+// EARTHSHINE_DEPLOY_TOKEN, GITHUB_REPOSITORY (owner/name), and an authenticated
 // gh CLI; upload also needs GITHUB_SHA, the commit a new release tags. verify
-// needs only OPENSEEK_API_ORIGIN and the checkout's archives in dist/.
+// needs only EARTHSHINE_API_ORIGIN and the checkout's archives in dist/.
 // Signed Windows releases also require GITHUB_REPOSITORY and the packaged
-// OPENSEEK_WINDOWS_UPDATE_PUBLIC_KEY for verification. The private signing
+// EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY for verification. The private signing
 // key is consumed only by windows-update.mjs when building the installer.
 //
 // browser releases only the console: it stages dist/'s Browser archive with the
 // API and selects it, leaving latest.json and GitHub untouched. Its version is
 // a key of its own (`vbrowser-<run>.<attempt>`), so it can never take a
 // Desktop vX.Y.Z that a later Desktop release would need. It needs
-// OPENSEEK_API_ORIGIN and OPENSEEK_DEPLOY_TOKEN.
+// EARTHSHINE_API_ORIGIN and EARTHSHINE_DEPLOY_TOKEN.
 
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
@@ -42,14 +42,14 @@ import { windowsManifest, windowsSignature, verifyWindowsInstaller, verifyWindow
 // dist/ and the asset name in the version's GitHub release; `label` names the
 // download in the release summary.
 const Artifacts = [
-  { platform: "macos-arm64", label: "Updater ZIP", file: "MoonBit365.app.zip", legacyFile: "SeekMoon.app.zip" },
-  { platform: "macos-arm64-dmg", label: "Installer DMG", file: "MoonBit365.dmg", legacyFile: "SeekMoon.dmg" },
+  { platform: "macos-arm64", label: "Updater ZIP", file: "Earthshine.app.zip", legacyFiles: ["MoonBit365.app.zip", "SeekMoon.app.zip"] },
+  { platform: "macos-arm64-dmg", label: "Installer DMG", file: "Earthshine.dmg", legacyFiles: ["MoonBit365.dmg", "SeekMoon.dmg"] },
   // Also uploaded to the API: `/console/` serves it from the API origin.
   // Keep `SeekMoon.browser.tar.gz` until existing Android installs no longer hardcode it.
   { platform: "browser", label: "Browser bundle", file: "SeekMoon.browser.tar.gz" },
-  { platform: "android", label: "Android APK", file: "MoonBit365-android.apk", legacyFile: "SeekMoon-android.apk" },
-  // Renamed from Proton's `moonbit365-setup.exe` by the release workflow.
-  { platform: "windows-x64", label: "Windows installer", file: "MoonBit365-windows-x64-setup.exe", legacyFile: "SeekMoon-windows-x64-setup.exe" },
+  { platform: "android", label: "Android APK", file: "Earthshine-android.apk", legacyFiles: ["MoonBit365-android.apk", "SeekMoon-android.apk"] },
+  // Renamed from Proton's `earthshine-setup.exe` by the release workflow.
+  { platform: "windows-x64", label: "Windows installer", file: "Earthshine-windows-x64-setup.exe", legacyFiles: ["MoonBit365-windows-x64-setup.exe", "SeekMoon-windows-x64-setup.exe"] },
 ];
 const Browser = Artifacts.find(artifact => artifact.platform === "browser");
 const Windows = Artifacts.find(artifact => artifact.platform === "windows-x64");
@@ -89,7 +89,7 @@ export class Release {
   }
 
   apiOrigin() {
-    return this.env("OPENSEEK_API_ORIGIN").replace(/\/$/, "");
+    return this.env("EARTHSHINE_API_ORIGIN").replace(/\/$/, "");
   }
 
   repository() {
@@ -115,7 +115,7 @@ export class Release {
   }
 
   supersededAssets(release) {
-    const legacy = new Set(Artifacts.map(artifact => artifact.legacyFile).filter(file => file));
+    const legacy = new Set(Artifacts.flatMap(artifact => artifact.legacyFiles ?? []));
     return (release?.assets ?? []).filter(asset => legacy.has(asset.name));
   }
 
@@ -123,12 +123,12 @@ export class Release {
   // computed on upload, and, when the checkout holds the artifact, the very
   // bytes the checkout holds. Rollbacks may resolve pre-rename legacy names.
   githubAsset(release, artifact, local, { allowLegacy = false } = {}) {
-    const candidates = allowLegacy && artifact.legacyFile
-      ? [artifact.file, artifact.legacyFile]
+    const candidates = allowLegacy && artifact.legacyFiles
+      ? [artifact.file, ...artifact.legacyFiles]
       : [artifact.file];
     const matches = release.assets.filter(asset => candidates.includes(asset.name));
     if (matches.length > 1) {
-      throw new Error(`GitHub release ${release.tag_name} has both ${artifact.file} and ${artifact.legacyFile}`);
+      throw new Error(`GitHub release ${release.tag_name} has more than one of ${candidates.join(", ")}`);
     }
     const [asset] = matches;
     if (!asset) {
@@ -179,7 +179,7 @@ export class Release {
   // An API route, with the deploy token unless the route is public.
   // Fail on the first request error; operators can rerun the release job.
   async fetch(path, { auth = true, headers = {}, ...options } = {}) {
-    const authorization = auth ? { authorization: `Bearer ${this.env("OPENSEEK_DEPLOY_TOKEN")}` } : {};
+    const authorization = auth ? { authorization: `Bearer ${this.env("EARTHSHINE_DEPLOY_TOKEN")}` } : {};
     return fetch(`${this.apiOrigin()}${path}`, { ...options, headers: { ...headers, ...authorization } });
   }
 
@@ -284,8 +284,8 @@ export class Release {
       // this run's commit.
       if (!release) {
         this.gh(["release", "create", version, "--repo", repository, "--draft",
-          "--target", commit, "--title", `MoonBit 365 ${version}`,
-          "--notes", `MoonBit 365 Desktop ${version}.\n\nSeekMoon has been renamed to MoonBit 365. Existing SeekMoon users should download and install MoonBit 365 instead of updating in place.`]);
+          "--target", commit, "--title", `Earthshine ${version}`,
+          "--notes", `Earthshine Desktop ${version}.\n\nSeekMoon and MoonBit 365 are now Earthshine. Existing users should download and install Earthshine instead of updating in place.`]);
       } else {
         if (release.target_commitish !== commit) {
           this.gh(["release", "edit", version, "--repo", repository, "--target", commit]);
@@ -377,7 +377,7 @@ export class Release {
     return {
       version: version.replace(/^v/, ""),
       url: `https://github.com/${this.repository()}/releases/download/${version}/${Windows.file}`,
-      publicKey: this.env("OPENSEEK_WINDOWS_UPDATE_PUBLIC_KEY"),
+      publicKey: this.env("EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY"),
     };
   }
 

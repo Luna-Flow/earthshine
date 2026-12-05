@@ -192,7 +192,7 @@ test "registry entry round-trips and states classify" {
       schema_version: 1,
       name: "fix-warnings",
       nonce: "ab12cd",
-      branch: "openseek/fix-warnings--ab12cd",
+      branch: "earthshine/fix-warnings--ab12cd",
       state: Running,
       base_oid: "0123456789abcdef0123456789abcdef01234567",
       worker_root: "/repo/.worktrees/fix-warnings",

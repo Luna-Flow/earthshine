@@ -1,23 +1,23 @@
 ///|
 async test "settings discovers bundled skills user overrides and reports malformed MCP" {
-  let dir = @fs.tmpdir(prefix="seekmoon-connectors-")
+  let dir = @fs.tmpdir(prefix="earthshine-connectors-")
   defer @fs.remove(dir, recursive=true)
-  let old_library = @env.get_env_var("OPENSEEK_GLOBAL_SKILLS_DIR")
-  let old_tokens = @env.get_env_var("OPENSEEK_OAUTH_DIR")
+  let old_library = @env.get_env_var("EARTHSHINE_GLOBAL_SKILLS_DIR")
+  let old_tokens = @env.get_env_var("EARTHSHINE_OAUTH_DIR")
   defer {
     if old_library is Some(value) {
-      @env.set_env_var("OPENSEEK_GLOBAL_SKILLS_DIR", value)
+      @env.set_env_var("EARTHSHINE_GLOBAL_SKILLS_DIR", value)
     } else {
-      @env.unset_env_var("OPENSEEK_GLOBAL_SKILLS_DIR")
+      @env.unset_env_var("EARTHSHINE_GLOBAL_SKILLS_DIR")
     }
     if old_tokens is Some(value) {
-      @env.set_env_var("OPENSEEK_OAUTH_DIR", value)
+      @env.set_env_var("EARTHSHINE_OAUTH_DIR", value)
     } else {
-      @env.unset_env_var("OPENSEEK_OAUTH_DIR")
+      @env.unset_env_var("EARTHSHINE_OAUTH_DIR")
     }
   }
-  @env.set_env_var("OPENSEEK_GLOBAL_SKILLS_DIR", "\{dir}/user")
-  @env.set_env_var("OPENSEEK_OAUTH_DIR", "\{dir}/tokens")
+  @env.set_env_var("EARTHSHINE_GLOBAL_SKILLS_DIR", "\{dir}/user")
+  @env.set_env_var("EARTHSHINE_OAUTH_DIR", "\{dir}/tokens")
   for library in ["bundled", "user"] {
     @fs.mkdir("\{dir}/\{library}/github", recursive=true)
     @fs.write_text(

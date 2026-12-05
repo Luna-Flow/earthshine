@@ -1,7 +1,7 @@
 # DeepSeek vs Kimi Coding-Agent Benchmark
 
 A head-to-head evaluation of `deepseek-v4-pro` and `kimi-k2.7-code` driving the
-**identical** OpenSeek agent loop. Only the model swaps; the agent loop, tools,
+**identical** Earthshine agent loop. Only the model swaps; the agent loop, tools,
 system prompt, task text, workspace scaffold, validation probes, step budget,
 and concurrency are held constant. What remains is a measurement of model
 reasoning, tool use, instruction-following, and MoonBit familiarity.

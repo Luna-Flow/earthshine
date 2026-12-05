@@ -17,6 +17,7 @@ import {
   "moonbitlang/core/async/os_error",
   "moonbitlang/core/json",
   "moonbitlang/core/env",
+  "moonbitlang/openseek/product",
 }
 
 supported_targets = "+native+wasm"

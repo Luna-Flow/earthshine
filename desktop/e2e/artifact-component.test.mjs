@@ -14,7 +14,7 @@ const csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-i
 let temporary, browser, html, specialHtml;
 
 before(async () => {
-  temporary = await mkdtemp(join(tmpdir(), 'openseek-rabbita-answer-'));
+  temporary = await mkdtemp(join(tmpdir(), 'earthshine-rabbita-answer-'));
   const project = join(temporary, 'scratch/project');
   const output = join(temporary, 'scratch/artifact');
   await mkdir(project, { recursive: true });

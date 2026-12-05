@@ -1,6 +1,6 @@
 ///|
 async test "image retains bytes independently of the source and detects extension-less formats" {
-  let root = @fs.tmpdir(prefix="openseek-image-")
+  let root = @fs.tmpdir(prefix="earthshine-image-")
   defer @fs.remove(root, recursive=true)
   let bytes = @fs.read_binary("deepseek/client/testdata/two-colors.png")
   @fs.write_binary("\{root}/picture", bytes)
@@ -31,7 +31,7 @@ async test "image retains bytes independently of the source and detects extensio
 
 ///|
 async test "image reports missing paths directories invalid bytes and oversize files" {
-  let root = @fs.tmpdir(prefix="openseek-image-errors-")
+  let root = @fs.tmpdir(prefix="earthshine-image-errors-")
   defer @fs.remove(root, recursive=true)
   @fs.write_text("\{root}/invalid.png", "not an image")
   @fs.write_binary(

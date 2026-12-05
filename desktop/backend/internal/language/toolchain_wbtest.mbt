@@ -8,7 +8,7 @@ async test "language and semantic tools execute the explicit host toolchain" {
   let payload = runtime.join("toolchains/moonbit/linux-x64")
   @fs.mkdir(seed.to_string(), recursive=true)
   @fs.write_text(
-    seed.join(".openseek-moonbit-seed-version").to_string(),
+    seed.join(".earthshine-moonbit-seed-version").to_string(),
     "fixture",
     create_mode=CreateOrTruncate,
   )
@@ -27,7 +27,7 @@ async test "language and semantic tools execute the explicit host toolchain" {
     )
   }
   @fs.write_text(
-    payload.join(".openseek-moonbit-bundle-version").to_string(),
+    payload.join(".earthshine-moonbit-bundle-version").to_string(),
     "version=fixture",
     create_mode=CreateOrTruncate,
   )
@@ -80,7 +80,7 @@ async test "language and semantic tools execute the explicit host toolchain" {
   let again = provider.resolve(env~)
   assert_eq(again.command, selected.command)
   // A selected seed that disappears must not fall back to this machine's moon.
-  @fs.remove(seed.join(".openseek-moonbit-seed-version").to_string())
+  @fs.remove(seed.join(".earthshine-moonbit-seed-version").to_string())
   try
     toolchain_config("unbundled-engine", Some(runtime.to_path()), source)
   catch {

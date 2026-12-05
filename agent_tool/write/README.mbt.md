@@ -113,7 +113,7 @@ test "write tool advertises the expected schema" {
 ```moonbit check
 ///|
 async test "write tool updates an implementation note through the registry" {
-  @vfs.with_tmpdir(prefix="openseek-write-readme-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-readme-", dir => {
     let path = "\{dir}/note.txt"
     @vfs.FileSystem({ "note.txt": "old note" }).write_to(dir)
 

@@ -363,7 +363,7 @@ async test "multi_edit uses line anchors to disambiguate duplicate spans" {
 
 ///|
 async test "multi_edit resolves relative paths under the workspace root" {
-  @vfs.with_tmpdir(prefix="openseek-multi-edit-workspace-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-multi-edit-workspace-", dir => {
     let path = "\{dir}/note.txt"
     @vfs.FileSystem({
       "note.txt": (
@@ -499,7 +499,7 @@ async test "multi_edit rejects overlapping replacements and leaves file unchange
 
 ///|
 async test "multi_edit rejects generated mbti files before writing" {
-  @vfs.with_tmpdir(prefix="openseek-multi-edit-generated-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-multi-edit-generated-", dir => {
     let path = "\{dir}/pkg.generated.mbti"
     let original = "package old\n"
     @fs.write_text(path, original, create_mode=CreateOrTruncate)

@@ -49,7 +49,7 @@ tui *args:
     moon -C {{ justfile_directory() }} build . openseek_tui --target wasm
     moonrun {{ justfile_directory() }}/_build/wasm/debug/build/moonbitlang/openseek_tui/openseek_tui.wasm -- --engine {{ justfile_directory() }}/_build/wasm/debug/build/moonbitlang/openseek/openseek.wasm {{ args }}
 
-# Run workspace MoonBit tests plus the offline OpenSeek CLI documentation tests.
+# Run workspace MoonBit tests plus the offline Earthshine CLI documentation tests.
 test: test-moon test-cram test-app-server test-turn-finish test-subagents test-workflows
 
 # Run the offline CLI documentation tests (Git Bash on Windows).

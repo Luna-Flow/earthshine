@@ -197,7 +197,7 @@ test('review hunk context stays independent and sends only selected snapshots', 
     } },
   };
   app.notify('session.event', {
-    session: 'session-1', session_root: '/workspace/.openseek', sequence: event.sequence, event,
+    session: 'session-1', session_root: '/workspace/.earthshine', sequence: event.sequence, event,
   });
   const sentChip = page.locator('.user-bubble .changes-chip .mention-jump');
   await expect(sentChip).toHaveText('Changes · 1 file');

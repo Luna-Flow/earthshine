@@ -10,7 +10,7 @@ import {
 ///|
 fn main {
   guard @fs.exists("desktop/package/build.mjs") && @fs.exists("share/workflow") else {
-    fail("Run this command from the OpenSeek repository root")
+    fail("Run this command from the Earthshine repository root")
   }
   let requested = match @env.args() {
     [_] => "latest"
@@ -44,7 +44,7 @@ fn main {
     fail("Expected latest or a full 40-character markdown-build commit")
   }
   println("Using moonbit-docs markdown build \{commit}")
-  let temp = @fs.tmpdir(prefix="openseek-docs-")
+  let temp = @fs.tmpdir(prefix="earthshine-docs-")
   defer @fs.rmdir(temp, recursive=true)
   let archive = "\{temp}/docs.tar.gz"
   let staged = "\{temp}/moonbit"

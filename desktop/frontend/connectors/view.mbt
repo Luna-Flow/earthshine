@@ -272,11 +272,11 @@ pub fn view(
           } else {
             text(
               locale,
-              en="Authorize in a browser on the MoonBit 365 computer.",
-              es="Autoriza en el navegador del equipo con MoonBit 365.",
-              zh="请在运行 MoonBit 365 的电脑浏览器中完成授权。",
-              tw="請在執行 MoonBit 365 的電腦瀏覽器中完成授權。",
-              ja="MoonBit 365 の PC のブラウザーで認証を完了してください。",
+              en="Authorize in a browser on the Earthshine computer.",
+              es="Autoriza en el navegador del equipo con Earthshine.",
+              zh="请在运行 Earthshine 的电脑浏览器中完成授权。",
+              tw="請在執行 Earthshine 的電腦瀏覽器中完成授權。",
+              ja="Earthshine の PC のブラウザーで認証を完了してください。",
             )
           },
           stack=true,

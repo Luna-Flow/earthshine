@@ -37,7 +37,7 @@ jobs:
     env:
       # Fail if sandbox enforcement disappears; guarded tests must not silently
       # turn this platform-specific regression job green without running.
-      OPENSEEK_REQUIRE_SANDBOX_TESTS: "1"
+      EARTHSHINE_REQUIRE_SANDBOX_TESTS: "1"
     steps:
       - name: Checkout code
         uses: actions/checkout@v6

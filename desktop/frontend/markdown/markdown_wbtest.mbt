@@ -51,7 +51,7 @@ test "plain text flattens inline trees" {
 test "file-path shapes are recognized" {
   // Slash-bearing relative and absolute paths.
   assert_true(is_file_path("frontend/view.mbt"))
-  assert_true(is_file_path("/Users/me/Documents/OpenSeek/s1/main.mbt"))
+  assert_true(is_file_path("/Users/me/Documents/Earthshine/s1/main.mbt"))
   assert_true(is_file_path("./src/lib.rs"))
   // Bare filenames with a known extension.
   assert_true(is_file_path("README.md"))
@@ -61,7 +61,7 @@ test "file-path shapes are recognized" {
   // still preserved for the host's exact-file-first existence check.
   assert_true(
     is_file_path(
-      "/Users/me/Documents/OpenSeek/desktop/frontend/update.mbt:2738",
+      "/Users/me/Documents/Earthshine/desktop/frontend/update.mbt:2738",
     ),
   )
   assert_true(is_file_path("frontend/update.mbt:12345"))

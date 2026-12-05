@@ -1,7 +1,7 @@
 // The workspace registry: project directories attached to the desktop — the
 // ones the user picked, plus the default workspace a first launch attaches on
 // their behalf. A workspace conversation runs in the project itself and keeps
-// its durable sessions inside it (`<workspace>/.openseek` — the engine CLI's
+// its durable sessions inside it (`<workspace>/.earthshine` — the engine CLI's
 // own relative default), so the desktop and a TUI launched in that directory
 // resume each other's conversations. The registry only remembers which
 // directories are attached; the session files themselves say which workspace
@@ -185,10 +185,10 @@ async fn inspected_is_dir(path : @pathx.Path) -> Bool {
 }
 
 ///|
-const WorkspaceDirName = "OpenSeek"
+const WorkspaceDirName = "Earthshine"
 
 ///|
-/// The workspace a fresh install starts in: an `OpenSeek` folder inside the
+/// The workspace a fresh install starts in: an `Earthshine` folder inside the
 /// user's Documents directory. The agent's output is user-facing work, not
 /// app data, so it belongs where the user already looks for files. Where
 /// Documents is comes from the platform (`@userdirs.documents_dir`); when
@@ -222,7 +222,7 @@ pub async fn default_workspace() -> @pathx.Absolute? {
 
 ///|
 /// One-time registry setup: attach the default workspace
-/// (`<Documents>/OpenSeek`, created when it is not there yet) so a fresh
+/// (`<Documents>/Earthshine`, created when it is not there yet) so a fresh
 /// install has somewhere to work, and record that this ran. Returns the
 /// attached directory, or `None` when the registry has already been
 /// initialized — the user may have detached the default workspace since, and
@@ -237,6 +237,11 @@ pub async fn initialize() -> @pathx.Absolute? {
   let shared = lock_registry_file()
   defer shared.release()
   let registry = read_registry_unlocked()
+  // Registered projects still holding an earlier release's `.earthshine`
+  // store get it renamed before any client lists their sessions.
+  for workspace in registry.workspaces {
+    migrate_store(workspace)
+  }
   guard !registry.initialized else { return None }
   guard default_workspace_dir() is Some(dir) && dir.to_absolute() is Some(dir) else {
     raise WorkspaceError("cannot determine the default workspace directory")
@@ -248,7 +253,7 @@ pub async fn initialize() -> @pathx.Absolute? {
   // Best-effort, exactly as `add_workspace` does it: the default workspace
   // is rarely a repository, but a user who initialized one there still gets
   // the in-project store kept out of `git status`.
-  exclude_from_git(canonical, ".openseek")
+  exclude_from_git(canonical, ".earthshine")
   let paths = registry.workspaces
   if !paths.contains(canonical) {
     paths.push(canonical)
@@ -295,7 +300,8 @@ pub async fn add(
   let canonical = canonical_path(dir)
   // Best-effort ancillary work is deliberately before the durable commit:
   // cancellation here changes no registry state and needs no invalidation.
-  exclude_from_git(dir, ".openseek")
+  migrate_store(canonical)
+  exclude_from_git(dir, ".earthshine")
   workspace_registry_lock.acquire()
   defer workspace_registry_lock.release()
   let shared = lock_registry_file()
@@ -383,14 +389,36 @@ pub async fn registered_dir(path : @pathx.Absolute) -> @pathx.Absolute? {
 }
 
 ///|
-/// A workspace's durable session store: the engine CLI's relative default
-/// (`.openseek`) inside the project.
-pub fn store_root(workspace : @pathx.Absolute) -> @pathx.Absolute {
-  workspace.join(".openseek").normalize()
+/// Rename a workspace's legacy `.openseek` store to `.earthshine` (see
+/// `@product.prepare_project_dir`). Best-effort: a failed rename, or a
+/// workspace that already has both stores, leaves the legacy store where it
+/// was and logs why.
+async fn migrate_store(workspace : @pathx.Absolute) -> Unit {
+  let (kind, message) = match
+    @product.prepare_project_dir(workspace.to_string()) {
+    Failed(message) => ("workspace_store_migration_failed", message)
+    Conflict(message) => ("workspace_store_migration_conflict", message)
+    Unneeded | Moved | MovedAside(_) => return
+  }
+  if @xlog.warn() is Some(event) {
+    event
+    ..write_object_begin()
+    ..write_object_field("event", kind)
+    ..write_object_field("workspace", workspace.to_string())
+    ..write_object_field("message", message)
+    .write_object_end()
+  }
 }
 
 ///|
-/// Keep a desktop-owned directory (`.openseek`, `.worktrees`) out of
+/// A workspace's durable session store: the engine CLI's relative default
+/// (`.earthshine`) inside the project.
+pub fn store_root(workspace : @pathx.Absolute) -> @pathx.Absolute {
+  workspace.join(".earthshine").normalize()
+}
+
+///|
+/// Keep a desktop-owned directory (`.earthshine`, `.worktrees`) out of
 /// `git status`: append `<entry>/` to `.git/info/exclude` (repo-local,
 /// unlike the user's own `.gitignore`). Only a directory `.git` qualifies —
 /// a worktree or submodule keeps its real git dir elsewhere and is left
@@ -432,7 +460,7 @@ pub async fn exclude_from_git(dir : @pathx.Absolute, entry : String) -> Unit {
 /// identity, and a vanished directory keeps its lexical spelling so a dead
 /// registry entry stays removable.
 async test "workspace identity follows symlinks and survives deletion" {
-  let dir = @fs.tmpdir(prefix="openseek-workspace-canon-")
+  let dir = @fs.tmpdir(prefix="earthshine-workspace-canon-")
   let real = @pathx.Path(dir).join("real")
   @fs.mkdir(real.to_string())
   let link = @pathx.Path(dir).join("link")

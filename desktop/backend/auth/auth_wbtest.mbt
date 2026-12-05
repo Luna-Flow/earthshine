@@ -92,7 +92,7 @@ test "a sign-in saved against a legacy origin loads as the current one" {
 
 ///|
 async test "auth.json persists 0600 and deletes cleanly" {
-  let dir : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-auth-"))
+  let dir : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-auth-"))
   let body = () => {
     let session = sample_session(avatar="")
     save_session_file(dir, session)
@@ -137,7 +137,7 @@ async test "session commit persists before memory and wakes each local transitio
   assert_true(store.session_server() is None)
   assert_true(store.wakeups().try_get() is Some(_))
 
-  let root : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-auth-fail-"))
+  let root : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-auth-fail-"))
   defer @fs.remove(root.to_string(), recursive=true)
   let unavailable = root.join("missing")
   let failing = AuthStore::load(runtime_dir=unavailable)
@@ -262,7 +262,7 @@ async test "the loopback listener takes the matching redirect and ignores strays
     let (granted, body) = browser.wait()
     let granted_page = body.text()
     assert_true(granted.code == 200)
-    assert_true(granted_page.contains("Return to MoonBit 365"))
+    assert_true(granted_page.contains("Return to Earthshine"))
     assert_false(granted_page.contains("?device="))
     // The loopback page is self-contained, but its palette stays on the same
     // semantic contract as the app instead of reviving the retired short names.

@@ -26,7 +26,7 @@ pub fn file_target(
       !session.contains("\\") else {
       return None
     }
-    let store = if archived { ".openseek/archived" } else { ".openseek" }
+    let store = if archived { ".earthshine/archived" } else { ".earthshine" }
     return Some(
       (root, "\{store}/sessions/\{session}/scratch/artifact/\{relative}"),
     )

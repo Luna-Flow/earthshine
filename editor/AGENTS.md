@@ -13,29 +13,29 @@
 
 ## UI Development Loop
 
-OpenSeek's desktop file editor (`../desktop/frontend/fileeditor`) is the primary
+Earthshine's desktop file editor (`../desktop/frontend/fileeditor`) is the primary
 downstream, user-facing host. `internal/shell` is the fast development and E2E
 host for the editor. Use it for the routine editor UI build-and-preview loop.
 
 - For a visual or behavioral improvement to existing Viewer UI, implement and
   preview it in `internal/shell`, keep the existing public host seam stable, and
-  expect OpenSeek to receive the change with at most a small adapter change.
+  expect Earthshine to receive the change with at most a small adapter change.
   When broader adaptation appears necessary, inspect the coupling before
   expanding either host API.
-- For a new editor UI intended for OpenSeek, inspect
+- For a new editor UI intended for Earthshine, inspect
   `../desktop/frontend/fileeditor/{editor_panel,viewer_services}.mbt` and the
   relevant provider/capability adapters before finalizing the public contract.
-  New user-facing Viewer features target OpenSeek by default; an explicit
+  New user-facing Viewer features target Earthshine by default; an explicit
   editor-only exploration has its stated scope. Build the generic editor
-  surface and its `internal/shell` preview first, then complete the OpenSeek
+  surface and its `internal/shell` preview first, then complete the Earthshine
   adapter required by the feature in the same implementation task. Separate
   coherent commits are fine.
-- Keep OpenSeek product policy, host RPC, storage, and workspace behavior under
+- Keep Earthshine product policy, host RPC, storage, and workspace behavior under
   `../desktop/**`. Keep the editor API host-neutral, and use `ViewerServices`
   and the public `viewer/common/**` capability handles as the integration seam.
-- Select checks using `docs/quality.md`. For OpenSeek adapter changes, check
+- Select checks using `docs/quality.md`. For Earthshine adapter changes, check
   touched MoonBit packages for JS and exercise the affected integration path.
-  Validate OpenSeek-specific layout in its UI; follow `../desktop/AGENTS.md`
+  Validate Earthshine-specific layout in its UI; follow `../desktop/AGENTS.md`
   when behavior depends on the window host or packaging.
 
 ## Architecture Changes

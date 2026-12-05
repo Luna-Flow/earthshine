@@ -1,4 +1,4 @@
-# Verified OpenSeek CLI Documentation
+# Verified Earthshine CLI Documentation
 
 These examples are executed by `moon cram test tests/cram`. The Moon wrapper
 builds the native executable packages first, then exposes their executables
@@ -20,12 +20,12 @@ successfully.
 
 ```mooncram
 $ openseek.exe --help
-Usage: openseek [options] <command>
+Usage: earthshine [options] <command>
 
 DeepSeek-backed MoonBit coding agent (headless automation CLI).
 
 Commands:
-  setup     Install bundled rg and missing dependencies in ~/.moon and ~/.openseek.
+  setup     Install bundled rg and missing dependencies in ~/.moon and ~/.earthshine.
   run       Run one task headlessly; print its answer on stdout and its progress on stderr.
   serve     Session server: read JSONL commands (prompt/steer/cancel/compact/goal) from stdin.
   mcp       List configured MCP servers and the tools they expose.
@@ -34,15 +34,15 @@ Commands:
 Options:
   -h, --help                             Show help information.
   -V, --version                          Show version information.
-  --api-key <api-key>                    API key for the selected chat provider. [env: OPENSEEK_API_KEY] [default: ]
-  --model <model>                        Chat model: deepseek-flash, deepseek-v4-pro, kimi-k2.7-code, kimi-k2.7-code-highspeed, glm-5.3, glm-5.3-flash, or any model id configured in Settings. [env: OPENSEEK_MODEL] [default: deepseek-flash]
-  --api-url <api-url>                    OpenAI-compatible chat completions endpoint. [env: OPENSEEK_API_URL] [default: ]
-  --retry-attempts <retry-attempts>      Total tries per model request before giving up on a retryable failure (429, 5xx, or a transport error); 1 disables retrying. Omit for the client default. [env: OPENSEEK_RETRY_ATTEMPTS]
-  --retry-backoff-ms <retry-backoff-ms>  Delay before the first model-request retry; it doubles per attempt, capped at 60s. Omit for the client default. [env: OPENSEEK_RETRY_BACKOFF_MS]
-  --max-steps <max-steps>                Maximum agent steps per turn; omit to bound turns by the model's context window instead (a checkpoint summary carries each turn into the next). [env: OPENSEEK_MAX_STEPS]
-  --thinking <thinking>                  Model thinking mode: no, high, or max; GLM maps no to low effort. [env: OPENSEEK_THINKING] [default: high]
+  --api-key <api-key>                    API key for the selected chat provider. [env: EARTHSHINE_API_KEY] [default: ]
+  --model <model>                        Chat model: deepseek-flash, deepseek-v4-pro, kimi-k2.7-code, kimi-k2.7-code-highspeed, glm-5.3, glm-5.3-flash, or any model id configured in Settings. [env: EARTHSHINE_MODEL] [default: deepseek-flash]
+  --api-url <api-url>                    OpenAI-compatible chat completions endpoint. [env: EARTHSHINE_API_URL] [default: ]
+  --retry-attempts <retry-attempts>      Total tries per model request before giving up on a retryable failure (429, 5xx, or a transport error); 1 disables retrying. Omit for the client default. [env: EARTHSHINE_RETRY_ATTEMPTS]
+  --retry-backoff-ms <retry-backoff-ms>  Delay before the first model-request retry; it doubles per attempt, capped at 60s. Omit for the client default. [env: EARTHSHINE_RETRY_BACKOFF_MS]
+  --max-steps <max-steps>                Maximum agent steps per turn; omit to bound turns by the model's context window instead (a checkpoint summary carries each turn into the next). [env: EARTHSHINE_MAX_STEPS]
+  --thinking <thinking>                  Model thinking mode: no, high, or max; GLM maps no to low effort. [env: EARTHSHINE_THINKING] [default: high]
   --session <session>                    Create or resume this durable session id.
-  --session-root <session-root>          Directory containing durable OpenSeek sessions. [default: .openseek]
+  --session-root <session-root>          Directory containing durable Earthshine sessions. [default: .earthshine]
 ```
 
 The root carries the engine-shared options (`--api-key`, `--model`, …) as
@@ -52,11 +52,11 @@ binary (its own repository, `moonbitlang/openseek_tui`).
 
 ## Version
 
-`openseek --version` prints the engine's module version and exits successfully.
+`earthshine --version` prints the engine's module version and exits successfully.
 
 ```mooncram
 $ openseek.exe --version
-openseek 0.8.4
+earthshine 0.8.4
 ```
 
 ## A Misspelled Subcommand Is An Error, Not A Prompt
@@ -83,7 +83,7 @@ error: unexpected value 'serv' found; no more were expected
 Because the UI options live on the separate `openseek_tui` binary, a UI flag
 given to `openseek` is rejected — not silently accepted and then ignored before
 an engine subcommand. So `openseek --prompt x run …` is an error; use
-`openseek_tui --prompt "…"` for the UI, and `openseek run "…"` for a headless
+`openseek_tui --prompt "…"` for the UI, and `earthshine run "…"` for a headless
 task.
 
 ```mooncram
@@ -127,14 +127,14 @@ exit-non-zero
 error: the following required argument was not provided: 'subcommand'
 ```
 
-## `openseek run` Runs One Task Headlessly
+## `earthshine run` Runs One Task Headlessly
 
-`openseek run --help` prints the options, environment variables, and defaults
+`earthshine run --help` prints the options, environment variables, and defaults
 behind a headless run.
 
 ```mooncram
 $ openseek.exe run --help
-Usage: openseek run [options] [task...]
+Usage: earthshine run [options] [task...]
 
 Run one task headlessly; print its answer on stdout and its progress on stderr.
 
@@ -143,27 +143,27 @@ Arguments:
 
 Options:
   -h, --help                                                   Show help information.
-  --api-key <api-key>                                          API key for the selected chat provider. [env: OPENSEEK_API_KEY] [default: ]
-  --model <model>                                              Chat model: deepseek-flash, deepseek-v4-pro, kimi-k2.7-code, kimi-k2.7-code-highspeed, glm-5.3, glm-5.3-flash, or any model id configured in Settings. [env: OPENSEEK_MODEL] [default: deepseek-flash]
-  --api-url <api-url>                                          OpenAI-compatible chat completions endpoint. [env: OPENSEEK_API_URL] [default: ]
-  --retry-attempts <retry-attempts>                            Total tries per model request before giving up on a retryable failure (429, 5xx, or a transport error); 1 disables retrying. Omit for the client default. [env: OPENSEEK_RETRY_ATTEMPTS]
-  --retry-backoff-ms <retry-backoff-ms>                        Delay before the first model-request retry; it doubles per attempt, capped at 60s. Omit for the client default. [env: OPENSEEK_RETRY_BACKOFF_MS]
-  --max-steps <max-steps>                                      Maximum agent steps per turn; omit to bound turns by the model's context window instead (a checkpoint summary carries each turn into the next). [env: OPENSEEK_MAX_STEPS]
-  --thinking <thinking>                                        Model thinking mode: no, high, or max; GLM maps no to low effort. [env: OPENSEEK_THINKING] [default: high]
+  --api-key <api-key>                                          API key for the selected chat provider. [env: EARTHSHINE_API_KEY] [default: ]
+  --model <model>                                              Chat model: deepseek-flash, deepseek-v4-pro, kimi-k2.7-code, kimi-k2.7-code-highspeed, glm-5.3, glm-5.3-flash, or any model id configured in Settings. [env: EARTHSHINE_MODEL] [default: deepseek-flash]
+  --api-url <api-url>                                          OpenAI-compatible chat completions endpoint. [env: EARTHSHINE_API_URL] [default: ]
+  --retry-attempts <retry-attempts>                            Total tries per model request before giving up on a retryable failure (429, 5xx, or a transport error); 1 disables retrying. Omit for the client default. [env: EARTHSHINE_RETRY_ATTEMPTS]
+  --retry-backoff-ms <retry-backoff-ms>                        Delay before the first model-request retry; it doubles per attempt, capped at 60s. Omit for the client default. [env: EARTHSHINE_RETRY_BACKOFF_MS]
+  --max-steps <max-steps>                                      Maximum agent steps per turn; omit to bound turns by the model's context window instead (a checkpoint summary carries each turn into the next). [env: EARTHSHINE_MAX_STEPS]
+  --thinking <thinking>                                        Model thinking mode: no, high, or max; GLM maps no to low effort. [env: EARTHSHINE_THINKING] [default: high]
   --session <session>                                          Create or resume this durable session id.
-  --session-root <session-root>                                Directory containing durable OpenSeek sessions. [default: .openseek]
+  --session-root <session-root>                                Directory containing durable Earthshine sessions. [default: .earthshine]
   --no-session                                                 Run ephemerally: do not record this run to a durable session.
   --inspect                                                    Watch this run live in the browser: start (or reuse) the session viewer, `moonx moonbitlang/inspect --ensure --watch`, print its link and open it in your default browser before the agent starts. Needs a recorded session.
   --review-gate                                                On goal(met), audit the worktree against the goal with a review subagent and inject the findings as an advisory notice.
   --cancel-on-stdin-eof                                        For a parent that launches this run: read the JSON request as one line, keep reading stdin, and cancel the run when it closes. Needs --input-format json. The run delegates no further work.
   --dir <dir>                                                  Workspace directory for relative paths; creates only the final path component if its parent exists. [default: .]
-  --system-prompt-file <system-prompt-file>                    Read the complete system prompt from this file instead of the built-in prompt. [env: OPENSEEK_SYSTEM_PROMPT_FILE] [default: ]
-  --system-prompt-addendum-file <system-prompt-addendum-file>  Append this file to the selected system prompt for prompt experiments. [env: OPENSEEK_SYSTEM_PROMPT_ADDENDUM_FILE] [default: ]
-  --global-skills-dir <global-skills-dir>                      User-level skills directory advertised alongside workspace skills; empty means $HOME/.openseek/skills, or %USERPROFILE%/.openseek/skills on Windows. [env: OPENSEEK_GLOBAL_SKILLS_DIR] [default: ]
+  --system-prompt-file <system-prompt-file>                    Read the complete system prompt from this file instead of the built-in prompt. [env: EARTHSHINE_SYSTEM_PROMPT_FILE] [default: ]
+  --system-prompt-addendum-file <system-prompt-addendum-file>  Append this file to the selected system prompt for prompt experiments. [env: EARTHSHINE_SYSTEM_PROMPT_ADDENDUM_FILE] [default: ]
+  --global-skills-dir <global-skills-dir>                      User-level skills directory advertised alongside workspace skills; empty means $HOME/.earthshine/skills, or %USERPROFILE%/.earthshine/skills on Windows. [env: EARTHSHINE_GLOBAL_SKILLS_DIR] [default: ]
   --skills-dir <skills-dir>                                    Another skills directory, advertised alongside the user-level and workspace ones, which shadow its same-named skills. Repeat to add more; empty values are ignored. [default: ]
-  --mcp-config <mcp-config>                                    Path to a JSON file of MCP servers ({"mcpServers": {"<name>": {"command", "args", "env"} | {"url", "headers"}}}); each server's tools (stdio subprocess or Streamable HTTP) are offered to the agent's scripts through the tools SDK's mcp package. A skill directory may bring servers of its own in an mcp.json beside its SKILL.md. Each server connects when a script first reaches it. Repeat to merge files in order; later servers with the same name replace earlier ones. Empty values are ignored; an empty value alone loads no file, even with OPENSEEK_MCP_CONFIG set. [env: OPENSEEK_MCP_CONFIG] [default: ]
+  --mcp-config <mcp-config>                                    Path to a JSON file of MCP servers ({"mcpServers": {"<name>": {"command", "args", "env"} | {"url", "headers"}}}); each server's tools (stdio subprocess or Streamable HTTP) are offered to the agent's scripts through the tools SDK's mcp package. A skill directory may bring servers of its own in an mcp.json beside its SKILL.md. Each server connects when a script first reaches it. Repeat to merge files in order; later servers with the same name replace earlier ones. Empty values are ignored; an empty value alone loads no file, even with EARTHSHINE_MCP_CONFIG set. [env: EARTHSHINE_MCP_CONFIG] [default: ]
   --review-deadline <review-deadline>                          Wall-clock deadline in milliseconds for one --review-gate audit; default 900000 (15 minutes).
-  --approval <approval>                                        What happens when a tool needs permission (sandbox escalation or file deletion): never (default; refuse without asking), ask (prompt the controller over the command stream and wait), always (grant without asking), review (a reviewer subagent decides against the user's own messages; what it cannot settle goes to the controller under serve and is refused under run). [env: OPENSEEK_APPROVAL] [default: never]
+  --approval <approval>                                        What happens when a tool needs permission (sandbox escalation or file deletion): never (default; refuse without asking), ask (prompt the controller over the command stream and wait), always (grant without asking), review (a reviewer subagent decides against the user's own messages; what it cannot settle goes to the controller under serve and is refused under run). [env: EARTHSHINE_APPROVAL] [default: never]
   --result-file <result-file>                                  Write how the run ended (status, answer, session, token usage) to this file as JSON once it is over; see docs/run-result.md. A missing file means the run did not finish.
   --result-root <result-root>                                  The directory --result-file must be written in: the result must be a new file inside it. A launcher pins it to decide where a run it starts may write.
   --kind <kind>                                                Run a preset instead of the general agent: explore, review, approval, worker, pattern-repair, or echo (general selects the general agent). Needs --input-format json; the request's input is the preset's input.
@@ -182,14 +182,14 @@ error: --approval ask needs a controller to ask: this command reads no commands,
 [1]
 ```
 
-The `[env: OPENSEEK_APPROVAL]` fallback is the same option arriving through the
+The `[env: EARTHSHINE_APPROVAL]` fallback is the same option arriving through the
 process environment instead of argv, so it is refused the same way. This is the
 one piece of `main` that argparse cannot pick up on its own: `parse` reads the
 process arguments itself but defaults the environment to empty, so the binary
 must hand it `@env.get_env_vars()` — and this case fails if it ever stops.
 
 ```mooncram
-$ env DEEPSEEK=test-key OPENSEEK_APPROVAL=ask openseek.exe run "probe" 2>&1
+$ env DEEPSEEK=test-key EARTHSHINE_APPROVAL=ask openseek.exe run "probe" 2>&1
 error: --approval ask needs a controller to ask: this command reads no commands, so use never (refuse escalation), always (grant it unasked), or review (a reviewer decides; what it cannot settle is refused)
 [1]
 ```
@@ -206,7 +206,7 @@ written down.
 $ sh <<'EOF'
 > stdout=$(mktemp)
 > stderr=$(mktemp)
-> if env -u DEEPSEEK -u KIMI -u OPENSEEK_MODEL openseek.exe run "summarize this project" > "$stdout" 2> "$stderr"; then echo exit-zero; else echo exit-non-zero; fi
+> if env -u DEEPSEEK -u KIMI -u EARTHSHINE_MODEL openseek.exe run "summarize this project" > "$stdout" 2> "$stderr"; then echo exit-zero; else echo exit-non-zero; fi
 > cat "$stderr"
 > if test -s "$stdout"; then echo stdout-not-empty; else echo stdout-empty; fi
 > rm -f "$stdout" "$stderr"
@@ -228,11 +228,11 @@ parent reads the file, not the streams.
 $ sh <<'EOF'
 > dir=$(mktemp -d)
 > echo stale > "$dir/result.json"
-> env -u DEEPSEEK -u KIMI -u OPENSEEK_MODEL openseek.exe run --no-session --dir "$dir/ws" --result-file "$dir/result.json" task > /dev/null 2>&1
+> env -u DEEPSEEK -u KIMI -u EARTHSHINE_MODEL openseek.exe run --no-session --dir "$dir/ws" --result-file "$dir/result.json" task > /dev/null 2>&1
 > echo "exit $?"
 > cat "$dir/result.json"
 > rm "$dir/result.json"
-> env -u DEEPSEEK -u KIMI -u OPENSEEK_MODEL openseek.exe run --no-session --dir "$dir/ws2" --result-file "$dir/result.json" task > /dev/null 2< /dev/null
+> env -u DEEPSEEK -u KIMI -u EARTHSHINE_MODEL openseek.exe run --no-session --dir "$dir/ws2" --result-file "$dir/result.json" task > /dev/null 2< /dev/null
 > echo "exit $?"
 > cat "$dir/result.json"
 > rm -rf "$dir"
@@ -270,7 +270,7 @@ Here parsing succeeds and the run reaches the later API-key validation.
 $ sh <<'EOF'
 > stdout=$(mktemp)
 > stderr=$(mktemp)
-> if env -u DEEPSEEK -u KIMI -u OPENSEEK_MODEL openseek.exe run -- '--xxy he' > "$stdout" 2> "$stderr"; then echo exit-zero; else echo exit-non-zero; fi
+> if env -u DEEPSEEK -u KIMI -u EARTHSHINE_MODEL openseek.exe run -- '--xxy he' > "$stdout" 2> "$stderr"; then echo exit-zero; else echo exit-non-zero; fi
 > cat "$stderr"
 > if test -s "$stdout"; then echo stdout-not-empty; else echo stdout-empty; fi
 > rm -f "$stdout" "$stderr"
@@ -280,7 +280,7 @@ error: an API key is required for deepseek-flash: pass --api-key
 stdout-empty
 ```
 
-## `openseek sessions` Is Offline
+## `earthshine sessions` Is Offline
 
 Session inspection and compaction operate on typed session files and do not
 require a API key for the selected chat provider. Hand-written log lines carry the 0 sentinel stamp;
@@ -309,7 +309,7 @@ compacted session demo events 1..2; last_sequence=3
 {"version":1,"id":"demo","system_prompt":"system","events":[{"sequence":1,"item":{"kind":"user","payload":{"content":"hello"}}},{"sequence":2,"item":{"kind":"assistant","payload":{"content":"answer","tool_calls":[]}}},{"sequence":3,"item":{"kind":"summary","payload":{"content":"hello and answer","from_sequence":1,"to_sequence":2}}}]}
 ```
 
-## `openseek sessions fork` Continues A Conversation Another Way
+## `earthshine sessions fork` Continues A Conversation Another Way
 
 `sessions fork <id>` copies a session into a new one and prints the new id,
 which `--session` then resumes. The copy ends where the last finished turn
@@ -366,17 +366,17 @@ $ sh <<'EOF'
 > {"sequence":2,"ts":0,"item":{"kind":"terminal","payload":{"kind":"finished","message":"answer"}}}
 > JSONL
 > printf -- '---\ndescription: Track issues.\n---\n' > "$tmp/skills/tracker/SKILL.md"
-> env -u DEEPSEEK OPENSEEK_GLOBAL_SKILLS_DIR="$tmp/no-global" openseek.exe sessions fork demo --as with-skills --session-root "$tmp" --skills-dir "$tmp/skills" >/dev/null
+> env -u DEEPSEEK EARTHSHINE_GLOBAL_SKILLS_DIR="$tmp/no-global" openseek.exe sessions fork demo --as with-skills --session-root "$tmp" --skills-dir "$tmp/skills" >/dev/null
 > env -u DEEPSEEK openseek.exe sessions show with-skills --session-root "$tmp" | grep -o 'tracker — Track issues\.'
 > rm -rf "$tmp"
 > EOF
 tracker — Track issues.
 ```
 
-## `openseek run` Records A Session By Default
+## `earthshine run` Records A Session By Default
 
-`openseek run "task"` records its conversation to a generated
-`cli-YYYYMMDD-HHMMSS-mmm` session under `--session-root` (default `.openseek`),
+`earthshine run "task"` records its conversation to a generated
+`cli-YYYYMMDD-HHMMSS-mmm` session under `--session-root` (default `.earthshine`),
 exactly as if `--session` had been passed — "what did the agent do?" is usually
 asked after the run, when an unrecorded answer is gone for good. The run
 announces the recording with a `session <id> (<session root>)` line on stdout, so
@@ -389,14 +389,14 @@ engine names its session, durably records the user prompt, and only then fails
 to reach the API. The generated id's timestamp is normalized for determinism.
 
 A refused connection is retryable, so every example below that targets the
-closed port pins `OPENSEEK_RETRY_ATTEMPTS=1`: none of them is testing the retry
+closed port pins `EARTHSHINE_RETRY_ATTEMPTS=1`: none of them is testing the retry
 budget, and the suite's runtime should not track its default.
 
 ```mooncram
 $ sh <<'EOF'
 > tmp=$(mktemp -d)
 > cd "$tmp"
-> if env DEEPSEEK=test-key OPENSEEK_RETRY_ATTEMPTS=1 openseek.exe run --api-url "http://127.0.0.1:9/chat/completions" "say hi" > out.txt 2> err.txt; then echo exit-zero; else echo exit-non-zero; fi
+> if env DEEPSEEK=test-key EARTHSHINE_RETRY_ATTEMPTS=1 openseek.exe run --api-url "http://127.0.0.1:9/chat/completions" "say hi" > out.txt 2> err.txt; then echo exit-zero; else echo exit-non-zero; fi
 > grep -c '^session cli-' err.txt
 > wc -c < out.txt | tr -d ' '
 > env -u DEEPSEEK openseek.exe sessions list | cut -f1 | sed -E 's/cli-[0-9]{8}-[0-9]{6}-[0-9]{3}(-[A-Za-z0-9]+)?/cli-<stamp>/'
@@ -421,7 +421,7 @@ $ sh <<'EOF'
 > tmp=$(mktemp -d)
 > cd "$tmp"
 > for level in warn error; do
->   env DEEPSEEK=test-key OPENSEEK_RETRY_ATTEMPTS=1 MOON_XLOG=$level openseek.exe run --api-url "http://127.0.0.1:9/chat/completions" --dir "$tmp/$level" "say hi" > /dev/null 2> "err-$level.txt"
+>   env DEEPSEEK=test-key EARTHSHINE_RETRY_ATTEMPTS=1 MOON_XLOG=$level openseek.exe run --api-url "http://127.0.0.1:9/chat/completions" --dir "$tmp/$level" "say hi" > /dev/null 2> "err-$level.txt"
 >   echo "$level: $(grep -c '^session cli-' "err-$level.txt")"
 > done
 > rm -rf "$tmp"
@@ -437,8 +437,8 @@ behind.
 $ sh <<'EOF'
 > tmp=$(mktemp -d)
 > cd "$tmp"
-> env DEEPSEEK=test-key OPENSEEK_RETRY_ATTEMPTS=1 openseek.exe run --no-session --api-url "http://127.0.0.1:9/chat/completions" "say hi" >/dev/null 2>&1
-> if test -d .openseek; then echo recorded; else echo ephemeral; fi
+> env DEEPSEEK=test-key EARTHSHINE_RETRY_ATTEMPTS=1 openseek.exe run --no-session --api-url "http://127.0.0.1:9/chat/completions" "say hi" >/dev/null 2>&1
+> if test -d .earthshine; then echo recorded; else echo ephemeral; fi
 > rm -rf "$tmp"
 > EOF
 ephemeral
@@ -449,8 +449,8 @@ ephemeral
 A durable session records the model and thinking mode it runs on in
 `model.json`, beside its transcript, once the run has recorded something.
 Resuming the session with `--session` runs on that model again; a `--model` or
-`--thinking` the run was configured with (by flag or by `OPENSEEK_MODEL` /
-`OPENSEEK_THINKING`) wins and becomes the session's from then on. The second
+`--thinking` the run was configured with (by flag or by `EARTHSHINE_MODEL` /
+`EARTHSHINE_THINKING`) wins and becomes the session's from then on. The second
 run below passes neither, so the recorded `deepseek-v4-pro` and `max` stay;
 the third changes only the thinking mode. `sessions list --format json` reports
 the record as `model_settings` (`null` for a session without one), and
@@ -460,16 +460,16 @@ the record as `model_settings` (`null` for a session without one), and
 $ sh <<'EOF'
 > tmp=$(mktemp -d)
 > cd "$tmp"
-> run() { env -u OPENSEEK_MODEL -u OPENSEEK_THINKING DEEPSEEK=test-key OPENSEEK_RETRY_ATTEMPTS=1 openseek.exe run --session demo --api-url "http://127.0.0.1:9/chat/completions" "$@" "say hi" >/dev/null 2>&1; }
+> run() { env -u EARTHSHINE_MODEL -u EARTHSHINE_THINKING DEEPSEEK=test-key EARTHSHINE_RETRY_ATTEMPTS=1 openseek.exe run --session demo --api-url "http://127.0.0.1:9/chat/completions" "$@" "say hi" >/dev/null 2>&1; }
 > run --model deepseek-v4-pro --thinking max
-> cat .openseek/sessions/demo/model.json; echo
+> cat .earthshine/sessions/demo/model.json; echo
 > run
-> cat .openseek/sessions/demo/model.json; echo
+> cat .earthshine/sessions/demo/model.json; echo
 > run --thinking high
-> cat .openseek/sessions/demo/model.json; echo
+> cat .earthshine/sessions/demo/model.json; echo
 > env -u DEEPSEEK openseek.exe sessions list --format json | grep -o '"model_settings":{[^}]*}'
 > env -u DEEPSEEK openseek.exe sessions fork demo --as retry >/dev/null
-> cat .openseek/sessions/retry/model.json; echo
+> cat .earthshine/sessions/retry/model.json; echo
 > rm -rf "$tmp"
 > EOF
 {"model":"deepseek-v4-pro","thinking":"max"}
@@ -482,7 +482,7 @@ $ sh <<'EOF'
 ## `--dir` Selects The Workspace Root
 
 `--dir` defaults to `.`, but it can point a run at another workspace. When the
-final path component is missing and the parent exists, OpenSeek creates that one
+final path component is missing and the parent exists, Earthshine creates that one
 directory, reports it on stderr, and resolves the default session root under
 it.
 
@@ -490,7 +490,7 @@ it.
 $ sh <<'EOF'
 > tmp=$(mktemp -d)
 > mkdir -p "$tmp/parent"
-> if env DEEPSEEK=test-key OPENSEEK_RETRY_ATTEMPTS=1 openseek.exe run --dir "$tmp/parent/new" --api-url "http://127.0.0.1:9/chat/completions" "say hi" > /dev/null 2> "$tmp/err.txt"; then echo exit-zero; else echo exit-non-zero; fi
+> if env DEEPSEEK=test-key EARTHSHINE_RETRY_ATTEMPTS=1 openseek.exe run --dir "$tmp/parent/new" --api-url "http://127.0.0.1:9/chat/completions" "say hi" > /dev/null 2> "$tmp/err.txt"; then echo exit-zero; else echo exit-non-zero; fi
 > if test -d "$tmp/parent/new"; then echo dir-created; else echo dir-missing; fi
 > grep -c '^created ' "$tmp/err.txt"
 > env -u DEEPSEEK openseek.exe sessions list --dir "$tmp/parent/new" | cut -f1 | sed -E 's/cli-[0-9]{8}-[0-9]{6}-[0-9]{3}(-[A-Za-z0-9]+)?/cli-<stamp>/'
@@ -515,7 +515,7 @@ error: --no-session contradicts --session; pick one behavior
 [1]
 ```
 
-## `openseek serve` Speaks JSONL Commands On Stdin
+## `earthshine serve` Speaks JSONL Commands On Stdin
 
 `serve` turns the engine into a long-lived session server: prompts, steers, and
 cancels arrive as JSONL commands on stdin, and the usual event stream leaves on
@@ -543,7 +543,7 @@ $ sh <<'EOF'
 > {"version":1,"id":"demo","system_prompt":"test"}
 > {"sequence":1,"ts":0,"item":{"kind":"question_requested","payload":{"id":"r","session":"demo","questions":[{"id":"q","title":"Which?"}]}}}
 > JSONL
-> serve() { OPENSEEK_SESSION_QUESTIONS=1 openseek.exe serve --session demo --session-root "$tmp" --dir "$tmp" --api-key test --mcp-config '' 2>/dev/null; }
+> serve() { EARTHSHINE_SESSION_QUESTIONS=1 openseek.exe serve --session demo --session-root "$tmp" --dir "$tmp" --api-key test --mcp-config '' 2>/dev/null; }
 > printf '%s\n' '{"command":"question_answer","answer":{"id":"r","session":"demo","answers":null}}' | serve > "$tmp/first"
 > printf '%s\n' '{"command":"question_answer","answer":{"id":"r","session":"demo","answers":null}}' | serve > "$tmp/resumed"
 > for run in first resumed; do grep -o '"event":"question_answer_rejected"' "$tmp/$run"; done
@@ -674,7 +674,7 @@ $ sh <<'EOF'
 > cd "$d"
 > printf '{"mcpServers":{}}' > first.json
 > printf '{"mcpServers":{}}' > second.json
-> OPENSEEK_MCP_CONFIG=missing.json openseek.exe mcp --mcp-config first.json --mcp-config= --mcp-config=second.json
+> EARTHSHINE_MCP_CONFIG=missing.json openseek.exe mcp --mcp-config first.json --mcp-config= --mcp-config=second.json
 > cd /
 > rm -rf "$d"
 > EOF

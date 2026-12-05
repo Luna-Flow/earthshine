@@ -51,13 +51,13 @@ test "sessions list needs no api key or task" {
   // works with no DeepSeek setup.
   let parsed = @testkit.sessions_leaf_matches(sub="list", argv=[], env=Map([]))
   assert_eq(@cli.value(parsed, "format"), "text")
-  assert_eq(@cli.value(parsed, "session-root"), ".openseek")
+  assert_eq(@cli.value(parsed, "session-root"), ".earthshine")
 }
 
 ///|
 test "MCP configs append in order and explicit arguments replace the env fallback" {
   for subcommand in ["run", "serve", "mcp"] {
-    let env = { "OPENSEEK_MCP_CONFIG": "fallback.json" }
+    let env = { "EARTHSHINE_MCP_CONFIG": "fallback.json" }
     let cases : Array[(Array[String], Array[String])] = [
       ([], ["fallback.json"]),
       (["--mcp-config", "a.json", "--mcp-config=b.json"], ["a.json", "b.json"]),
@@ -98,6 +98,6 @@ test "root command reports its version for --version and -V" {
       is Version(text) else {
       fail("expected Version outcome for \{flag}")
     }
-    assert_eq(text, "openseek 0.8.4")
+    assert_eq(text, "earthshine 0.8.4")
   }
 }

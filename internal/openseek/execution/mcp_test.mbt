@@ -19,7 +19,7 @@ async fn catalog(host : @mcphost.Service?) -> Array[Json] {
 
 ///|
 async test "multiple MCP files merge before connecting and bad files do not hide valid tools" {
-  let directory = @fs.tmpdir(prefix="openseek-mcp-merge-")
+  let directory = @fs.tmpdir(prefix="earthshine-mcp-merge-")
   defer @fs.remove(directory, recursive=true)
   let first = directory + "/first.json"
   let second = directory + "/second.json"
@@ -193,7 +193,7 @@ async test "multiple MCP files merge before connecting and bad files do not hide
 ///|
 async test "the MCP registry tells its owner as a server settles and when it is lost" {
   @async.with_task_group(group => {
-    let dir = @fs.tmpdir(prefix="openseek-mcp-registry-")
+    let dir = @fs.tmpdir(prefix="earthshine-mcp-registry-")
     defer @fs.remove(dir, recursive=true)
     // Offers one tool, then exits a moment later.
     let brief =
@@ -278,13 +278,13 @@ async fn write_skill(dir : String, name : String, config : Json) -> Unit {
 
 ///|
 async test "a skill's stdio server accepts a configured native command" {
-  let dir = @fs.tmpdir(prefix="openseek-mcp-skill-")
+  let dir = @fs.tmpdir(prefix="earthshine-mcp-skill-")
   defer @fs.remove(dir, recursive=true)
   write_skill(dir, "tracker", {
     "mcpServers": {
       "tracker": {
         "command": "node",
-        "args": ["${OPENSEEK_SKILL_DIR}/server.js"],
+        "args": ["${EARTHSHINE_SKILL_DIR}/server.js"],
         "env": { "MODE": "read-only", "HOST_PATH": "${PATH}" },
       },
     },
@@ -310,7 +310,7 @@ async test "a skill's stdio server accepts a configured native command" {
 
 ///|
 async test "a skill's malformed helper or missing variable makes its configuration invalid" {
-  let dir = @fs.tmpdir(prefix="openseek-mcp-skill-")
+  let dir = @fs.tmpdir(prefix="earthshine-mcp-skill-")
   defer @fs.remove(dir, recursive=true)
   let rejected : Array[(String, Json)] = [
     (
@@ -329,7 +329,7 @@ async test "a skill's malformed helper or missing variable makes its configurati
         "secret": {
           "url": "https://example.com/mcp",
           "headers": {
-            "Authorization": "${OPENSEEK_TEST_MISSING_SKILL_MCP_VARIABLE_2505}",
+            "Authorization": "${EARTHSHINE_TEST_MISSING_SKILL_MCP_VARIABLE_2505}",
           },
         },
       },
@@ -355,14 +355,14 @@ async test "a skill's malformed helper or missing variable makes its configurati
 
 ///|
 async test "a skill's HTTP server connects when a script reaches it" {
-  let dir = @fs.tmpdir(prefix="openseek-mcp-skill-")
+  let dir = @fs.tmpdir(prefix="earthshine-mcp-skill-")
   defer @fs.remove(dir, recursive=true)
   // Nothing listens on port 9, so connecting settles at once as failed.
   write_skill(dir, "tracker", {
     "mcpServers": {
       "tracker": {
         "url": "http://127.0.0.1:9/mcp",
-        "headersHelper": ["${OPENSEEK_SKILL_DIR}/missing-helper"],
+        "headersHelper": ["${EARTHSHINE_SKILL_DIR}/missing-helper"],
       },
     },
   })

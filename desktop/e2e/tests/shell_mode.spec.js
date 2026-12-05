@@ -82,7 +82,7 @@ test('a ! command runs in a terminal tab and its output becomes a card', async (
   const text = sentResult(app);
   const event = { sequence: 18, item: { kind: 'user', payload: { content: [{ type: 'text', text }] } } };
   app.sessionEvents.push(event);
-  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.openseek', sequence: 18, event });
+  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.earthshine', sequence: 18, event });
   const card = page.locator('.user-bubble .user-shell-command');
   await expect(card.locator('.user-shell-line')).toHaveText('$ ls -la');
   await expect(card.locator('.user-shell-status')).toHaveText('exit 2');

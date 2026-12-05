@@ -1,6 +1,6 @@
 # viz_app — the session visualizer frontend
 
-The browser half of the OpenSeek session visualizer: a
+The browser half of the Earthshine session visualizer: a
 [rabbita](https://github.com/moonbit-community/rabbita) (Elm-architecture)
 single-page app, compiled to JavaScript and served by the `inspect` server at
 `GET /viz_app.js`. `web/index.html` is the shell that loads the bundle and
@@ -59,7 +59,7 @@ The same `Model` is fed from three places:
    were issued for, so a slow response for a session the user already left is
    discarded instead of clobbering the pane.
 2. **Standalone export** — `inspect --export` bakes API responses into
-   `window.__OPENSEEK_DATA__`; `fetch_text` consults that embedded map first,
+   `window.__EARTHSHINE_DATA__`; `fetch_text` consults that embedded map first,
    so an exported page answers its own requests with no server behind it.
 3. **Drag and drop** — a session `.jsonl` dropped anywhere in the window is
    read and rendered entirely client-side; nothing is uploaded.

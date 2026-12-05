@@ -1,7 +1,7 @@
 ///|
 async test "folder picker creates a direct child for parent path spellings" {
   for suffix in ["", "/", "//", "/./"] {
-    let dir = @fs.tmpdir(prefix="openseek-picker-create-")
+    let dir = @fs.tmpdir(prefix="earthshine-picker-create-")
     defer @fs.remove(dir, recursive=true)
     let listing = @files.browse({ path: Some(dir + suffix), })
     guard listing is Listing(path=parent, ..) else {

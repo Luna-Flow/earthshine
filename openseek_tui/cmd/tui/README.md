@@ -1,6 +1,6 @@
 # moonbitlang/openseek_tui/cmd/tui
 
-The OpenSeek terminal UI: a scrolling transcript with a live composer, built on
+The Earthshine terminal UI: a scrolling transcript with a live composer, built on
 the reusable [`tui`](../../tui/README.md) controller package. It ships as a
 library launched by the dedicated `openseek_tui` binary (a thin executable
 package that builds this package's `cli_command`); the headless engine comes
@@ -78,7 +78,7 @@ Every launch converses in a durable session — the engine only carries context
 between prompts through the session store, so without one each prompt would be
 an amnesiac one-shot. A generated id (`tui-YYYYMMDD-HHMMSS-mmm`, named in the
 startup banner) stores the conversation under `--session-root` (default
-`.openseek/`).
+`.earthshine/`).
 
 - `--continue` resumes the most recently active session.
 - `--session <id>` resumes (or creates) a specific one; combining it with

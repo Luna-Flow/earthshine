@@ -383,7 +383,7 @@ pub async fn Launcher::start(
     program=self.program,
     args~,
     // The token is the child's alone: the job's recorded command omits it.
-    command="openseek run --kind \{kind} --session \{session}",
+    command="earthshine run --kind \{kind} --session \{session}",
     description=label,
     cwd?=match workspace {
       Worktree(worktree) => Some(worktree.path)

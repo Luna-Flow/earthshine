@@ -9,7 +9,7 @@
 ///|
 /// One registry row of `worktree.list` / `worktree.changed`, reduced to
 /// what the sidebar and file root projection read: the name (the glyph's
-/// tooltip), the OpenSeek conversations bound to it or its Codex owner, its
+/// tooltip), the Earthshine conversations bound to it or its Codex owner, its
 /// concrete checkout path, and whether that checkout still exists on disk.
 #derive(Eq)
 priv struct WorktreeRow {

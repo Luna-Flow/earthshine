@@ -1,4 +1,4 @@
-# OpenSeek Architecture
+# Earthshine Architecture
 
 How the pieces fit together: the module map, the core data model, and the
 life of one agent turn. Package-level details live in each package's README
@@ -37,7 +37,7 @@ flowchart LR
   subgraph outside [Outside]
     API["DeepSeek / Kimi chat API"]
     MCPSRV["MCP servers<br/>(stdio & Streamable HTTP)"]
-    FILES[("openseek_session-&lt;id&gt;.jsonl<br/>under .openseek/")]
+    FILES[("openseek_session-&lt;id&gt;.jsonl<br/>under .earthshine/")]
   end
 
   TUI -- "JSONL commands (stdin)" --> SERVE
@@ -159,7 +159,7 @@ the stdin command pump):
 ```mermaid
 sequenceDiagram
   participant UI as TUI / desktop
-  participant Serve as openseek serve
+  participant Serve as earthshine serve
   participant Turn as agent turn loop
   participant DS as DeepSeek/Kimi API
   participant Tool as agent_tool / mcp
@@ -206,12 +206,12 @@ Two pressure valves shape long turns:
 ## Where things live on disk
 
 ```text
-.openseek/                       # per-workspace session root (--session-root)
+.earthshine/                       # per-workspace session root (--session-root)
   sessions/<id>/
     openseek_session-<id>.jsonl  # header line + append-only events
     session.lock                 # store coordination file
-.openseek/skills/<name>.md       # workspace skills (shadow global ones)
-~/.openseek/skills/              # global skill library (--global-skills-dir)
+.earthshine/skills/<name>.md       # workspace skills (shadow global ones)
+~/.earthshine/skills/              # global skill library (--global-skills-dir)
 ```
 
 The visualizer (`openseek` sessions in a browser: `inspect`) and

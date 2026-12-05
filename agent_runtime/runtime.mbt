@@ -255,8 +255,8 @@ test "runtime drains queued events" {
 
 ///|
 test "runtime stores an explicit workspace root" {
-  let runtime = AgentRuntime(workspace_root="/tmp/openseek-workspace")
-  assert_eq(runtime.workspace_root(), "/tmp/openseek-workspace")
+  let runtime = AgentRuntime(workspace_root="/tmp/earthshine-workspace")
+  assert_eq(runtime.workspace_root(), "/tmp/earthshine-workspace")
 }
 
 ///|

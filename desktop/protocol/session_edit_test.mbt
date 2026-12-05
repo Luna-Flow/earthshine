@@ -9,7 +9,7 @@ test "single edit payload preserves the message and optional fork boundary" {
     source_sequence: 8,
     task: "Revised",
     images: ["data:image/png;base64,aW1hZ2U="],
-    attachment_paths: [".openseek/attachments/upload/report.pdf"],
+    attachment_paths: [".earthshine/attachments/upload/report.pdf"],
     thinking: None,
     approval: None,
     max_steps: None,

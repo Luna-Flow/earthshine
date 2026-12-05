@@ -1,6 +1,6 @@
 // Debounced, generation-fenced host conversation body search for Work mode.
 // Title filtering stays synchronous in the sidebar; this module runs
-// `session.search` across every connected OpenSeek host, cancels superseded
+// `session.search` across every connected Earthshine host, cancels superseded
 // requests, discards stale replies, and projects body hits, excerpts, errors,
 // and source coverage into `@sidebar.SearchState`.
 

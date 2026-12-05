@@ -1,6 +1,6 @@
 // The Office surface is a document renderer owned by the file panel. Its
 // markup is produced by office-viewer, while this package owns the surrounding
-// OpenSeek layout and the after-render interaction lifecycle.
+// Earthshine layout and the after-render interaction lifecycle.
 
 ///|
 const OfficeSurfaceId = "openseek-office-surface"

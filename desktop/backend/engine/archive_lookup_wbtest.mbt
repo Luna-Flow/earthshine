@@ -25,14 +25,14 @@ async test "archive names the missing store after a workspace detach" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-detach-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-detach-")
   defer @fs.remove(dir, recursive=true)
   let workspace = dir + "/ws"
   let home = dir + "/home"
-  let global_root = home + "/.openseek"
+  let global_root = home + "/.earthshine"
   @sys.set_env_var("HOME", home)
   @fsx.ensure_dir(Path(global_root))
-  @fsx.ensure_dir(Path(workspace + "/.openseek/sessions/s-ws"))
+  @fsx.ensure_dir(Path(workspace + "/.earthshine/sessions/s-ws"))
   @fs.write_text(
     global_root + "/workspaces.json",
     ({ "workspaces": [workspace] } : Json).stringify(),
@@ -54,7 +54,7 @@ async test "archive names the missing store after a workspace detach" {
       #|"no durable record for this conversation in the global store or any attached workspace"
     ),
   )
-  assert_true(@fsx.is_dir(Path(workspace + "/.openseek/sessions/s-ws")))
+  assert_true(@fsx.is_dir(Path(workspace + "/.earthshine/sessions/s-ws")))
   // The failed attempt must leave no wedged host state behind: no record
   // move claim, no pending slot, and the next attempt reports the same
   // refusal instead of "already moving".
@@ -77,14 +77,14 @@ async test "archive reports a workspace record whose directory vanished" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-gone-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-gone-")
   defer @fs.remove(dir, recursive=true)
   let workspace = dir + "/ws"
   let home = dir + "/home"
-  let global_root = home + "/.openseek"
+  let global_root = home + "/.earthshine"
   @sys.set_env_var("HOME", home)
   @fsx.ensure_dir(Path(global_root))
-  @fsx.ensure_dir(Path(workspace + "/.openseek/sessions/s-ws"))
+  @fsx.ensure_dir(Path(workspace + "/.earthshine/sessions/s-ws"))
   @fs.write_text(
     global_root + "/workspaces.json",
     ({ "workspaces": [workspace] } : Json).stringify(),
@@ -111,14 +111,14 @@ async test "loading a conversation from a detached workspace names that state" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-load-detached-")
+  let dir = @fs.tmpdir(prefix="earthshine-load-detached-")
   defer @fs.remove(dir, recursive=true)
   let workspace = dir + "/ws"
   let home = dir + "/home"
-  let global_root = home + "/.openseek"
+  let global_root = home + "/.earthshine"
   @sys.set_env_var("HOME", home)
   @fsx.ensure_dir(Path(global_root))
-  @fsx.ensure_dir(Path(workspace + "/.openseek/sessions/s-ws"))
+  @fsx.ensure_dir(Path(workspace + "/.earthshine/sessions/s-ws"))
   @fs.write_text(
     global_root + "/workspaces.json",
     ({ "workspaces": [workspace] } : Json).stringify(),
@@ -153,11 +153,11 @@ async test "archiving an already-archived conversation names that state" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-again-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-again-")
   defer @fs.remove(dir, recursive=true)
   @sys.set_env_var("HOME", dir + "/global")
   ignore(attach_run_workspace(Path(dir)))
-  let store = dir + "/ws/.openseek"
+  let store = dir + "/ws/.earthshine"
   @fsx.ensure_dir(Path(store + "/archived/sessions/s-done"))
   let manager = new_engine_manager("unused")
   manager.pump = Serving(sessions=Map([]))

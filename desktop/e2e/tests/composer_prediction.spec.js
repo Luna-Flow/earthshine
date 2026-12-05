@@ -22,7 +22,7 @@ class PredictionHarness extends DesktopBrowserHarness {
     return super.replyFor(request);
   }
   async finish() {
-    this.notify('agent.started', { run_id: 'prediction-run', session: 'session-1', session_root: '/workspace/.openseek', model: 'deepseek-v4-flash', max_steps: 1000 });
+    this.notify('agent.started', { run_id: 'prediction-run', session: 'session-1', session_root: '/workspace/.earthshine', model: 'deepseek-v4-flash', max_steps: 1000 });
     await expect(this.page.locator('#stop')).toBeVisible();
     this.notify('agent.finished', { run_id: 'prediction-run', status: 'finished', answer: 'The fix is ready and tests pass.', exit_code: 0 });
   }

@@ -1,7 +1,7 @@
 # PTC capability and prompt evaluation
 
 A focused, manual evaluation of tool orchestration guidance using the real
-OpenSeek CLI and `deepseek-v4-flash`. It is not a general MoonBit coding
+Earthshine CLI and `deepseek-v4-flash`. It is not a general MoonBit coding
 benchmark. The `ptc_eval.mbtx` script, run from the repository root, stages
 byte-exact fixtures and scores nested PTC metadata, which the general
 prompt-task harness does not currently score. API credentials are inherited

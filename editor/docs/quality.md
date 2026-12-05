@@ -14,7 +14,7 @@ Commands here run from `editor/`.
 | DOM-free model, parser, provider, or state logic | Check/test affected packages and targets with ordinary/headless tests; use `--warn-list +73 --deny-warn` for checks. |
 | DOM, layout, input/focus, or browser lifecycle | JS checks for changed MoonBit packages and focused Playwright component tests; use smoke tests for workbench/server/host integration. |
 | Public API, dependencies, or target support | Review manifests/interfaces and check/test affected consumers; select `--target all` when all supported targets are affected. |
-| OpenSeek adapters | Targeted JS checks and affected OpenSeek UI path; [Desktop guidance](../../desktop/AGENTS.md) for window-host behavior. |
+| Earthshine adapters | Targeted JS checks and affected Earthshine UI path; [Desktop guidance](../../desktop/AGENTS.md) for window-host behavior. |
 
 Build fresh frontend/scenario assets before browser tests. Command details and
 layer ownership: [harness](harness.md) and [browser tests](../tests/browser/README.md).

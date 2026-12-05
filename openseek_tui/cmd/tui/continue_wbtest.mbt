@@ -1,7 +1,7 @@
 ///|
 async test "--continue resolves the most recently active session" {
-  @vfs.with_tmpdir(prefix="openseek-tui-continue-", root => {
-    @vfs.with_tmpdir(prefix="openseek-tui-continue-empty-", empty_root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-continue-", root => {
+    @vfs.with_tmpdir(prefix="earthshine-tui-continue-empty-", empty_root => {
       let store = @store.SessionStore(root)
       store.create(Session(SessionId("older"), system_prompt="system"))
       // Filesystem mtimes need a beat between writes to order reliably.

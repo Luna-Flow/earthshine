@@ -43,7 +43,7 @@ fn child_session_ordinal(id : String, parent : String) -> Int32? {
 pub async fn self_executable() -> String {
   let argv0 = match @env.args() {
     [first, ..] => first
-    _ => "openseek"
+    _ => "earthshine"
   }
   if argv0.contains("/") || argv0.contains("\\") {
     @fs.realpath(argv0) catch {

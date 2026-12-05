@@ -1,4 +1,4 @@
-# OpenSeek Protocol Writer
+# Earthshine Protocol Writer
 
 `moonbitlang/openseek_protocol/emit` writes an `Event` to the engine's stdout JSONL
 stream — the events the desktop host, the TUI, and any script driving `serve`

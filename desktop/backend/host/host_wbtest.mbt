@@ -6,7 +6,7 @@
 
 ///|
 async test "native language preference survives independent reads and rejects invalid writes" {
-  let dir = @fs.tmpdir(prefix="openseek-ui-language-")
+  let dir = @fs.tmpdir(prefix="earthshine-ui-language-")
   defer @fs.remove(dir, recursive=true)
   assert_eq(read_ui_language(Some(dir)).language, None)
   write_ui_language(Some(dir), { language: Some("zh-Hans"), }) |> ignore
@@ -33,7 +33,7 @@ async test "native language preference survives independent reads and rejects in
 
 ///|
 async test "native preference read reports corrupt files" {
-  let dir = @fs.tmpdir(prefix="openseek-ui-language-")
+  let dir = @fs.tmpdir(prefix="earthshine-ui-language-")
   defer @fs.remove(dir, recursive=true)
   @fs.write_text(dir + "/ui-language.json", "{broken")
   let rejected = try {
@@ -47,7 +47,7 @@ async test "native preference read reports corrupt files" {
 
 ///|
 async test "native preference read propagates filesystem errors" {
-  let dir = @fs.tmpdir(prefix="openseek-ui-language-")
+  let dir = @fs.tmpdir(prefix="earthshine-ui-language-")
   defer @fs.remove(dir, recursive=true)
   // A directory at the preference path is a read failure, not an absent choice.
   @fs.mkdir(dir + "/ui-language.json")
@@ -68,7 +68,7 @@ async test "native preference read propagates filesystem errors" {
 
 ///|
 async test "ensure_codex_config creates the file once and keeps edits" {
-  let home = @fs.tmpdir(prefix="openseek-codex-config-")
+  let home = @fs.tmpdir(prefix="earthshine-codex-config-")
   let nested = @pathx.Path("\{home}/isolated/codex")
   let created = ensure_codex_config(Some(nested))
   assert_eq(created, "\{home}/isolated/codex/config.toml")

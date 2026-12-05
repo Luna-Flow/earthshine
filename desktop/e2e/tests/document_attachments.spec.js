@@ -43,7 +43,7 @@ test('PDF upload waits for confirmation then opens from its existing file mentio
   expect(imports(app)[0].params.source.data_base64).toBe(pdf.buffer.toString('base64'));
   await chip.locator('.mention-jump').click();
   await expect(page.locator('#openseek-office-surface')).toHaveAttribute('data-pdf-painted', 'true');
-  const text = page.locator('.page[data-page-number="1"] [data-pdf-item]').filter({ hasText: 'OpenSeek PDF preview' }).first();
+  const text = page.locator('.page[data-page-number="1"] [data-pdf-item]').filter({ hasText: 'Earthshine PDF preview' }).first();
   await expect(text).toBeVisible();
   await text.evaluate(element => {
     const range = document.createRange();
@@ -56,7 +56,7 @@ test('PDF upload waits for confirmation then opens from its existing file mentio
   });
   const preview = page.locator('.office-selection-preview');
   await expect(preview).toBeVisible();
-  await expect(preview).toHaveAttribute('title', /OpenSeek/);
+  await expect(preview).toHaveAttribute('title', /Earthshine/);
   await expect(page.locator('.mention-chip')).toHaveCount(1);
   await preview.locator('textarea').fill('Explain the selected passage');
   await preview.getByRole('checkbox').check();
@@ -69,12 +69,12 @@ test('PDF upload waits for confirmation then opens from its existing file mentio
   await expect.poll(() => app.requests.find(r => r.method === 'agent.start')?.params.task).toContain('<office_selection>');
   const request = app.requests.find(r => r.method === 'agent.start');
   const quotation = JSON.parse(request.params.task.match(/<office_selection>([\s\S]*?)<\/office_selection>/)[1]);
-  expect(quotation.source.reference.file).toBe('/workspace/.openseek/attachments/upload-1/下载-5-1.pdf');
-  expect(quotation.selection.text).toBe('OpenSeek');
+  expect(quotation.source.reference.file).toBe('/workspace/.earthshine/attachments/upload-1/下载-5-1.pdf');
+  expect(quotation.selection.text).toBe('Earthshine');
   expect(quotation.comment).toBe('Explain the selected passage');
   expect(request.params.images).toEqual([]);
   expect(app.requests.find(r => r.method === 'fs.stage_attachments').params.paths).toEqual([
-    '.openseek/attachments/upload-1/下载-5-1.pdf',
+    '.earthshine/attachments/upload-1/下载-5-1.pdf',
   ]);
 });
 

@@ -88,11 +88,11 @@ fn ssh_text(locale : @i18n.Locale, message : SshMessage) -> String {
     (SimplifiedChinese, AuthenticationRequired) => "需要身份验证"
     (TraditionalChinese, AuthenticationRequired) => "需要身分驗證"
     (Japanese, AuthenticationRequired) => "認証が必要です"
-    (English, Downloading) => "Downloading OpenSeek…"
-    (Spanish, Downloading) => "Descargando OpenSeek…"
-    (SimplifiedChinese, Downloading) => "正在下载 OpenSeek…"
-    (TraditionalChinese, Downloading) => "正在下載 OpenSeek…"
-    (Japanese, Downloading) => "OpenSeek をダウンロード中…"
+    (English, Downloading) => "Downloading Earthshine…"
+    (Spanish, Downloading) => "Descargando Earthshine…"
+    (SimplifiedChinese, Downloading) => "正在下载 Earthshine…"
+    (TraditionalChinese, Downloading) => "正在下載 Earthshine…"
+    (Japanese, Downloading) => "Earthshine をダウンロード中…"
     (English, Installing) => "Running openseek setup…"
     (Spanish, Installing) => "Ejecutando openseek setup…"
     (SimplifiedChinese, Installing) => "正在运行 openseek setup…"
@@ -345,15 +345,15 @@ fn ssh_text(locale : @i18n.Locale, message : SshMessage) -> String {
     (TraditionalChinese, AuthKeys) => "按 Enter 繼續 · 按 Esc 取消"
     (Japanese, AuthKeys) => "Enter で続行 · Esc でキャンセル"
     (English, ProtocolRequiresLocalUpdate(host, expected, remote)) =>
-      "Incompatible protocol with “\{host}” (local needs \{expected}, remote \{remote}). Update local MoonBit 365 and reconnect."
+      "Incompatible protocol with “\{host}” (local needs \{expected}, remote \{remote}). Update local Earthshine and reconnect."
     (Spanish, ProtocolRequiresLocalUpdate(host, expected, remote)) =>
-      "Protocolo incompatible con «\{host}» (local requiere \{expected}, remoto \{remote}). Actualiza MoonBit 365 local y reconecta."
+      "Protocolo incompatible con «\{host}» (local requiere \{expected}, remoto \{remote}). Actualiza Earthshine local y reconecta."
     (SimplifiedChinese, ProtocolRequiresLocalUpdate(host, expected, remote)) =>
-      "无法连接“\{host}”：协议不兼容（本机需 \{expected}，远端为 \{remote}）。请更新本机 MoonBit 365 后重连。"
+      "无法连接“\{host}”：协议不兼容（本机需 \{expected}，远端为 \{remote}）。请更新本机 Earthshine 后重连。"
     (TraditionalChinese, ProtocolRequiresLocalUpdate(host, expected, remote)) =>
-      "無法連線「\{host}」：協定不相容（本機需 \{expected}，遠端為 \{remote}）。請更新本機 MoonBit 365 後重連。"
+      "無法連線「\{host}」：協定不相容（本機需 \{expected}，遠端為 \{remote}）。請更新本機 Earthshine 後重連。"
     (Japanese, ProtocolRequiresLocalUpdate(host, expected, remote)) =>
-      "「\{host}」とプロトコル非互換です（ローカル要 \{expected}、リモート \{remote}）。ローカルの MoonBit 365 を更新して再接続してください。"
+      "「\{host}」とプロトコル非互換です（ローカル要 \{expected}、リモート \{remote}）。ローカルの Earthshine を更新して再接続してください。"
     (English, ProtocolRequiresRemoteUpdate(host, expected, remote)) =>
       "Incompatible protocol with “\{host}” (local needs \{expected}, remote \{remote}). Update remote openseek-app-server (or check custom SSH command) and reconnect."
     (Spanish, ProtocolRequiresRemoteUpdate(host, expected, remote)) =>

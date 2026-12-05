@@ -12,7 +12,7 @@ async fn git_test_cleanup(dir : String) -> Unit nocancel {
 ///|
 async fn git_test_commit(dir : String, message : String) -> Unit {
   git_test_run(dir, [
-    "-c", "user.name=OpenSeek Test", "-c", "user.email=openseek@example.invalid",
+    "-c", "user.name=Earthshine Test", "-c", "user.email=openseek@example.invalid",
     "-c", "commit.gpgSign=false", "commit", "--quiet", "-m", message,
   ])
 }
@@ -32,7 +32,7 @@ fn git_test_repo(dir : String) -> @pathx.Absolute raise {
 ///|
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "PR review uses the recorded merge base for its diff" {
-  let dir = @fs.tmpdir(prefix="openseek-checkout-review-")
+  let dir = @fs.tmpdir(prefix="earthshine-checkout-review-")
   let repo = git_test_repo(dir)
   let _ = {
     defer git_test_cleanup(dir)
@@ -78,7 +78,7 @@ async test "PR review uses the recorded merge base for its diff" {
 ///|
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "Git history pages stay pinned and commit changes use first parent" {
-  let dir = @fs.tmpdir(prefix="openseek-git-history-")
+  let dir = @fs.tmpdir(prefix="earthshine-git-history-")
   let repo = git_test_repo(dir)
   let _ = {
     defer git_test_cleanup(dir)
@@ -148,7 +148,7 @@ async test "Git history pages stay pinned and commit changes use first parent" {
     git_test_commit(dir, "side")
     git_test_run(dir, ["checkout", "--quiet", "feature/graph"])
     git_test_run(dir, [
-      "-c", "user.name=OpenSeek Test", "-c", "user.email=openseek@example.invalid",
+      "-c", "user.name=Earthshine Test", "-c", "user.email=openseek@example.invalid",
       "-c", "commit.gpgSign=false", "merge", "--quiet", "--no-ff", "-m", "merge side",
       "side",
     ])
@@ -235,7 +235,7 @@ async test "Git history pages stay pinned and commit changes use first parent" {
 ///|
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "Git history paginates fifty commits and describes detached HEAD" {
-  let dir = @fs.tmpdir(prefix="openseek-git-history-page-")
+  let dir = @fs.tmpdir(prefix="earthshine-git-history-page-")
   let repo = git_test_repo(dir)
   let _ = {
     defer git_test_cleanup(dir)
@@ -270,7 +270,7 @@ async test "Git history paginates fifty commits and describes detached HEAD" {
 ///|
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "Git snapshots pair status with HEAD and supplied revisions stay pinned" {
-  let dir = @fs.tmpdir(prefix="openseek-git-review-")
+  let dir = @fs.tmpdir(prefix="earthshine-git-review-")
   let repo = git_test_repo(dir)
   defer git_test_cleanup(dir)
   git_test_run(dir, ["init", "--quiet"])
@@ -284,7 +284,7 @@ async test "Git snapshots pair status with HEAD and supplied revisions stay pinn
   )
   git_test_run(dir, ["add", "review.txt", "desktop/keep.txt"])
   git_test_run(dir, [
-    "-c", "user.name=OpenSeek Test", "-c", "user.email=openseek@example.invalid",
+    "-c", "user.name=Earthshine Test", "-c", "user.email=openseek@example.invalid",
     "commit", "--quiet", "-m", "first",
   ])
   let first = revision_commit(repo, "HEAD").unwrap()
@@ -334,7 +334,7 @@ async test "Git snapshots pair status with HEAD and supplied revisions stay pinn
   assert_eq(task_base, Some(first))
   git_test_run(dir, ["add", "review.txt"])
   git_test_run(dir, [
-    "-c", "user.name=OpenSeek Test", "-c", "user.email=openseek@example.invalid",
+    "-c", "user.name=Earthshine Test", "-c", "user.email=openseek@example.invalid",
     "commit", "--quiet", "-m", "second",
   ])
   let second = revision_commit(repo, "HEAD").unwrap()
@@ -376,7 +376,7 @@ async test "Git snapshots pair status with HEAD and supplied revisions stay pinn
   @fs.symlink(target="keep.txt", "\{dir}/desktop/link")
   git_test_run(dir, ["add", "desktop/link"])
   git_test_run(dir, [
-    "-c", "user.name=OpenSeek Test", "-c", "user.email=openseek@example.invalid",
+    "-c", "user.name=Earthshine Test", "-c", "user.email=openseek@example.invalid",
     "commit", "--quiet", "-m", "gitlink",
   ])
   let gitlink_head = revision_commit(repo, "HEAD").unwrap()
@@ -421,7 +421,7 @@ async test "Git snapshots pair status with HEAD and supplied revisions stay pinn
 ///|
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "checkout reviews retain committed changes and follow rebases" {
-  let dir = @fs.tmpdir(prefix="openseek-git-root-review-")
+  let dir = @fs.tmpdir(prefix="earthshine-git-root-review-")
   let repo = git_test_repo(dir)
   defer git_test_cleanup(dir)
   git_test_run(dir, ["init", "--quiet"])
@@ -490,7 +490,7 @@ async test "checkout reviews retain committed changes and follow rebases" {
   git_test_run(dir, ["restore", "review.txt"])
   git_test_run(dir, ["switch", "--detach", second])
   git_test_run(dir, [
-    "-c", "user.name=OpenSeek Test", "-c", "user.email=openseek@example.invalid",
+    "-c", "user.name=Earthshine Test", "-c", "user.email=openseek@example.invalid",
     "-c", "commit.gpgSign=false", "rebase", "origin/main",
   ])
   @fs.write_text(

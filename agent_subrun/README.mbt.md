@@ -2,7 +2,7 @@
 
 The substrate for subagents in DEDICATED CHILD PROCESSES. A sub-run spawns
 the engine's own binary as a parent-managed run of a preset —
-`openseek run --input-format json --cancel-on-stdin-eof --kind <kind>
+`earthshine run --input-format json --cancel-on-stdin-eof --kind <kind>
 --result-file <path>` — writes one JSON request line on stdin (holding the
 pipe open — closing it is the graceful-cancel signal), and reads the child's
 result file when it ends: how the run went, its report, and what it cost.
@@ -22,7 +22,7 @@ Layers:
   cancellation re-raises — never folded into a terminal. Crash isolation is
   structural: a dead child is a `Failed` result, not a dead engine. A parent
   with no durable session launches its children with `--no-session`.
-- The child side is not here: `openseek run --kind` writes the result, and
+- The child side is not here: `earthshine run --kind` writes the result, and
   the bounded turn that produces a report (`execute_kind`, `capture_tool`)
   lives in `agent_kind`, which never spawns and never knows it is in a
   child.

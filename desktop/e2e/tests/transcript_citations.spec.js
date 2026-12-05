@@ -44,15 +44,15 @@ test('detailed answers render reusable citation numbers and open their sources',
   await expect(markdown.locator('.citation').first().locator('button')).toHaveAttribute('title', /来源 1: 年度报告.pdf/);
 
   // Capture the real packaged browser frontend with only demo conversation data.
-  if (process.env.OPENSEEK_UI_CAPTURE_DIR) {
-    await mkdir(process.env.OPENSEEK_UI_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: join(process.env.OPENSEEK_UI_CAPTURE_DIR, 'answer-citations-light.png') });
+  if (process.env.EARTHSHINE_UI_CAPTURE_DIR) {
+    await mkdir(process.env.EARTHSHINE_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.EARTHSHINE_UI_CAPTURE_DIR, 'answer-citations-light.png') });
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page.locator('#transcript')).toHaveAttribute('data-transcript-theme', 'dark');
-    await page.screenshot({ path: join(process.env.OPENSEEK_UI_CAPTURE_DIR, 'answer-citations-dark.png') });
+    await page.screenshot({ path: join(process.env.EARTHSHINE_UI_CAPTURE_DIR, 'answer-citations-dark.png') });
     await page.emulateMedia({ colorScheme: 'light' });
     await sources.locator('summary').click();
-    await page.screenshot({ path: join(process.env.OPENSEEK_UI_CAPTURE_DIR, 'answer-citations-expanded.png') });
+    await page.screenshot({ path: join(process.env.EARTHSHINE_UI_CAPTURE_DIR, 'answer-citations-expanded.png') });
     await sources.locator('summary').click();
   }
 
@@ -92,7 +92,7 @@ test('detailed answers render reusable citation numbers and open their sources',
   ];
   for (const event of extra) {
     app.sessionEvents.push(event);
-    app.notify('session.event', { session: 'session-1', session_root: '/workspace/.openseek', sequence: event.sequence, event });
+    app.notify('session.event', { session: 'session-1', session_root: '/workspace/.earthshine', sequence: event.sequence, event });
   }
   const messages = page.locator('#transcript .msg-content.markdown');
   await expect(messages).toHaveCount(3);
@@ -119,7 +119,7 @@ test('streaming citations resolve when definitions arrive and survive message co
   await app.openSession();
   const run = { run_id: 'citation-run', session: 'session-1' };
   app.notify('agent.started', {
-    ...run, session_root: '/workspace/.openseek', model: 'deepseek-v4-pro', max_steps: 1000,
+    ...run, session_root: '/workspace/.earthshine', model: 'deepseek-v4-pro', max_steps: 1000,
   });
   const live = page.locator('#transcript .msg.streaming');
   let content = 'The report supports this conclusion.[^1]';
@@ -140,7 +140,7 @@ test('streaming citations resolve when definitions arrive and survive message co
   await expect(live.locator('.citation a').first()).toHaveAttribute('href', 'https://example.test/report');
   const sequence = 2;
   app.notify('session.event', {
-    session: 'session-1', session_root: '/workspace/.openseek', sequence,
+    session: 'session-1', session_root: '/workspace/.earthshine', sequence,
     event: { sequence, item: { kind: 'assistant', payload: { content } } },
   });
   app.notify('agent.event', { ...run, event: { event: 'assistant_message', content } });

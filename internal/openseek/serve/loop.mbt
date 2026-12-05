@@ -88,7 +88,7 @@ async fn run_serve(
     None => None
   }
   let ephemeral_scratch = if session_id is None {
-    Some(@fs.tmpdir(prefix="openseek-session-"))
+    Some(@fs.tmpdir(prefix="earthshine-session-"))
   } else {
     None
   }
@@ -182,7 +182,7 @@ async fn run_serve(
     )
     let records = @async.Mutex()
     let enabled_questions = writer is Some(_) &&
-      @env.get_env_var("OPENSEEK_SESSION_QUESTIONS") == Some("1")
+      @env.get_env_var("EARTHSHINE_SESSION_QUESTIONS") == Some("1")
     let mut question_turn : Int32? = None
     fn close_questions() -> Unit {
       if question_turn is Some(_) {

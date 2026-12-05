@@ -292,7 +292,7 @@ test "self-update accepts one download and rejects a second" {
     windows: None,
     app_version: "0.1.0",
     work_dir: Some("/runtime"),
-    bundle_path: Some("/Applications/OpenSeek Desktop.app"),
+    bundle_path: Some("/Applications/Earthshine Desktop.app"),
     downloads: Queue(kind=Blocking(1)),
     staged: None,
     busy: false,
@@ -349,7 +349,7 @@ async test "self-update apply refuses while a download is active" {
     windows: None,
     app_version: "0.1.0",
     work_dir: Some("/runtime"),
-    bundle_path: Some("/Applications/OpenSeek Desktop.app"),
+    bundle_path: Some("/Applications/Earthshine Desktop.app"),
     downloads: Queue(kind=Blocking(1)),
     staged: None,
     busy: false,
@@ -378,13 +378,13 @@ async test "self-update apply refuses while a download is active" {
 async test "a bundle that cannot update itself leaves the staging directory alone" {
   // `codesign` is how the question is asked; only macOS has it to ask.
   guard @async.platform is MacOS else { return }
-  let work : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-update-shared-"))
+  let work : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-update-shared-"))
   defer @fs.remove(work.to_string(), recursive=true)
   // An unsigned code object stands in for the bundle: what the probe reads
   // is whether anyone signed it, not what it contains.
-  let bundle = work.join("SeekMoonDev.app")
+  let bundle = work.join("EarthshineDev.app")
   @fs.write_text(bundle.to_string(), "unsigned", create_mode=CreateNew)
-  let staged = work.join("update/extract/SeekMoon.app")
+  let staged = work.join("update/extract/Earthshine.app")
   @fs.mkdir(staged.to_string(), recursive=true)
   let updates : SelfUpdate = {
     windows: None,
@@ -404,9 +404,9 @@ async test "a bundle that cannot update itself leaves the staging directory alon
 /// run, and does not pass in silence either: a signed bundle's own stale
 /// leftovers would otherwise stay with nothing to say why.
 async test "a bundle whose signature cannot be read sweeps nothing and says so" {
-  let work : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-update-unread-"))
+  let work : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-update-unread-"))
   defer @fs.remove(work.to_string(), recursive=true)
-  let staged = work.join("update/extract/SeekMoon.app")
+  let staged = work.join("update/extract/Earthshine.app")
   @fs.mkdir(staged.to_string(), recursive=true)
   let updates : SelfUpdate = {
     windows: None,

@@ -273,7 +273,7 @@ async test "remove rejects a blank reason" {
 
 ///|
 async test "a write scope confines remove to its allowed paths" {
-  @vfs.with_tmpdir(prefix="openseek-remove-scope-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-remove-scope-", dir => {
     @vfs.FileSystem({ "lib/mine.txt": "m\n", "other/mine.txt": "m\n" }).write_to(
       dir,
     )

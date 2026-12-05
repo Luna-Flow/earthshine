@@ -11,12 +11,16 @@ test "release single instance honors flags and environment without changing deve
     (argv, env, enabled) in [
       (["--single-instance"], {}, true),
       (["--no-single-instance"], {}, false),
-      ([], { "OPENSEEK_DESKTOP_SINGLE_INSTANCE": "1" }, true),
-      ([], { "OPENSEEK_DESKTOP_SINGLE_INSTANCE": "0" }, false),
-      (["--single-instance"], { "OPENSEEK_DESKTOP_SINGLE_INSTANCE": "0" }, true),
+      ([], { "EARTHSHINE_DESKTOP_SINGLE_INSTANCE": "1" }, true),
+      ([], { "EARTHSHINE_DESKTOP_SINGLE_INSTANCE": "0" }, false),
+      (
+        ["--single-instance"],
+        { "EARTHSHINE_DESKTOP_SINGLE_INSTANCE": "0" },
+        true,
+      ),
       (
         ["--no-single-instance"],
-        { "OPENSEEK_DESKTOP_SINGLE_INSTANCE": "1" },
+        { "EARTHSHINE_DESKTOP_SINGLE_INSTANCE": "1" },
         false,
       ),
     ] {

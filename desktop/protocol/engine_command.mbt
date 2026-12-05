@@ -1,5 +1,5 @@
 // The host's outgoing half of the serve protocol. The commands themselves are
-// `@wire.Command` — the same type `openseek serve` decodes and the TUI encodes
+// `@wire.Command` — the same type `earthshine serve` decodes and the TUI encodes
 // — so the three ends of this wire cannot spell a command differently. They
 // did: this package used to model the commands itself, and its `steer` omitted
 // the `kind` field the TUI then sent, working only because the engine's

@@ -150,21 +150,21 @@ fn engine_exit_without_result(
 ///|
 fn engine_extra_env(config : AppConfig) -> Map[String, String] {
   let env = {
-    "OPENSEEK_API_URL": config.api_url.unwrap_or(""),
-    "OPENSEEK_MODEL": config.model.to_string(),
-    "OPENSEEK_THINKING": config.thinking.to_string(),
+    "EARTHSHINE_API_URL": config.api_url.unwrap_or(""),
+    "EARTHSHINE_MODEL": config.model.to_string(),
+    "EARTHSHINE_THINKING": config.thinking.to_string(),
   }
   // Absent means context-bounded turns: the variable must be OMITTED, not
   // set to "" — the engine treats an empty value as a parse error.
   if config.max_steps is Some(max_steps) {
-    env["OPENSEEK_MAX_STEPS"] = max_steps.to_string()
+    env["EARTHSHINE_MAX_STEPS"] = max_steps.to_string()
   }
   // Explicit flags override any inherited value; unset ones leave it alone.
   if config.retry_attempts is Some(attempts) {
-    env["OPENSEEK_RETRY_ATTEMPTS"] = attempts.to_string()
+    env["EARTHSHINE_RETRY_ATTEMPTS"] = attempts.to_string()
   }
   if config.retry_backoff_ms is Some(backoff_ms) {
-    env["OPENSEEK_RETRY_BACKOFF_MS"] = backoff_ms.to_string()
+    env["EARTHSHINE_RETRY_BACKOFF_MS"] = backoff_ms.to_string()
   }
   let api_key_env = config.model.api_key_env()
   env[api_key_env] = config.api_key
@@ -1063,7 +1063,7 @@ fn drain_test_state() -> State {
     retry_backoff_ms: None,
     thinking: Max,
     session_id: SessionId("test"),
-    session_root: ".openseek",
+    session_root: ".earthshine",
     system_prompt_file: None,
     system_prompt_addendum_file: None,
     engine: "openseek",
@@ -1117,9 +1117,9 @@ test "engine configuration puts supported placement in argv" {
   let config = drain_test_state().config
   let env = engine_extra_env(config)
   assert_true(env.get("DEEPSEEK") == Some(config.api_key))
-  assert_true(env.get("OPENSEEK_THINKING") == Some("max"))
+  assert_true(env.get("EARTHSHINE_THINKING") == Some("max"))
   assert_true(
-    env.get("OPENSEEK_API_URL") ==
+    env.get("EARTHSHINE_API_URL") ==
     Some("https://proxy.example/v1/chat/completions"),
   )
   let kimi_env = engine_extra_env({ ..config, model: Kimi(K27CodeHighSpeed), })
@@ -1129,21 +1129,21 @@ test "engine configuration puts supported placement in argv" {
   assert_true(glm_env.get("GLM") == Some(config.api_key))
   assert_true(glm_env.get("DEEPSEEK") is None)
   // Retry overrides reach the engine only when set.
-  assert_true(env.get("OPENSEEK_RETRY_ATTEMPTS") is None)
+  assert_true(env.get("EARTHSHINE_RETRY_ATTEMPTS") is None)
   let retry_env = engine_extra_env({
     ..config,
     retry_attempts: Some(1),
     retry_backoff_ms: Some(250),
   })
-  assert_true(retry_env.get("OPENSEEK_RETRY_ATTEMPTS") == Some("1"))
-  assert_true(retry_env.get("OPENSEEK_RETRY_BACKOFF_MS") == Some("250"))
+  assert_true(retry_env.get("EARTHSHINE_RETRY_ATTEMPTS") == Some("1"))
+  assert_true(retry_env.get("EARTHSHINE_RETRY_BACKOFF_MS") == Some("250"))
   @debug.assert_eq(config.engine_serve_args(), [
-    "serve", "--session=test", "--session-root=.openseek", "--dir=.",
+    "serve", "--session=test", "--session-root=.earthshine", "--dir=.",
   ])
   @debug.assert_eq(
     { ..config, engine_args_prefix: ["@engine.rsp"], }.engine_serve_args(),
     [
-      "@engine.rsp", "serve", "--session=test", "--session-root=.openseek", "--dir=.",
+      "@engine.rsp", "serve", "--session=test", "--session-root=.earthshine", "--dir=.",
     ],
   )
   @debug.assert_eq(
@@ -1163,14 +1163,14 @@ test "engine configuration puts supported placement in argv" {
 test "agent engine env preserves unrelated inherited values" {
   let inherited = {
     "CUSTOM_PARENT_SETTING": "keep",
-    "OPENSEEK_API_URL": "https://parent.example/chat/completions",
+    "EARTHSHINE_API_URL": "https://parent.example/chat/completions",
     "PATH": "/bin",
   }
   let env = engine_env(drain_test_state().config, inherited)
   assert_true(env.get("PATH") == Some("/bin"))
   assert_true(env.get("CUSTOM_PARENT_SETTING") == Some("keep"))
   assert_true(
-    env.get("OPENSEEK_API_URL") ==
+    env.get("EARTHSHINE_API_URL") ==
     Some("https://proxy.example/v1/chat/completions"),
   )
   assert_true(inherited.get("PATH") == Some("/bin"))
@@ -1180,9 +1180,9 @@ test "agent engine env preserves unrelated inherited values" {
 test "agent engine env clears inherited api url without override" {
   let config = { ..drain_test_state().config, api_url: None, }
   let env = engine_env(config, {
-    "OPENSEEK_API_URL": "https://parent.example/chat/completions",
+    "EARTHSHINE_API_URL": "https://parent.example/chat/completions",
   })
-  assert_true(env.get("OPENSEEK_API_URL") == Some(""))
+  assert_true(env.get("EARTHSHINE_API_URL") == Some(""))
 }
 
 ///|
@@ -1338,15 +1338,15 @@ test "/status shows tui and openseek versions and rejects arguments" {
   assert_true(tui_slash_commands().any(spec => spec.name() == "status"))
   assert_eq(
     status_banner(state.config),
-    "OpenSeek TUI v\{TuiModuleVersion} · openseek v\{EngineModuleVersion} · session test",
+    "Earthshine TUI v\{TuiModuleVersion} · openseek v\{EngineModuleVersion} · session test",
   )
   assert_eq(
     status_banner({ ..state.config, engine_version: Some("0.9.0"), }),
-    "OpenSeek TUI v\{TuiModuleVersion} · openseek v0.9.0 · session test",
+    "Earthshine TUI v\{TuiModuleVersion} · openseek v0.9.0 · session test",
   )
   assert_eq(
     status_banner({ ..state.config, engine_version: None, }),
-    "OpenSeek TUI v\{TuiModuleVersion} · openseek unknown · session test",
+    "Earthshine TUI v\{TuiModuleVersion} · openseek unknown · session test",
   )
   let cmds = update(state, UiInput(SlashCommand(name="STATUS", arguments="")))
   guard cmds is [AppendItem(Response(text))] else {
@@ -1354,7 +1354,7 @@ test "/status shows tui and openseek versions and rejects arguments" {
   }
   assert_eq(
     text,
-    "OpenSeek TUI v\{TuiModuleVersion} · openseek v\{EngineModuleVersion} · session test",
+    "Earthshine TUI v\{TuiModuleVersion} · openseek v\{EngineModuleVersion} · session test",
   )
   assert_true(state.run is Idle)
   let bad = update(state, UiInput(SlashCommand(name="status", arguments="now")))

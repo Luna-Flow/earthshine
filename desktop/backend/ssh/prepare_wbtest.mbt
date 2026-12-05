@@ -82,7 +82,9 @@ async test "remote preparation downloads verifies installs and reuses the cached
     out.contains("\"port\":1234"),
   )
   assert_eq(@fs.read_text(home + "/actions"), "setup\nserver\n")
-  assert_true(@fs.exists(home + "/.openseek/ssh/v" + CliRelease + "/.prepared"))
+  assert_true(
+    @fs.exists(home + "/.earthshine/ssh/v" + CliRelease + "/.prepared"),
+  )
   @fs.remove(release, recursive=true)
   let (again, output, error) = run_preparation(home, release)
   assert_eq(again, 0, msg=error)
@@ -106,7 +108,7 @@ async test "archive checksum failure never executes setup and a fresh download c
   let (code, _, err) = run_preparation(home, release)
   assert_true(code != 0 && err.contains("checksum mismatch"))
   assert_false(@fs.exists(home + "/actions"))
-  assert_eq(@fs.readdir(home + "/.openseek/ssh", include_hidden=true), [])
+  assert_eq(@fs.readdir(home + "/.earthshine/ssh", include_hidden=true), [])
   @fs.write_binary(release + "/SHA256SUMS", sums)
   let (retry, _, error) = run_preparation(home, release)
   assert_eq(retry, 0, msg=error)
@@ -124,5 +126,5 @@ async test "failed setup is reported without starting or caching an app-server" 
   assert_eq(code, 19)
   assert_true(output.contains("installing"))
   assert_eq(@fs.read_text(home + "/actions"), "setup\n")
-  assert_eq(@fs.readdir(home + "/.openseek/ssh", include_hidden=true), [])
+  assert_eq(@fs.readdir(home + "/.earthshine/ssh", include_hidden=true), [])
 }

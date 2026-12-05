@@ -1,6 +1,6 @@
 ///|
 /// One event on the engine's stdout JSONL stream — the wire contract between
-/// `openseek run`/`openseek serve` and every client that reads them (the TUI,
+/// `earthshine run`/`earthshine serve` and every client that reads them (the TUI,
 /// the desktop host, and any script consuming `run`'s stdout).
 ///
 /// The stream is a protocol, not a log. `emit` (in `openseek_protocol/emit`)

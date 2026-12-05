@@ -9,6 +9,7 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/openseek/agent_skill",
   "moonbitlang/x/path",
+  "moonbitlang/openseek/product",
 }
 
 import {

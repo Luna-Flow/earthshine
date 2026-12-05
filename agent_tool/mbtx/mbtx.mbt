@@ -524,7 +524,7 @@ async fn execute(
         )
     }
   } else {
-    @fs.tmpdir(prefix="openseek-mbtx-") catch {
+    @fs.tmpdir(prefix="earthshine-mbtx-") catch {
       // Let a cancellation propagate to the loop's Interrupted terminal instead of
       // swallowing it into an ordinary tool error.
       _ =>
@@ -614,7 +614,7 @@ async fn execute(
     stage_source("\{stage_dir}/snippet.mbtx", source) |> ignore
   }
   // Give the snippet an EMPTY stdin (immediate EOF) rather than inheriting fd 0:
-  // under `openseek serve`/TUI that fd is the JSONL control channel, and a
+  // under `earthshine serve`/TUI that fd is the JSONL control channel, and a
   // snippet reading `@stdio.stdin` would otherwise consume the engine's
   // prompt/steer/cancel commands (or block until the timeout). An empty temp
   // file is portable (no `/dev/null`/`NUL` special-casing).
@@ -1626,7 +1626,7 @@ fn schema(escalation~ : Bool, programmatic~ : Bool) -> Json {
             {
               "type": "string",
               "minLength": 1,
-              "description": "Script path. Ordinary paths resolve from the workspace root; @builtin/read.mbtx runs a workflow built into OpenSeek (source readable under <bundled-resources>/workflow/). Alone: read and run. With source: save and run inside the workspace or configured scratch directory, refusing to overwrite different content. Namespaced scripts are read-only; omit source for them. cwd controls execution only.",
+              "description": "Script path. Ordinary paths resolve from the workspace root; @builtin/read.mbtx runs a workflow built into Earthshine (source readable under <bundled-resources>/workflow/). Alone: read and run. With source: save and run inside the workspace or configured scratch directory, refusing to overwrite different content. Namespaced scripts are read-only; omit source for them. cwd controls execution only.",
             },
           ),
           (
@@ -1891,8 +1891,8 @@ fn description(
         #|keeps them on local branches), `@builtin/shrink.mbtx` (shrinks the public
         #|API in rounds until `moon ide analyze` finds nothing left; one stacked pull
         #|request per round) and `@builtin/dream.mbtx` (consolidates
-        #|high-signal lessons from session logs into `.openseek/memory/MEMORY.md`,
-        #|`topics/*.md`, and reusable `.openseek/memory/skills/`; supports `--dry-run`
+        #|high-signal lessons from session logs into `.earthshine/memory/MEMORY.md`,
+        #|`topics/*.md`, and reusable `.earthshine/memory/skills/`; supports `--dry-run`
         #|and `--no-llm`).
         #|
         #|For an independent worktree review, run `@builtin/review.mbtx`, e.g. with args

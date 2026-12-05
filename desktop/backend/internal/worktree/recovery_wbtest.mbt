@@ -103,7 +103,7 @@ async test "archive refuses to delete checkout when saving HEAD fails" {
 
 ///|
 #cfg(not(platform="windows"))
-async test "archiving and removing missing checkouts retain their OpenSeek save points" {
+async test "archiving and removing missing checkouts retain their Earthshine save points" {
   with_recovery_fixture((repo, host) => {
     let archived = WorktreeOwner::codex("archived")
     let removed = WorktreeOwner::openseek("removed")
@@ -288,7 +288,7 @@ async test "repair after external prune and GC restores the last archive save po
 
 ///|
 #cfg(not(platform="windows"))
-async test "repair restores the OpenSeek save point without touching other worktrees" {
+async test "repair restores the Earthshine save point without touching other worktrees" {
   with_recovery_fixture((repo, host) => {
     let first = WorktreeOwner::openseek("first")
     let second = WorktreeOwner::codex("second")
@@ -541,4 +541,22 @@ async test "unsupported Git worktree listing refuses creation before publication
       "",
     )
   })
+}
+
+///|
+test "recovery refs from earlier releases stay valid beside the current namespace" {
+  let salt = "0123456789abcdef0123456789abcdef"
+  assert_true(
+    valid_recovery_ref("wt-1", "refs/earthshine/worktrees/wt-1-\{salt}"),
+  )
+  assert_true(
+    valid_recovery_ref("wt-1", "refs/openseek/worktrees/wt-1-\{salt}"),
+  )
+  assert_false(valid_recovery_ref("wt-1", "refs/other/worktrees/wt-1-\{salt}"))
+  assert_false(
+    valid_recovery_ref("wt-2", "refs/openseek/worktrees/wt-1-\{salt}"),
+  )
+  assert_false(
+    valid_recovery_ref("wt-1", "refs/earthshine/worktrees/wt-1-short"),
+  )
 }

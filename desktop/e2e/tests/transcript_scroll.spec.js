@@ -142,7 +142,7 @@ test('returning to a conversation restores scroll position and sending re-pins a
   app.notify('agent.started', {
     run_id: 'run-e2e',
     session: 'session-1',
-    session_root: '/workspace/.openseek',
+    session_root: '/workspace/.earthshine',
     model: 'deepseek-v4-pro',
     max_steps: 1000,
   });

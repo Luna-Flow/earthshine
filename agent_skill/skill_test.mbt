@@ -5,7 +5,7 @@ async fn write_skill(path : String, text : String) -> Unit {
 
 ///|
 async test "discovery reads flat files and SKILL.md directories, sorted" {
-  @vfs.with_tmpdir(prefix="openseek-skills-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-skills-", dir => {
     write_skill(
       "\{dir}/zeta.md",
       (
@@ -61,7 +61,7 @@ async test "discovery reads flat files and SKILL.md directories, sorted" {
 
 ///|
 async test "a malformed frontmatter never hides the skill" {
-  @vfs.with_tmpdir(prefix="openseek-skills-malformed-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-skills-malformed-", dir => {
     // An unclosed header and invalid YAML both list the skill under its
     // file stem.
     write_skill(
@@ -142,8 +142,8 @@ test "frontmatter reads YAML as the registry publishes it" {
 
 ///|
 async test "workspace skills shadow same-named global skills on merge" {
-  @vfs.with_tmpdir(prefix="openseek-skills-global-", global_dir => {
-    @vfs.with_tmpdir(prefix="openseek-skills-workspace-", workspace_dir => {
+  @vfs.with_tmpdir(prefix="earthshine-skills-global-", global_dir => {
+    @vfs.with_tmpdir(prefix="earthshine-skills-workspace-", workspace_dir => {
       write_skill(
         "\{global_dir}/deploy.md",
         (

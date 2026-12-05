@@ -106,7 +106,7 @@ pub fn StandaloneExport::render_json(
   // Escape HTML script-data transitions while preserving the decoded JSON text.
   let blob = json.replace_all(old="<", new="\\u003c")
   let bundle = self.escape_script_close(self.bundle_js)
-  let scripts = "<script>window.__OPENSEEK_DATA__ = \{blob};</script>\n<script>\n\{bundle}\n</script>"
+  let scripts = "<script>window.__EARTHSHINE_DATA__ = \{blob};</script>\n<script>\n\{bundle}\n</script>"
   let marker = "<script src=\"/viz_app.js\"></script>"
   match self.shell_html.split_once(marker) {
     Some((before, after)) => "\{before}\{scripts}\{after}"

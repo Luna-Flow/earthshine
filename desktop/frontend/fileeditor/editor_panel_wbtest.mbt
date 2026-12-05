@@ -45,7 +45,7 @@ test "point navigation keeps its column and highlights the whole line" {
 ///|
 /// Behavior port of VS Code
 /// `searchTreeModel/fileMatch.ts::FileMatchImpl.updateHighlights` at pinned
-/// revision b18492a2: every file match is decorated. OpenSeek intentionally
+/// revision b18492a2: every file match is decorated. Earthshine intentionally
 /// keeps one presentation for readability instead of promoting a current row.
 test "workspace Search decorates every match with one readable style" {
   let decorations = search_match_decorations([

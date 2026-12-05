@@ -95,7 +95,7 @@ async fn run_case(
   root : String,
   scenario : Scenario,
 ) -> String? {
-  let directory = @fs.tmpdir(prefix="openseek-turn-finish-")
+  let directory = @fs.tmpdir(prefix="earthshine-turn-finish-")
   defer @fs.rmdir(directory, recursive=true)
   let release = directory + "/release"
   let store_root = directory + "/store"
@@ -132,7 +132,7 @@ async fn run_case(
   // the answer on stdout, its progress on stderr.
   let text_lines : Array[String] = []
   let progress_lines : Array[String] = []
-  let environment = { "DEEPSEEK": "test", "OPENSEEK_RETRY_ATTEMPTS": "1" }
+  let environment = { "DEEPSEEK": "test", "EARTHSHINE_RETRY_ATTEMPTS": "1" }
   @async.with_timeout(120000, () => {
     @async.with_task_group(group => {
       let (child_stdin, writer) = @process.write_to_process()

@@ -3,7 +3,7 @@
 // request handlers and frontend code exchange the closed types below.
 //
 // Every field described as an absolute filesystem path carries only the
-// slash-rooted path component of an OpenSeek resource URI: `/home/u/work` on
+// slash-rooted path component of an Earthshine resource URI: `/home/u/work` on
 // POSIX and `/C:/work` for a Windows drive. The frontend binds that path to
 // the channel that produced the reply. UNC paths are outside this contract;
 // workspace-relative fields remain slash-separated relative strings.
@@ -1023,7 +1023,7 @@ pub impl FromJson for WorkspacesReply with fn from_json(json, path) {
 ///|
 /// One worktree as ops report it: the registry entry plus its derived checkout
 /// path and whether that directory still exists on disk. `sessions` are the
-/// OpenSeek conversations bound to it; a Codex-owned worktree names its one
+/// Earthshine conversations bound to it; a Codex-owned worktree names its one
 /// `codex_thread` instead and has no members. A row with neither is tolerated
 /// only for hand-edited registries and is never claimed by either
 /// conversation source.

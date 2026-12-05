@@ -21,7 +21,7 @@ async fn git_setup(args : Array[String], cwd : String) -> String {
 /// sibling worktree, the shared object store (via commit), the gitfile
 /// pointer — is kernel-denied. Guarded on real sandbox availability.
 async test "the worker profile confines writes to the worker tree" {
-  @vfs.with_tmpdir(prefix="openseek-worker-profile-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-worker-profile-", dir => {
     // Fixture: a repo with one commit and two linked worktrees.
     let repo = "\{dir}/repo"
     @fs.mkdir(repo)
@@ -119,7 +119,7 @@ async test "the worker profile confines writes to the worker tree" {
 ///|
 /// Caller-bug validation raises instead of failing open.
 async test "worker profile validation rejects impossible geometries" {
-  @vfs.with_tmpdir(prefix="openseek-worker-profile-validate-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-worker-profile-validate-", dir => {
     let root = @fs.realpath(dir)
     // Worker root not nested below any denied root.
     let outside = @sandbox.SandboxedCommand::create_worker_if_available(
@@ -164,7 +164,7 @@ async test "worker profile validation rejects impossible geometries" {
 /// pinned but for the index: `git status` reads and `git restore` puts a
 /// file back, a commit cannot land.
 async test "the worker profile confines a directory worker to its directory" {
-  @vfs.with_tmpdir(prefix="openseek-worker-directory-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-worker-directory-", dir => {
     let workspace = @fs.realpath(dir)
     let mine = "\{workspace}/owner/mine"
     let theirs = "\{workspace}/owner/theirs"

@@ -331,7 +331,7 @@ fn ordinal_of(subrun_id : String) -> Int32 raise {
 /// A child session another process already took is stepped over, never
 /// shared. (The floor is far above every other test's allocations.)
 async test "a claim steps over a session that already exists" {
-  let root = @fs.tmpdir(prefix="openseek-subrun-taken-")
+  let root = @fs.tmpdir(prefix="earthshine-subrun-taken-")
   defer @fs.remove(root, recursive=true)
   for ordinal in [70_000, 70_001] {
     @fs.mkdir("\{root}/sessions/taken-sr-\{ordinal}", recursive=true)
@@ -350,7 +350,7 @@ async test "a claim steps over a session that already exists" {
 /// A sibling engine that launched many children since this session's floor
 /// was read does not exhaust the claim: the floor is refreshed past them.
 async test "a claim refreshes a stale floor past a sibling's children" {
-  let root = @fs.tmpdir(prefix="openseek-subrun-stale-")
+  let root = @fs.tmpdir(prefix="earthshine-subrun-stale-")
   defer @fs.remove(root, recursive=true)
   for ordinal in 80_000..<80_100 {
     @fs.mkdir("\{root}/sessions/busy-sr-\{ordinal}", recursive=true)

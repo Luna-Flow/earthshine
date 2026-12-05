@@ -29,10 +29,10 @@ async test "SSH forwards only the selected local provider credential" {
 ///|
 async test "SSH custom keys follow the model family without forwarding endpoint settings" {
   with_settings_dir((_, manager) => {
-    let previous = @sys.get_env_var("OPENSEEK_MODEL")
+    let previous = @sys.get_env_var("EARTHSHINE_MODEL")
     defer (match previous {
-      Some(value) => @sys.set_env_var("OPENSEEK_MODEL", value)
-      None => @sys.unset_env_var("OPENSEEK_MODEL")
+      Some(value) => @sys.set_env_var("EARTHSHINE_MODEL", value)
+      None => @sys.unset_env_var("EARTHSHINE_MODEL")
     })
     ignore(
       update_settings(manager, {
@@ -51,7 +51,7 @@ async test "SSH custom keys follow the model family without forwarding endpoint 
         ("kimi-k2.7-code", "KIMI"),
         ("glm-5.3", "GLM"),
       ] {
-      @sys.set_env_var("OPENSEEK_MODEL", model)
+      @sys.set_env_var("EARTHSHINE_MODEL", model)
       assert_eq(ssh_model_credentials(manager), Map([(name, "custom-key")]))
     }
     ignore(

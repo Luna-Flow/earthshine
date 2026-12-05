@@ -8,11 +8,11 @@ import { test } from 'node:test';
 import { chromium, expect } from '@playwright/test';
 
 test('live-authored linear answer has correct controls, results, reset and offered state', {
-  skip: !process.env.OPENSEEK_LIVE_COMPONENT_HTML,
+  skip: !process.env.EARTHSHINE_LIVE_COMPONENT_HTML,
   timeout: 150_000,
 }, async () => {
-  const source = process.env.OPENSEEK_LIVE_COMPONENT_HTML;
-  const temporary = await mkdtemp(join(tmpdir(), 'openseek-live-validation-'));
+  const source = process.env.EARTHSHINE_LIVE_COMPONENT_HTML;
+  const temporary = await mkdtemp(join(tmpdir(), 'earthshine-live-validation-'));
   let browser;
   try {
     const project = join(temporary, 'source');
@@ -43,9 +43,9 @@ test('live-authored linear answer has correct controls, results, reset and offer
       await expect.poll(async () => Number(await output.textContent())).toBe(y);
       await expect.poll(() => frame.locator('body').evaluate(() => window.__offeredState?.state))
         .toMatchObject({ a: av, b: bv, y_at_2: y });
-      if (av === 2 && bv === -1 && process.env.OPENSEEK_LIVE_SELECTION_OUT) {
+      if (av === 2 && bv === -1 && process.env.EARTHSHINE_LIVE_SELECTION_OUT) {
         const offered = await frame.locator('body').evaluate(() => window.__offeredState);
-        await writeFile(process.env.OPENSEEK_LIVE_SELECTION_OUT, JSON.stringify({ reference: 'scratch/artifact/linear-v1.html', ...offered }));
+        await writeFile(process.env.EARTHSHINE_LIVE_SELECTION_OUT, JSON.stringify({ reference: 'scratch/artifact/linear-v1.html', ...offered }));
       }
     }
     await frame.getByRole('button', { name: /重置|Reset/ }).click();
@@ -55,9 +55,9 @@ test('live-authored linear answer has correct controls, results, reset and offer
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: 'dark' });
     assert.equal(await frame.locator('body').evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
-    if (process.env.OPENSEEK_UI_CAPTURE_DIR) {
-      await mkdir(process.env.OPENSEEK_UI_CAPTURE_DIR, { recursive: true });
-      await page.screenshot({ path: join(process.env.OPENSEEK_UI_CAPTURE_DIR, 'live-linear-answer.png') });
+    if (process.env.EARTHSHINE_UI_CAPTURE_DIR) {
+      await mkdir(process.env.EARTHSHINE_UI_CAPTURE_DIR, { recursive: true });
+      await page.screenshot({ path: join(process.env.EARTHSHINE_UI_CAPTURE_DIR, 'live-linear-answer.png') });
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(requests, []);

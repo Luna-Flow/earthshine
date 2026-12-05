@@ -180,7 +180,7 @@ const MinimalTranscriptStorageKey : String = "openseek.minimal_transcript"
 const OverviewStorageKey : String = "openseek.overview_open"
 
 ///|
-/// Whether the one-time privacy notice for the MoonBit 365 API provider has
+/// Whether the one-time privacy notice for the Cloud API provider has
 /// been dismissed on this browser profile.
 const MoonBit365PrivacyNoticeDismissedStorageKey : String = "openseek.moonbit365_privacy_notice_dismissed"
 
@@ -210,7 +210,7 @@ const CodexModelStorageKey : String = "openseek.codex_model"
 const CodexReasoningEffortStorageKey : String = "openseek.codex_reasoning_effort"
 
 ///|
-/// The OpenSeek reasoning choice used by the next start, compaction, or goal
+/// The Earthshine reasoning choice used by the next start, compaction, or goal
 /// request. It is page-local like the model choice and separate from Codex's
 /// catalog-backed setting because their supported wire values differ.
 const OpenSeekReasoningStorageKey : String = "openseek.reasoning_effort"
@@ -314,7 +314,7 @@ fn AppFontSize::base_pixels(self : AppFontSize) -> Int32 {
 }
 
 ///|
-/// Which chat-completions endpoint the engine talks to. SeekMoon runs are
+/// Which chat-completions endpoint the engine talks to. Earthshine runs are
 /// bring-your-own-key only: the hosted proxy is retired. `Deepseek` is the
 /// official endpoint and needs the user's own key; `OpenRouter` uses its
 /// fixed endpoint and independent credentials; `Custom` accepts any other
@@ -358,7 +358,7 @@ fn FollowupBehavior::wire(self : FollowupBehavior) -> String {
 }
 
 ///|
-/// Lifecycle of the one-time composer privacy notice for the MoonBit 365
+/// Lifecycle of the one-time composer privacy notice for the Cloud
 /// provider. Stays `Pending` until localStorage is read on boot so a previously
 /// dismissed notice cannot flash on reload.
 #derive(Eq)
@@ -1129,7 +1129,7 @@ priv struct DeviceState {
   // chips read them.
   worktrees : Array[ProjectWorktrees]
   // Each project's desktop-owned settings mirror
-  // (`<workspace>/.openseek/settings.json`), fetched with the project list
+  // (`<workspace>/.earthshine/settings.json`), fetched with the project list
   // and replaced wholesale by `workspace.settings_changed`. New
   // conversations copy their launch mode from here; an absent row that has
   // not been fetched yet is the Local default.
@@ -1253,7 +1253,7 @@ priv struct SidebarState {
 }
 
 ///|
-/// The exact OpenSeek row the user selected. This is application navigation
+/// The exact Earthshine row the user selected. This is application navigation
 /// state, independent of the Sidebar's rendering identity.
 #derive(Eq)
 priv struct ConversationSelection {
@@ -1400,7 +1400,7 @@ priv struct Model {
   setup_api_key : String
   api_connection_probe : ApiConnectionProbe?
   // What the focused host's provider says the configured credential or
-  // MoonBit 365 account can still spend, read through `settings.balance`.
+  // Cloud account can still spend, read through `settings.balance`.
   api_balance : ApiBalanceState
   // The custom-model editor, open while `Some`. Its draft lives here rather
   // than in the settings page so navigating cannot lose typed fields.
@@ -1488,7 +1488,7 @@ priv struct Model {
   // the detailed transcript: it stays across conversation switches and
   // launches. The stylesheet decides whether it is a rail or a panel.
   overview_open : Bool
-  // Whether the one-time MoonBit 365 provider privacy notice above the Work
+  // Whether the one-time Cloud provider privacy notice above the Work
   // composer is pending load, visible, or acknowledged.
   moonbit365_privacy_notice : MoonBit365PrivacyNoticeState
   // Which overview cards are folded.
@@ -1564,7 +1564,7 @@ priv struct Model {
   navigation_initial : String?
   // Codex app-server has an independent durable thread/turn/item model. Keep
   // its page state beside the screen selector instead of folding it into an
-  // OpenSeek Conversation, whose persistence and event protocol are different.
+  // Earthshine Conversation, whose persistence and event protocol are different.
   codex : @codex.State
   // The Skills page's own state — the registry catalog, the search filter,
   // in-flight actions, the last failure — which only that page can see.
@@ -1814,7 +1814,7 @@ priv enum Msg {
   ArtifactFollowupDismissed
   // Codex renders a second instance of the same composer component. Keep its
   // action route distinct so an identical thread/session-shaped id can never
-  // be mistaken for an OpenSeek conversation owned by the root store.
+  // be mistaken for an Earthshine conversation owned by the root store.
   CodexComposerAction(@composer.Action)
   // Jump the editor side-panel to a transcript chip's resolved location — a
   // sent message's mention, parsed back out of its `<user_mentions>` envelope,
@@ -1848,7 +1848,7 @@ priv enum Msg {
   ModelPicked(String, draft~ : @composer.Draft)
   Prompt(@prompt.Msg)
   RetryHostSettings
-  // Re-read the focused host's provider balance or MoonBit 365 quota.
+  // Re-read the focused host's provider balance or Cloud quota.
   RefreshApiBalance
   MaxStepsChanged(String)
   SetupApiKeyChanged(String)
@@ -3124,7 +3124,7 @@ fn roster_device_name(
       return meta.name
     }
   }
-  "MoonBit 365"
+  "Earthshine"
 }
 
 ///|
@@ -3460,8 +3460,8 @@ fn Model::api_setup_banner_visible(self : Model) -> Bool {
 
 ///|
 /// Whether the Work composer should show the one-time privacy notice for the
-/// MoonBit 365 provider: only once the host is ready to send through MoonBit
-/// 365 and the user has not dismissed the notice on this profile.
+/// Cloud provider: only once the host is ready to send through Cloud and
+/// the user has not dismissed the notice on this profile.
 fn Model::moonbit365_privacy_notice_visible(self : Model) -> Bool {
   self.bridge_state() is Connected &&
   self.api_provider() is MoonBit365 &&
@@ -3475,7 +3475,7 @@ fn Model::moonbit365_privacy_notice_visible(self : Model) -> Bool {
 /// announcement for the next break; an explicit "Not now" holds until then;
 /// Settings and Cloud stay modal-free; otherwise an unusable endpoint keeps
 /// the modal up — the key is
-/// the one thing SeekMoon cannot run without, so a dismissible toast is not
+/// the one thing Earthshine cannot run without, so a dismissible toast is not
 /// loud enough.
 fn Model::settle_api_setup(self : Model) -> Model {
   // A loading mirror's neutral values are not a verdict on the endpoint;
@@ -3732,7 +3732,7 @@ fn Model::session_project(
 
 ///|
 /// Resolve a host-reported durable session root back to a registered project.
-/// Project conversations live at `<project>/.openseek`; a root outside every
+/// Project conversations live at `<project>/.earthshine`; a root outside every
 /// registered project matches nothing here. The lexical helper normalizes
 /// Windows separators.
 fn DeviceState::project_for_session_root(
@@ -3742,7 +3742,7 @@ fn DeviceState::project_for_session_root(
   guard session_root is Some(session_root) else { return None }
   for workspace in self.projects {
     if @resource.relative_to(session_root, workspace) ==
-      Some(@pathx.Relative(".openseek")) {
+      Some(@pathx.Relative(".earthshine")) {
       return Some(workspace)
     }
   }
@@ -3752,7 +3752,7 @@ fn DeviceState::project_for_session_root(
 ///|
 /// Classify a broadcast durable store root into its owning project. Every
 /// store belongs to one: the registry names it when that mirror has already
-/// arrived, and the store layout (`<project>/.openseek`) names it until then,
+/// arrived, and the store layout (`<project>/.earthshine`) names it until then,
 /// so the classification is correct even while the projects reply is in
 /// flight. `None` is a foreign writer with an unexpected layout: nothing
 /// here can say where that record lives, so the event carrying it is dropped
@@ -3764,7 +3764,7 @@ fn DeviceState::placement_for_store_root(
   if self.project_for_session_root(Some(root)) is Some(project) {
     return Some(project)
   }
-  if @common.ext_uri.basename(root) == ".openseek" {
+  if @common.ext_uri.basename(root) == ".earthshine" {
     return Some(@common.ext_uri.dirname(root))
   }
   None
@@ -3973,7 +3973,7 @@ fn Model::active_conversation(self : Model) -> Conversation? {
 }
 
 ///|
-/// The conversation the overview describes: the OpenSeek conversation on
+/// The conversation the overview describes: the Earthshine conversation on
 /// screen, while the overview is shown.
 fn Model::overview_conversation(self : Model) -> @interop.ConversationIdentity? {
   if self.overview_open &&

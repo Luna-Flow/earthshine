@@ -10,7 +10,7 @@ fn skills_test_state() -> State {
     retry_backoff_ms: None,
     thinking: Max,
     session_id: SessionId("skills-test"),
-    session_root: ".openseek",
+    session_root: ".earthshine",
     system_prompt_file: None,
     system_prompt_addendum_file: None,
     engine: "openseek",
@@ -65,9 +65,9 @@ async test "format_skills_summary renders workspace, global, built-in, disabled,
   defer @fs.remove(root, recursive=true)
   let ws = "\{root}/ws"
   let lib = "\{root}/global"
-  @fs.mkdir("\{ws}/.openseek/skills", recursive=true)
+  @fs.mkdir("\{ws}/.earthshine/skills", recursive=true)
   @fs.write_text(
-    "\{ws}/.openseek/skills/deploy.md",
+    "\{ws}/.earthshine/skills/deploy.md",
     "---\nname: deploy\ndescription: Release workflow.\n---\nbody",
     create_mode=CreateOrTruncate,
   )
@@ -112,9 +112,9 @@ async test "format_skills_summary preserves workspace skills and sync errors whe
   defer @fs.remove(root, recursive=true)
   let ws = "\{root}/ws"
   let broken_global = "\{root}/global"
-  @fs.mkdir("\{ws}/.openseek/skills", recursive=true)
+  @fs.mkdir("\{ws}/.earthshine/skills", recursive=true)
   @fs.write_text(
-    "\{ws}/.openseek/skills/deploy.md",
+    "\{ws}/.earthshine/skills/deploy.md",
     "---\nname: deploy\ndescription: Release workflow.\n---\nbody",
     create_mode=CreateOrTruncate,
   )

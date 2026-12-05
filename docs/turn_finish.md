@@ -173,9 +173,9 @@ registry 中已有的 ID；先前 turn 留下的服务不触发本 turn 的提�
 
 | 场景 | 行为 |
 | --- | --- |
-| 一次性 `openseek run` 正在 `job_wait` | turn 和作用域存活，进程不因模型暂时无事可做而退出 |
+| 一次性 `earthshine run` 正在 `job_wait` | turn 和作用域存活，进程不因模型暂时无事可做而退出 |
 | 一次性 `run` 真正完成、取消或失败 | 按现有作用域规则收尾，后台任务随之取消 |
-| `openseek serve` 正在 `job_wait` | 当前 turn 保持活跃，继续接收 steering 和取消命令 |
+| `earthshine serve` 正在 `job_wait` | 当前 turn 保持活跃，继续接收 steering 和取消命令 |
 | `serve` 的 turn 已显式完成 | 服务进程保留；后台任务按既有生命周期运行，之后的通知记录到会话，但不重启已完成的工作 |
 
 显式 `finish` 只声明不再等待结果，不承诺后台进程在 CLI 退出后继续存活。

@@ -286,7 +286,7 @@ pub async fn Watcher::run(
 ///|
 async test "watch activation fails through its request and can be retried" {
   @async.with_task_group(group => {
-    let dir = @fs.tmpdir(prefix="openseek-fs-watch-restart-")
+    let dir = @fs.tmpdir(prefix="earthshine-fs-watch-restart-")
     group.add_defer(() => {
       @async.protect_from_cancel(() => @fs.remove(dir, recursive=true))
     })
@@ -332,7 +332,7 @@ async test "watch activation fails through its request and can be retried" {
 ///|
 async test "only an identical generation retains its active watcher" {
   @async.with_task_group(group => {
-    let dir = @fs.tmpdir(prefix="openseek-fs-watch-idempotent-")
+    let dir = @fs.tmpdir(prefix="earthshine-fs-watch-idempotent-")
     group.add_defer(() => {
       @async.protect_from_cancel(() => @fs.remove(dir, recursive=true))
     })

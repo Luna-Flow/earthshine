@@ -48,7 +48,8 @@ function AssertOrdinaryPath([string] $path) {
 
 function LooksInstalled([string] $path) {
     return [IO.File]::Exists("$path\Uninstall.exe") -and (
-        [IO.File]::Exists("$path\moonbit365.exe") -or [IO.File]::Exists("$path\seekmoon.exe"))
+        [IO.File]::Exists("$path\earthshine.exe") -or [IO.File]::Exists("$path\moonbit365.exe") -or
+        [IO.File]::Exists("$path\seekmoon.exe"))
 }
 
 function TouchesData([string] $program, [string[]] $protected) {
@@ -61,10 +62,10 @@ function TouchesData([string] $program, [string[]] $protected) {
 }
 
 function AssertClosed {
-    # A manual installer for MoonBit365 would otherwise only stop processes
-    # bearing the new name. Let both generations flush pending writes.
+    # A manual installer for Earthshine would otherwise only stop processes
+    # bearing the new name. Let every generation flush pending writes.
     $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
-    $apps = Get-Process -Name 'seekmoon','moonbit365' -ErrorAction SilentlyContinue |
+    $apps = Get-Process -Name 'seekmoon','moonbit365','earthshine' -ErrorAction SilentlyContinue |
         Where-Object { $_.SessionId -eq $session }
     foreach ($app in $apps) {
         if (!$app.Path) {
@@ -72,7 +73,7 @@ function AssertClosed {
             throw "Unable to verify the running $($app.Name) process. Close it and retry setup."
         }
         $dir = [IO.Path]::GetDirectoryName($app.Path)
-        $ours = $dir -in @($program, $Registered, $state, (Join-Path $Local 'MoonBit365'))
+        $ours = $dir -in @($program, $Registered, $state, $current, (Join-Path $Local 'MoonBit365'))
         # A portable copy can have the same profile even from a different path.
         $manifest = Join-Path $dir 'proton-package.json'
         if (!$ours -and [IO.File]::Exists($manifest)) {
@@ -135,11 +136,15 @@ function PublishRecovered($source, [string] $destination) {
 }
 
 try {
+    # Earlier releases kept their data in `SeekMoon`; Earthshine moves it to
+    # `Earthshine` on first start. Recovery below concerns the legacy tree,
+    # and both trees are protected from program placement.
     $state = FullPath (Join-Path $Local 'SeekMoon')
+    $current = FullPath (Join-Path $Local 'Earthshine')
     $previous = "$state.proton-previous"
-    $protected = @($state, $previous, "$state.proton-next")
-    if (![string]::IsNullOrWhiteSpace($env:SEEKMOON_STATE_DIR)) {
-        $protected += FullPath $env:SEEKMOON_STATE_DIR
+    $protected = @($state, $previous, "$state.proton-next", $current)
+    if (![string]::IsNullOrWhiteSpace($env:EARTHSHINE_STATE_DIR)) {
+        $protected += FullPath $env:EARTHSHINE_STATE_DIR
     }
     foreach ($data in $protected) { AssertOrdinaryPath $data }
     $program = FullPath $Selected
@@ -155,12 +160,12 @@ try {
         }
     }
     if (TouchesData $program $protected) {
-        $program = FullPath (Join-Path $Local 'Programs\MoonBit365')
+        $program = FullPath (Join-Path $Local 'Programs\Earthshine')
     } elseif ($program -eq $legacy) {
         # Legacy installers never recorded a payload inventory or state paths
         # supplied only by launchers. Keep every unknown item at its original
         # absolute path. Future replacements own just this marked program tree.
-        $program = Join-Path $program 'MoonBit365'
+        $program = Join-Path $program 'Earthshine'
     }
     if (TouchesData $program $protected) { throw 'Choose an installation outside the desktop data directory.' }
     foreach ($tree in @($program, "$program.proton-previous", "$program.proton-next")) {

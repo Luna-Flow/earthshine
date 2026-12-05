@@ -1,5 +1,5 @@
 ///|
-/// `openseek mcp` — connect the configured MCP servers exactly as a session
+/// `earthshine mcp` — connect the configured MCP servers exactly as a session
 /// would and print what each came to, with its tools under their own names, so
 /// a user can validate an mcp.json without starting a session. A missing,
 /// unreadable, or invalid configuration raises, exiting nonzero — the command
@@ -9,7 +9,7 @@ pub async fn run_mcp_command(matches : @argparse.Matches) -> Unit {
   let paths = @options.mcp_config_paths(matches)
   guard !paths.is_empty() else {
     fail(
-      "no MCP configuration: pass --mcp-config <file> (or OPENSEEK_MCP_CONFIG)",
+      "no MCP configuration: pass --mcp-config <file> (or EARTHSHINE_MCP_CONFIG)",
     )
   }
   let workspace_root = @setup.prepare_workspace_root(matches, log_created=false)

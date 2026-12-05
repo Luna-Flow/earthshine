@@ -98,7 +98,7 @@ test "first Cloud file-only submission creates once and admits the prepared file
   )
   let conversation = created.conversations["new-session"]
   assert_true(conversation.sending && conversation.outgoing is None)
-  let path = ".openseek/attachments/uuid/report.pdf"
+  let path = ".earthshine/attachments/uuid/report.pdf"
   let (stored, _, _) = update(
     created,
     AttachmentStored(

@@ -5,7 +5,7 @@
 /// reports as ENOTDIR rather than ENOENT.
 #cfg(not(platform="windows"))
 async test "is_dir reads only a path that is not there as false" {
-  let dir = @fs.tmpdir(prefix="openseek-is-dir-")
+  let dir = @fs.tmpdir(prefix="earthshine-is-dir-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let file = root.join("file")
@@ -23,7 +23,7 @@ async test "is_dir reads only a path that is not there as false" {
 /// that names itself fails with ELOOP.
 #cfg(not(platform="windows"))
 async test "is_dir raises when the path cannot be inspected" {
-  let dir = @fs.tmpdir(prefix="openseek-is-dir-unreadable-")
+  let dir = @fs.tmpdir(prefix="earthshine-is-dir-unreadable-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let too_long = root.join("n".repeat(300))

@@ -1,5 +1,5 @@
 ///|
-/// `openseek serve` — the persistent JSONL command server the TUI drives: read
+/// `earthshine serve` — the persistent JSONL command server the TUI drives: read
 /// prompt/steer/cancel/compact/goal on stdin, stream events on stdout.
 pub async fn run_serve_command(matches : @argparse.Matches) -> Unit {
   // Serve is ephemeral by default (durable only with --session); --no-session

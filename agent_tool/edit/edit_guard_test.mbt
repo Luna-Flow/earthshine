@@ -30,7 +30,7 @@ async fn write_guard_module(dir : String) -> String {
 
 ///|
 async test "the warning guard keeps a fix that removes a warning and reverts one that adds a warning" {
-  @vfs.with_tmpdir(prefix="openseek-edit-guard-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-guard-", dir => {
     let path = write_guard_module(dir)
     // The deprecation fix: one warning fewer, kept, with the counts in data.
     let fixed = run_edit({
@@ -167,7 +167,7 @@ async test "the warning guard keeps a fix that removes a warning and reverts one
 
 ///|
 async test "the error guard reverts a type-breaking edit and reports the site" {
-  @vfs.with_tmpdir(prefix="openseek-edit-guard-err-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-guard-err-", dir => {
     let path = write_guard_module(dir)
     let original = @fs.read_text(path)
     let reverted = run_edit({
@@ -231,7 +231,7 @@ async test "the error guard reverts a type-breaking edit and reports the site" {
 
 ///|
 async test "a guarded edit is not written when moon check cannot verify the tree" {
-  @vfs.with_tmpdir(prefix="openseek-edit-guard-unverified-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-guard-unverified-", dir => {
     let path = write_guard_module(dir)
     // A manifest moon cannot load: the check exits non-zero with no
     // diagnostic, which is not a clean tree.
@@ -392,7 +392,7 @@ async test "warning guard at zero requires a net decrease" {
 
 ///|
 async test "guards are moot outside a MoonBit project and data still names the outcome" {
-  @vfs.with_tmpdir(prefix="openseek-edit-guard-plain-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-guard-plain-", dir => {
     let path = "\{dir}/note.txt"
     @fs.write_text(path, "old\n", create_mode=CreateOrTruncate)
     let out = run_edit({
@@ -498,7 +498,7 @@ async test "guards are moot outside a MoonBit project and data still names the o
 
 ///|
 async test "a rejected edit reports its parse errors in data" {
-  @vfs.with_tmpdir(prefix="openseek-edit-guard-reject-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-guard-reject-", dir => {
     let path = "\{dir}/a.mbt"
     @fs.write_text(
       path,
@@ -537,7 +537,7 @@ fn shown(data : Json?) -> String {
 /// but the target is, so the guard checks the module through the link.
 #cfg(all(target="native", not(platform="windows")))
 async test "guards reach a MoonBit target through a link with another name" {
-  @vfs.with_tmpdir(prefix="openseek-edit-guard-link-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-guard-link-", dir => {
     let target = write_guard_module(dir)
     let link = "\{dir}/alias.txt"
     @fs.symlink(target~, link)
@@ -567,7 +567,7 @@ async test "guards reach a MoonBit target through a link with another name" {
 /// have checked `b` too.
 #cfg(all(target="native", not(platform="windows")))
 async test "guards check the module of a link's target as well as the link's own" {
-  @vfs.with_tmpdir(prefix="openseek-edit-guard-cross-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-guard-cross-", dir => {
     @vfs.FileSystem::from_pairs([
       ("a/moon.mod", "name = \"tmp/a\"\n"),
       ("a/lib/moon.pkg", ""),

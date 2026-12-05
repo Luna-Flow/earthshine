@@ -95,7 +95,7 @@ fn ModelSelect::render(
 }
 
 ///|
-/// The shared reasoning selector used by both OpenSeek and Codex composers.
+/// The shared reasoning selector used by both Earthshine and Codex composers.
 /// Each caller owns its supported values; this type owns their identical
 /// placement, accessibility label, and custom-menu presentation.
 #derive(Eq)
@@ -749,7 +749,7 @@ fn @protocol.CodexPermissionMode::description(
 }
 
 ///|
-/// Codex's approval mode menu, the same headed select as OpenSeek's. Full
+/// Codex's approval mode menu, the same headed select as Earthshine's. Full
 /// access is the last row and keeps its danger tone; choosing it still goes
 /// through the owner's confirmation before it takes effect.
 fn PermissionControl::render(

@@ -1,10 +1,15 @@
 // Detached worktrees keep their commits reachable through private Git refs.
 // The original base remains immutable; the recovery ref tracks the last HEAD
-// saved by OpenSeek at creation or before removing an existing checkout.
+// saved by Earthshine at creation or before removing an existing checkout.
 // Repair never advances it from externally modified worktree metadata.
 
 ///|
-const WorktreeRecoveryPrefix = "refs/openseek/worktrees/"
+const WorktreeRecoveryPrefix = "refs/earthshine/worktrees/"
+
+///|
+/// The recovery-ref namespace earlier releases used. Registry entries they
+/// wrote still name refs under it, so those stay valid and reserved.
+const LegacyWorktreeRecoveryPrefix = "refs/openseek/worktrees/"
 
 ///|
 #derive(Debug, Eq)
@@ -31,11 +36,13 @@ fn WorktreeCheckout::revision(self : WorktreeCheckout) -> String {
 
 ///|
 fn valid_recovery_ref(name : String, recovery_ref : String) -> Bool {
-  let prefix = "\{WorktreeRecoveryPrefix}\{name}-"
-  guard recovery_ref.has_prefix(prefix) else { return false }
-  let suffix = recovery_ref.exact_view(start=prefix.length())
-  suffix.length() == 32 &&
-  suffix.iter().all(ch => ch.is_ascii_digit() || (ch >= 'a' && ch <= 'f'))
+  [WorktreeRecoveryPrefix, LegacyWorktreeRecoveryPrefix].any(ref_root => {
+    let prefix = "\{ref_root}\{name}-"
+    guard recovery_ref.has_prefix(prefix) else { return false }
+    let suffix = recovery_ref.exact_view(start=prefix.length())
+    suffix.length() == 32 &&
+    suffix.iter().all(ch => ch.is_ascii_digit() || (ch >= 'a' && ch <= 'f'))
+  })
 }
 
 ///|

@@ -98,7 +98,7 @@ struct ShellExecution {
 /// when set, is where the sink writes full output once it exceeds `inline_cap`.
 ///
 /// `stdin` is the child's standard input. A child must never be left holding
-/// the PARENT's fd 0 — under `openseek serve` that descriptor is the JSONL
+/// the PARENT's fd 0 — under `earthshine serve` that descriptor is the JSONL
 /// command channel, and a child that reads stdin would consume the engine's own
 /// commands. Omitting it therefore does not fall back to inheritance: the child
 /// reads the null device, so it sees EOF immediately (on Windows too, where

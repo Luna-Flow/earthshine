@@ -36,7 +36,7 @@ async test "session commands reject empty session root" {
 
 ///|
 async test "session list command does not require deepseek setup" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-list-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-list-", root => {
     let store = @store.SessionStore(root)
     store.create(Session(SessionId("b"), system_prompt="system"))
     store.create(Session(SessionId("a"), system_prompt="system"))
@@ -80,7 +80,7 @@ test "session list format defaults to text and rejects unknown values" {
 
 ///|
 async test "session list json reports titles newest first with husks last" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-list-json-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-list-json-", root => {
     let store = @store.SessionStore(root)
     let older : @agent_session.Session = Session(
       SessionId("older"),
@@ -145,7 +145,7 @@ test "session title keeps the untruncated first line" {
 
 ///|
 async test "session compact command appends summary without api key" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-compact-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-compact-", root => {
     let store = @store.SessionStore(root)
     let session = @agent_session.Session(
         SessionId("cli-test"),
@@ -180,8 +180,8 @@ async test "session compact command appends summary without api key" {
 
 ///|
 async test "session compact file resolves relative to workspace root" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-compact-workspace-", workspace => {
-    let session_root = "\{workspace}/.openseek"
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-compact-workspace-", workspace => {
+    let session_root = "\{workspace}/.earthshine"
     let store = @store.SessionStore(session_root)
     let session = @agent_session.Session(
         SessionId("cli-test"),
@@ -230,7 +230,7 @@ async test "session compaction rejects missing summary file" {
 
 ///|
 async test "session fork command copies a session offline under the given id" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-fork-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-fork-", root => {
     let store = @store.SessionStore(root)
     let origin = @agent_session.Session(
         SessionId("origin"),

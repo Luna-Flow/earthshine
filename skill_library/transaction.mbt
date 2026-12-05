@@ -24,7 +24,7 @@ const LockFile = "lock"
 
 ///|
 /// Advisory lock file placed inside a reserved hidden directory under
-/// `library_dir` (e.g. `~/.openseek/skills/.lock/lock`) so path aliases such
+/// `library_dir` (e.g. `~/.earthshine/skills/.lock/lock`) so path aliases such
 /// as `/data/skills` and `/data/skills/.` share one lock, read-only parent
 /// directories remain usable, and skill discovery skips `.lock` cleanly
 /// because it contains no `SKILL.md`.
@@ -86,7 +86,7 @@ async fn[T] with_acquired_file_lock(
 
 ///|
 /// Serialize access to `library_dir` across both tasks in this process and
-/// concurrent OpenSeek hosts sharing the same directory, creating `library_dir`
+/// concurrent Earthshine hosts sharing the same directory, creating `library_dir`
 /// if needed.
 async fn[T] with_library_lock(
   library_dir : String,

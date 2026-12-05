@@ -2,7 +2,7 @@
 #cfg(not(platform="windows"))
 async test "bundle replacement checks the containing directory" {
   @async.with_task_group() <| group => {
-    let root = @fs.tmpdir(prefix="openseek-update-replacement-")
+    let root = @fs.tmpdir(prefix="earthshine-update-replacement-")
     // async 0.22: group defers are `nocancel`; shield the cancellable
     // chmod (rmdir is already non-cancellable in this version).
     group.add_defer(() => {
@@ -11,7 +11,7 @@ async test "bundle replacement checks the containing directory" {
         @fs.remove(root, recursive=true)
       })
     })
-    let bundle = "\{root}/SeekMoon.app"
+    let bundle = "\{root}/Earthshine.app"
     @fs.mkdir(bundle)
     @debug.assert_eq(bundle_replacement_failure(bundle), None)
     @fs.chmod(root, 0o500)
@@ -26,14 +26,14 @@ async test "bundle replacement checks the containing directory" {
 #cfg(not(platform="windows"))
 async test "an unavailable destination stops apply before any mutation" {
   @async.with_task_group() <| group => {
-    let root = @fs.tmpdir(prefix="openseek-update-apply-")
+    let root = @fs.tmpdir(prefix="earthshine-update-apply-")
     group.add_defer(() => {
       @async.protect_from_cancel(() => {
         @fs.chmod(root, 0o700)
         @fs.remove(root, recursive=true)
       })
     })
-    let bundle = "\{root}/SeekMoon.app"
+    let bundle = "\{root}/Earthshine.app"
     let staged = "\{root}/Staged.app"
     let aside = aside_path(bundle)
     @fs.mkdir(bundle)
@@ -61,12 +61,12 @@ async test "an unavailable destination stops apply before any mutation" {
 /// its own bundle: the installed application beside a development build. A
 /// marker belongs to the bundle it names.
 async test "a relaunch marker is taken only by the bundle it names" {
-  let work = @fs.tmpdir(prefix="openseek-update-marker-")
+  let work = @fs.tmpdir(prefix="earthshine-update-marker-")
   defer @fs.remove(work, recursive=true)
   // Bundle paths under the fixture: cleanup removes `<bundle>.old`, and a
   // test must not reach for one beside a real installation.
-  let installed = "\{work}/installed/SeekMoon.app"
-  let development = "\{work}/checkout/SeekMoonDev.app"
+  let installed = "\{work}/installed/Earthshine.app"
+  let development = "\{work}/checkout/EarthshineDev.app"
   write_relaunch_marker(work_dir=work, bundle_path=installed)
   // The development build exits first, and starts again: neither its exit
   // nor its launch cleanup touches the installed application's marker.
@@ -79,9 +79,9 @@ async test "a relaunch marker is taken only by the bundle it names" {
 
 ///|
 async test "launch cleanup removes this bundle's own stale marker" {
-  let work = @fs.tmpdir(prefix="openseek-update-stale-marker-")
+  let work = @fs.tmpdir(prefix="earthshine-update-stale-marker-")
   defer @fs.remove(work, recursive=true)
-  let installed = "\{work}/installed/SeekMoon.app"
+  let installed = "\{work}/installed/Earthshine.app"
   write_relaunch_marker(work_dir=work, bundle_path=installed)
   cleanup_leftovers(work_dir=work, bundle_path=installed)
   assert_false(take_relaunch_marker(work_dir=work, bundle_path=installed))

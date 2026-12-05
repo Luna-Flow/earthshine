@@ -66,7 +66,7 @@ test "markdown details keep full arbitrary text" {
 
 ///|
 async test "report writes markdown json and html files" {
-  @vfs.with_tmpdir(prefix="openseek-eval-report", root => {
+  @vfs.with_tmpdir(prefix="earthshine-eval-report", root => {
     let report = @report.Report(title="Tiny Report", rows=[
       ReportRow(index=1, name="finish", success=true, details=[
         Metric(name="Note", value="ok"),

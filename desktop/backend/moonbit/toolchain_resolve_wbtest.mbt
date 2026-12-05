@@ -13,7 +13,7 @@ async fn remove_toolchain_test_tree(root : @pathx.Absolute) -> Unit nocancel {
 async fn with_toolchain_test_tree(
   body : async (@pathx.Absolute) -> Unit,
 ) -> Unit {
-  let root = @pathx.Path(@fs.tmpdir(prefix="openseek-moonbit-external-")).resolve()
+  let root = @pathx.Path(@fs.tmpdir(prefix="earthshine-moonbit-external-")).resolve()
   defer remove_toolchain_test_tree(root)
   body(root)
 }
@@ -254,7 +254,7 @@ async test "explicit seed selection checks platform and fails without fallback" 
 /// Lay out a packaged engine beside a completed seed and return the engine
 /// command. Preparing this seed would fail: its `moon` cannot bundle.
 async fn fake_packaged_engine(root : @pathx.Absolute) -> String {
-  let resources = root.join("seekmoon")
+  let resources = root.join("earthshine")
   let seed = resources.join("toolchains/moonbit/macos-arm64")
   @fs.mkdir(seed.join("bin").to_string(), recursive=true)
   @fs.write_text(
@@ -262,7 +262,7 @@ async fn fake_packaged_engine(root : @pathx.Absolute) -> String {
     "test-version",
     create_mode=CreateOrTruncate,
   )
-  resources.join("bin/openseek").to_string()
+  resources.join("bin/earthshine").to_string()
 }
 
 ///|

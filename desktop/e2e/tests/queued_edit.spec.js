@@ -55,7 +55,7 @@ test('queued edit serializes saves and recovers after rpc-error and retry accept
   // Context added here belongs to the next draft, not the held request.
   await mention.locator('.mention-jump').click();
   await expect(page.locator('#openseek-office-surface')).toHaveAttribute('data-pdf-painted', 'true');
-  const text = page.locator('.page[data-page-number="1"] [data-pdf-item]').filter({ hasText: 'OpenSeek PDF preview' }).first();
+  const text = page.locator('.page[data-page-number="1"] [data-pdf-item]').filter({ hasText: 'Earthshine PDF preview' }).first();
   await text.evaluate(element => {
     const range = document.createRange();
     range.setStart(element.firstChild, 0);

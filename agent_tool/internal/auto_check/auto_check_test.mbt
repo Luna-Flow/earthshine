@@ -16,7 +16,7 @@ async fn write_module(dir : String, name : String) -> Unit {
 
 ///|
 async test "append_summary runs compact check for MoonBit source" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-", dir => {
     write_module(dir, "tmp/auto_check")
     let path = "\{dir}/main.mbt"
     @vfs.FileSystem({ "main.mbt": "fn main {\n  let x = missing\n}\n" }).write_to(
@@ -37,7 +37,7 @@ async test "append_summary runs compact check for MoonBit source" {
 
 ///|
 async test "append_summary checks from module root for nested source" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-root-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-root-", dir => {
     write_module(dir, "tmp/auto_check_root")
     @fs.write_text(
       "\{dir}/root_bad.mbt",
@@ -60,7 +60,7 @@ async test "append_summary checks from module root for nested source" {
 
 ///|
 async test "append_summary runs compact check for MoonBit markdown source" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-md-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-md-", dir => {
     write_module(dir, "tmp/auto_check_md")
     let path = "\{dir}/README.mbt.md"
     @fs.write_text(
@@ -84,7 +84,7 @@ async test "append_summary runs compact check for MoonBit markdown source" {
 
 ///|
 async test "append_summary surfaces raw moon check failure" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-manifest-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-manifest-", dir => {
     @fs.write_text(
       "\{dir}/moon.mod",
       "name = \"tmp/auto_check_manifest\"\n",
@@ -104,7 +104,7 @@ async test "append_summary surfaces raw moon check failure" {
 
 ///|
 async test "append_summary preserves module dependency graph failure text" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-deps-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-deps-", dir => {
     let path = "\{dir}/moon.mod"
     @vfs.FileSystem({
       "moon.mod": (
@@ -131,7 +131,7 @@ async test "append_summary preserves module dependency graph failure text" {
 
 ///|
 async test "append_summary checks from moon.work workspace root" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-workspace-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-workspace-", dir => {
     let path = "\{dir}/moon.work"
     @vfs.FileSystem({ "moon.work": "members = [\"pkg\"\n" }).write_to(dir)
     let result = @auto_check.append_summary(path, "ok: wrote workspace")
@@ -142,7 +142,7 @@ async test "append_summary checks from moon.work workspace root" {
 
 ///|
 async test "append_summary surfaces failed pre-build despite zero diagnostics" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-prebuild-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-prebuild-", dir => {
     @fs.write_text(
       "\{dir}/moon.mod",
       "name = \"tmp/auto_check_prebuild\"\n",
@@ -183,7 +183,7 @@ async test "append_summary surfaces failed pre-build despite zero diagnostics" {
 /// but must still read as `Failed`, never as a clean tree, and the detail
 /// must point at the pre-build step that failed.
 async test "check names a failed pre-build without diagnostics" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-prebuild-json-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-prebuild-json-", dir => {
     @vfs.FileSystem({
       "moon.mod": "name = \"tmp/auto_check_prebuild_json\"\n",
       "moon.pkg": (
@@ -216,7 +216,7 @@ async test "check names a failed pre-build without diagnostics" {
 
 ///|
 async test "append_summary runs for MoonBit source without local package" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-unpackaged-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-unpackaged-", dir => {
     @fs.write_text(
       "\{dir}/moon.mod",
       "name = \"tmp/auto_check_unpacked\"\n",
@@ -240,7 +240,7 @@ async test "append_summary runs for MoonBit source without local package" {
 /// for `count_errors`, whose callers never told the case apart — still the
 /// zero-error tally it always returned.
 async test "check names a failed run; count_errors keeps its tally" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-failed-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-failed-", dir => {
     @vfs.FileSystem({
       "moon.mod": "name = \n",
       "moon.pkg": "",

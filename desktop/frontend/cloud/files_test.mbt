@@ -232,7 +232,7 @@ async fn check_attachment_requests() -> Unit {
       if url.has_suffix("/prepare") {
         "{\"kind\":\"upload_required\",\"name\":\"report.pdf\"}"
       } else {
-        "{\"path\":\".openseek/attachments/test/report.pdf\"}"
+        "{\"path\":\".earthshine/attachments/test/report.pdf\"}"
       }
     })
     defer restore()
@@ -242,7 +242,7 @@ async fn check_attachment_requests() -> Unit {
     )
     assert_eq(
       @cloud_client.import_attachment("test-token", "session/?", source).path,
-      ".openseek/attachments/test/report.pdf",
+      ".earthshine/attachments/test/report.pdf",
     )
   }
   assert_eq(requests, [

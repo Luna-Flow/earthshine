@@ -1,7 +1,7 @@
 # Desktop Engine Host
 
 `openseek_desktop/backend/engine` is the desktop host's engine layer: it owns
-one persistent `openseek serve` process per conversation, feeds those processes
+one persistent `earthshine serve` process per conversation, feeds those processes
 prompts over stdin, consumes their JSONL event streams, and tails each
 conversation's durable record so committed transcript events reach every
 connected client. It also owns the operations built around those processes —
@@ -24,8 +24,8 @@ flowchart LR
   end
 
   subgraph children["Child processes"]
-    serve1["openseek serve\n(conversation A)"]
-    serve2["openseek serve\n(conversation B)"]
+    serve1["earthshine serve\n(conversation A)"]
+    serve2["earthshine serve\n(conversation B)"]
   end
 
   record[("durable session record\n<root>/sessions/<id>")]

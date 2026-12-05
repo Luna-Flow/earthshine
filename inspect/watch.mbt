@@ -4,11 +4,11 @@ let watch_interval_ms : Int32 = 1000
 
 ///|
 /// The shell handed to a `--watch` browser: a one-line script ahead of
-/// `</head>` sets `window.__OPENSEEK_WATCH_MS__`, which the frontend reads at
+/// `</head>` sets `window.__EARTHSHINE_WATCH_MS__`, which the frontend reads at
 /// startup to begin polling. Without `--watch` the shell is served unchanged,
 /// and a standalone export never carries the setting.
 fn shell_with_watch(html : String, interval_ms : Int32) -> String {
-  let script = "<script>window.__OPENSEEK_WATCH_MS__ = \{interval_ms};</script>\n"
+  let script = "<script>window.__EARTHSHINE_WATCH_MS__ = \{interval_ms};</script>\n"
   match html.find("</head>") {
     Some(index) => "\{html[:index]}\{script}\{html[index:]}"
     None => "\{script}\{html}"
@@ -46,7 +46,7 @@ test "shell_with_watch injects the interval ahead of </head>" {
       "<html><head><title>x</title></head><body></body></html>", 1000,
     ),
     content=(
-      #|<html><head><title>x</title><script>window.__OPENSEEK_WATCH_MS__ = 1000;</script>
+      #|<html><head><title>x</title><script>window.__EARTHSHINE_WATCH_MS__ = 1000;</script>
       #|</head><body></body></html>
     ),
   )
@@ -54,7 +54,7 @@ test "shell_with_watch injects the interval ahead of </head>" {
   inspect(
     shell_with_watch("<div></div>", 250),
     content=(
-      #|<script>window.__OPENSEEK_WATCH_MS__ = 250;</script>
+      #|<script>window.__EARTHSHINE_WATCH_MS__ = 250;</script>
       #|<div></div>
     ),
   )

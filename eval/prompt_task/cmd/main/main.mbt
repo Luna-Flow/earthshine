@@ -37,7 +37,7 @@ fn main {
 fn cli_command() -> @argparse.Command {
   Command(
     "prompt-task-eval",
-    about="Run repeated prompt-task evals against the OpenSeek agent.",
+    about="Run repeated prompt-task evals against the Earthshine agent.",
     options=[
       OptionArg(
         "api-key",
@@ -97,7 +97,7 @@ fn cli_command() -> @argparse.Command {
         "repo-root",
         long="repo-root",
         default_values=["."],
-        about="OpenSeek repository root used to run cmd/main.",
+        about="Earthshine repository root used to run cmd/main.",
       ),
       OptionArg(
         "engine",
@@ -115,13 +115,13 @@ fn cli_command() -> @argparse.Command {
         "system-prompt-file",
         long="system-prompt-file",
         default_values=[""],
-        about="Pass a replacement system prompt file through to OpenSeek.",
+        about="Pass a replacement system prompt file through to Earthshine.",
       ),
       OptionArg(
         "system-prompt-addendum-file",
         long="system-prompt-addendum-file",
         default_values=[""],
-        about="Pass a system prompt addendum file through to OpenSeek.",
+        about="Pass a system prompt addendum file through to Earthshine.",
       ),
     ],
     flags=[

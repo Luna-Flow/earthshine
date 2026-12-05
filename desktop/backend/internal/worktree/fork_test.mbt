@@ -1,11 +1,11 @@
 ///|
 #cfg(not(platform="windows"))
 async test "fork preserves checkout probe errors without creating a member" {
-  let root = @fs.tmpdir(prefix="openseek-fork-probe-")
+  let root = @fs.tmpdir(prefix="earthshine-fork-probe-")
   defer @fs.remove(root, recursive=true)
   let workspace = @pathx.Path(root).resolve()
-  let registry = workspace.join(".openseek/worktrees.json").to_string()
-  @fs.mkdir(workspace.join(".openseek").to_string())
+  let registry = workspace.join(".earthshine/worktrees.json").to_string()
+  @fs.mkdir(workspace.join(".earthshine").to_string())
   @fs.mkdir(workspace.join(".worktrees").to_string())
   let before = (
     {

@@ -397,7 +397,7 @@ pub async fn Client::chat(
 
 ///|
 fn telemetry_headers_enabled() -> Bool {
-  match @env.get_env_var("OPENSEEK_TELEMETRY_HEADERS") {
+  match @env.get_env_var("EARTHSHINE_TELEMETRY_HEADERS") {
     Some(raw) =>
       match raw.trim().to_lower() {
         "1" | "true" | "yes" | "on" => true

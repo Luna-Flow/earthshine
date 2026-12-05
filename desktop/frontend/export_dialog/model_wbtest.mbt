@@ -326,7 +326,7 @@ test "the local debug console explains sharing is unsupported without requesting
   let (_, refused) = opened.update(emit, Share, desktop=false)
   assert_true(
     refused.content is Some({ operation: Failed(message), .. }) &&
-    message.text(English).contains("MoonBit365Dev.app"),
+    message.text(English).contains("EarthshineDev.app"),
   )
   let (_, downloading) = refused.update(emit, Download, desktop=false)
   assert_true(downloading.content is Some({ operation: Downloading, .. }))

@@ -24,7 +24,7 @@ test "the answer goes to stdout and the progress to stderr" {
   let (answer, progress) = render_all([
     SessionStarted(
       session="s1",
-      session_root="/w/.openseek",
+      session_root="/w/.earthshine",
       workspace_root=None,
     ),
     AgentStep(step=1),
@@ -69,7 +69,7 @@ test "the answer goes to stdout and the progress to stderr" {
   inspect(
     progress,
     content=(
-      #|session s1 (/w/.openseek)
+      #|session s1 (/w/.earthshine)
       #|Let me read the module.
       #|· read moon.mod
       #|tool error: edit: no match
@@ -83,7 +83,7 @@ test "a finish-tool answer, and runs that stop early" {
   let (answer, progress) = render_all([
     SessionStarted(
       session="s2",
-      session_root="/w/.openseek",
+      session_root="/w/.earthshine",
       workspace_root=None,
     ),
     AssistantMessage(content="checking the tests"),
@@ -99,7 +99,7 @@ test "a finish-tool answer, and runs that stop early" {
   inspect(
     progress,
     content=(
-      #|session s2 (/w/.openseek)
+      #|session s2 (/w/.earthshine)
       #|checking the tests
       #|
     ),
@@ -107,7 +107,7 @@ test "a finish-tool answer, and runs that stop early" {
   let (answer, progress) = render_all([
     SessionStarted(
       session="s3",
-      session_root="/w/.openseek",
+      session_root="/w/.earthshine",
       workspace_root=None,
     ),
     AssistantMessage(content="half done"),
@@ -117,7 +117,7 @@ test "a finish-tool answer, and runs that stop early" {
   inspect(
     progress,
     content=(
-      #|session s3 (/w/.openseek)
+      #|session s3 (/w/.earthshine)
       #|half done
       #|stopped at the model's context window · continue with --session s3
       #|

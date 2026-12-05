@@ -19,7 +19,7 @@ test "attachment sources preserve local paths and uploaded bytes" {
     session: "session-1",
     workspace: "/workspace/worktree",
     source_root: "/workspace",
-    paths: [".openseek/attachments/id/report.pdf"],
+    paths: [".earthshine/attachments/id/report.pdf"],
   }
   let decoded : @protocol.StageAttachmentsPayload = @json.from_json(
     staging.to_json(),

@@ -1,11 +1,11 @@
 # Code Review (`agent_review`)
 
-`agent_review` is OpenSeek's **code-review engine**. It runs a read-only,
+`agent_review` is Earthshine's **code-review engine**. It runs a read-only,
 compiler-grounded review of a change set and returns a single structured
 `ReviewReport`. The engine is deliberately front-end-agnostic: its one
-front end is the `review` kind (`openseek run --kind review`), and the same
+front end is the `review` kind (`earthshine run --kind review`), and the same
 `ReviewReport` JSON is the boundary other coding agents (e.g. Codex, Claude)
-spawn and consume when they dispatch a review to OpenSeek. The kind takes
+spawn and consume when they dispatch a review to Earthshine. The kind takes
 exactly one of two inputs: `{"base": REF}` runs `run_review` (below);
 `{"goal": …, "sha"?, "dirty"?}` runs `run_goal_audit`, which audits the
 current worktree against a goal — the goal-met gate's child and the hosted
@@ -86,7 +86,7 @@ ceiling is `--max-steps`, else the request's `limits.max_steps`, else
 `default_review_max_steps` (120):
 
 ```bash
-printf '{"version":1,"input":{"base":"origin/main"}}' | openseek run --kind review --input-format json --no-session --result-file review.json
+printf '{"version":1,"input":{"base":"origin/main"}}' | earthshine run --kind review --input-format json --no-session --result-file review.json
 ```
 
 The run exits 0 whenever the review completed, blockers or not; the report is

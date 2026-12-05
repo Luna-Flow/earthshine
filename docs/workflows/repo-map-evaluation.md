@@ -1,6 +1,6 @@
 # Repo-map live evaluation — 2026-09-09–10
 
-The revised workflow can produce useful first-pass onboarding on OpenSeek,
+The revised workflow can produce useful first-pass onboarding on Earthshine,
 with exact validation recipes and source-backed examples. Completion and
 semantic accuracy remain variable; it deliberately leaves much of a large
 repository uninspected. [Latest live output](repo-map-sample.md).
@@ -176,7 +176,7 @@ Manual source review confirmed the executable declaration, session-startup
 MCP config read/decode/build path, open `AgentEvent` contract, and the embedded
 emit/drain and event-flood tests. The extension report now uses the directly
 relevant event tests and does not claim production consumers need no changes.
-One wording problem remains: it labels the traced resolver as `openseek mcp` /
+One wording problem remains: it labels the traced resolver as `earthshine mcp` /
 session startup, but `run_mcp_command` has a separate fail-fast path; the
 resolver's log-and-return-empty behavior applies to session startup. The
 proposed bgjobs implementation location is hypothetical and was not read.

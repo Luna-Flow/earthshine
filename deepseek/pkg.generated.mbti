@@ -7,7 +7,7 @@ import {
 }
 
 // Values
-pub const CustomApiKeyEnv : String = "OPENSEEK_API_KEY"
+pub const CustomApiKeyEnv : String = "EARTHSHINE_API_KEY"
 
 pub fn encode_chat_request(tools? : Array[ToolDefinition], thinking? : ThinkingMode, stream? : Bool, response_format? : ResponseFormat, model? : Model, Array[ChatMessage]) -> @json.Json raise ChatMessageError
 

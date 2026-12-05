@@ -1,5 +1,5 @@
 ///|
-/// One command a controller writes to `openseek serve`'s stdin.
+/// One command a controller writes to `earthshine serve`'s stdin.
 ///
 /// The other half of the serve protocol: `Event` is what the engine reports,
 /// this is what it is told. Both directions used to be anonymous JSON at each

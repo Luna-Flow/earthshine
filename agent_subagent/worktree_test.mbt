@@ -7,7 +7,7 @@
 /// A fresh store root holding a repository `repo` with `lib/a.txt` and
 /// `other/b.txt` committed; the store's own files are its siblings.
 async fn seeded(group : @async.TaskGroup) -> (String, String) {
-  let root = @fs.tmpdir(prefix="openseek-worker-")
+  let root = @fs.tmpdir(prefix="earthshine-worker-")
   group.add_defer(() => @fs.remove(root, recursive=true))
   let repo = "\{root}/repo"
   @fs.mkdir(repo)

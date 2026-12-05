@@ -44,7 +44,7 @@ async fn start_viewer(
   session_root : String,
   wait_ms~ : Int32,
 ) -> String {
-  let dir = @fs.tmpdir(prefix="openseek-tui-inspect-")
+  let dir = @fs.tmpdir(prefix="earthshine-tui-inspect-")
   defer (@fs.remove(dir, recursive=true) catch { _ => () })
   let out = "\{dir}/inspect.out"
   // One handle for both streams: opening the file twice gives two writers
@@ -147,7 +147,7 @@ async test "start_viewer reads the URL the viewer prints" {
     [
       "sh", "-c", "echo 'openseek viz: open http://127.0.0.1:41612/?t=abc (already running)'",
     ],
-    ".openseek",
+    ".earthshine",
     wait_ms=10_000,
   )
   assert_eq(url, "http://127.0.0.1:41612/?t=abc")
@@ -159,7 +159,7 @@ async test "start_viewer fails fast on an error, a missing command, or silence" 
   let error = try
     start_viewer(
       ["sh", "-c", "echo 'Error: Prebuilt wasm asset does not exist' >&2"],
-      ".openseek",
+      ".earthshine",
       wait_ms=10_000,
     )
   catch {
@@ -170,7 +170,7 @@ async test "start_viewer fails fast on an error, a missing command, or silence" 
   assert_true(error.contains("Prebuilt wasm asset does not exist"))
   assert_true(@async.now() - started < 5_000L)
   let missing = try
-    start_viewer(["openseek-no-such-viewer-xyz"], ".openseek", wait_ms=1000)
+    start_viewer(["openseek-no-such-viewer-xyz"], ".earthshine", wait_ms=1000)
   catch {
     _ => None
   } noraise {
@@ -178,7 +178,7 @@ async test "start_viewer fails fast on an error, a missing command, or silence" 
   }
   assert_true(missing is None)
   let silent = try
-    start_viewer(["sh", "-c", "sleep 2"], ".openseek", wait_ms=200)
+    start_viewer(["sh", "-c", "sleep 2"], ".earthshine", wait_ms=200)
   catch {
     e => "\{e}"
   } noraise {

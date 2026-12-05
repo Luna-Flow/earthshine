@@ -234,7 +234,7 @@ test "document upload starts only once after confirmation and rejects late cance
     input.identity,
     request.root,
     request.id,
-    Ok(".openseek/attachments/id/report.pdf"),
+    Ok(".earthshine/attachments/id/report.pdf"),
   )
   let ready = attachment_step(uploading, input, done)
   assert_eq(ready.active(input).draft.mentions.length(), 1)

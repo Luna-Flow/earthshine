@@ -141,7 +141,7 @@ test('reasoning highlights unlabelled code only after completion', async ({ page
   await app.openSession();
   const run = { run_id: 'highlight-run', session: 'session-1' };
   app.notify('agent.started', {
-    ...run, session_root: '/workspace/.openseek', model: 'deepseek-v4-pro', max_steps: 1000,
+    ...run, session_root: '/workspace/.earthshine', model: 'deepseek-v4-pro', max_steps: 1000,
   });
   const content = '```\nlet answer = 42\n```';
   app.notify('agent.event', { ...run, event: { event: 'reasoning_delta', content } });

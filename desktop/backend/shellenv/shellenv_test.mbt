@@ -2,7 +2,7 @@
 test "path activation follows the target shell's syntax" {
   let posix_dirs = ["/tmp/it's moon/bin", "/tmp/packaged tools/bin"]
   let windows_dirs = [
-    "C:\\Users\\Moon User\\toolchain\\bin", "C:\\Program Files\\SeekMoon\\bin",
+    "C:\\Users\\Moon User\\toolchain\\bin", "C:\\Program Files\\Earthshine\\bin",
   ]
   // shell command, PATH entries, windows, the line the shell should receive
   let cases = [
@@ -27,10 +27,10 @@ test "path activation follows the target shell's syntax" {
       "/usr/local/bin/pwsh", posix_dirs, false, "$env:PATH = '/tmp/it''s moon/bin:/tmp/packaged tools/bin:' + $env:PATH\r",
     ),
     (
-      "C:/Program Files/PowerShell/pwsh.exe", windows_dirs, true, "$env:Path = 'C:\\Users\\Moon User\\toolchain\\bin;C:\\Program Files\\SeekMoon\\bin;' + $env:Path\r",
+      "C:/Program Files/PowerShell/pwsh.exe", windows_dirs, true, "$env:Path = 'C:\\Users\\Moon User\\toolchain\\bin;C:\\Program Files\\Earthshine\\bin;' + $env:Path\r",
     ),
     (
-      "C:\\Windows\\System32\\cmd.exe", windows_dirs, true, "set \"Path=C:\\Users\\Moon User\\toolchain\\bin;C:\\Program Files\\SeekMoon\\bin;%Path%\"\r",
+      "C:\\Windows\\System32\\cmd.exe", windows_dirs, true, "set \"Path=C:\\Users\\Moon User\\toolchain\\bin;C:\\Program Files\\Earthshine\\bin;%Path%\"\r",
     ),
   ]
   for (shell, bin_dirs, windows, expected) in cases {

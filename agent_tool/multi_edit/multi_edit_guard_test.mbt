@@ -35,7 +35,7 @@ fn shown(data : Json?) -> String {
 
 ///|
 async test "the warning guard keeps a batch that removes warnings and rolls back one that adds a warning" {
-  @vfs.with_tmpdir(prefix="openseek-multi-edit-guard-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-multi-edit-guard-", dir => {
     let path = write_guard_module(dir)
     let fixed = run_multi_edit({
       "edits": [
@@ -208,7 +208,7 @@ async test "the warning guard keeps a batch that removes warnings and rolls back
 
 ///|
 async test "the error guard's data names the verdict and the sites" {
-  @vfs.with_tmpdir(prefix="openseek-multi-edit-guard-err-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-multi-edit-guard-err-", dir => {
     let path = write_guard_module(dir)
     let original = @fs.read_text(path)
     let reverted = run_multi_edit({
@@ -277,7 +277,7 @@ async test "the error guard's data names the verdict and the sites" {
 
 ///|
 async test "failed and rejected batches report their problems in data; an uncheckable tree is not written" {
-  @vfs.with_tmpdir(prefix="openseek-multi-edit-guard-data-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-multi-edit-guard-data-", dir => {
     let path = write_guard_module(dir)
     let original = @fs.read_text(path)
     let failed = run_multi_edit({
@@ -412,7 +412,7 @@ async test "failed and rejected batches report their problems in data; an unchec
 /// picture, the applied result reports it, and the error guard keeps its
 /// arithmetic over all checked projects.
 async test "the guards cover every project a batch touches" {
-  @vfs.with_tmpdir(prefix="openseek-multi-edit-guard-projects-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-multi-edit-guard-projects-", dir => {
     let a = "///|\npub fn f() -> Int {\n  1\n}\n"
     let b = "///|\npub fn g() -> Int {\n  let idle = 0\n  2\n}\n"
     @vfs.FileSystem::from_pairs([

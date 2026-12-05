@@ -1,5 +1,5 @@
 ///|
-/// Only public OpenSeek share paths are fetched, without account credentials or
+/// Only public Earthshine share paths are fetched, without account credentials or
 /// redirects. A pasted link cannot select another endpoint on the host.
 pub fn share_json_url(input : String) -> String raise {
   let input = input.trim().to_owned()
@@ -15,7 +15,7 @@ pub fn share_json_url(input : String) -> String raise {
       c == '[' ||
       c == ']'
     }) else {
-    raise SessionImportError("Enter an HTTP or HTTPS OpenSeek share link.")
+    raise SessionImportError("Enter an HTTP or HTTPS Cloud share link.")
   }
   let path = path
     .split("?")
@@ -39,7 +39,7 @@ pub fn share_json_url(input : String) -> String raise {
       (parts.length() == 4 && parts[3] == "preview") ||
       (parts.length() == 5 && parts[3] == "files" && parts[4] == "json")
     ) else {
-    raise SessionImportError("Expected an OpenSeek /v1/shares/sh_… link.")
+    raise SessionImportError("Expected an Cloud /v1/shares/sh_… link.")
   }
   "\{scheme}://\{authority}/v1/shares/\{parts[2]}/files/json"
 }

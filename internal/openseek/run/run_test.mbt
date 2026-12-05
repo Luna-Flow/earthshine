@@ -1,6 +1,6 @@
 ///|
 async test "an invalid review deadline is rejected before the workspace is created" {
-  @vfs.with_tmpdir(prefix="openseek-review-deadline-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-review-deadline-", root => {
     let workspace = "\{root}/project"
     let parsed = @testkit.run_matches(
       argv=["--review-deadline", "0", "--dir", workspace, "write", "MoonBit"],
@@ -75,7 +75,7 @@ async fn read_result(path : String) -> @openseek_protocol.RunResult {
 /// drains it to stdout, and two runs from concurrently scheduled async tests
 /// would write stdout at the same time.
 async test "a single run exits successfully only when its turn completes" {
-  @vfs.with_tmpdir(prefix="openseek-run-exit-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-run-exit-", root => {
     let result_file = "\{root}/result.json"
     let usage : @openseek_protocol.Usage = {
       prompt_tokens: 10,
@@ -211,7 +211,7 @@ async test "a single run exits successfully only when its turn completes" {
 
 ///|
 async test "--inspect is refused with --no-session, before a workspace exists" {
-  @vfs.with_tmpdir(prefix="openseek-run-inspect-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-run-inspect-", root => {
     let workspace = "\{root}/workspace"
     let parsed = @testkit.run_matches(
       argv=["--inspect", "--no-session", "--dir", workspace, "say", "hi"],

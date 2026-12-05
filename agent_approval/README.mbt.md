@@ -8,7 +8,7 @@ user's request authorize this exact action, and is it safe to grant once?
 
 ## The contract
 
-The `approval` kind (`openseek run --kind approval`) takes a `ReviewRequest`:
+The `approval` kind (`earthshine run --kind approval`) takes a `ReviewRequest`:
 
 ```json
 {

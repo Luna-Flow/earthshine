@@ -1,5 +1,5 @@
 ///|
-/// `openseek sessions <list|show|compact|fork>` — durable-session management. Prints
+/// `earthshine sessions <list|show|compact|fork>` — durable-session management. Prints
 /// for humans directly on stdout, so it never opens the event sink; an event a
 /// compaction reports is dropped.
 pub async fn run_sessions_command(matches : @argparse.Matches) -> Unit {
@@ -8,7 +8,7 @@ pub async fn run_sessions_command(matches : @argparse.Matches) -> Unit {
     Some(("show", m)) => sessions_show(m)
     Some(("compact", m)) => sessions_compact(m)
     Some(("fork", m)) => sessions_fork(m)
-    _ => fail("usage: openseek sessions <list|show|compact|fork>")
+    _ => fail("usage: earthshine sessions <list|show|compact|fork>")
   }
 }
 
@@ -19,7 +19,7 @@ fn sessions_target_id(
   match matches {
     { values: { "id": [id, ..], .. }, .. } if !id.is_blank() =>
       SessionId(id.trim().to_owned())
-    _ => fail("a session id is required (e.g. `openseek sessions show <id>`)")
+    _ => fail("a session id is required (e.g. `earthshine sessions show <id>`)")
   }
 }
 
@@ -61,7 +61,7 @@ async fn sessions_compact(matches : @argparse.Matches) -> Unit {
     _ => fail("missing parsed session compaction arguments")
   }
   guard !compact_file.is_empty() else {
-    fail("`openseek sessions compact` requires --file")
+    fail("`earthshine sessions compact` requires --file")
   }
   let from_sequence = required_positive_int(from_input, "--from")
   let to_sequence = required_positive_int(to_input, "--to")
@@ -79,7 +79,7 @@ async fn sessions_compact(matches : @argparse.Matches) -> Unit {
 }
 
 ///|
-/// `openseek sessions fork <id> [--as <new-id>] [--through <n>]`: start a new
+/// `earthshine sessions fork <id> [--as <new-id>] [--through <n>]`: start a new
 /// session from another one's history. The fork's system prompt is the one a
 /// new session started with this command's `--dir`, `--model`, and prompt
 /// options would get, with the fork's own scratch directory. The new id is

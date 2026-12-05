@@ -1,4 +1,4 @@
-// Codex renders with the same icon package as the OpenSeek shell without
+// Codex renders with the same icon package as the Earthshine shell without
 // importing the shell package or duplicating SVG markup.
 
 ///|

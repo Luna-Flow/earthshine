@@ -2,7 +2,7 @@
 
 Workspace skills: markdown playbooks the agent pulls into context on demand.
 
-A skill is a markdown file under `.openseek/skills/` — either `<name>.md` or
+A skill is a markdown file under `.earthshine/skills/` — either `<name>.md` or
 `<name>/SKILL.md` for skills that ship companion files — with optional
 frontmatter:
 
@@ -27,8 +27,8 @@ file stem and an empty description; a missing directory is simply an empty
 library.
 
 Two libraries feed the listing: the user-level (global) one under
-`$HOME/.openseek/skills` (`%USERPROFILE%/.openseek/skills` on Windows;
-override with `--global-skills-dir` / `OPENSEEK_GLOBAL_SKILLS_DIR`) and the
-workspace one under `.openseek/skills`. `merge_skills` combines them with
+`$HOME/.earthshine/skills` (`%USERPROFILE%/.earthshine/skills` on Windows;
+override with `--global-skills-dir` / `EARTHSHINE_GLOBAL_SKILLS_DIR`) and the
+workspace one under `.earthshine/skills`. `merge_skills` combines them with
 workspace skills shadowing same-named global ones, so a project can specialize
 a shared playbook without renaming it.

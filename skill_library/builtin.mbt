@@ -6,7 +6,7 @@ let builtin_catalog : ReadOnlyArray[RegistrySkillIdentity] = [
 ]
 
 ///|
-/// Whether `identity` is one of OpenSeek's registry-synced built-in skills.
+/// Whether `identity` is one of Earthshine's registry-synced built-in skills.
 pub fn is_builtin(identity : RegistrySkillIdentity) -> Bool {
   builtin_catalog.contains(identity)
 }
@@ -34,7 +34,7 @@ pub(all) struct BuiltinSkillError {
 }
 
 ///|
-/// Tracks the built-in skills managed by an OpenSeek host and any sync errors
+/// Tracks the built-in skills managed by an Earthshine host and any sync errors
 /// encountered while installing or updating them.
 struct BuiltinSkills {
   entries : Array[RegistrySkillIdentity]
@@ -42,7 +42,7 @@ struct BuiltinSkills {
 }
 
 ///|
-/// Create a built-in skills tracker for OpenSeek's default built-in catalog.
+/// Create a built-in skills tracker for Earthshine's default built-in catalog.
 pub fn BuiltinSkills::BuiltinSkills() -> BuiltinSkills {
   { entries: builtin_catalog.iter().collect(), errors: [], }
 }

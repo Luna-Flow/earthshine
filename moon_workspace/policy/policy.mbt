@@ -13,6 +13,7 @@ pub fn excludes_directory(path : String) -> Bool {
       | ".codex"
       | ".cursor"
       | ".moonagent"
+      | ".earthshine"
       | ".openseek"
       | "target"
       | "_build"

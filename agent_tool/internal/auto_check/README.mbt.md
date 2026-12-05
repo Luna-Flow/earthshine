@@ -260,7 +260,7 @@ inferred from warning-heavy prose.
 ```mbt check
 ///|
 async test "a real check tallies errors separately from warnings" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-readme-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-readme-", dir => {
     @fs.write_text(
       "\{dir}/moon.mod",
       "name = \"tmp/auto_check_readme\"\n",
@@ -310,7 +310,7 @@ result. This is raw compiler output, deliberately not summarized.
 ```mbt check
 ///|
 async test "a check summary is appended after the tool's own result line" {
-  @vfs.with_tmpdir(prefix="openseek-auto-check-readme-summary-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-auto-check-readme-summary-", dir => {
     @fs.write_text(
       "\{dir}/moon.mod",
       "name = \"tmp/auto_check_readme_summary\"\n",

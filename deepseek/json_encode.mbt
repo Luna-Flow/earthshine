@@ -1,7 +1,7 @@
 ///|
 /// Provider-specific thinking fields for a chat-completions request.
 ///
-/// GLM-5.3 models cannot disable thinking. Map OpenSeek's lowest setting to
+/// GLM-5.3 models cannot disable thinking. Map Earthshine's lowest setting to
 /// GLM's `low` effort and preserve complete reasoning across agent tool turns.
 ///
 /// Providers are matched by name, never by wildcard, so adding a model

@@ -1,5 +1,5 @@
 ///|
-/// The OpenSeek composer's approval mode menu, read off the root's
+/// The Earthshine composer's approval mode menu, read off the root's
 /// projection.
 fn approval_select(model : Model) -> @composer.ApprovalSelect? {
   for status in model.composer_input().presentation.status {
@@ -24,7 +24,7 @@ fn choose_approval(model : Model, mode : @protocol.OpenSeekApproval) -> Model {
 }
 
 ///|
-test "an OpenSeek conversation is auto-reviewed until it asks" {
+test "an Earthshine conversation is auto-reviewed until it asks" {
   let model = test_model()
   assert_true(
     approval_select(model)

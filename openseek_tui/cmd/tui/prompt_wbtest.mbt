@@ -1,6 +1,6 @@
 ///|
 async test "a prompt file is refused when the session already exists" {
-  @vfs.with_tmpdir(prefix="openseek-tui-prompt-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-prompt-", root => {
     @store.SessionStore(root).create(
       Session(SessionId("existing"), system_prompt="stored"),
     )
@@ -28,7 +28,7 @@ async test "a prompt file is refused when the session already exists" {
 
 ///|
 async test "a prompt file is accepted for a session this launch creates" {
-  @vfs.with_tmpdir(prefix="openseek-tui-prompt-fresh-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-prompt-fresh-", root => {
     let parsed = cli_command().parse(
       argv=[
         "--session", "fresh", "--session-root", root, "--system-prompt-addendum-file",
@@ -44,7 +44,7 @@ async test "a prompt file is accepted for a session this launch creates" {
 
 ///|
 async test "--continue refuses prompt files once a session exists" {
-  @vfs.with_tmpdir(prefix="openseek-tui-prompt-continue-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-prompt-continue-", root => {
     @store.SessionStore(root).create(
       Session(SessionId("latest"), system_prompt="stored"),
     )
@@ -69,7 +69,7 @@ async test "--continue refuses prompt files once a session exists" {
 
 ///|
 async test "the fork hint repeats the flag that was refused" {
-  @vfs.with_tmpdir(prefix="openseek-tui-prompt-hint-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-prompt-hint-", root => {
     @store.SessionStore(root).create(
       Session(SessionId("existing"), system_prompt="stored"),
     )
@@ -96,7 +96,7 @@ async test "the fork hint repeats the flag that was refused" {
 
 ///|
 async test "a leftover session directory without a session file is not a conflict" {
-  @vfs.with_tmpdir(prefix="openseek-tui-prompt-husk-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-prompt-husk-", root => {
     // An interrupted launch can leave the directory behind without a session
     // file; the engine treats that as a fresh session and reads the files.
     @fs.mkdir("\{root}/sessions/demo", recursive=true)

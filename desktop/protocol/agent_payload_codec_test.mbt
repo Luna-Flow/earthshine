@@ -98,7 +98,7 @@ test "queue payloads expose only valid operation-specific data" {
 }
 
 ///|
-test "OpenSeek thinking values round-trip through their closed codec" {
+test "Earthshine thinking values round-trip through their closed codec" {
   let off : @protocol.Thinking = @json.from_json(Json("no"))
   let high : @protocol.Thinking = @json.from_json(Json("high"))
   let max : @protocol.Thinking = @json.from_json(Json("max"))

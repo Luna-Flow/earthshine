@@ -1,6 +1,6 @@
 ///|
 async test "development layout cannot be shadowed by packaged resources" {
-  let root : @pathx.Path = @fs.tmpdir(prefix="openseek-development-engine-")
+  let root : @pathx.Path = @fs.tmpdir(prefix="earthshine-development-engine-")
   defer @fs.remove(root.to_string(), recursive=true)
   let build = root.join("_build/native/debug/build")
   let engine_dir = build.join("moonbitlang/openseek")

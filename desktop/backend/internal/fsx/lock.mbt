@@ -59,7 +59,7 @@ pub async fn FileLock::acquire(path : @pathx.Path) -> FileLock {
 /// Open the sidecar without being redirected by a link at its name. The
 /// sidecar has to live beside the data file — every writer must agree on
 /// where it is — and beside the data file can mean inside an attached
-/// repository, which is free to ship its own `.openseek/worktrees.json.lock`.
+/// repository, which is free to ship its own `.earthshine/worktrees.json.lock`.
 ///
 /// A plain `OpenOrCreate` follows such a link twice over: it creates a file
 /// wherever the link points, and it locks that inode instead, so two hosts

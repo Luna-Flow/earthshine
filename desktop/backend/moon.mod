@@ -21,7 +21,7 @@ import {
 
 license = "Apache-2.0"
 
-description = "SeekMoon desktop backend: the engine host, the host operations, and the remote transports, with no window toolkit."
+description = "Earthshine desktop backend: the engine host, the host operations, and the remote transports, with no window toolkit."
 
 warnings = "+implicit_impl_as_method+test_unqualified_package"
 

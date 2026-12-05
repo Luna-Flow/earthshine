@@ -5,17 +5,17 @@ test "session file paths follow their workspace, archive and fork while workspac
   let path = "scratch/artifact/page.html"
   assert_eq(
     @transcript.file_target(Some(project), Some(checkout), "one", false, path),
-    Some((project, ".openseek/sessions/one/scratch/artifact/page.html")),
+    Some((project, ".earthshine/sessions/one/scratch/artifact/page.html")),
   )
   assert_eq(
     @transcript.file_target(Some(project), Some(checkout), "one", true, path),
     Some(
-      (project, ".openseek/archived/sessions/one/scratch/artifact/page.html"),
+      (project, ".earthshine/archived/sessions/one/scratch/artifact/page.html"),
     ),
   )
   assert_eq(
     @transcript.file_target(Some(project), Some(checkout), "fork", false, path),
-    Some((project, ".openseek/sessions/fork/scratch/artifact/page.html")),
+    Some((project, ".earthshine/sessions/fork/scratch/artifact/page.html")),
   )
   assert_eq(
     @transcript.file_target(

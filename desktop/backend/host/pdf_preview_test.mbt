@@ -1,6 +1,6 @@
 ///|
 async test "local PDF preview returns an absolute path and preserves refusals" {
-  let dir = @fs.tmpdir(prefix="openseek-host-pdf-")
+  let dir = @fs.tmpdir(prefix="earthshine-host-pdf-")
   defer @fs.remove(dir, recursive=true)
   let file = "\{dir}/中文 #100%.pdf"
   @fs.write_text(file, "%PDF-1.7\n%%EOF\n", create_mode=CreateOrTruncate)

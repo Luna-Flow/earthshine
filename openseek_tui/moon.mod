@@ -21,7 +21,7 @@ license = "Apache-2.0"
 
 keywords = [ "openseek", "tui", "terminal", "agent" ]
 
-description = "OpenSeek interactive terminal UI: the openseek_tui binary"
+description = "Earthshine interactive terminal UI: the openseek_tui binary"
 
 preferred_target = "native"
 

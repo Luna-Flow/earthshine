@@ -279,14 +279,14 @@ async test "fork validates its request before spawning and releases its reader l
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.realpath(@fs.tmpdir(prefix="openseek-desktop-fork-"))
+  let dir = @fs.realpath(@fs.tmpdir(prefix="earthshine-desktop-fork-"))
   defer @fs.remove(dir, recursive=true)
   let workspace = dir + "/workspace"
   @sys.set_env_var("HOME", dir + "/home")
-  @fs.mkdir(dir + "/home/.openseek", recursive=true)
-  @fs.mkdir(workspace + "/.openseek", recursive=true)
+  @fs.mkdir(dir + "/home/.earthshine", recursive=true)
+  @fs.mkdir(workspace + "/.earthshine", recursive=true)
   @fs.write_text(
-    dir + "/home/.openseek/workspaces.json",
+    dir + "/home/.earthshine/workspaces.json",
     ({ "workspaces": [workspace] } : Json).stringify(),
   )
   // A successful /bin/echo spawn gets as far as the identity check. This
@@ -316,7 +316,7 @@ async test "fork validates its request before spawning and releases its reader l
   assert_true(manager.record_guards.get("source") is None)
   // A worktree conversation's fork starts from its checkout's HEAD, so one
   // whose checkout is gone is refused before anything is spawned or made.
-  let registry = workspace + "/.openseek/worktrees.json"
+  let registry = workspace + "/.earthshine/worktrees.json"
   @fs.write_text(
     registry,
     (

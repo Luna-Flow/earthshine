@@ -62,7 +62,7 @@ async fn start_viewer(
   session_root : String,
   wait_ms~ : Int32,
 ) -> String {
-  let dir = @fs.tmpdir(prefix="openseek-inspect-")
+  let dir = @fs.tmpdir(prefix="earthshine-inspect-")
   defer (@fs.remove(dir, recursive=true) catch { _ => () })
   let out = "\{dir}/inspect.out"
   // One handle for both streams: opening the file twice kept the viewer's

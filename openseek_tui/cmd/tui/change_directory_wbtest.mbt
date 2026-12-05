@@ -1,6 +1,6 @@
 ///|
 async test "-C re-roots the workspace and relative flag paths" {
-  @vfs.with_tmpdir(prefix="openseek-tui-chdir-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-chdir-", root => {
     let dir = @fs.realpath(root)
     let parsed = cli_command().parse(
       argv=["-C", root, "--engine", "bin/openseek"],
@@ -11,7 +11,7 @@ async test "-C re-roots the workspace and relative flag paths" {
     }
     let config = in_directory(parse_config(parsed), given)
     assert_eq(config.cwd, dir)
-    assert_eq(config.session_root, "\{dir}/.openseek")
+    assert_eq(config.session_root, "\{dir}/.earthshine")
     assert_eq(config.engine, "\{dir}/bin/openseek")
     assert_true(config.engine_serve_args().contains("--dir=\{dir}"))
     // Absolute paths and a bare PATH command are left alone.
@@ -27,7 +27,7 @@ async test "-C re-roots the workspace and relative flag paths" {
 
 ///|
 async test "-C resolves a wasm engine before moonrun runs it" {
-  @vfs.with_tmpdir(prefix="openseek-tui-chdir-wasm-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-chdir-wasm-", root => {
     let dir = @fs.realpath(root)
     let parsed = cli_command().parse(
       argv=["-C", root, "--engine", "bin/openseek.wasm"],
@@ -48,7 +48,7 @@ async test "-C resolves a wasm engine before moonrun runs it" {
 
 ///|
 async test "-C rejects a missing directory and a file" {
-  @vfs.with_tmpdir(prefix="openseek-tui-chdir-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-chdir-", root => {
     let config = parse_config(
       cli_command().parse(argv=[], env={ "DEEPSEEK": "test-key" }),
     )
@@ -79,9 +79,9 @@ async test "-C rejects a missing directory and a file" {
 
 ///|
 async test "-C then --continue resumes the latest session under the new directory" {
-  @vfs.with_tmpdir(prefix="openseek-tui-chdir-continue-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-chdir-continue-", root => {
     let dir = @fs.realpath(root)
-    @store.SessionStore("\{dir}/.openseek").create(
+    @store.SessionStore("\{dir}/.earthshine").create(
       Session(SessionId("in-dir"), system_prompt="system"),
     )
     let parsed = cli_command().parse(argv=["--continue", "-C", root], env={
@@ -89,7 +89,7 @@ async test "-C then --continue resumes the latest session under the new director
     })
     // `run`'s order: re-root first, so --continue reads the -C store.
     let config = with_latest_session(in_directory(parse_config(parsed), root))
-    assert_eq(config.session_root, "\{dir}/.openseek")
+    assert_eq(config.session_root, "\{dir}/.earthshine")
     assert_eq(config.session_id.value(), "in-dir")
   })
 }
@@ -98,7 +98,7 @@ async test "-C then --continue resumes the latest session under the new director
 /// The TUI never changes its own directory: a `!` command's child is spawned
 /// in the -C directory, so `pwd` there reports it.
 async test "a ! command runs in the -C directory" {
-  @vfs.with_tmpdir(prefix="openseek-tui-chdir-shell-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tui-chdir-shell-", root => {
     let dir = @fs.realpath(root)
     let messages = @async.Queue(kind=Unbounded)
     run_shell_command("pwd", messages, id=1, cwd=dir)

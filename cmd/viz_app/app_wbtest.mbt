@@ -91,8 +91,8 @@ fn marker_row(key : String, id : String, root_label : String) -> SessionRow {
 ///|
 test "collapsed group helpers toggle and prune stale groups" {
   let rows = [
-    marker_row("0|a", "a", "app/.openseek"),
-    marker_row("1|b", "b", "lib/.openseek"),
+    marker_row("0|a", "a", "app/.earthshine"),
+    marker_row("1|b", "b", "lib/.earthshine"),
   ]
   let collapsed = toggle_collapsed_root([], "app")
   @debug.debug_inspect(collapsed, content="[\"app\"]")
@@ -108,12 +108,12 @@ test "collapsed group helpers toggle and prune stale groups" {
 test "sidebar_groups clusters by container, in listing order, no duplicates" {
   let rows = [
     // Two sibling run workspaces share the /tmp/ab container.
-    marker_row("0|a", "run", "/tmp/ab/A-1/.openseek"),
-    marker_row("1|b", "run", "/tmp/ab/B-1/.openseek"),
+    marker_row("0|a", "run", "/tmp/ab/A-1/.earthshine"),
+    marker_row("1|b", "run", "/tmp/ab/B-1/.earthshine"),
     // Default-scan "./" workspaces stay separate (not merged under ".").
-    marker_row("2|c", "c", "./app/.openseek"),
-    marker_row("3|d", "d", "./lib/.openseek"),
-    marker_row("4|e", "e", "./.openseek"),
+    marker_row("2|c", "c", "./app/.earthshine"),
+    marker_row("3|d", "d", "./lib/.earthshine"),
+    marker_row("4|e", "e", "./.earthshine"),
   ]
   @debug.debug_inspect(
     sidebar_groups(rows),

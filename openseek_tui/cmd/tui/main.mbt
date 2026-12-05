@@ -6,7 +6,7 @@
 /// `--system-prompt-file` and `--system-prompt-addendum-file` are the
 /// exception: they mirror the engine's own prompt options and are forwarded on
 /// its `serve` command line. They carry no env binding of their own, so an
-/// inherited `OPENSEEK_SYSTEM_PROMPT_*` still reaches the engine unchanged.
+/// inherited `EARTHSHINE_SYSTEM_PROMPT_*` still reaches the engine unchanged.
 pub fn tui_ui_options() -> Array[@argparse.OptionArg] {
   [
     OptionArg(
@@ -57,7 +57,7 @@ pub fn tui_ui_flags() -> Array[@argparse.FlagArg] {
 pub fn cli_command() -> @argparse.Command {
   Command(
     "openseek_tui",
-    about="OpenSeek terminal UI.",
+    about="Earthshine terminal UI.",
     version="openseek_tui \{TuiModuleVersion} (openseek \{EngineModuleVersion})",
     options=[..@cli.agent_shared_options(), ..tui_ui_options()],
     flags=tui_ui_flags(),
@@ -195,7 +195,7 @@ fn parse_config(matches : @argparse.Matches) -> AppConfig raise {
   } else {
     let root = session_root_input.trim().to_owned()
     if root.is_empty() {
-      ".openseek"
+      ".earthshine"
     } else {
       root
     }
@@ -291,7 +291,7 @@ fn format_engine_version(version : String?) -> String {
 /// names the TUI version, the openseek engine version, and the session id so
 /// the conversation is resumable later with `--session <id>`.
 fn status_banner(config : AppConfig) -> String {
-  "OpenSeek TUI v\{TuiModuleVersion} · openseek \{format_engine_version(config.engine_version)} · session \{config.session_id.value()}"
+  "Earthshine TUI v\{TuiModuleVersion} · openseek \{format_engine_version(config.engine_version)} · session \{config.session_id.value()}"
 }
 
 ///|
@@ -685,14 +685,14 @@ test "cli accepts no initial task" {
   // No --session still converses in a session: a generated per-launch id, so
   // consecutive prompts share context instead of running amnesiac one-shots.
   assert_true(config.session_id.value().has_prefix("tui-"))
-  assert_eq(config.session_root, ".openseek")
+  assert_eq(config.session_root, ".earthshine")
 }
 
 ///|
 test "cli parses api url" {
   let parsed = cli_command().parse(argv=[], env={
     "DEEPSEEK": "test-key",
-    "OPENSEEK_API_URL": " https://proxy.example/v1/chat/completions ",
+    "EARTHSHINE_API_URL": " https://proxy.example/v1/chat/completions ",
   })
   guard parse_config(parsed).api_url is Some(url) else {
     fail("expected api url")
@@ -704,14 +704,14 @@ test "cli parses api url" {
 test "cli uses provider API keys only for their models" {
   let kimi = cli_command().parse(argv=[], env={
     "KIMI": "kimi-key",
-    "OPENSEEK_MODEL": "kimi-k2.7-code-highspeed",
+    "EARTHSHINE_MODEL": "kimi-k2.7-code-highspeed",
   })
   let kimi_config = parse_config(kimi)
   assert_eq(kimi_config.api_key, "kimi-key")
   assert_true(kimi_config.model is Kimi(K27CodeHighSpeed))
   let glm = cli_command().parse(argv=[], env={
     "GLM": "glm-key",
-    "OPENSEEK_MODEL": "glm-5.3",
+    "EARTHSHINE_MODEL": "glm-5.3",
   })
   let glm_config = parse_config(glm)
   assert_eq(glm_config.api_key, "glm-key")
@@ -818,12 +818,12 @@ test "no --prompt means no initial task" {
 ///|
 test "cli accepts session configuration" {
   let parsed = cli_command().parse(
-    argv=["--session", "demo", "--session-root", "/tmp/openseek-sessions"],
+    argv=["--session", "demo", "--session-root", "/tmp/earthshine-sessions"],
     env={ "DEEPSEEK": "test-key" },
   )
   let config = parse_config(parsed)
   assert_eq(config.session_id.value(), "demo")
-  assert_eq(config.session_root, "/tmp/openseek-sessions")
+  assert_eq(config.session_root, "/tmp/earthshine-sessions")
 }
 
 ///|
@@ -1075,7 +1075,7 @@ test "cli forwards system prompt files to the engine" {
     "moonbitlang/openseek@\{EngineModuleVersion}",
     "serve",
     "--session=demo",
-    "--session-root=.openseek",
+    "--session-root=.earthshine",
     "--dir=.",
     "--system-prompt-file=prompts/base.md",
     "--system-prompt-addendum-file=prompts/extra.md",
@@ -1095,7 +1095,7 @@ test "cli forwards system prompt files to the engine" {
     "moonbitlang/openseek@\{EngineModuleVersion}",
     "serve",
     "--session=demo",
-    "--session-root=.openseek",
+    "--session-root=.earthshine",
     "--dir=.",
   ])
 }

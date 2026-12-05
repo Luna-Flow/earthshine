@@ -1,5 +1,5 @@
 // The `settings.balance` query: ask the selected provider what the configured
-// credential (or signed-in MoonBit 365 account) can still spend.
+// credential (or signed-in Cloud account) can still spend.
 
 ///|
 const DeepseekBalanceUrl : String = "https://api.deepseek.com/user/balance"
@@ -22,7 +22,7 @@ priv suberror MalformedBalance
 
 ///|
 /// Ask the selected provider for the configured credential's remaining balance
-/// or per-user MoonBit 365 proxy quota.
+/// or per-user Cloud proxy quota.
 pub async fn api_balance(manager : EngineManager) -> @protocol.ApiBalanceReply {
   let settings = manager.settings_snapshot()
   let target : BalanceTarget? = match settings.provider {
@@ -52,7 +52,7 @@ async fn query_balance(target : BalanceTarget) -> @protocol.ApiBalanceReply {
   let (name, url, token) = match target {
     DeepseekBalance(key~) => ("DeepSeek", DeepseekBalanceUrl, key)
     OpenRouterBalance(key~) => ("OpenRouter", OpenRouterKeyUrl, key)
-    MoonBit365Quota(url~, token~) => ("MoonBit 365", url, token)
+    MoonBit365Quota(url~, token~) => ("Cloud", url, token)
   }
   let answer = @async.with_timeout_opt(ApiBalanceTimeoutMs, () => {
     let (response, data) = @http.get(url, headers={
@@ -195,8 +195,8 @@ fn parse_moonbit365_quota(
   }
   if !configured {
     let reason = match fields.get("config_error") {
-      Some(String("key_unreadable")) => "MoonBit 365 proxy is unavailable"
-      _ => "MoonBit 365 proxy is not configured"
+      Some(String("key_unreadable")) => "Cloud proxy is unavailable"
+      _ => "Cloud proxy is not configured"
     }
     return BalanceFailed(reason)
   }

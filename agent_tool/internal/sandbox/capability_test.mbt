@@ -36,7 +36,7 @@ async fn merged_output_text(
 /// run, classify. Guarded on real availability so the suite passes
 /// (by skipping) where `sandbox-exec` cannot enforce.
 async test "sandbox denies a source write and the command reports it" {
-  @vfs.with_tmpdir(prefix="openseek-sandbox-capability-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-sandbox-capability-", dir => {
     guard @sandbox.SandboxedCommand::create_if_available(
         workspace_root=dir,
         "sh",
@@ -58,7 +58,7 @@ async test "sandbox denies a source write and the command reports it" {
 
 ///|
 async test "a writable subtree is re-allowed; the rest stays denied" {
-  @vfs.with_tmpdir(prefix="openseek-sandbox-capability-lab-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-sandbox-capability-lab-", dir => {
     @fs.mkdir("\{dir}/lab")
     guard @sandbox.SandboxedCommand::create_if_available(
         workspace_root=dir,
@@ -91,7 +91,7 @@ async test "a writable subtree is re-allowed; the rest stays denied" {
 
 ///|
 async test "exec command produces the argv shape without a shell" {
-  @vfs.with_tmpdir(prefix="openseek-sandbox-capability-argv-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-sandbox-capability-argv-", dir => {
     guard @sandbox.SandboxedCommand::create_if_available(
         workspace_root=dir,
         "moon",
@@ -117,7 +117,7 @@ async test "exec command produces the argv shape without a shell" {
 /// probe, so a caller bug cannot hide behind `None` where enforcement
 /// happens to be unavailable.
 async test "a writable subtree covering the root is a caller bug, not a profile" {
-  @vfs.with_tmpdir(prefix="openseek-sandbox-capability-cover-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-sandbox-capability-cover-", dir => {
     @fs.mkdir("\{dir}/nested")
     // The root itself...
     assert_true(create_raises(dir, writable_subtree=dir))
@@ -152,7 +152,7 @@ async fn create_raises(root : String, writable_subtree~ : String) -> Bool {
 /// recognize it. The canned line is the real errno shape a directory
 /// rename denial produces.
 async test "profile subjects flow into denial reporting" {
-  @vfs.with_tmpdir(prefix="openseek-sandbox-capability-subjects-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-sandbox-capability-subjects-", dir => {
     @fs.mkdir("\{dir}/pkg")
     @fs.write_text(
       "\{dir}/pkg/x.mbt",

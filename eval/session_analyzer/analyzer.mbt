@@ -1,5 +1,5 @@
 ///|
-/// Generic evaluation of one recorded OpenSeek session.
+/// Generic evaluation of one recorded Earthshine session.
 ///
 /// This deliberately knows nothing about prompt-task manifests, workspaces, or
 /// task-specific validation. Callers that own a benchmark can attach their own

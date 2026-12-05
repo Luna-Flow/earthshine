@@ -1,7 +1,7 @@
-# Verified `openseek run` Requests and Results
+# Verified `earthshine run` Requests and Results
 
 These examples are executed by `moon cram test tests/cram`. They drive
-`openseek run --input-format json` through the real binary: one JSON request
+`earthshine run --input-format json` through the real binary: one JSON request
 on stdin, the result in `--result-file` (the contract is `docs/run-result.md`).
 The `echo` preset is modelless, and the model-backed cases point at a closed
 local port, so the suite needs no API key and makes no network calls.
@@ -158,7 +158,7 @@ error: --claim is for a --kind run: the general agent starts its own session
 
 With `--cancel-on-stdin-eof` the request is one line and the parent keeps the
 pipe open (the `sleep` here). A delegated run refuses every escalation: an
-inherited `OPENSEEK_APPROVAL` does not reach it, and an explicit
+inherited `EARTHSHINE_APPROVAL` does not reach it, and an explicit
 `--approval always` is refused. Closing stdin before a request arrives is a
 failed run.
 
@@ -168,7 +168,7 @@ $ sh <<'EOF'
 > (printf '{"version":1,"kind":"echo","input":[1,2]}\n'; sleep 1) | openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" --result-file "$d/result.json" > /dev/null 2>&1
 > echo "exit $?"
 > cat "$d/result.json"
-> (printf '{"version":1,"kind":"echo","input":"inherited"}\n'; sleep 1) | env OPENSEEK_APPROVAL=ask openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" --result-file "$d/result.json" > /dev/null 2>&1
+> (printf '{"version":1,"kind":"echo","input":"inherited"}\n'; sleep 1) | env EARTHSHINE_APPROVAL=ask openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" --result-file "$d/result.json" > /dev/null 2>&1
 > cat "$d/result.json"
 > printf '{"version":1,"kind":"echo","input":0}\n' | openseek.exe run --input-format json --cancel-on-stdin-eof --approval always --no-session --dir "$d/ws" 2>&1 > /dev/null
 > openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" --result-file "$d/result.json" < /dev/null 2>&1 > /dev/null
@@ -204,7 +204,7 @@ $ sh <<'EOF'
 > managed() { openseek.exe run --input-format json --cancel-on-stdin-eof --no-session "$@"; }
 > printf '{"version":1,"kind":"echo","input":0}\n' | managed --dir "$d/ws" --dir / 2>&1 > /dev/null | head -1
 > printf '{"version":1,"kind":"echo","input":0}\n' | managed --dir "$d/ws" --mcp-config "$d/mcp.json" 2>&1 > /dev/null
-> printf '{"version":1,"kind":"echo","input":0}\n' | env OPENSEEK_MCP_CONFIG="$d/mcp.json" openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" 2>&1 > /dev/null
+> printf '{"version":1,"kind":"echo","input":0}\n' | env EARTHSHINE_MCP_CONFIG="$d/mcp.json" openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" 2>&1 > /dev/null
 > printf '{"version":1,"kind":"echo","input":0}\n' | managed --dir "$d/ws" --result-root "$d/out" --result-file "$d/elsewhere.json" 2>&1 > /dev/null | sed "s#$d#DIR#g; s#/private##g"
 > test -e "$d/elsewhere.json" && echo "elsewhere written" || echo "nothing written elsewhere"
 > printf '{"version":1,"kind":"echo","input":0}\n' | managed --dir "$d/ws" --result-root "$d/out" --result-file "$d/out/existing.json" 2>&1 > /dev/null | sed "s#$d#DIR#g; s#/private##g"
@@ -223,11 +223,11 @@ keep
 {"version":1,"kind":"echo","status":"completed","output":0}
 ```
 
-A malformed `OPENSEEK_MAX_STEPS` does not refuse a request that carries its own
+A malformed `EARTHSHINE_MAX_STEPS` does not refuse a request that carries its own
 step ceiling: the environment is parsed only when it would apply.
 
 ```mooncram
-$ printf '{"version":1,"input":{"task":"t"},"limits":{"max_steps":2}}' | env -u DEEPSEEK -u KIMI -u OPENSEEK_MODEL OPENSEEK_MAX_STEPS=bad openseek.exe run --input-format json --no-session --dir "$(mktemp -d)" 2>&1 | tail -1
+$ printf '{"version":1,"input":{"task":"t"},"limits":{"max_steps":2}}' | env -u DEEPSEEK -u KIMI -u EARTHSHINE_MODEL EARTHSHINE_MAX_STEPS=bad openseek.exe run --input-format json --no-session --dir "$(mktemp -d)" 2>&1 | tail -1
 error: an API key is required for deepseek-flash: pass --api-key
 ```
 
@@ -240,7 +240,7 @@ says `interrupted`, with the usage it recorded (none).
 ```mooncram
 $ sh <<'EOF'
 > d=$(mktemp -d)
-> (printf '{"version":1,"request_id":"r-9","input":{"task":"say hi"}}\n'; sleep 1) | env DEEPSEEK=test-key OPENSEEK_RETRY_ATTEMPTS=20 OPENSEEK_RETRY_BACKOFF_MS=500 openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" --api-url http://127.0.0.1:9/chat/completions --result-file "$d/result.json" > /dev/null 2>&1
+> (printf '{"version":1,"request_id":"r-9","input":{"task":"say hi"}}\n'; sleep 1) | env DEEPSEEK=test-key EARTHSHINE_RETRY_ATTEMPTS=20 EARTHSHINE_RETRY_BACKOFF_MS=500 openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" --api-url http://127.0.0.1:9/chat/completions --result-file "$d/result.json" > /dev/null 2>&1
 > echo "exit $?"
 > cat "$d/result.json"
 > rm -rf "$d"
@@ -261,7 +261,7 @@ this script's stdin when it exits, and the script would run again.)
 $ sh <<'EOF'
 > d=$(mktemp -d)
 > mkdir "$d/ws"
-> export DEEPSEEK=test-key OPENSEEK_RETRY_ATTEMPTS=20 OPENSEEK_RETRY_BACKOFF_MS=500
+> export DEEPSEEK=test-key EARTHSHINE_RETRY_ATTEMPTS=20 EARTHSHINE_RETRY_BACKOFF_MS=500
 > sh -c 'printf "{\"version\":1,\"input\":{\"task\":\"first\"}}\n"; sleep 3' | openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" --api-url http://127.0.0.1:9/chat/completions --result-file "$d/first.json" > /dev/null 2>&1 &
 > sleep 1
 > (printf '{"version":1,"input":{"task":"second"}}\n'; sleep 1) | openseek.exe run --input-format json --cancel-on-stdin-eof --no-session --dir "$d/ws" --api-url http://127.0.0.1:9/chat/completions --result-file "$d/second.json" 2>&1 > /dev/null | sed -E 's#in [^;]*/ws;#in WORKSPACE;#'

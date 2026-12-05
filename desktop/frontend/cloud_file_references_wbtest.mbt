@@ -268,13 +268,13 @@ test "session file cards resolve menu actions against the same durable project p
   let project = model.active().workspace.project()
   let expected = @resource.join_relative(
     project,
-    Relative(".openseek/sessions/desktop-test/scratch/artifact/page.html"),
+    Relative(".earthshine/sessions/desktop-test/scratch/artifact/page.html"),
   )
   assert_eq(model.workspace_file(path), Some(expected))
   assert_eq(
     model.session_file_target(path),
     Some(
-      (project, ".openseek/sessions/desktop-test/scratch/artifact/page.html"),
+      (project, ".earthshine/sessions/desktop-test/scratch/artifact/page.html"),
     ),
   )
   assert_true(model.workspace_file("scratch/artifact/../other.html") is None)

@@ -22,7 +22,7 @@ export function customizeInstaller(script) {
   insert('  ClearErrors\n  File /r "', '  !insertmacro OpenSeekMarkStaging');
   // Migration already required the registered host and any portable instance
   // sharing its profile to close. A global image-name kill also hits unrelated programs.
-  replace(`    nsExec::Exec 'taskkill /F /T /IM "moonbit365.exe"'\n    Pop $0\n    Sleep 500`,
+  replace(`    nsExec::Exec 'taskkill /F /T /IM "earthshine.exe"'\n    Pop $0\n    Sleep 500`,
     '    ; OpenSeekPrepareInstall checked the running application identity.');
   insert('  CreateShortCut "$SMPROGRAMS', '  !insertmacro OpenSeekRetireLegacy');
   return script;

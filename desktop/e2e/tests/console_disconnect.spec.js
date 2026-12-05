@@ -56,9 +56,9 @@ test('one connection notice replaces pending inventory failures and preserves th
   expect(app.requests.filter(r => r.method === 'agent.start')).toHaveLength(0);
 
   // A host rejection with connection-like wording is still reported once connected.
-  app.rpcErrors.set('worktree.list', 'MoonBit 365 connection lost');
+  app.rpcErrors.set('worktree.list', 'Earthshine connection lost');
   app.notify('workspace.changed', { workspaces: ['/workspace', '/rejected-project'] });
-  await expect(page.locator('.notification').filter({ hasText: '/rejected-project' })).toContainText('MoonBit 365 connection lost');
+  await expect(page.locator('.notification').filter({ hasText: '/rejected-project' })).toContainText('Earthshine connection lost');
 });
 
 test('Codex drafts use the same reconnecting notice and cannot send offline', async ({ page }) => {

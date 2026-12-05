@@ -202,14 +202,14 @@ test "edit tool advertises the expected schema" {
 ///|
 async test "edit tool applies a focused code change through the registry" {
   @vfs.with_tmpdir(tmpdir => {
-    let path = "\{tmpdir}/openseek-edit-readme-example.mbt"
+    let path = "\{tmpdir}/earthshine-edit-readme-example.mbt"
     @vfs.FileSystem({
-      "openseek-edit-readme-example.mbt": "fn greet() -> String {\n  \"hello\"\n}\n",
+      "earthshine-edit-readme-example.mbt": "fn greet() -> String {\n  \"hello\"\n}\n",
     }).write_to(tmpdir)
 
     let tools = @agent_tool.Tools([@edit.definition()])
     let arguments : Json = {
-      "path": "\{tmpdir}/openseek-edit-readme-example.mbt",
+      "path": "\{tmpdir}/earthshine-edit-readme-example.mbt",
       "old_string": "  \"hello\"",
       "new_string": "  \"hello, MoonBit\"",
       "start_line": 2,

@@ -47,7 +47,7 @@ async fn run_trial(
     now_ms=@env.now().reinterpret_as_int64(),
   ).value()
   let task = task_template.replace_all(old="{{WORKSPACE}}", new=real_workspace)
-  // The engine runs from the OpenSeek checkout and receives --dir for the
+  // The engine runs from the Earthshine checkout and receives --dir for the
   // isolated trial workspace. This keeps launcher-relative paths stable while
   // ensuring the agent's session store and tool cwd live under the workspace.
   let repo_root = @fs.realpath(config.repo_root)
@@ -91,7 +91,7 @@ async fn run_trial(
   let events_path = discover_session_events(
     real_workspace,
     session_id,
-    fallback="\{real_workspace}/.openseek/sessions/\{session_id}/openseek_session-\{session_id}.jsonl",
+    fallback="\{real_workspace}/.earthshine/sessions/\{session_id}/openseek_session-\{session_id}.jsonl",
   )
   TrialArtifact(
     index=index + 1,
@@ -109,12 +109,12 @@ fn trial_extra_env(
   real_workspace : String,
 ) -> Map[String, String] {
   let env = {
-    "OPENSEEK_MODEL": config.model.to_string(),
-    "OPENSEEK_MAX_STEPS": config.max_steps.to_string(),
-    "OPENSEEK_GLOBAL_SKILLS_DIR": "\{real_workspace}/.no-global-skills",
+    "EARTHSHINE_MODEL": config.model.to_string(),
+    "EARTHSHINE_MAX_STEPS": config.max_steps.to_string(),
+    "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{real_workspace}/.no-global-skills",
   }
   if config.model is Custom(_, context_window~) {
-    env["OPENSEEK_CONTEXT_WINDOW"] = context_window.to_string()
+    env["EARTHSHINE_CONTEXT_WINDOW"] = context_window.to_string()
   }
   // An explicit `api_key` overrides this model's provider key for every trial.
   // An empty one means "let the engine inherit its provider key from the

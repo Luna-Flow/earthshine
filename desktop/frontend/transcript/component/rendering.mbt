@@ -348,7 +348,7 @@ fn TranscriptSectionKey::jump_latest() -> TranscriptSectionKey {
 ///|
 fn Source::assistant_name(self : Source) -> String {
   match self {
-    OpenSeek => "OpenSeek"
+    OpenSeek => "Earthshine"
     Codex => "Codex"
   }
 }
@@ -357,7 +357,7 @@ fn Source::assistant_name(self : Source) -> String {
 /// The session a sub-run tool card links its child transcript under, or
 /// `None` when this transcript can hold no sub-run.
 ///
-/// Only OpenSeek writes `<parent>-sr-N` child records; a Codex or legacy
+/// Only Earthshine writes `<parent>-sr-N` child records; a Codex or legacy
 /// transcript with a coincidentally-shaped brief must not be given a link to a
 /// session that does not exist. An unsaved conversation has no parent id to
 /// hang a child off, and `subrun_child_session` rejects the empty parent.
@@ -414,7 +414,7 @@ priv enum BlockContent {
   Minimal(MinimalContent)
   /// Nothing to show: no durable items and nothing streaming.
   Empty(EmptyContent)
-  /// One transcript item. `step_label` is the ordinal an OpenSeek provider
+  /// One transcript item. `step_label` is the ordinal an Earthshine provider
   /// response carries ("#3"); `anchor` is a user turn's overview anchor;
   /// `subrun_parent` is the session a sub-run tool card links its child
   /// transcript under, when this transcript can hold one.
@@ -478,7 +478,7 @@ fn stream_blocks(input : Input) -> @vector.Vector[Block] {
       content: Empty(input.empty_content()),
     })
   }
-  // OpenSeek numbers its model steps: every provider response that is not a
+  // Earthshine numbers its model steps: every provider response that is not a
   // checkpoint replay is one. Codex and legacy items carry no ordinal.
   let descriptions : Map[String, String] = Map([])
   let mut steps = 0

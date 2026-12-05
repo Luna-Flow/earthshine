@@ -1,7 +1,7 @@
-# OpenSeek Agent Improvement Guide
+# Earthshine Agent Improvement Guide
 
 This guide turns the May–June 2026 evaluation runs into a practical direction
-for improving OpenSeek. The short version is simple: DeepSeek V4 Pro is already
+for improving Earthshine. The short version is simple: DeepSeek V4 Pro is already
 capable enough to build substantial MoonBit libraries when it gets tight,
 well-shaped feedback. The highest return now is not another broad prompt. It is
 better proof that the delivered tool actually behaves the way a user will call

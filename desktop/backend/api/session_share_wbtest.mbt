@@ -1,6 +1,6 @@
 ///|
 async test "share progress is scoped to the requesting endpoint catalog" {
-  let dir : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-share-progress-"))
+  let dir : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-share-progress-"))
   defer @fs.remove(dir.to_string(), recursive=true)
   @fs.write_text(dir.join("auth.json").to_string(), share_account_fixture())
   let store = @auth.AuthStore::load(runtime_dir=dir)
@@ -74,7 +74,7 @@ async test "share refusal retires the captured login and preserves a newer one" 
     let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
     defer server.close()
     let origin = "http://127.0.0.1:\{server.local_addr().port}"
-    let dir : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-share-auth-"))
+    let dir : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-share-auth-"))
     defer @fs.remove(dir.to_string(), recursive=true)
     @fs.write_text(dir.join("auth.json").to_string(), share_account_fixture())
     let store = @auth.AuthStore::load(runtime_dir=dir)
@@ -177,7 +177,7 @@ async test "remote grants never retire the host account even when the upload is 
   for code in [401, 403] {
     let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
     defer server.close()
-    let dir : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-share-grant-"))
+    let dir : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-share-grant-"))
     defer @fs.remove(dir.to_string(), recursive=true)
     @fs.write_text(dir.join("auth.json").to_string(), share_account_fixture())
     let store = @auth.AuthStore::load(runtime_dir=dir)
@@ -229,7 +229,7 @@ async test "remote grants never retire the host account even when the upload is 
 
 ///|
 async test "remote share calls cannot select the host account" {
-  let dir : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-share-authority-"))
+  let dir : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-share-authority-"))
   defer @fs.remove(dir.to_string(), recursive=true)
   @fs.write_text(dir.join("auth.json").to_string(), share_account_fixture())
   let store = @auth.AuthStore::load(runtime_dir=dir)

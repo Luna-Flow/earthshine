@@ -53,7 +53,7 @@ async fn must_provision(
 
 ///|
 async test "provision, worker edit, capture, integrate — the happy path" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-happy-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-happy-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -92,7 +92,7 @@ async test "provision, worker edit, capture, integrate — the happy path" {
 
 ///|
 async test "out-of-scope worker changes are captured as defects, not merged" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-scope-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-scope-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -117,7 +117,7 @@ async test "out-of-scope worker changes are captured as defects, not merged" {
 
 ///|
 async test "overlapping reservations and duplicate names refuse at provision" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-overlap-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-overlap-", dir => {
     let repo = seed_repo(dir)
     let _ = must_provision(
       repo,
@@ -157,7 +157,7 @@ async test "overlapping reservations and duplicate names refuse at provision" {
 
 ///|
 async test "an empty worker tree resolves to no_changes and releases the slice" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-empty-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-empty-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -186,7 +186,7 @@ async test "an empty worker tree resolves to no_changes and releases the slice" 
 
 ///|
 async test "a conflicting merge hands off, continues after resolution" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-conflict-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-conflict-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -238,7 +238,7 @@ async test "a conflicting merge hands off, continues after resolution" {
 
 ///|
 async test "continue stages the resolved conflict set, but not while markers remain" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-unstaged-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-unstaged-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -280,7 +280,7 @@ async test "continue stages the resolved conflict set, but not while markers rem
 
 ///|
 async test "continue stages an add/add conflict, and Markdown underlines are not markers" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-addadd-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-addadd-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -318,7 +318,7 @@ async test "continue stages an add/add conflict, and Markdown underlines are not
 
 ///|
 async test "continue accepts a conflict already resolved by git rm" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-rm-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-rm-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -355,7 +355,7 @@ async test "continue accepts a conflict already resolved by git rm" {
 
 ///|
 async test "integrate refuses a dirty tracked origin; abort restores state" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-dirty-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-dirty-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -411,7 +411,7 @@ async test "integrate refuses a dirty tracked origin; abort restores state" {
 
 ///|
 async test "linked worktree provisions and integrates into itself" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-precond-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-precond-", dir => {
     let repo = seed_repo(dir)
     let linked = "\{dir}/linked"
     must_git(repo, ["worktree", "add", "-q", "../linked", "-b", "linked"])
@@ -472,7 +472,7 @@ async test "linked worktree provisions and integrates into itself" {
 /// second capture with nothing new leaves the prior commit standing instead
 /// of tripping the no-changes cleanup (which would delete validated work).
 async test "capture is re-entrant: resumed work stacks on the same branch" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-resume-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-resume-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -532,7 +532,7 @@ async test "capture is re-entrant: resumed work stacks on the same branch" {
 /// resume_running refuses what it must: unknown names, and states without a
 /// kept worktree (a Running slice may still have a live child).
 async test "resume_running refuses unknown names and running slices" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-resume-refuse-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-resume-refuse-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -559,7 +559,7 @@ async test "resume_running refuses unknown names and running slices" {
 /// commit_oid, resume admits the Captured state, and once the intrusion is
 /// reverted the idle re-capture returns to Committed on the SAME commit.
 async test "captured defects repair through resume and re-capture" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-repair-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-repair-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -611,7 +611,7 @@ async test "captured defects repair through resume and re-capture" {
 /// both refuse resume — continue must never race a half-done merge or
 /// relaunch into a deleted tree.
 async test "resume_running refuses conflicted slices and gone worktrees" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-resume-gates-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-resume-gates-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,
@@ -659,7 +659,7 @@ async test "resume_running refuses conflicted slices and gone worktrees" {
 /// continue flipped the slice to Running cannot merge or discard under the
 /// live child.
 async test "integrate refuses a stale snapshot of a resumed slice" {
-  @vfs.with_tmpdir(prefix="openseek-subtask-stale-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-subtask-stale-", dir => {
     let repo = seed_repo(dir)
     let provisioned = must_provision(
       repo,

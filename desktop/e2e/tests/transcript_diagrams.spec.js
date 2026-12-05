@@ -148,7 +148,7 @@ for (const language of ['mermaid', 'diago']) {
     await app.openSession();
     const run = { run_id: 'diagram-run', session: 'session-1' };
     app.notify('agent.started', {
-      ...run, session_root: '/workspace/.openseek', model: 'deepseek-v4-pro', max_steps: 1000,
+      ...run, session_root: '/workspace/.earthshine', model: 'deepseek-v4-pro', max_steps: 1000,
     });
     // Tilde closure also comes from cmark, not a search for triple backticks.
     const fence = language === 'diago' ? '~~~~' : '```';
@@ -181,7 +181,7 @@ for (const language of ['mermaid', 'diago']) {
     // and the second unclosed fence stays source in the saved message.
     const sequence = Math.max(...app.sessionEvents.map(event => event.sequence)) + 1;
     app.notify('session.event', {
-      session: 'session-1', session_root: '/workspace/.openseek', sequence,
+      session: 'session-1', session_root: '/workspace/.earthshine', sequence,
       event: { sequence, item: { kind: 'assistant', payload: { content } } },
     });
     app.notify('agent.event', { ...run, event: { event: 'assistant_message', content } });

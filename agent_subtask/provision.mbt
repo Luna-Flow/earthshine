@@ -130,7 +130,7 @@ async fn provision_locked(
   }
   // 5. Reservation becomes visible BEFORE the worktree exists: a crash
   //    between the two leaves a Provisioning entry naming what to clean.
-  let branch = "openseek/\{name}--\{nonce}"
+  let branch = "earthshine/\{name}--\{nonce}"
   // Its own directory, like its branch: a released slice of the same name
   // may still hold its worktree there.
   let directory = ".worktrees/\{name}--\{nonce}"

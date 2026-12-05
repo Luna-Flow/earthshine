@@ -1,7 +1,7 @@
 // One-time relocation of the conversations the desktop used to keep in the
 // global session store. Scratch conversations kept their durable records in
 // `<global>/sessions` (archived twins in `<global>/archived/sessions`) while
-// their working directories sat under `<Documents>/OpenSeek/<session id>`.
+// their working directories sat under `<Documents>/Earthshine/<session id>`.
 // Now that every conversation belongs to a registered workspace, those move
 // into the default workspace's own store, where the sidebar lists them
 // alongside everything else. The global root itself stays: it still holds the
@@ -19,7 +19,7 @@
 ///
 /// Nothing moves unless the default workspace is attached right now: a record
 /// relocated into a detached store would just vanish from the sidebar. The
-/// working directories under `<Documents>/OpenSeek/<session id>` are left
+/// working directories under `<Documents>/Earthshine/<session id>` are left
 /// exactly where they are — they already sit inside the default workspace, so
 /// the agent's past output stays visible and reachable.
 pub async fn migrate_global_store() -> Int32 {

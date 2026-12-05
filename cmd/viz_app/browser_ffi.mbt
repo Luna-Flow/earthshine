@@ -167,13 +167,13 @@ extern "js" fn install_artifact_frame_host() -> Unit =
 
 ///|
 /// Whether a self-contained export (see `inspect --export`) baked a
-/// response for `url` into `window.__OPENSEEK_DATA__`. False in a normal server
+/// response for `url` into `window.__EARTHSHINE_DATA__`. False in a normal server
 /// build, where the global is absent and every lookup misses.
-extern "js" fn embedded_has(url : String) -> Bool = "(url) => (typeof window !== 'undefined') && !!window.__OPENSEEK_DATA__ && Object.prototype.hasOwnProperty.call(window.__OPENSEEK_DATA__, url)"
+extern "js" fn embedded_has(url : String) -> Bool = "(url) => (typeof window !== 'undefined') && !!window.__EARTHSHINE_DATA__ && Object.prototype.hasOwnProperty.call(window.__EARTHSHINE_DATA__, url)"
 
 ///|
 /// The baked response body for `url`. Only called after `embedded_has` is true.
-extern "js" fn embedded_get(url : String) -> String = "(url) => window.__OPENSEEK_DATA__[url]"
+extern "js" fn embedded_get(url : String) -> String = "(url) => window.__EARTHSHINE_DATA__[url]"
 
 ///|
 /// `rabbita/dom` binds `DataTransfer.items` but not `DataTransfer.files`; a
@@ -202,8 +202,8 @@ extern "js" fn format_unix_ms_utc(milliseconds : Double) -> String =
 
 ///|
 /// The `inspect --watch` polling interval the server injected into the shell as
-/// `window.__OPENSEEK_WATCH_MS__`, or 0 when absent (no `--watch`).
-extern "js" fn watch_interval_ms() -> Int32 = "() => { const ms = (typeof window !== 'undefined') ? window.__OPENSEEK_WATCH_MS__ : undefined; return (Number.isInteger(ms) && ms > 0) ? ms : 0; }"
+/// `window.__EARTHSHINE_WATCH_MS__`, or 0 when absent (no `--watch`).
+extern "js" fn watch_interval_ms() -> Int32 = "() => { const ms = (typeof window !== 'undefined') ? window.__EARTHSHINE_WATCH_MS__ : undefined; return (Number.isInteger(ms) && ms > 0) ? ms : 0; }"
 
 ///|
 /// Whether the scrolling `.main` pane is at (or within a few lines of) its

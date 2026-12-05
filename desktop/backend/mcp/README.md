@@ -45,50 +45,50 @@ from the message or its tool arguments. Omitting `groups` offers all tools.
 
 Engines started by a host configured with tools reach it, for both
 conversations and scheduled runs. The application bundles
-`seekmoon/skills/seekmoon/mcp.json` under its resource directory. It contains:
+`earthshine/skills/seekmoon/mcp.json` under its resource directory. It contains:
 
 ```json
 {
   "mcpServers": {
     "seekmoon": {
-      "url": "${OPENSEEK_DESKTOP_TOOLS_URL}",
+      "url": "${EARTHSHINE_DESKTOP_TOOLS_URL}",
       "headers": {
-        "Authorization": "Bearer ${OPENSEEK_DESKTOP_TOOLS_TOKEN}"
+        "Authorization": "Bearer ${EARTHSHINE_DESKTOP_TOOLS_TOKEN}"
       }
     }
   }
 }
 ```
 
-OpenSeek expands the HTTP URL and header values from the engine's environment
+Earthshine expands the HTTP URL and header values from the engine's environment
 when it loads the configuration. Missing variables are errors, so a process
 that was not granted access cannot connect through this entry. Only variable
 placeholders are persisted; the URL and token remain conversation-specific
 environment values.
 
-The launcher passes the bundled `seekmoon/skills` directory through
+The launcher passes the bundled `earthshine/skills` directory through
 `--skills-dir`. The agent learns of the tools from the adjacent `SKILL.md`,
 and the engine connects the server when a script first searches or calls it.
 Both files are maintained in `desktop/skills/seekmoon/` and copied unchanged
 when packaging. They are read directly; no embedded source, runtime copy, or
 user-directory fallback is used. Unbundled development reads `desktop/skills`.
 
-The user's `~/.openseek/mcp.json`, or the `OPENSEEK_MCP_CONFIG` fallback when that
+The user's `~/.earthshine/mcp.json`, or the `EARTHSHINE_MCP_CONFIG` fallback when that
 file is absent, is passed through `--mcp-config` and overrides the skill defaults.
 Later entries replace whole same-named servers before any connection starts.
 A user can therefore override `seekmoon` to customize its headers. A broken
 user file is reported without preventing the host defaults from loading.
 The old `seekmoon mcp` stdio relay and executable have been removed.
 
-To offer a subset, override the entry in `~/.openseek/mcp.json` and add `"X-SeekMoon-Tool-Groups": "browser"` to the headers.
+To offer a subset, override the entry in `~/.earthshine/mcp.json` and add `"X-SeekMoon-Tool-Groups": "browser"` to the headers.
 Groups are comma-separated; a tool's group is its name before the first
 underscore (or the whole name if it has none). The host applies the filter to
 both `tools/list` and `tools/call`. Omitting the header offers every tool.
 
 ## Grants
 
-A grant is two environment variables: `OPENSEEK_DESKTOP_TOOLS_URL`, where the
-server is, and `OPENSEEK_DESKTOP_TOOLS_TOKEN`, a bearer token minted for one
+A grant is two environment variables: `EARTHSHINE_DESKTOP_TOOLS_URL`, where the
+server is, and `EARTHSHINE_DESKTOP_TOOLS_TOKEN`, a bearer token minted for one
 conversation on first use and kept for the launch. `Server::grant(session)`
 returns them and the engine actor sets them on every engine it starts for that
 conversation — a `serve` engine and a scheduled run alike.
@@ -124,7 +124,7 @@ The backend registers one tool per action alongside the window's browser
 tools: `session_list`, `session_read`, `session_send`, `session_status`, and
 `session_cancel`. They form the `session` group; include `session` in
 `X-SeekMoon-Tool-Groups` if a configured client filters groups. These operate
-on OpenSeek conversations attached to this host, not Codex threads or
+on Earthshine conversations attached to this host, not Codex threads or
 independent CLI processes.
 
 `session_list` takes optional `offset` and `limit`. It returns a flat
@@ -176,8 +176,8 @@ existing turn-bound lifetime and have priority when both need attention.
 ### Try it in the development app
 
 Configure the HTTP `seekmoon` entry above (replace an old stdio entry of the
-same name), then start a new OpenSeek turn so its engine reloads the MCP
-configuration. Use two saved OpenSeek chats on the same host. In the sender,
+same name), then start a new Earthshine turn so its engine reloads the MCP
+configuration. Use two saved Earthshine chats on the same host. In the sender,
 ask the agent to use the `seekmoon` `session_*` tools to list chats, find the
 intended target, and send an exact test message. The source chat shows a `session.send`
 approval with the destination and message.
@@ -191,7 +191,7 @@ approval with the destination and message.
 - Deny the card: the target receives nothing and the sender receives
   `rejected`, synchronously or as a background result.
 
-These tools are offered to the OpenSeek engine; Codex-backed chats are not
+These tools are offered to the Earthshine engine; Codex-backed chats are not
 message targets for this implementation.
 
 ## Session artifacts
@@ -276,7 +276,7 @@ for the delivery and retry contract.
 
 ## Showing workspace files
 
-`preview_open({"path":"reports/result.html"})` asks SeekMoon to show a generated
+`preview_open({"path":"reports/result.html"})` asks Earthshine to show a generated
 workspace file to the user. It uses the caller's trusted conversation and
 workspace, rather than the currently selected chat. The tool is available to
 Local agents and Desktop Cloud client MCP; filtered Local clients must include

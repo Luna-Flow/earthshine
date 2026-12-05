@@ -113,7 +113,7 @@ async fn register(
     @http.post_json(
       provider.registration_endpoint,
       {
-        "client_name": "OpenSeek",
+        "client_name": "Earthshine",
         "redirect_uris": [redirect_uri],
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],

@@ -4,7 +4,7 @@
 // the conversation that chose it and held by every conversation bound to it
 // — while the durable record stays in the main repository's store. A
 // worktree is never itself a workspace; this registry —
-// `<workspace>/.openseek/worktrees.json`, desktop-owned — remembers each
+// `<workspace>/.earthshine/worktrees.json`, desktop-owned — remembers each
 // worktree's recovery ref, base commit, and bound conversations. The
 // worktree's path is always derived from its name, never stored.
 
@@ -53,7 +53,7 @@ const WorktreesDirName = ".worktrees"
 
 ///|
 /// Legacy desktop branches remain reserved when allocating worktree names.
-const WorktreeBranchPrefix = "openseek/"
+const LegacyWorktreeBranchPrefix = "openseek/"
 
 ///|
 /// Registry reads and read-modify-write mutations share one process-wide
@@ -79,7 +79,7 @@ priv struct WorktreeEntry {
   name : String
   checkout : WorktreeCheckout
   base : String
-  // OpenSeek conversations are the members of `sessions`; a Codex-owned
+  // Earthshine conversations are the members of `sessions`; a Codex-owned
   // worktree names its one `codex_thread` instead. A valid app-created row
   // has members or a thread, never both. Neither is tolerated for a registry
   // edited outside the app; such a row serves nobody and is cleaned up only
@@ -112,7 +112,7 @@ impl ToJson for WorktreeEntry with fn to_json(self) {
 
 ///|
 /// The durable conversation identity that owns one Desktop worktree. Keeping
-/// the two namespaces distinct prevents a Codex UUID from entering OpenSeek's
+/// the two namespaces distinct prevents a Codex UUID from entering Earthshine's
 /// session-store, engine-drain, archive, or history checks merely because both
 /// products happen to call their durable identity a conversation id.
 #derive(Debug, Eq)
@@ -225,7 +225,7 @@ fn owner_field(fields : Map[String, Json], key : String) -> String? {
 }
 
 ///|
-/// A registry row's OpenSeek members. Rows written before a worktree could
+/// A registry row's Earthshine members. Rows written before a worktree could
 /// hold more than one conversation name their single member as `session`;
 /// that spelling stays readable and is rewritten as `sessions` by the next
 /// registry commit. Blank and repeated ids name no further conversation.
@@ -423,7 +423,7 @@ fn missing_checkout_refusal(name : String) -> String {
 
 ///|
 /// Find this owner's registry row while `worktree_registry_lock` is held.
-/// OpenSeek can start from its durable session store; Codex deliberately scans
+/// Earthshine can start from its durable session store; Codex deliberately scans
 /// only Desktop registries, never app-server or Git path conventions.
 async fn WorktreeOwner::binding_unlocked(
   self : WorktreeOwner,
@@ -554,7 +554,7 @@ async fn WorktreeEntry::held_by_another(
 /// A checkout another conversation still works in stays exactly as it is —
 /// this owner keeps its placement there, so unarchiving returns to it — and
 /// goes only with the last conversation that holds it.
-/// The caller must first fence its own backend writer (OpenSeek's slot claim or a
+/// The caller must first fence its own backend writer (Earthshine's slot claim or a
 /// successful Codex `thread/archive`). An owner without a worktree is a no-op.
 ///
 /// `workspace` names the one project whose registry may hold the placement.
@@ -608,7 +608,7 @@ pub async fn WorktreeOwner::archive_checkout(
     preserve_worktree_head(workspace, entry)
     delete_worktree_checkout(workspace, entry.name)
   } else {
-    // The checkout is already gone; retain its last OpenSeek save point.
+    // The checkout is already gone; retain its last Earthshine save point.
     remove_missing_checkout(workspace, entry.name)
   }
   // The checkout changed, not the placement. Publish the retained row with
@@ -1072,13 +1072,15 @@ async fn fresh_worktree_name(
     }
     // Salted branches survive removal as `openseek/<name>-<salt>`, and
     // branches minted before salting as the bare `openseek/<name>`, so a
-    // name's history is the exact ref plus the prefix match.
+    // name's history is the exact ref plus the prefix match. Recovery refs
+    // count under both the current and the legacy namespace.
     if @gitx.probe(dir, [
         "for-each-ref",
         "--format=%(refname)",
-        "refs/heads/\{WorktreeBranchPrefix}\{name}",
-        "refs/heads/\{WorktreeBranchPrefix}\{name}-*",
+        "refs/heads/\{LegacyWorktreeBranchPrefix}\{name}",
+        "refs/heads/\{LegacyWorktreeBranchPrefix}\{name}-*",
         "\{WorktreeRecoveryPrefix}\{name}-*",
+        "\{LegacyWorktreeRecoveryPrefix}\{name}-*",
       ])
       is Some(listing) &&
       !listing.is_empty() {
@@ -1197,7 +1199,7 @@ pub async fn create(
     @async.protect_from_cancel(() => on_committed(infos))
     return { name: entry.name, worktrees: infos, }
   }
-  // OpenSeek owns its session store and in-flight engine slots, so it can
+  // Earthshine owns its session store and in-flight engine slots, so it can
   // prove that placement is chosen before any durable history. Codex owns its
   // thread store in app-server; its thread already exists here, and the caller
   // chooses placement before the first `turn/start` instead.
@@ -1483,7 +1485,7 @@ pub async fn remove(
     preserve_worktree_head(dir, entry)
     delete_worktree_checkout(dir, name)
   } else {
-    // The checkout is already gone; retain its last OpenSeek save point.
+    // The checkout is already gone; retain its last Earthshine save point.
     remove_missing_checkout(dir, name)
   }
   // Re-read after draining the bound sessions; keep unrelated placements.
@@ -1778,7 +1780,7 @@ async test "worktree create provisions detached checkout, recovery ref, registry
   )
   let exclude = @fsx.read_text(repo.join(".git/info/exclude").to_path())
   assert_true(exclude.contains(".worktrees/"))
-  assert_true(exclude.contains(".openseek/"))
+  assert_true(exclude.contains(".earthshine/"))
   guard list(repo).worktrees is [listed] else {
     fail("expected one listed worktree")
   }
@@ -1850,7 +1852,7 @@ async test "worktree names are host-generated and skip surviving references" {
   // the directory with a lookalike salted branch.
   ignore(@gitx.run(repo, ["branch", "openseek/wt-4"]))
   // Codex uses the same registry, name allocator, and idempotency contract,
-  // but its owner remains in a distinct field from OpenSeek sessions.
+  // but its owner remains in a distinct field from Earthshine sessions.
   let codex = create(host, repo, WorktreeOwner::codex("thread-1"), _ => ())
   assert_eq(codex.name, "wt-5")
   let codex_replay = create(host, repo, WorktreeOwner::codex("thread-1"), _ => {
@@ -1863,6 +1865,18 @@ async test "worktree names are host-generated and skip surviving references" {
   }
   assert_eq(codex_info.sessions, [])
   assert_eq(codex_info.codex_thread, Some("thread-1"))
+  // A recovery ref an earlier release kept under `refs/openseek/worktrees/`
+  // reserves its name like a current one.
+  let head = @gitx.run(repo, ["rev-parse", "HEAD"]).trim().to_owned()
+  ignore(
+    @gitx.run(repo, [
+      "update-ref",
+      "refs/openseek/worktrees/wt-6-\{"c".repeat(32)}",
+      head,
+    ]),
+  )
+  let after_legacy = create(host, repo, WorktreeOwner::openseek("s-7"), _ => ())
+  assert_eq(after_legacy.name, "wt-7")
 }
 
 ///|

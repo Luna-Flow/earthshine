@@ -36,7 +36,7 @@ fn device_url(server_url : String, device : String) -> String {
 ///|
 /// The server origin implied by a full tunnel URL — the status shape's
 /// `server_url` when the connector runs from the environment override,
-/// whose `OPENSEEK_RELAY_URL` is the `ws(s)` URL, not the origin.
+/// whose `EARTHSHINE_RELAY_URL` is the `ws(s)` URL, not the origin.
 fn origin_from_relay_url(relay_url : String) -> String {
   let origin = if relay_url.strip_prefix("wss://") is Some(rest) {
     "https://\{rest}"

@@ -1,6 +1,6 @@
 ///|
 /// Mock-endpoint harness for `execute_kind`: the kind's turn runs in THIS
-/// process, exactly as an `openseek run --kind` child does — so the full
+/// process, exactly as an `earthshine run --kind` child does — so the full
 /// internal lifecycle (capture, reject-retry, ceiling salvage) is
 /// unit-testable without spawning anything.
 priv enum MockReply {
@@ -261,7 +261,9 @@ async test "a store-backed append_item persists the child transcript" {
       )
     }
     guard child_test_server(group, handle) is Some(url) else { return }
-    let store = @store.SessionStore(@fs.tmpdir(prefix="openseek-subrun-child-"))
+    let store = @store.SessionStore(
+      @fs.tmpdir(prefix="earthshine-subrun-child-"),
+    )
     defer @fs.remove(store.root(), recursive=true)
     let value = run_answer_kind(url, "parent-sr-1", append_item=(session, item) => {
       store.append(session, item)

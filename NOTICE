@@ -1,7 +1,7 @@
 earthshine
 Copyright 2026 Luna-Flow contributors
 
-earthshine is a fork of OpenSeek (https://github.com/moonbitlang/openseek),
+earthshine is a fork of Earthshine (https://github.com/moonbitlang/openseek),
 which is copyright its authors and licensed under the Apache License,
 Version 2.0. It was imported from upstream commit
 8711c35da25dc571b2bf2fac58998d0552a3f6f5 without the upstream git history;
@@ -11,4 +11,4 @@ At import, the application identifiers were changed to
 cn.lunaflow.earthshine and the upstream Apple signing team and signing
 identity were removed from the build configuration. Every later change by
 Luna-Flow contributors is recorded in this repository's history. Files from
-OpenSeek may have been modified since.
+Earthshine may have been modified since.

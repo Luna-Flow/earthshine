@@ -38,7 +38,7 @@ test "a relative path with no working directory is left untouched" {
 
 ///|
 async test "host-authorized workspaces are exact and session-scoped" {
-  let root = @fs.tmpdir(prefix="openseek-authorized-workspace-")
+  let root = @fs.tmpdir(prefix="earthshine-authorized-workspace-")
   let session = "codex-authorized-workspace-test"
   @work_dir.revoke_host_workspace(session)
   @work_dir.authorize_host_workspace(session, root)

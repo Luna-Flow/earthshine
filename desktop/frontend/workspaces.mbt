@@ -1071,7 +1071,7 @@ test "a Codex project add preserves its draft in either reply order" {
 }
 
 ///|
-test "OpenSeek selection supersedes retained Codex project ownership" {
+test "Earthshine selection supersedes retained Codex project ownership" {
   let dispatch = test_dispatch()
   let channel = @interop.ChannelId::Local
   let picked = channel.test_resource("/other")

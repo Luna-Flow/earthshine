@@ -7,7 +7,7 @@ fn hash_identity(identity : Json) -> String {
 
 ///|
 fn directory() -> String raise {
-  if @env.get_env_var("OPENSEEK_OAUTH_DIR") is Some(dir) && !dir.is_empty() {
+  if @env.get_env_var("EARTHSHINE_OAUTH_DIR") is Some(dir) && !dir.is_empty() {
     return dir
   }
   let home = if @async.platform is Windows &&
@@ -19,7 +19,7 @@ fn directory() -> String raise {
   guard home is Some(home) else {
     fail("Cannot locate OAuth credential directory")
   }
-  "\{home}/.openseek/oauth"
+  "\{@product.user_dir(home)}/oauth"
 }
 
 ///|

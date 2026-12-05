@@ -142,7 +142,7 @@ async fn windows_drive_list() -> Array[String] {
 
 ///|
 async test "directory browsing accepts native input and returns URI paths" {
-  let dir = @fs.tmpdir(prefix="openseek-browse-path-")
+  let dir = @fs.tmpdir(prefix="earthshine-browse-path-")
   defer @fs.remove(dir, recursive=true)
   @fsx.ensure_dir(Path(dir + "/child"))
   let absolute = @pathx.Path(dir).resolve().normalize()
@@ -183,7 +183,7 @@ async test "a bad browse path reports its refusal in the reply" {
 
 ///|
 async test "directory creation makes and enters one direct child" {
-  let dir = @fs.tmpdir(prefix="openseek-create-directory-")
+  let dir = @fs.tmpdir(prefix="earthshine-create-directory-")
   defer @fs.remove(dir, recursive=true)
   let parent = @pathx.Path(dir).resolve().normalize()
   guard create_directory({
@@ -206,7 +206,7 @@ async test "directory creation makes and enters one direct child" {
 
 ///|
 async test "directory creation rejects traversal and existing names" {
-  let dir = @fs.tmpdir(prefix="openseek-create-directory-refusal-")
+  let dir = @fs.tmpdir(prefix="earthshine-create-directory-refusal-")
   defer @fs.remove(dir, recursive=true)
   let parent = @pathx.Path(dir).resolve().normalize()
   @fs.mkdir(parent.join(("taken" : @pathx.Relative)).to_string())

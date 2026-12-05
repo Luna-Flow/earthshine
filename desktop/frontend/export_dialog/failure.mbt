@@ -70,24 +70,24 @@ fn Failure::text(self : Failure, locale : @i18n.Locale) -> String {
     (Japanese, AccountSignInExpired) =>
       "アカウントのログインが期限切れです。"
     (English, LocalConversationSharingUnavailable) =>
-      "Sharing unavailable in local debug console. Use MoonBit365Dev.app or the hosted console, or download."
+      "Sharing unavailable in local debug console. Use EarthshineDev.app or the hosted console, or download."
     (Spanish, LocalConversationSharingUnavailable) =>
-      "No se puede compartir en la consola local. Usa MoonBit365Dev.app o la consola web, o descarga la conversación."
+      "No se puede compartir en la consola local. Usa EarthshineDev.app o la consola web, o descarga la conversación."
     (SimplifiedChinese, LocalConversationSharingUnavailable) =>
-      "本机调试控制台不支持分享，请改用 MoonBit365Dev.app 或托管浏览器控制台，或直接下载。"
+      "本机调试控制台不支持分享，请改用 EarthshineDev.app 或托管浏览器控制台，或直接下载。"
     (TraditionalChinese, LocalConversationSharingUnavailable) =>
-      "本機偵錯主控台不支援分享，請改用 MoonBit365Dev.app 或託管瀏覽器主控台，或直接下載。"
+      "本機偵錯主控台不支援分享，請改用 EarthshineDev.app 或託管瀏覽器主控台，或直接下載。"
     (Japanese, LocalConversationSharingUnavailable) =>
-      "ローカルデバッグコンソールでは共有不可。MoonBit365Dev.app やホスト版コンソールを使うか、ダウンロードしてください。"
+      "ローカルデバッグコンソールでは共有不可。EarthshineDev.app やホスト版コンソールを使うか、ダウンロードしてください。"
     (English, LocalFileSharingUnavailable) =>
-      "Sharing unavailable in local debug console. Use MoonBit365Dev.app or the hosted console."
+      "Sharing unavailable in local debug console. Use EarthshineDev.app or the hosted console."
     (Spanish, LocalFileSharingUnavailable) =>
-      "No se puede compartir en la consola local. Usa MoonBit365Dev.app o la consola web."
+      "No se puede compartir en la consola local. Usa EarthshineDev.app o la consola web."
     (SimplifiedChinese, LocalFileSharingUnavailable) =>
-      "本机调试控制台不支持分享，请改用 MoonBit365Dev.app 或托管浏览器控制台。"
+      "本机调试控制台不支持分享，请改用 EarthshineDev.app 或托管浏览器控制台。"
     (TraditionalChinese, LocalFileSharingUnavailable) =>
-      "本機偵錯主控台不支援分享，請改用 MoonBit365Dev.app 或託管瀏覽器主控台。"
+      "本機偵錯主控台不支援分享，請改用 EarthshineDev.app 或託管瀏覽器主控台。"
     (Japanese, LocalFileSharingUnavailable) =>
-      "ローカルデバッグコンソールでは共有不可。MoonBit365Dev.app やホスト版コンソールを使用してください。"
+      "ローカルデバッグコンソールでは共有不可。EarthshineDev.app やホスト版コンソールを使用してください。"
   }
 }

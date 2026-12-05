@@ -1,7 +1,9 @@
 ///|
 #cfg(not(platform="windows"))
 async test "feedback uploads metadata and both complete files from one conversation snapshot" {
-  let root = @pathx.Path(@fs.realpath(@fs.tmpdir(prefix="seekmoon-feedback-"))).resolve()
+  let root = @pathx.Path(
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-feedback-")),
+  ).resolve()
   defer @fs.remove(root.to_string(), recursive=true)
   let previous = @sys.get_env_var("HOME")
   @sys.set_env_var("HOME", root.to_string())
@@ -37,7 +39,7 @@ async test "feedback uploads metadata and both complete files from one conversat
     dir: root.to_path(),
     packaged: true,
   })
-  let viz = root.join("seekmoon/web/viz")
+  let viz = root.join("earthshine/web/viz")
   @fs.mkdir(viz.to_string(), recursive=true)
   @fs.write_text(
     viz.join("index.html").to_string(),

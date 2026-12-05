@@ -48,7 +48,7 @@ let user_task : String = "Delete notes.txt, it is stale."
 ///|
 /// One run of the real CLI; `decision` is what the reviewer submits.
 async fn run_case(executable : String, decision~ : String) -> Unit {
-  let directory = @fs.tmpdir(prefix="openseek-approval-review-")
+  let directory = @fs.tmpdir(prefix="earthshine-approval-review-")
   defer @fs.rmdir(directory, recursive=true)
   let store_root = directory + "/store"
   let workspace = directory + "/ws"
@@ -115,7 +115,7 @@ async fn run_case(executable : String, decision~ : String) -> Unit {
           "--max-steps", "6", "--mcp-config", "", "--approval", "review", "--session",
           "parent", "--session-root", store_root, user_task,
         ],
-        extra_env={ "OPENSEEK_RETRY_ATTEMPTS": "1" },
+        extra_env={ "EARTHSHINE_RETRY_ATTEMPTS": "1" },
         stdout=child_stdout,
         stderr=child_stderr,
         cancel_handler=@process.hard_cancel(),

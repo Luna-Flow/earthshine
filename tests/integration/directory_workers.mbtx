@@ -154,7 +154,7 @@ fn main {
     fail("Usage: moon run tests/integration/directory_workers.mbtx EXE")
   }
   let executable = @fs.realpath(executable)
-  let directory = @fs.realpath(@fs.tmpdir(prefix="openseek-directory-workers-"))
+  let directory = @fs.realpath(@fs.tmpdir(prefix="earthshine-directory-workers-"))
   defer @fs.rmdir(directory, recursive=true)
   let store_root = directory + "/store"
   // A plain directory, not a repository, holding two repositories.
@@ -229,7 +229,7 @@ fn main {
           "--max-steps", "12", "--mcp-config", "", "--session", "parent", "--session-root",
           store_root, "Have workers add lib/b.txt in both repositories.",
         ],
-        extra_env={ "OPENSEEK_RETRY_ATTEMPTS": "1" },
+        extra_env={ "EARTHSHINE_RETRY_ATTEMPTS": "1" },
         stdout=child_stdout,
         stderr=child_stderr,
         cancel_handler=@process.hard_cancel(),

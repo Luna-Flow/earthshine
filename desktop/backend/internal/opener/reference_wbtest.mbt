@@ -4,7 +4,7 @@
 async test "existing files win before editor positions" {
   // `tmpdir` is unique even when Moon runs packages concurrently, unlike a
   // shared `_build` parent that several tests may try to create at once.
-  let dir = @fs.tmpdir(prefix="openseek-opener-resolution-")
+  let dir = @fs.tmpdir(prefix="earthshine-opener-resolution-")
   let base = "\{dir}/source.mbt"
   let literal = "\{base}:2738"
   @fs.write_text(base, "base", create_mode=CreateOrTruncate)
@@ -105,7 +105,7 @@ async test "existing files win before editor positions" {
 
 ///|
 async test "PDF content is recognized before the text size limit" {
-  let dir = @fs.tmpdir(prefix="openseek-opener-pdf-")
+  let dir = @fs.tmpdir(prefix="earthshine-opener-pdf-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/中文 #100%"
   @fs.write_text(
@@ -130,7 +130,7 @@ async test "PDF content is recognized before the text size limit" {
 
 ///|
 async test "raster images use browser routing regardless of name and text size limit" {
-  let dir = @fs.tmpdir(prefix="openseek-opener-images-")
+  let dir = @fs.tmpdir(prefix="earthshine-opener-images-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/image.txt"
   for

@@ -4,8 +4,8 @@ import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 // Use the compiled Rabbita application when supplied by the offline runner.
 // The default HTML fixture exercises the same state bridge in CI.
-const sample = process.env.OPENSEEK_COMPONENT_HTML
-  ? readFileSync(process.env.OPENSEEK_COMPONENT_HTML, 'utf8')
+const sample = process.env.EARTHSHINE_COMPONENT_HTML
+  ? readFileSync(process.env.EARTHSHINE_COMPONENT_HTML, 'utf8')
   : `<!doctype html><html><body><label for="serial">Sequential work</label><input id="serial" type="range" min="0" max="100" value="20"><output id="result"></output><button id="explain">Explain this speedup</button><script>
     const input=document.getElementById('serial');
     function update(){const serial=Number(input.value);document.getElementById('result').textContent=(1/(serial/100+(1-serial/100)/8)).toFixed(2)+'× faster';window.openseekArtifact?.setState('Parallel speedup · '+serial+'% sequential · 8 workers',{serial_percent:serial,workers:8});}
@@ -24,7 +24,7 @@ async function open(page, copies = 1) {
     { sequence: 3, item: { kind: 'terminal', payload: { kind: 'finished', message: answer } } },
   ];
   app.onRpc('fs.read_file', () => ({
-    kind: 'content', absolute: '/workspace/.openseek/sessions/session-1/scratch/artifact/speedup-v1.html', sig: 'fixture', content: sample,
+    kind: 'content', absolute: '/workspace/.earthshine/sessions/session-1/scratch/artifact/speedup-v1.html', sig: 'fixture', content: sample,
   }));
   await app.install(); await app.goto(); await app.openSession();
   await expect(page.getByRole('button', { name: 'Ask with current settings' }).first()).toBeVisible();
@@ -40,7 +40,7 @@ function promptIn(value) {
 }
 
 test('chart selection updates the settings sent in a follow-up', async ({ page }) => {
-  test.skip(!process.env.OPENSEEK_COMPONENT_HTML, 'requires the compiled starter');
+  test.skip(!process.env.EARTHSHINE_COMPONENT_HTML, 'requires the compiled starter');
   const { app, frame } = await open(page);
   const element = page.locator('.chat-artifact-frame').first();
   await element.scrollIntoViewIfNeeded();
@@ -56,9 +56,9 @@ test('chart selection updates the settings sent in a follow-up', async ({ page }
   await page.mouse.click(box.x + point.x, box.y + point.y);
   await expect(frame.locator('#workers')).toHaveValue('16');
   await page.getByRole('button', { name: 'Ask with current settings' }).click();
-  if (process.env.OPENSEEK_UI_CAPTURE_DIR) {
-    mkdirSync(process.env.OPENSEEK_UI_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: `${process.env.OPENSEEK_UI_CAPTURE_DIR}/unified-artifact-chart.png` });
+  if (process.env.EARTHSHINE_UI_CAPTURE_DIR) {
+    mkdirSync(process.env.EARTHSHINE_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: `${process.env.EARTHSHINE_UI_CAPTURE_DIR}/unified-artifact-chart.png` });
   }
   await page.locator('#task').fill('Explain this point');
   await page.locator('#task').press('Enter');
@@ -83,9 +83,9 @@ test('selected component state stays in the draft until the user sends it', asyn
   expect(sends(app)).toHaveLength(0);
   await frame.locator('#serial').fill('100');
   await expect(chips).toContainText('50% sequential');
-  if (process.env.OPENSEEK_UI_CAPTURE_DIR) {
-    mkdirSync(process.env.OPENSEEK_UI_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: `${process.env.OPENSEEK_UI_CAPTURE_DIR}/artifact-selected-state.png` });
+  if (process.env.EARTHSHINE_UI_CAPTURE_DIR) {
+    mkdirSync(process.env.EARTHSHINE_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: `${process.env.EARTHSHINE_UI_CAPTURE_DIR}/artifact-selected-state.png` });
   }
   await page.locator('#task').press('Enter');
   await expect.poll(() => sends(app).length).toBe(1);
@@ -180,9 +180,9 @@ test('a component question sends the confirmed snapshot, handles refusal, and pr
   });
   await dialog.locator('summary').click();
   await expect(dialog.locator('pre')).toContainText('"serial_percent": 50');
-  if (process.env.OPENSEEK_UI_CAPTURE_DIR) {
-    mkdirSync(process.env.OPENSEEK_UI_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: `${process.env.OPENSEEK_UI_CAPTURE_DIR}/artifact-followup-confirmation.png` });
+  if (process.env.EARTHSHINE_UI_CAPTURE_DIR) {
+    mkdirSync(process.env.EARTHSHINE_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: `${process.env.EARTHSHINE_UI_CAPTURE_DIR}/artifact-followup-confirmation.png` });
   }
   await dialog.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(dialog).toHaveCount(0);

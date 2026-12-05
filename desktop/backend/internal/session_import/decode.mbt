@@ -5,7 +5,7 @@ fn decode(text : String, imported : String) -> Array[Record] raise {
     @json.parse(listing) is Array(rows) &&
     !rows.is_empty() else {
     raise SessionImportError(
-      "Expected an OpenSeek conversation export JSON file.",
+      "Expected an Earthshine conversation export JSON file.",
     )
   }
   let sessions : Array[Record] = []

@@ -98,7 +98,7 @@ test('PDF controls and confirmed text selections retain structured context', asy
   const app = await setup(page);
   await openFile(app, 'report.pdf');
   await expectPdf(page);
-  await expect(page.locator('.textLayer').first()).toContainText('OpenSeek PDF preview');
+  await expect(page.locator('.textLayer').first()).toContainText('Earthshine PDF preview');
   await expect(page.locator('.pdfViewer canvas').first()).toBeVisible();
   const zoom = Number((await page.locator('.office-viewer-zoom-value').innerText()).replace('%', ''));
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
@@ -206,14 +206,14 @@ test('malformed and encrypted PDFs report failure, retry passwords, and release 
   expect(await page.evaluate(() => window.cancelledPdf.alive)).toBe(false);
   await openFile(app, 'report.pdf');
   await expectPdf(page);
-  await expect(page.locator('.textLayer').first()).toContainText('OpenSeek PDF preview');
+  await expect(page.locator('.textLayer').first()).toContainText('Earthshine PDF preview');
 });
 
 test('PDF uses the shared annotation composer with multiline scroll restore, pinned drafts, Batch, and apply', async ({ page }) => {
   const app = await setup(page);
   await openFile(app, 'report.pdf');
   await expectPdf(page);
-  const text = page.locator('.page[data-page-number="1"] [data-pdf-item]').filter({ hasText: 'OpenSeek PDF preview' }).first();
+  const text = page.locator('.page[data-page-number="1"] [data-pdf-item]').filter({ hasText: 'Earthshine PDF preview' }).first();
   const select = async (end) => text.evaluate((element, end) => {
     const range = document.createRange();
     range.setStart(element.firstChild, 0);
@@ -267,7 +267,7 @@ test('PDF uses the shared annotation composer with multiline scroll restore, pin
   await input.press('x');
   await expect(input).toHaveValue('Explain this\nx');
   await select(12);
-  await expect.poll(() => preview.getAttribute('title')).toContain('OpenSeek');
+  await expect.poll(() => preview.getAttribute('title')).toContain('Earthshine');
   await expect(input).toHaveValue('Explain this\nx');
   await preview.getByRole('checkbox').check();
   await input.press('Enter');
@@ -295,7 +295,7 @@ test('PDF uses the shared annotation composer with multiline scroll restore, pin
   const selections = [...task.matchAll(/<office_selection>([\s\S]*?)<\/office_selection>/g)].map(match => JSON.parse(match[1]));
   expect(selections).toHaveLength(2);
   expect(selections[0].comment).toBe('Explain this\nx');
-  expect(selections[0].selection.text).toBe('OpenSeek');
+  expect(selections[0].selection.text).toBe('Earthshine');
   expect(selections[0].source.reference.start.page).toBe(1);
   expect(selections[1].comment).toBe('Apply both');
 });
@@ -453,7 +453,7 @@ test('PDF element hover and a slightly moving click attach text, page and screen
   await openFile(app, 'report.pdf');
   await expectPdf(page);
   await page.getByRole('button', { name: 'Capture region', exact: true }).click();
-  const b = await hoverPdfText(page, 'OpenSeek PDF preview');
+  const b = await hoverPdfText(page, 'Earthshine PDF preview');
   const box = await page.locator('.pdf-region-capture-box').boundingBox();
   expect(Math.abs(box.x - b.x)).toBeLessThanOrEqual(3);
   expect(Math.abs(box.width - b.width)).toBeLessThanOrEqual(5);
@@ -467,12 +467,12 @@ test('PDF element hover and a slightly moving click attach text, page and screen
   await feedback.locator('textarea').press('Enter');
   await expect(page.locator('#task')).toHaveValue('');
   await expect(page.locator('.mention-chip')).toContainText('report.pdf · p. 1');
-  await expect(page.locator('.mention-chip [title]').first()).toHaveAttribute('title', /OpenSeek PDF preview[\s\S]*Rename this heading/);
+  await expect(page.locator('.mention-chip [title]').first()).toHaveAttribute('title', /Earthshine PDF preview[\s\S]*Rename this heading/);
   await page.locator('#send').click();
   await expect.poll(() => app.requests.filter(r => r.method === 'agent.start').length).toBe(1);
   const params = app.requests.find(r => r.method === 'agent.start').params;
   const selection = JSON.parse(params.task.match(/<office_selection>([\s\S]*?)<\/office_selection>/)[1]);
-  expect(selection.selection.text).toBe('OpenSeek PDF preview');
+  expect(selection.selection.text).toBe('Earthshine PDF preview');
   expect(selection.comment).toBe('Rename this heading');
   expect(selection.source.file).toBe('/workspace/docs/report.pdf');
   expect(JSON.stringify(params)).toContain('data:image/png;base64,');
@@ -482,7 +482,7 @@ test('PDF element hover and a slightly moving click attach text, page and screen
   };
   app.sessionEvents.push(event);
   app.notify('session.event', {
-    session: 'session-1', session_root: '/workspace/.openseek', sequence: event.sequence, event,
+    session: 'session-1', session_root: '/workspace/.earthshine', sequence: event.sequence, event,
   });
   const sent = page.locator('.msg.user').last();
   await expect(sent.locator('.mention-chip')).toContainText('report.pdf · p. 1');

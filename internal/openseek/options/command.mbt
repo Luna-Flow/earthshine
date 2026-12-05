@@ -26,23 +26,23 @@ fn prompt_options() -> Array[@argparse.OptionArg] {
     OptionArg(
       "system-prompt-file",
       long="system-prompt-file",
-      env="OPENSEEK_SYSTEM_PROMPT_FILE",
+      env="EARTHSHINE_SYSTEM_PROMPT_FILE",
       default_values=[""],
       about="Read the complete system prompt from this file instead of the built-in prompt.",
     ),
     OptionArg(
       "system-prompt-addendum-file",
       long="system-prompt-addendum-file",
-      env="OPENSEEK_SYSTEM_PROMPT_ADDENDUM_FILE",
+      env="EARTHSHINE_SYSTEM_PROMPT_ADDENDUM_FILE",
       default_values=[""],
       about="Append this file to the selected system prompt for prompt experiments.",
     ),
     OptionArg(
       "global-skills-dir",
       long="global-skills-dir",
-      env="OPENSEEK_GLOBAL_SKILLS_DIR",
+      env="EARTHSHINE_GLOBAL_SKILLS_DIR",
       default_values=[""],
-      about="User-level skills directory advertised alongside workspace skills; empty means $HOME/.openseek/skills, or %USERPROFILE%/.openseek/skills on Windows.",
+      about="User-level skills directory advertised alongside workspace skills; empty means $HOME/.earthshine/skills, or %USERPROFILE%/.earthshine/skills on Windows.",
     ),
     OptionArg(
       "skills-dir",
@@ -55,9 +55,9 @@ fn prompt_options() -> Array[@argparse.OptionArg] {
       "mcp-config",
       long="mcp-config",
       action=Append,
-      env="OPENSEEK_MCP_CONFIG",
+      env="EARTHSHINE_MCP_CONFIG",
       default_values=[""],
-      about="Path to a JSON file of MCP servers ({\"mcpServers\": {\"<name>\": {\"command\", \"args\", \"env\"} | {\"url\", \"headers\"}}}); each server's tools (stdio subprocess or Streamable HTTP) are offered to the agent's scripts through the tools SDK's mcp package. A skill directory may bring servers of its own in an mcp.json beside its SKILL.md. Each server connects when a script first reaches it. Repeat to merge files in order; later servers with the same name replace earlier ones. Empty values are ignored; an empty value alone loads no file, even with OPENSEEK_MCP_CONFIG set.",
+      about="Path to a JSON file of MCP servers ({\"mcpServers\": {\"<name>\": {\"command\", \"args\", \"env\"} | {\"url\", \"headers\"}}}); each server's tools (stdio subprocess or Streamable HTTP) are offered to the agent's scripts through the tools SDK's mcp package. A skill directory may bring servers of its own in an mcp.json beside its SKILL.md. Each server connects when a script first reaches it. Repeat to merge files in order; later servers with the same name replace earlier ones. Empty values are ignored; an empty value alone loads no file, even with EARTHSHINE_MCP_CONFIG set.",
     ),
   ]
 }
@@ -67,20 +67,20 @@ fn prompt_options() -> Array[@argparse.OptionArg] {
 /// `run`/`serve`/`mcp`/`sessions`. The shared agent options
 /// (`--api-key`, `--model`, …) sit on the root as globals, so every engine
 /// subcommand inherits them in any position (`openseek --api-key k run`,
-/// `openseek run --api-key k`). `subcommand_required=true` makes a bare
-/// `openseek` an error — automation has no default action; the interactive UI is
+/// `earthshine run --api-key k`). `subcommand_required=true` makes a bare
+/// `earthshine` an error — automation has no default action; the interactive UI is
 /// the separate `openseek_tui` binary. `disable_help_subcommand` keeps a `help`
 /// word from shadowing the parse. Parsed once in `dispatch`.
 pub fn root_command() -> @argparse.Command {
   Command(
-    "openseek",
+    "earthshine",
     about="DeepSeek-backed MoonBit coding agent (headless automation CLI).",
-    version="openseek \{@version.VERSION}",
+    version="earthshine \{@version.VERSION}",
     options=@cli.agent_shared_options(global=true),
     subcommands=[
       Command(
         "setup",
-        about="Install bundled rg and missing dependencies in ~/.moon and ~/.openseek.",
+        about="Install bundled rg and missing dependencies in ~/.moon and ~/.earthshine.",
       ),
       Command(
         "run",
@@ -90,7 +90,7 @@ pub fn root_command() -> @argparse.Command {
           review_deadline_option(),
           // Only `run` and `serve` build an approval channel. On the shared
           // bundle this also reached `mcp`, where it parses and then does
-          // nothing — and where an exported OPENSEEK_APPROVAL would have bound
+          // nothing — and where an exported EARTHSHINE_APPROVAL would have bound
           // commands that cannot honour it.
           approval_option(),
           // No env binding: an exported path would be inherited by every

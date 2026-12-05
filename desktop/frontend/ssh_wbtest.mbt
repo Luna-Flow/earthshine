@@ -367,7 +367,7 @@ test "SSH rejects incompatible readiness and retires the attempt before resync" 
     (
       { "protocol": @protocol.HostProtocolRevision + 1 },
       "远端为 \{@protocol.HostProtocolRevision + 1}",
-      "请更新本机 MoonBit 365",
+      "请更新本机 Earthshine",
     ),
     ({ "protocol": 0 }, "远端为 0", "请更新远端 openseek-app-server"),
     ({}, "远端未提供有效版本", "请更新远端 openseek-app-server"),

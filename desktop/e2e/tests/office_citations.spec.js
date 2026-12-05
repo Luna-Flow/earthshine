@@ -29,9 +29,9 @@ async function openAnswer(page, answer) {
 }
 
 async function capture(page, name) {
-  if (process.env.OPENSEEK_UI_CAPTURE_DIR) {
-    mkdirSync(process.env.OPENSEEK_UI_CAPTURE_DIR, { recursive: true });
-    await page.screenshot({ path: join(process.env.OPENSEEK_UI_CAPTURE_DIR, name) });
+  if (process.env.EARTHSHINE_UI_CAPTURE_DIR) {
+    mkdirSync(process.env.EARTHSHINE_UI_CAPTURE_DIR, { recursive: true });
+    await page.screenshot({ path: join(process.env.EARTHSHINE_UI_CAPTURE_DIR, name) });
   }
 }
 

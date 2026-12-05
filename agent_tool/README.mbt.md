@@ -1,6 +1,6 @@
 # Agent Tool
 
-This package defines OpenSeek's local tool boundary: parsed tool calls, tool
+This package defines Earthshine's local tool boundary: parsed tool calls, tool
 definitions, executor wrappers, registries, typed output, and explicit
 agent-loop control actions.
 

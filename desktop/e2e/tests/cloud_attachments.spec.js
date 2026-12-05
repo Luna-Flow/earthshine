@@ -37,7 +37,7 @@ class AttachmentHarness extends CloudHarness {
     this.imports.push(record);
     if (this.pauseImport) await this.pauseImport;
     if (this.importStatus !== 200) return json({}, this.importStatus);
-    return json({ path: `.openseek/attachments/fixture-${this.imports.length}/${body.source.name}` });
+    return json({ path: `.earthshine/attachments/fixture-${this.imports.length}/${body.source.name}` });
   }
 }
 
@@ -70,7 +70,7 @@ test('blank Cloud keeps confirmed files and image bytes in memory until first Se
   expect(cloud.imports[1].source.data_base64).toBe(png);
   const content = JSON.parse(messages(cloud)[0].body).command.content;
   expect(content[0]).toMatchObject({ type: 'text' });
-  expect(content[0].text).toContain('.openseek/attachments/fixture-1/report.pdf');
+  expect(content[0].text).toContain('.earthshine/attachments/fixture-1/report.pdf');
   expect(content[0].text).toContain('Inspect the attachments');
   expect(content[1]).toEqual({ type: 'image', media_type: 'image/png', data: png });
   await expect(page.locator('.composer-image')).toHaveCount(0);
@@ -100,7 +100,7 @@ test('existing Cloud documents use Upload confirmation and retain bytes after a 
   expect(cloud.imports[0].source).toEqual(cloud.imports[1].source);
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(() => messages(cloud).length).toBe(1);
-  expect(JSON.parse(messages(cloud)[0].body).command.content).toContain('.openseek/attachments/fixture-2/report.pdf');
+  expect(JSON.parse(messages(cloud)[0].body).command.content).toContain('.earthshine/attachments/fixture-2/report.pdf');
   expect(creations(cloud)).toHaveLength(0);
 });
 

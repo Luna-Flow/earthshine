@@ -2,7 +2,7 @@ import { test, expect } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 const method = 'fs.materialize_semantic_selection';
-const path = '.openseek/agent-context/semantic-search/selection.jsonl';
+const path = '.earthshine/agent-context/semantic-search/selection.jsonl';
 const codexModels = [{ id: 'gpt-5.4-codex', displayName: 'GPT-5.4 Codex', isDefault: true,
   defaultReasoningEffort: 'medium', supportedReasoningEfforts: [{ reasoningEffort: 'medium', description: 'Balanced' }] }];
 

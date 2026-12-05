@@ -120,7 +120,7 @@ for (const mode of ['Cloud', 'Local']) {
     expect(app.hostRequests.filter(r => r.method === 'session.share')).toHaveLength(0);
     for (const [index, body] of posts.entries()) {
       expect(local ? body.metadata : body).toEqual({ message: index === 1 ? retry : message, environment: {
-        client: local ? 'desktop' : 'browser', app_version: local ? expect.any(String) : process.env.SEEKMOON_BROWSER_RELEASE || 'unknown',
+        client: local ? 'desktop' : 'browser', app_version: local ? expect.any(String) : process.env.EARTHSHINE_BROWSER_RELEASE || 'unknown',
         platform: expect.any(String), locale: expect.any(String), user_agent: expect.any(String),
       } });
       if (local) {

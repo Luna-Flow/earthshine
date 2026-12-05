@@ -1,5 +1,5 @@
 ///|
-/// `openseek run [TASK…]` — a headless one-shot agent run: the answer on
+/// `earthshine run [TASK…]` — a headless one-shot agent run: the answer on
 /// stdout, minimal progress on stderr. With
 /// `--input-format json` it reads one request from stdin instead, and with
 /// `--kind` it runs a preset; see docs/run-result.md.
@@ -226,7 +226,7 @@ async fn run_general(
       guard @cli.resolve_api_key(model, matches) is Some(api_key) else {
         fail("an API key is required for \{model}: pass --api-key")
       }
-      let session_scratch_dir = @fs.tmpdir(prefix="openseek-session-")
+      let session_scratch_dir = @fs.tmpdir(prefix="earthshine-session-")
       defer @async.protect_from_cancel(() => {
         @fs.remove(session_scratch_dir, recursive=true)
       })

@@ -37,5 +37,5 @@ decoding arbitrary OS filenames may be lossy.
 Run the package tests with `moon test env --target native` and
 `moon test env --target wasm`. Setting `MOONBIT_ASYNC_CHECK_FD_LEAK=1` enables
 moonrun's host resource leak checks. Relocation probes can set
-`OPENSEEK_TEST_CURRENT_EXE` and `OPENSEEK_TEST_CURRENT_EXE_DIR` to assert exact
+`EARTHSHINE_TEST_CURRENT_EXE` and `EARTHSHINE_TEST_CURRENT_EXE_DIR` to assert exact
 paths when launching a copied test artifact from another directory.

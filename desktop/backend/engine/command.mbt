@@ -1,17 +1,17 @@
 ///|
-const DefaultEngine = "openseek"
+const DefaultEngine = "earthshine"
 
 ///|
 #cfg(platform="windows")
-const PackagedEnginePath = "seekmoon/bin/openseek.exe"
+const PackagedEnginePath = "earthshine/bin/earthshine.exe"
 
 ///|
 #cfg(not(platform="windows"))
-const PackagedEnginePath = "seekmoon/bin/openseek"
+const PackagedEnginePath = "earthshine/bin/earthshine"
 
 ///|
 async test "development engine falls back to PATH when the Moon output is absent" {
-  let root : @pathx.Path = @fs.tmpdir(prefix="openseek-missing-engine-")
+  let root : @pathx.Path = @fs.tmpdir(prefix="earthshine-missing-engine-")
   defer @fs.remove(root.to_string(), recursive=true)
   let resources = root.join("desktop")
   @fs.mkdir(resources.to_string(), recursive=true)

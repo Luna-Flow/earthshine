@@ -2,13 +2,13 @@
 test "cli parses env backed options and task" {
   let parsed = @testkit.run_matches(argv=["write", "MoonBit"], env={
     "DEEPSEEK": "test-key",
-    "OPENSEEK_MODEL": "deepseek-v4-pro",
-    "OPENSEEK_API_URL": "https://proxy.example/v1/chat/completions",
-    "OPENSEEK_MAX_STEPS": "120",
-    "OPENSEEK_SYSTEM_PROMPT_FILE": "/tmp/prompt-a.md",
-    "OPENSEEK_SYSTEM_PROMPT_ADDENDUM_FILE": "/tmp/prompt-b.md",
-    "OPENSEEK_RETRY_ATTEMPTS": "4",
-    "OPENSEEK_RETRY_BACKOFF_MS": "25",
+    "EARTHSHINE_MODEL": "deepseek-v4-pro",
+    "EARTHSHINE_API_URL": "https://proxy.example/v1/chat/completions",
+    "EARTHSHINE_MAX_STEPS": "120",
+    "EARTHSHINE_SYSTEM_PROMPT_FILE": "/tmp/prompt-a.md",
+    "EARTHSHINE_SYSTEM_PROMPT_ADDENDUM_FILE": "/tmp/prompt-b.md",
+    "EARTHSHINE_RETRY_ATTEMPTS": "4",
+    "EARTHSHINE_RETRY_BACKOFF_MS": "25",
   })
   let (model, _, api_url) = @options.agent_settings(parsed)
   assert_true(model is Deepseek(V4Pro))

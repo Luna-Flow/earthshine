@@ -100,7 +100,7 @@ shows where steps and tokens went to waste):
 
 - [x] **Expose thinking controls.** `run_with_runtime` hardcoded max-effort
   thinking; make it an engine flag (`--thinking no|high|max`) and a TUI
-  pass-through. *(Done: `OPENSEEK_THINKING` is env-backed on both binaries and
+  pass-through. *(Done: `EARTHSHINE_THINKING` is env-backed on both binaries and
   threaded through `@agent.run*` as an optional param with max as the default.)*
 - [x] **Auto-compaction — deferred, reframed as a context-ceiling guard.**
   Compaction exists only as the manual `--session-compact-*` flow.
@@ -137,9 +137,9 @@ shows where steps and tokens went to waste):
   `<engine> --help` on every TUI launch; cache the result per engine path
   (mtime-keyed) or accept the first spawn failing fast instead.
 - [x] **Skills: advertise markdown playbooks, load on demand.** *(Done:
-  workspace `.openseek/skills` plus a user-level library — default
-  `$HOME/.openseek/skills`, override `--global-skills-dir` /
-  `OPENSEEK_GLOBAL_SKILLS_DIR`, workspace shadows global by name — are
+  workspace `.earthshine/skills` plus a user-level library — default
+  `$HOME/.earthshine/skills`, override `--global-skills-dir` /
+  `EARTHSHINE_GLOBAL_SKILLS_DIR`, workspace shadows global by name — are
   listed name/description/path in a `## Skills` prompt section; bodies load
   through the `@builtin/read.mbtx` workflow. Effectiveness A/B (2026-06-11, 5 flash
   trials per arm, marketplace `anthropics/skills` brand-guidelines skill,
@@ -148,7 +148,7 @@ shows where steps and tokens went to waste):
   control hit the palette 0/5; negative control — skill advertised, haiku
   task — read it 0/5, so the listing does not pollute unrelated tasks.
   Listing cost ~1 line/skill; the matched read added one step. Eval
-  harnesses pin `OPENSEEK_GLOBAL_SKILLS_DIR` into the trial workspace so a
+  harnesses pin `EARTHSHINE_GLOBAL_SKILLS_DIR` into the trial workspace so a
   developer's personal library never leaks into trials.)* Follow-ups: TUI
   surfacing of available skills, multi-skill libraries under noisier tasks.
 
@@ -204,9 +204,9 @@ Follow-ups for the `events.jsonl` web viewer (`viz`, `inspect`,
 `cmd/viz_app`, `web/`).
 
 - [ ] **Smarter `--session-root` default discovery.** The default is the
-  relative `.openseek`, resolved against the server's cwd; `moon run
-  inspect` uses the module root as cwd (no `.openseek` there), so the
-  no-arg case shows nothing. Walk up from cwd to the nearest `.openseek`
+  relative `.earthshine`, resolved against the server's cwd; `moon run
+  inspect` uses the module root as cwd (no `.earthshine` there), so the
+  no-arg case shows nothing. Walk up from cwd to the nearest `.earthshine`
   (like git finds `.git`) so the default "just works" from a subdirectory.
 - [ ] **Optional self-contained binary for distribution.** Today the server
   serves `web/index.html` from disk and auto-locates the built `viz_app.js`

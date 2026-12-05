@@ -38,7 +38,7 @@ async test "manifest error rejects generated mbti files" {
 
 ///|
 async test "manifest error rejects new moon.mod.json" {
-  @vfs.with_tmpdir(prefix="openseek-edit-manifest-error-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-manifest-error-", dir => {
     let path = "\{dir}/moon.mod.json"
     let error = @manifest_error.write_error(path, "{}")
     guard error is Some(message) else { fail("expected manifest error") }
@@ -48,7 +48,7 @@ async test "manifest error rejects new moon.mod.json" {
 
 ///|
 async test "manifest error allows existing moon.mod.json" {
-  @vfs.with_tmpdir(prefix="openseek-edit-manifest-error-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-manifest-error-", dir => {
     let path = "\{dir}/moon.mod.json"
     @vfs.FileSystem({ "moon.mod.json": "{}" }).write_to(dir)
     let error = @manifest_error.write_error(path, "{}")

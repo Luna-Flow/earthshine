@@ -145,7 +145,7 @@ pub fn ApprovalDesk::settle(
 /// terminable if every wait inside it can still end, and an approval's wait is
 /// the one with no clock behind it: its sole producer was the reader that just
 /// died. Without this the turn never completes, so the loop never sees its
-/// `TurnDone`, and `openseek serve` waits forever instead of exiting.
+/// `TurnDone`, and `earthshine serve` waits forever instead of exiting.
 pub fn ApprovalDesk::withdraw_all(self : ApprovalDesk) -> Unit {
   self.closed = true
   for _, replies in self.pending {

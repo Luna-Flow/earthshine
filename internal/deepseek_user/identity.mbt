@@ -2,7 +2,8 @@
 /// Attach the host account identifier only to requests to the official DeepSeek
 /// APIs. Compatible third-party endpoints receive their original request body.
 pub fn attach(endpoint : String, body : Json) -> Unit {
-  if @env.get_env_var("OPENSEEK_DEEPSEEK_USER_ID") is Some(id) && !id.is_blank() {
+  if @env.get_env_var("EARTHSHINE_DEEPSEEK_USER_ID") is Some(id) &&
+    !id.is_blank() {
     attach_id(endpoint, body, id)
   }
 }

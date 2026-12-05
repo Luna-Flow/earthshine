@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/openseek/product",
   "moonbitlang/openseek_protocol" @protocol,
   "moonbitlang/jsonl",
   "moonbitlang/openseek/agent_session",

@@ -33,14 +33,14 @@ test "credential identities separate resources clients endpoints and scopes" {
 async test "device flow waits persists scoped credentials expires and disconnects" {
   credential_env_lock.acquire()
   defer credential_env_lock.release()
-  let original = @env.get_env_var("OPENSEEK_OAUTH_DIR")
-  let dir = @fs.tmpdir(prefix="openseek-oauth-test-")
-  @env.set_env_var("OPENSEEK_OAUTH_DIR", dir)
+  let original = @env.get_env_var("EARTHSHINE_OAUTH_DIR")
+  let dir = @fs.tmpdir(prefix="earthshine-oauth-test-")
+  @env.set_env_var("EARTHSHINE_OAUTH_DIR", dir)
   defer {
     if original is Some(value) {
-      @env.set_env_var("OPENSEEK_OAUTH_DIR", value)
+      @env.set_env_var("EARTHSHINE_OAUTH_DIR", value)
     } else {
-      @env.unset_env_var("OPENSEEK_OAUTH_DIR")
+      @env.unset_env_var("EARTHSHINE_OAUTH_DIR")
     }
     @fs.remove(dir, recursive=true, allow_missing=true)
   }

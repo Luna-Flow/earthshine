@@ -5,7 +5,10 @@ extern "C" fn link_host_subsystem() = "moonbit365_link_host_subsystem"
 ///|
 fn main {
   link_host_subsystem()
-  if @env.get_env_var("SEEKMOON_ASKPASS") == Some("1") {
+  // Legacy OPENSEEK_*/SEEKMOON_* variables count as their EARTHSHINE_* names
+  // from here on, including the ones the argument parser below reads.
+  @product.adopt_legacy_env()
+  if @env.get_env_var("EARTHSHINE_ASKPASS") == Some("1") {
     @ssh.askpass_main()
     return
   }
@@ -38,7 +41,7 @@ fn main {
     ..write_object_field("message", "start")
     ..write_object_field(
       "log_path",
-      @env.get_env_var("OPENSEEK_DESKTOP_LOG").unwrap_or(""),
+      @env.get_env_var("EARTHSHINE_DESKTOP_LOG").unwrap_or(""),
     )
     .write_object_end()
   }
@@ -46,6 +49,10 @@ fn main {
   // the user's login-shell environment (PATH, custom variables) onto this
   // process before anything downstream — engine, LSP, mbtx snippets — spawns.
   @shellenv.apply_login_shell_env(executable)
+  // The login shell may export legacy variables too; read them under their
+  // new names, then move `~/.openseek` to `~/.earthshine` before any service
+  // touches it.
+  @product.start()
   // Proton knows where this host's files are; everything below is told.
   let resources : @resources.Resources = {
     dir: @proton.resource_dir(),
@@ -58,7 +65,7 @@ fn main {
   let external_links = @extension.ExternalLinkOpener()
   let app = @proton.App(
     WindowConfig(
-      "MoonBit 365",
+      "Earthshine",
       Asset(frontend_entry),
       width=1120,
       height=760,
@@ -365,7 +372,7 @@ fn main {
       // the forwarding in its own log, the running instance's window comes
       // to the front, and this process ends.
       println(
-        "MoonBit 365 is already running; its window was brought to the front. Quit it first, or start this one with --no-single-instance to use a temporary browser profile.",
+        "Earthshine is already running; its window was brought to the front. Quit it first, or start this one with --no-single-instance to use a temporary browser profile.",
       )
     }
     if @xlog.info() is Some(event) {
@@ -460,24 +467,24 @@ fn main {
 /// the parsed `Matches`.
 let command : @argparse.Command = Command(
   "seekmoon",
-  about="The MoonBit 365 desktop host.",
+  about="The Earthshine desktop host.",
   options=[
     OptionArg(
       "relay-url",
       long="relay-url",
-      env="OPENSEEK_RELAY_URL",
+      env="EARTHSHINE_RELAY_URL",
       about="Development override: the relay's /v1/tunnel WebSocket URL. Together with --device-token it bypasses sign-in.",
     ),
     OptionArg(
       "device-token",
       long="device-token",
-      env="OPENSEEK_DEVICE_TOKEN",
+      env="EARTHSHINE_DEVICE_TOKEN",
       about="Development override: the secret that keeps this machine's device id stable at the relay.",
     ),
     OptionArg(
       "device-name",
       long="device-name",
-      env="OPENSEEK_DEVICE_NAME",
+      env="EARTHSHINE_DEVICE_NAME",
       default_values=["desktop"],
       about="How the relay's status page labels this device under the development override.",
     ),
@@ -489,7 +496,7 @@ let command : @argparse.Command = Command(
     FlagArg(
       "single-instance",
       long="single-instance",
-      env="OPENSEEK_DESKTOP_SINGLE_INSTANCE",
+      env="EARTHSHINE_DESKTOP_SINGLE_INSTANCE",
       negatable=true,
       about="Use one release instance and a persistent browser profile. Enabled by default; --no-single-instance uses a temporary profile. Development builds always use temporary profiles.",
     ),
@@ -534,9 +541,9 @@ fn single_instance_wanted(
 
 ///|
 /// The development relay override, all-or-nothing: `--relay-url`
-/// (OPENSEEK_RELAY_URL, the relay's `/v1/tunnel` WebSocket URL) and
-/// `--device-token` (OPENSEEK_DEVICE_TOKEN, the secret that keeps this
-/// machine's device id stable); `--device-name` (OPENSEEK_DEVICE_NAME) labels
+/// (EARTHSHINE_RELAY_URL, the relay's `/v1/tunnel` WebSocket URL) and
+/// `--device-token` (EARTHSHINE_DEVICE_TOKEN, the secret that keeps this
+/// machine's device id stable); `--device-name` (EARTHSHINE_DEVICE_NAME) labels
 /// the device on the relay's status page. When set it bypasses sign-in
 /// entirely.
 fn relay_settings(matches : @argparse.Matches) -> @auth.ConnectorConfig? {

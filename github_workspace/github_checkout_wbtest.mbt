@@ -1,6 +1,6 @@
 ///|
 async test "current PR status skips GitHub for a local checkout without remotes" {
-  let dir = @fs.tmpdir(prefix="openseek-local-pr-status-")
+  let dir = @fs.tmpdir(prefix="earthshine-local-pr-status-")
   let repo = git_test_repo(dir)
   let _ = {
     defer git_test_cleanup(dir)
@@ -128,7 +128,7 @@ async test "checkout failures travel as data instead of redacted Proton errors" 
 ///|
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "checkout choices preserve edits until chosen and stash retains index and untracked files" {
-  let dir = @fs.tmpdir(prefix="openseek-checkout-choices-")
+  let dir = @fs.tmpdir(prefix="earthshine-checkout-choices-")
   let repo = git_test_repo(dir)
   let _ = {
     defer git_test_cleanup(dir)
@@ -225,7 +225,7 @@ async fn git_test_cleanup(dir : String) -> Unit nocancel {
 ///|
 async fn git_test_commit(dir : String, message : String) -> Unit {
   git_test_run(dir, [
-    "-c", "user.name=OpenSeek Test", "-c", "user.email=openseek@example.invalid",
+    "-c", "user.name=Earthshine Test", "-c", "user.email=openseek@example.invalid",
     "-c", "commit.gpgSign=false", "commit", "--quiet", "-m", message,
   ])
 }

@@ -187,7 +187,7 @@ fn State::loading_context(self : State, force_skills : Bool) -> State {
 ///|
 /// Root-owned file-index facts needed by the shared composer. Codex adds only
 /// its channel identity; the component performs the same file and symbol
-/// searches as OpenSeek and Ctrl+P. The model chip is root-built because it
+/// searches as Earthshine and Ctrl+P. The model chip is root-built because it
 /// is the one control that can leave this package: on a composing draft it
 /// offers the other agent's models too.
 pub(all) struct ComposerContext {
@@ -218,7 +218,7 @@ fn State::composer_identity(
 
 ///|
 /// Validate a component action against the task currently selected on the
-/// Codex page. The Codex composer is a separate instance from OpenSeek's, but
+/// Codex page. The Codex composer is a separate instance from Earthshine's, but
 /// delayed DOM actions still carry an exact thread id and cannot retarget a
 /// newly selected task.
 pub fn State::accepts_composer_identity(
@@ -406,7 +406,7 @@ pub fn State::composer_input(
         prompt: None,
       },
     ],
-    // Codex runs its own shell tools; `!` mode is OpenSeek's.
+    // Codex runs its own shell tools; `!` mode is Earthshine's.
     shell_available: false,
     history: [],
     root: self

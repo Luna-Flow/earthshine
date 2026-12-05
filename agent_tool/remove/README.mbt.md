@@ -73,7 +73,7 @@ test "remove tool advertises the expected schema" {
 ```moonbit check
 ///|
 async test "remove deletes an agent-created file through the registry" {
-  @vfs.with_tmpdir(prefix="openseek-remove-readme-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-remove-readme-", dir => {
     let path = "\{dir}/scratch.mbt"
     @vfs.FileSystem({ "scratch.mbt": "pub fn f() -> Int { 1 }\n" }).write_to(
       dir,
@@ -110,7 +110,7 @@ async test "remove deletes an agent-created file through the registry" {
 ```moonbit check
 ///|
 async test "remove refuses an existing file without an approval channel" {
-  @vfs.with_tmpdir(prefix="openseek-remove-readme-refuse-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-remove-readme-refuse-", dir => {
     let path = "\{dir}/lib.mbt"
     @vfs.FileSystem({ "lib.mbt": "pub fn g() -> Int { 0 }\n" }).write_to(dir)
     // An empty file-state map: the agent never created this file this session.

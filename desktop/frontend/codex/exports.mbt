@@ -11,7 +11,7 @@
 /// Test seam for `desktop/frontend` tests: `approval_mode_wbtest.mbt` ("a
 /// started Codex turn closes the shell-owned approval menu"),
 /// `browser_annotation.mbt` ("browser picks attach to the Codex composer
-/// without changing the OpenSeek draft"), `chats_wbtest.mbt` ("managed Codex
+/// without changing the Earthshine draft"), `chats_wbtest.mbt` ("managed Codex
 /// chats are excluded from Chat and Work lists", "navigation does not restore
 /// retired standalone Codex conversations"), `cloud_chat_wbtest.mbt` ("Codex
 /// projection cannot use the remembered Cloud transcript or its capability
@@ -32,7 +32,7 @@ pub fn State::from_thread_snapshot(value : Json) -> State {
 /// Test seam for `desktop/frontend` tests: `console.mbt` ("account changes
 /// retire focused host mirrors before the new roster answers") and
 /// `update.mbt` ("Codex editor comments use annotation context, not textarea
-/// text or OpenSeek chat").
+/// text or Earthshine chat").
 pub fn State::draft_text(self : State) -> String {
   self.draft
 }

@@ -20,8 +20,8 @@ async fn resolve_rejected(
 
 ///|
 async test "language paths accept frontend resource roots and reject escapes" {
-  let root = @fs.tmpdir(prefix="openseek-language-root-")
-  let outside = @fs.tmpdir(prefix="openseek-language-outside-")
+  let root = @fs.tmpdir(prefix="earthshine-language-root-")
+  let outside = @fs.tmpdir(prefix="earthshine-language-outside-")
   defer (@fs.remove(outside, recursive=true) catch { _ => () })
   defer (@fs.remove(root, recursive=true) catch { _ => () })
   @fs.mkdir("\{root}/src", recursive=true)

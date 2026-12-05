@@ -20,7 +20,7 @@ async fn execute(arguments : Json) -> @agent_tool.ToolAction {
 
 ///|
 async test "write resolves relative paths under the workspace root" {
-  @vfs.with_tmpdir(prefix="openseek-write-workspace-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-workspace-", dir => {
     let result = run_write(@write.definition(workspace_root=dir), {
       "path": "note.txt",
       "content": "workspace",
@@ -130,7 +130,7 @@ async test "write records an overwrite of a pre-existing file as Modified" {
 
 ///|
 async test "a write scope confines write to its allowed paths" {
-  @vfs.with_tmpdir(prefix="openseek-write-scope-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-scope-", dir => {
     @vfs.FileSystem({ "lib/keep.txt": "k\n" }).write_to(dir)
     let scope = @write_scope.WriteScope::create(root=dir, allowed_paths=["lib"])
     let tool = @write.definition(workspace_root=dir, write_scope=scope)
@@ -232,7 +232,7 @@ async test "write accepts empty content" {
 
 ///|
 async test "write rejects new legacy moon.mod.json" {
-  @vfs.with_tmpdir(prefix="openseek-write-manifest-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-manifest-", dir => {
     let path = "\{dir}/moon.mod.json"
     let result = execute({ "path": path, "content": "{\"name\":\"legacy\"}" })
     guard result is Respond(output) else { fail("expected Respond") }
@@ -243,7 +243,7 @@ async test "write rejects new legacy moon.mod.json" {
 
 ///|
 async test "write rejects json style moon.mod" {
-  @vfs.with_tmpdir(prefix="openseek-write-manifest-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-manifest-", dir => {
     let path = "\{dir}/moon.mod"
     let result = execute({ "path": path, "content": "{\"name\":\"bad\"}" })
     guard result is Respond(output) else { fail("expected Respond") }
@@ -254,7 +254,7 @@ async test "write rejects json style moon.mod" {
 
 ///|
 async test "write rejects generated mbti files" {
-  @vfs.with_tmpdir(prefix="openseek-write-manifest-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-manifest-", dir => {
     let path = "\{dir}/pkg.generated.mbti"
     @vfs.FileSystem({ "pkg.generated.mbti": "old interface" }).write_to(dir)
     let result = execute({ "path": path, "content": "new interface" })
@@ -331,7 +331,7 @@ async test "write rejects overwriting pre-existing source through a symlink" {
 /// content land in the real `moon.pkg` (the write would otherwise follow the
 /// link and truncate it). The existing manifest is left untouched.
 async test "write parse-gates manifest content written through a symlink" {
-  @vfs.with_tmpdir(prefix="openseek-write-manifest-link-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-manifest-link-", dir => {
     let manifest = "\{dir}/moon.pkg"
     let original = "import {}\n"
     @fs.write_text(manifest, original, create_mode=CreateOrTruncate)
@@ -352,7 +352,7 @@ async test "write parse-gates manifest content written through a symlink" {
 /// a valid dummy (`import {}`) still writes (see the parent-directories test) —
 /// invalid syntax is. A bare `x` is not a valid package statement.
 async test "write parse-gates a malformed moon.pkg" {
-  @vfs.with_tmpdir(prefix="openseek-write-manifest-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-manifest-", dir => {
     let path = "\{dir}/moon.pkg"
     let result = execute({ "path": path, "content": "x" })
     guard result is Respond(output) else { fail("expected Respond") }
@@ -366,7 +366,7 @@ async test "write parse-gates a malformed moon.pkg" {
 /// tmpdir exercises the reject, the opt-out, and the `.mbt.md` doc path (whose
 /// checked fenced blocks are now gated too).
 async test "write gates .mbt content through moonc before writing" {
-  @vfs.with_tmpdir(prefix="openseek-write-gate-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-write-gate-", dir => {
     // Broken .mbt: rejected, nothing on disk (not even parent dirs).
     let broken = execute({
       "path": "\{dir}/lib/broken.mbt",

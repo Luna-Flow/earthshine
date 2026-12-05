@@ -16,7 +16,7 @@ fn split_composed_prompt(prompt : String) -> (String, String) raise {
 async test "environment section names the cwd and appends the layout outline" {
   let parsed = @testkit.run_matches(argv=["write", "MoonBit"], env={
     "DEEPSEEK": "test-key",
-    "OPENSEEK_GLOBAL_SKILLS_DIR": "no-global-skills",
+    "EARTHSHINE_GLOBAL_SKILLS_DIR": "no-global-skills",
   })
   let (_, section) = split_composed_prompt(
     @setup.configured_system_prompt(parsed, Deepseek(V4Flash)),
@@ -44,7 +44,7 @@ async test "environment section reports empty directory layout" {
   @vfs.with_tmpdir(root => {
     let parsed = @testkit.run_matches(argv=["write", "MoonBit"], env={
       "DEEPSEEK": "test-key",
-      "OPENSEEK_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
+      "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
     })
     let (_, section) = split_composed_prompt(
       @setup.configured_system_prompt(
@@ -83,7 +83,7 @@ async test "environment section inline snapshot for deterministic layout" {
     let resolved_root = @fs.realpath(root)
     let parsed = @testkit.run_matches(argv=["write", "MoonBit"], env={
       "DEEPSEEK": "test-key",
-      "OPENSEEK_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
+      "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
     })
     let (_, section) = split_composed_prompt(
       @setup.configured_system_prompt(
@@ -110,7 +110,7 @@ async test "environment section inline snapshot for deterministic layout" {
 
 ///|
 async test "configured system prompt can replace and append files" {
-  @vfs.with_tmpdir(prefix="openseek-prompt-config-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-prompt-config-", dir => {
     let prompt_path = "\{dir}/prompt.md"
     let addendum_path = "\{dir}/addendum.md"
     @fs.write_text(prompt_path, "base prompt\n", create_mode=CreateOrTruncate)
@@ -121,11 +121,11 @@ async test "configured system prompt can replace and append files" {
         "write", "MoonBit",
       ],
       // The pinned global-skills dir keeps the exact-text assertion below
-      // machine-independent: without it, a developer's ~/.openseek/skills
+      // machine-independent: without it, a developer's ~/.earthshine/skills
       // would append a ## Skills section (Codex review).
       env={
         "DEEPSEEK": "test-key",
-        "OPENSEEK_GLOBAL_SKILLS_DIR": "\{dir}/no-global-skills",
+        "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{dir}/no-global-skills",
       },
     )
     // Environment last: base and addendum form the cache-shared prefix; the
@@ -139,7 +139,7 @@ async test "configured system prompt can replace and append files" {
 
 ///|
 async test "configured system prompt advertises global skills" {
-  @vfs.with_tmpdir(prefix="openseek-global-skills-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-global-skills-", dir => {
     @fs.mkdir("\{dir}/skills", recursive=true)
     @fs.write_text(
       "\{dir}/skills/release.md",
@@ -158,7 +158,7 @@ async test "configured system prompt advertises global skills" {
       argv=["--system-prompt-file", prompt_path, "write", "MoonBit"],
       env={
         "DEEPSEEK": "test-key",
-        "OPENSEEK_GLOBAL_SKILLS_DIR": "\{dir}/skills",
+        "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{dir}/skills",
       },
     )
     let prompt = @setup.configured_system_prompt(parsed, Deepseek(V4Flash))
@@ -173,16 +173,16 @@ async test "configured system prompt advertises global skills" {
 
 ///|
 async test "configured system prompt uses the selected workspace root" {
-  @vfs.with_tmpdir(prefix="openseek-prompt-workspace-", workspace => {
+  @vfs.with_tmpdir(prefix="earthshine-prompt-workspace-", workspace => {
     let real_workspace = @fs.realpath(workspace)
     @fs.write_text(
       "\{workspace}/prompt.md",
       "workspace prompt\n",
       create_mode=CreateOrTruncate,
     )
-    @fs.mkdir("\{workspace}/.openseek/skills", recursive=true)
+    @fs.mkdir("\{workspace}/.earthshine/skills", recursive=true)
     @fs.write_text(
-      "\{workspace}/.openseek/skills/release.md",
+      "\{workspace}/.earthshine/skills/release.md",
       (
         #|---
         #|name: release
@@ -198,7 +198,7 @@ async test "configured system prompt uses the selected workspace root" {
       ],
       env={
         "DEEPSEEK": "test-key",
-        "OPENSEEK_GLOBAL_SKILLS_DIR": "\{workspace}/no-global-skills",
+        "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{workspace}/no-global-skills",
       },
     )
     let prompt = @setup.configured_system_prompt(
@@ -210,7 +210,7 @@ async test "configured system prompt uses the selected workspace root" {
     assert_true(prompt.contains("Working directory: \{real_workspace}"))
     assert_true(
       prompt.contains(
-        "release — Cut a workspace release. (file: \{real_workspace}/.openseek/skills/release.md)",
+        "release — Cut a workspace release. (file: \{real_workspace}/.earthshine/skills/release.md)",
       ),
     )
   })
@@ -233,7 +233,7 @@ async test "configured system prompt uses the selected built-in prompt" {
 
 ///|
 async test "skills directories are advertised, shadowed by the user-level library" {
-  @vfs.with_tmpdir(prefix="openseek-skills-dirs-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-skills-dirs-", dir => {
     for skill in ["host/seekmoon", "host/release", "global/release"] {
       @fs.mkdir("\{dir}/\{skill}", recursive=true)
       @fs.write_text(
@@ -246,7 +246,7 @@ async test "skills directories are advertised, shadowed by the user-level librar
       argv=["--skills-dir", "\{dir}/host", "write", "MoonBit"],
       env={
         "DEEPSEEK": "test-key",
-        "OPENSEEK_GLOBAL_SKILLS_DIR": "\{dir}/global",
+        "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{dir}/global",
       },
     )
     let skills = @setup.skill_library(parsed, workspace_root=dir)
@@ -259,27 +259,27 @@ async test "skills directories are advertised, shadowed by the user-level librar
 
 ///|
 async test "configured system prompt injects MEMORY.md after AGENTS.md and before Skills" {
-  @vfs.with_tmpdir(prefix="openseek-memory-order-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-memory-order-", root => {
     @fs.write_text(
       "\{root}/AGENTS.md",
       "repo rules",
       create_mode=CreateOrTruncate,
     )
-    @fs.mkdir("\{root}/.openseek/memory", recursive=true)
+    @fs.mkdir("\{root}/.earthshine/memory", recursive=true)
     @fs.write_text(
-      "\{root}/.openseek/memory/MEMORY.md",
+      "\{root}/.earthshine/memory/MEMORY.md",
       "- Prefer native tests first (topics/testing.md)",
       create_mode=CreateOrTruncate,
     )
-    @fs.mkdir("\{root}/.openseek/skills/demo", recursive=true)
+    @fs.mkdir("\{root}/.earthshine/skills/demo", recursive=true)
     @fs.write_text(
-      "\{root}/.openseek/skills/demo/SKILL.md",
+      "\{root}/.earthshine/skills/demo/SKILL.md",
       "---\nname: demo\ndescription: Demo skill\n---\nsteps\n",
       create_mode=CreateOrTruncate,
     )
     let parsed = @testkit.run_matches(argv=["write", "MoonBit"], env={
       "DEEPSEEK": "test-key",
-      "OPENSEEK_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
+      "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
     })
     let prompt = @setup.configured_system_prompt(
       parsed,

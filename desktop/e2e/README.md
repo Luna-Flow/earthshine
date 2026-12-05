@@ -103,11 +103,11 @@ component cases plus five state/composer flows. Six file-preview cases use a
 self-contained HTML fixture. Run `npm run test:artifact-offline` or
 `just desktop-test-artifacts`.
 
-For explicit live-model acceptance, see `tests/integration/README.md`. Given its generated page, `OPENSEEK_LIVE_COMPONENT_HTML=... node --test desktop/e2e/artifact-generation-live.test.mjs` independently tests the retained source and browser behavior. Set `OPENSEEK_LIVE_SELECTION_OUT` to capture a selected state for the live follow-up check. Live calls stay outside offline CI.
+For explicit live-model acceptance, see `tests/integration/README.md`. Given its generated page, `EARTHSHINE_LIVE_COMPONENT_HTML=... node --test desktop/e2e/artifact-generation-live.test.mjs` independently tests the retained source and browser behavior. Set `EARTHSHINE_LIVE_SELECTION_OUT` to capture a selected state for the live follow-up check. Live calls stay outside offline CI.
 
 ## Offline file artifacts
 
 Run `npm run test:artifact-offline` to build the production frontend and exercise
 self-contained HTML previews with fixture transport in a headless browser.
-Set `OPENSEEK_UI_CAPTURE_DIR` for local captures. From the repository root, run
+Set `EARTHSHINE_UI_CAPTURE_DIR` for local captures. From the repository root, run
 `node desktop/e2e/run-artifact-offline.mjs`.

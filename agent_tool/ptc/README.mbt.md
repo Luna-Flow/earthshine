@@ -96,7 +96,7 @@ Programs handed off to background jobs retain their snapshot files.
 
 ## Lifetime and deadlock prevention
 
-The OpenSeek session owns one loopback HTTP server. Every script receives its
+The Earthshine session owns one loopback HTTP server. Every script receives its
 own capability, active-call set, and trace. The listener calls existing leaf
 executors directly, independently of the agent loop's wait for mbtx. The outer
 mbtx wait never holds the file gate. Direct and RPC file operations share that
@@ -104,7 +104,7 @@ gate across validation, writes, checks, and rollback. Human approval releases
 the gate; the tool reacquires it and revalidates its targets before writing.
 
 Normal mbtx background handoff is preserved. After adoption, the job owns the
-script registration; the server stays in OpenSeek. Calls after handoff update
+script registration; the server stays in Earthshine. Calls after handoff update
 the job's durable metadata, never the foreground tool trace. job_output returns
 that trace as structured metadata. Job completion, job_stop, and session shutdown
 revoke capabilities synchronously when stop begins or the direct child exits,

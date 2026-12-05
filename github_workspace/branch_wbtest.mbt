@@ -36,7 +36,7 @@ test "Numstat reads a respelled path field without parsing it" {
 
 ///|
 async test "Git recognizes only origin HEAD's branch as the default" {
-  let dir = @fs.tmpdir(prefix="openseek-git-default-branch-")
+  let dir = @fs.tmpdir(prefix="earthshine-git-default-branch-")
   let repo = git_test_repo(dir)
   defer git_test_cleanup(dir)
   git_test_run(dir, ["init", "--quiet"])

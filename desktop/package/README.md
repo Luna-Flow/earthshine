@@ -1,7 +1,7 @@
 # Bundling command-line binaries
 
 `package/build.mjs` acquires and stages the native tools shipped with
-SeekMoon: the engine and the MoonBit seed. Text search needs no bundled
+Earthshine: the engine and the MoonBit seed. Text search needs no bundled
 binary; it runs the `cli/rg` package through the seed's `moonx`.
 
 Adding a binary is complete only when acquisition, package layout, runtime
@@ -31,7 +31,7 @@ version matches.
 Application-owned files live below Proton's resource directory:
 
 ```text
-seekmoon/
+earthshine/
   bin/
   licenses/
   skills/seekmoon/
@@ -53,7 +53,7 @@ directory; see `desktop/pwa/README.md`.
 
 Add the executable and its licenses in `Build.stage`. Preserve platform
 suffixes and executable permissions. If a macOS binary requires signing, also
-it is covered by the `seekmoon/**` signing tree under
+it is covered by the `earthshine/**` signing tree under
 `platforms.macos.package.sign.binaries` in `proton.project.json`; Proton signs
 every Mach-O in that tree, so a toolchain upgrade needs no list update.
 
@@ -68,11 +68,11 @@ closed rather than silently use a system copy.
 
 ## macOS debugger attachment
 
-Development packages use `macos/MoonBit365Dev.entitlements`, which includes
+Development packages use `macos/EarthshineDev.entitlements`, which includes
 `com.apple.security.get-task-allow` so LLDB can attach after launch with
 `xcrun lldb -p <PID>`. Release packages (`--release`) use
-`macos/MoonBit365.entitlements` without this permission. Rebuild and relaunch
-MoonBit365Dev to apply entitlement changes; they do not change an already
+`macos/Earthshine.entitlements` without this permission. Rebuild and relaunch
+EarthshineDev to apply entitlement changes; they do not change an already
 running process. macOS must also authorize the debugger as a developer tool.
 
 ## Process environment

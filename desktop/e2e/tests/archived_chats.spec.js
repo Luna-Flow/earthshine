@@ -12,7 +12,7 @@ function fixture(page) {
     { id: 'notes-archive', title: 'Trip plan', workspace: '/notes', updated_at_ms: 1 },
   ];
   app.sessionGroups = sessions => ({ groups: app.workspaces.map(workspace => ({
-    workspace, name: workspace.split('/').at(-1), session_root: `${workspace}/.openseek`,
+    workspace, name: workspace.split('/').at(-1), session_root: `${workspace}/.earthshine`,
     sessions: sessions.filter(session => session.workspace === workspace), error: '',
   })) });
   return app;

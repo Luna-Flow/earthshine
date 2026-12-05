@@ -2,7 +2,7 @@
 /// The Host supplies this closed validator configuration to the one-shot
 /// subrun. The Agent can choose only a pattern to validate, never a command or
 /// arguments outside this fixed `dump --expr` invocation.
-const PatternRepairValidatorEnv : String = "OPENSEEK_PATTERN_REPAIR_VALIDATOR"
+const PatternRepairValidatorEnv : String = "EARTHSHINE_PATTERN_REPAIR_VALIDATOR"
 
 ///|
 const MaxPatternValidationDiagnosticUnits : Int32 = 1000

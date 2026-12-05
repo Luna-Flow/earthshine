@@ -147,14 +147,14 @@ fn create_file_case() -> EvalCase {
     instructions: (
       #|Create docs/summary.txt with exactly:
       #|
-      #|OpenSeek file edit eval
+      #|Earthshine file edit eval
       #|status: ready
       #|
       #|Do not change README.md.
     ),
     initial: FileSystem({ "README.md": "existing docs\n", "docs/.keep": "" }),
     expected: FileSystem({
-      "docs/summary.txt": "OpenSeek file edit eval\nstatus: ready\n",
+      "docs/summary.txt": "Earthshine file edit eval\nstatus: ready\n",
     }),
     unchanged_files: ["README.md", "docs/.keep"],
     validation: [],

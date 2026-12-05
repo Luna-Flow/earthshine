@@ -270,10 +270,10 @@ test "log cursors reject UTF8 continuation boundaries and invalid trailing leads
 ///|
 #cfg(platform="windows")
 test "job ownership paths normalize Windows joins and engine roots equally" {
-  let native = @pathx.Path("C:\\workspace\\.openseek").resolve()
+  let native = @pathx.Path("C:\\workspace\\.earthshine").resolve()
   assert_eq(
     jobs_store_path(native, "s-1"),
-    "C:/workspace/.openseek/sessions/s-1/jobs",
+    "C:/workspace/.earthshine/sessions/s-1/jobs",
   )
   assert_eq(
     jobs_store_path(native, "s-1"),
@@ -284,10 +284,10 @@ test "job ownership paths normalize Windows joins and engine roots equally" {
 ///|
 #cfg(not(platform="windows"))
 test "job ownership paths normalize POSIX roots and joins equally" {
-  let root = @pathx.Path("/workspace/./.openseek").resolve()
+  let root = @pathx.Path("/workspace/./.earthshine").resolve()
   assert_eq(
     jobs_store_path(root, "s-1"),
-    "/workspace/.openseek/sessions/s-1/jobs",
+    "/workspace/.earthshine/sessions/s-1/jobs",
   )
   assert_eq(
     jobs_store_path(root, "s-1"),

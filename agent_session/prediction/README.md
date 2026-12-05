@@ -25,7 +25,7 @@ The deadline is eight seconds and the output budget is 1,024 tokens, including
 reasoning. Returned text must be a nonempty single line of at most 240 UTF-16
 code units, or explicit null.
 
-`openseek serve` uses the current provider/model and thinking setting with one
+`earthshine serve` uses the current provider/model and thinking setting with one
 attempt. Changing thinking mode can invalidate the parent cache prefix.
 After a successful turn, the engine starts one prediction automatically if it
 remains idle: queued work and goal continuation take priority. No client request,

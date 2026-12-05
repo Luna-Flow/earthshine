@@ -11,7 +11,7 @@ import { join } from 'node:path';
 export class BackgroundJobsHarness extends DesktopBrowserHarness {
   constructor(page) {
     super(page);
-    this.directory = mkdtempSync(join(tmpdir(), "OpenSeek jobs 'test "));
+    this.directory = mkdtempSync(join(tmpdir(), "Earthshine jobs 'test "));
     this.livePath = join(this.directory, 'live.out');
     this.oldPath = join(this.directory, 'old.out');
     writeFileSync(this.livePath, '');

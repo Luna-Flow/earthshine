@@ -140,7 +140,7 @@ fn save_codex_reasoning_effort(effort : String) -> @cmd.Cmd {
 }
 
 ///|
-/// Persist OpenSeek's typed reasoning choice for its next engine operation.
+/// Persist Earthshine's typed reasoning choice for its next engine operation.
 fn @protocol.Thinking::save(self : @protocol.Thinking) -> @cmd.Cmd {
   @cmd.custom_cmd(_ => save_setting(OpenSeekReasoningStorageKey, self.wire()))
 }
@@ -244,7 +244,7 @@ fn save_overview_open(open : Bool) -> @cmd.Cmd {
 }
 
 ///|
-/// Persist acknowledgement of the one-time MoonBit 365 provider privacy notice.
+/// Persist acknowledgement of the one-time Cloud provider privacy notice.
 fn save_moonbit365_privacy_notice_dismissed() -> @cmd.Cmd {
   @cmd.custom_cmd(_ => {
     save_setting(MoonBit365PrivacyNoticeDismissedStorageKey, "true")

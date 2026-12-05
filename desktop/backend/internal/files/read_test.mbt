@@ -1,10 +1,10 @@
 ///|
 async test "ordinary rooted file reads keep session files separate and follow archived storage" {
-  let dir = @fs.tmpdir(prefix="openseek-session-file-read-")
+  let dir = @fs.tmpdir(prefix="earthshine-session-file-read-")
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(@fs.realpath(dir)).resolve().resource_path()
-  let first = ".openseek/sessions/one/scratch/artifact/page.html"
-  let second = ".openseek/sessions/two/scratch/artifact/page.html"
+  let first = ".earthshine/sessions/one/scratch/artifact/page.html"
+  let second = ".earthshine/sessions/two/scratch/artifact/page.html"
   for (path, content) in [(first, "first"), (second, "second")] {
     let file = @pathx.Path(dir).join(path)
     @fs.mkdir(file.dirname().to_string(), recursive=true)
@@ -15,16 +15,16 @@ async test "ordinary rooted file reads keep session files separate and follow ar
       read == content,
     )
   }
-  @fs.mkdir(dir + "/.openseek/archived/sessions", recursive=true)
+  @fs.mkdir(dir + "/.earthshine/archived/sessions", recursive=true)
   @fs.rename(
-    dir + "/.openseek/sessions/one",
-    dir + "/.openseek/archived/sessions/one",
+    dir + "/.earthshine/sessions/one",
+    dir + "/.earthshine/archived/sessions/one",
   )
   assert_true(
     @files.read_file({
       max_bytes: None,
       root: Some(root),
-      path: ".openseek/archived/sessions/one/scratch/artifact/page.html",
+      path: ".earthshine/archived/sessions/one/scratch/artifact/page.html",
     })
     is Content(content="first", ..),
   )
@@ -36,7 +36,7 @@ async test "ordinary rooted file reads keep session files separate and follow ar
 
 ///|
 async test "interactive reads can exceed the editor default with an explicit byte limit" {
-  let dir = @fs.tmpdir(prefix="openseek-read-limit-")
+  let dir = @fs.tmpdir(prefix="earthshine-read-limit-")
   defer @fs.remove(dir, recursive=true)
   let path = @pathx.Path(@fs.realpath(dir))
     .join("page.html")

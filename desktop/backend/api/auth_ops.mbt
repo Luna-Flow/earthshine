@@ -6,7 +6,7 @@
 
 ///|
 /// The current status. The fallback `server_url` is the relay origin —
-/// a SeekMoon-hosted service that no longer depends on the chat provider.
+/// a Cloud-hosted service that no longer depends on the chat provider.
 fn auth_status(state : ApiState) -> @protocol.AuthStatusPayload {
   state.auth.status(server_url=@engine.remote_server_base())
 }

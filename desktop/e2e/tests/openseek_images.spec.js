@@ -34,12 +34,12 @@ async function paste(page) {
 function started(app) {
   const request = app.requests.filter(r => r.method === 'agent.start').at(-1);
   app.notify('agent.started', {
-    run_id: 'run-e2e', session: 'session-1', session_root: '/workspace/.openseek',
+    run_id: 'run-e2e', session: 'session-1', session_root: '/workspace/.earthshine',
     submission_id: request.params.submission_id, model: 'deepseek-v4-pro', max_steps: 1000,
   });
 }
 
-test('image-only OpenSeek input is sent and renders from durable history after reload', async ({ page }) => {
+test('image-only Earthshine input is sent and renders from durable history after reload', async ({ page }) => {
   const app = await open(page);
   await select(page);
   await page.locator('#send').click();
@@ -52,7 +52,7 @@ test('image-only OpenSeek input is sent and renders from durable history after r
     submission_id: request.params.submission_id,
   } } };
   app.sessionEvents.push(event);
-  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.openseek', sequence: 18, event });
+  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.earthshine', sequence: 18, event });
   await expect(page.locator('.user-image')).toHaveAttribute('src', url);
   await expect.poll(() => page.locator('.user-image').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
   await page.reload();
@@ -78,7 +78,7 @@ test('an unsupported image warning expires after the most recent paste', async (
   await expect(page.locator('#task')).toHaveValue('Keep this draft');
 });
 
-test('OpenSeek restores images after rejection and includes pasted images in steering', async ({ page }) => {
+test('Earthshine restores images after rejection and includes pasted images in steering', async ({ page }) => {
   const app = await open(page);
   app.rpcErrors.set('agent.start', 'Image start rejected');
   await select(page);
@@ -100,7 +100,7 @@ test('OpenSeek restores images after rejection and includes pasted images in ste
   await expect(page.locator('.composer-image')).toHaveCount(1);
 });
 
-test('queued OpenSeek images survive editing', async ({ page }) => {
+test('queued Earthshine images survive editing', async ({ page }) => {
   const app = await open(page);
   app.hostSettings.followup_behavior = 'queue';
   await page.reload();
@@ -187,7 +187,7 @@ test('durable user, tool, and PTC results render images in order when committed 
       }] } } : {}),
     } } };
     app.sessionEvents.push(event);
-    app.notify('session.event', { session: 'session-1', session_root: '/workspace/.openseek', sequence: event.sequence, event });
+    app.notify('session.event', { session: 'session-1', session_root: '/workspace/.earthshine', sequence: event.sequence, event });
   }
 
   async function verify() {

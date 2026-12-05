@@ -1,4 +1,4 @@
-// Typed contracts for renaming OpenSeek and Codex conversations. Rename is a
+// Typed contracts for renaming Earthshine and Codex conversations. Rename is a
 // regular remote-capable operation because the selected row may belong to a
 // connected device rather than the local desktop host.
 

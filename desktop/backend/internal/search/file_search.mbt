@@ -360,7 +360,7 @@ async fn compute_file_search(
 ///|
 pub async fn FileSearchService::run(self : FileSearchService) -> Unit {
   @async.with_task_group(group => {
-    // VS Code delegates discovery to one ripgrep process. Until OpenSeek
+    // VS Code delegates discovery to one ripgrep process. Until Earthshine
     // has that provider, serialize the fallback walker per connection so
     // a client cannot multiply directory IO by opening overlapping sessions.
     let scan_permit : @semaphore.Semaphore = Semaphore(1, initial_value=1)

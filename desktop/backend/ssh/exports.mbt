@@ -18,8 +18,8 @@ pub(all) suberror SshError {
 /// exclusively to OpenSSH askpass.
 pub async fn askpass_main() -> Unit {
   let result = try {
-    guard @env.get_env_var("SEEKMOON_ASKPASS_ADDRESS") is Some(address) &&
-      @env.get_env_var("SEEKMOON_ASKPASS_TOKEN") is Some(token) &&
+    guard @env.get_env_var("EARTHSHINE_ASKPASS_ADDRESS") is Some(address) &&
+      @env.get_env_var("EARTHSHINE_ASKPASS_TOKEN") is Some(token) &&
       @env.args() is [_, prompt, ..] else {
       raise SshError("Missing askpass owner")
     }
@@ -291,9 +291,9 @@ pub async fn Connection::run(
       let environment : Map[String, String] = {
         "SSH_ASKPASS": askpass,
         "SSH_ASKPASS_REQUIRE": "force",
-        "SEEKMOON_ASKPASS": "1",
-        "SEEKMOON_ASKPASS_TOKEN": token,
-        "SEEKMOON_ASKPASS_ADDRESS": auth_server.local_addr().to_string(),
+        "EARTHSHINE_ASKPASS": "1",
+        "EARTHSHINE_ASKPASS_TOKEN": token,
+        "EARTHSHINE_ASKPASS_ADDRESS": auth_server.local_addr().to_string(),
         "LC_ALL": "C",
       }
       group.spawn_bg(() => self.serve_auth(auth_server, token, emit))

@@ -1,7 +1,7 @@
 ///|
 #cfg(not(platform="windows"))
 async test "live and archived listings read stores without an engine executable" {
-  let dir = @fs.tmpdir(prefix="openseek-direct-list-")
+  let dir = @fs.tmpdir(prefix="earthshine-direct-list-")
   defer @fs.remove(dir, recursive=true)
   let previous = @sys.get_env_var("HOME")
   @sys.set_env_var("HOME", dir)
@@ -12,13 +12,13 @@ async test "live and archived listings read stores without an engine executable"
   let workspace = dir + "/project"
   let broken = dir + "/broken"
   let empty = dir + "/empty"
-  @fs.mkdir(dir + "/.openseek", recursive=true)
+  @fs.mkdir(dir + "/.earthshine", recursive=true)
   @fs.write_text(
-    dir + "/.openseek/workspaces.json",
+    dir + "/.earthshine/workspaces.json",
     ({ "workspaces": [workspace, broken, empty] } : Json).stringify(),
     create_mode=CreateOrTruncate,
   )
-  let store = @store.SessionStore(workspace + "/.openseek")
+  let store = @store.SessionStore(workspace + "/.earthshine")
   let original = @agent_session.Session(SessionId("renamed"), system_prompt="")
   store.create(original.append(User(UserMessage(Content([Text("original")])))))
   store.set_title(SessionId("renamed"), "Explicit title")
@@ -47,16 +47,16 @@ async test "live and archived listings read stores without an engine executable"
       ),
     ),
   )
-  @fs.mkdir(workspace + "/.openseek/sessions/husk", recursive=true)
+  @fs.mkdir(workspace + "/.earthshine/sessions/husk", recursive=true)
   // Keep the store listing policy: skip invalid ids without losing good rows.
-  @fs.mkdir(workspace + "/.openseek/sessions/bad\\name", recursive=true)
-  let archive = @store.SessionStore(workspace + "/.openseek/archived")
+  @fs.mkdir(workspace + "/.earthshine/sessions/bad\\name", recursive=true)
+  let archive = @store.SessionStore(workspace + "/.earthshine/archived")
   archive.create(Session(SessionId("archived"), system_prompt=""))
   archive.set_title(SessionId("archived"), "Archived title")
-  let corrupt = @store.SessionStore(broken + "/.openseek")
+  let corrupt = @store.SessionStore(broken + "/.earthshine")
   corrupt.create(Session(SessionId("bad"), system_prompt=""))
   @fs.write_text(
-    broken + "/.openseek/sessions/bad/session-title",
+    broken + "/.earthshine/sessions/bad/session-title",
     " ",
     create_mode=CreateOrTruncate,
   )
@@ -179,8 +179,8 @@ async test "live and archived listings read stores without an engine executable"
     1,
   )
   @fs.rename(
-    workspace + "/.openseek/sessions/prompt",
-    workspace + "/.openseek/archived/sessions/prompt",
+    workspace + "/.earthshine/sessions/prompt",
+    workspace + "/.earthshine/archived/sessions/prompt",
   )
   assert_eq(
     @engine.search_sessions({
@@ -238,7 +238,7 @@ async test "live and archived listings read stores without an engine executable"
   }
   assert_eq(husk.updated_at_ms, None)
   assert_eq(husk.title, Some("Before"))
-  @fs.remove(workspace + "/.openseek/sessions/prompt", recursive=true)
+  @fs.remove(workspace + "/.earthshine/sessions/prompt", recursive=true)
   store.create(recreated.append(User(UserMessage(Content([Text("")])))))
   let titles = Map::from_array(
     @engine.list_sessions().groups[0].sessions.map(row => (row.id, row.title)),
@@ -256,7 +256,7 @@ async test "live and archived listings read stores without an engine executable"
     }).hits.length(),
     1,
   )
-  @fs.remove(workspace + "/.openseek/sessions/prompt", recursive=true)
+  @fs.remove(workspace + "/.earthshine/sessions/prompt", recursive=true)
   assert_eq(
     @engine.search_sessions({
       query: "recovered",
@@ -284,7 +284,7 @@ async test "live and archived listings read stores without an engine executable"
 ///|
 #cfg(not(platform="windows"))
 async fn verify_engine_body_search() -> Unit {
-  let dir = @fs.tmpdir(prefix="openseek-engine-body-search-")
+  let dir = @fs.tmpdir(prefix="earthshine-engine-body-search-")
   defer @fs.remove(dir, recursive=true)
   let previous = @sys.get_env_var("HOME")
   @sys.set_env_var("HOME", dir)
@@ -295,17 +295,17 @@ async fn verify_engine_body_search() -> Unit {
   let workspace = dir + "/project"
   let retired_root = dir + "/retired_chats"
   let retired_chat = retired_root + "/managed"
-  @fs.mkdir(dir + "/.openseek", recursive=true)
+  @fs.mkdir(dir + "/.earthshine", recursive=true)
   @fs.mkdir(retired_root, recursive=true)
   let canonical_retired_root = @pathx.Path(@fs.realpath(retired_root))
     .resolve()
     .resource_path()
   @fs.write_text(
-    dir + "/.openseek/workspaces.json",
+    dir + "/.earthshine/workspaces.json",
     ({ "workspaces": [workspace, retired_chat] } : Json).stringify(),
     create_mode=CreateOrTruncate,
   )
-  let store = @store.SessionStore(workspace + "/.openseek")
+  let store = @store.SessionStore(workspace + "/.earthshine")
   // Acceptance example: title doesn't match, assistant message does.
   let release = @agent_session.Session(SessionId("release"), system_prompt="")
     .append(User(UserMessage(Content([Text("Prep checklist")]))))
@@ -319,7 +319,7 @@ async fn verify_engine_body_search() -> Unit {
   store.create(both)
   store.set_title(SessionId("both"), "Ceramic gasket order")
   // Archived body match -> excluded when include_archived=false, included when true.
-  let archive = @store.SessionStore(workspace + "/.openseek/archived")
+  let archive = @store.SessionStore(workspace + "/.earthshine/archived")
   archive.create(
     @agent_session.Session(SessionId("old"), system_prompt="").append(
       Assistant(AssistantMessage("Old ceramic gasket note")),
@@ -327,7 +327,7 @@ async fn verify_engine_body_search() -> Unit {
   )
   archive.set_title(SessionId("old"), "Old hardware")
   // Retired chat workspace -> excluded by exclude_chat_root.
-  let retired = @store.SessionStore(retired_chat + "/.openseek")
+  let retired = @store.SessionStore(retired_chat + "/.earthshine")
   retired.create(
     @agent_session.Session(SessionId("retired"), system_prompt="").append(
       Assistant(AssistantMessage("Retired ceramic gasket")),

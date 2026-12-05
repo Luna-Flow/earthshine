@@ -52,7 +52,7 @@ fn review_task(request : ReviewRequest) -> String {
 }
 
 ///|
-/// Run one approval review IN THIS PROCESS (`openseek run --kind approval`
+/// Run one approval review IN THIS PROCESS (`earthshine run --kind approval`
 /// calls this) and return the verdict, or `None` when the reviewer finished
 /// without a valid submission. The toolset is read-only `mbtx` and
 /// `submit_verdict`. Unlike the other read-only kinds there is no scratch

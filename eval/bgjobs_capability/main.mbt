@@ -157,8 +157,8 @@ fn report(name : String, ok : Bool) -> Unit {
 }
 
 ///|
-/// The engine under test: `openseek serve` through `moon run` (always the
-/// freshly built binary), pinned environment (a developer's OPENSEEK_*
+/// The engine under test: `earthshine serve` through `moon run` (always the
+/// freshly built binary), pinned environment (a developer's EARTHSHINE_*
 /// overrides or personal skills must not steer the measurement).
 priv struct Engine {
   writer : @process.WriteToProcess
@@ -174,7 +174,7 @@ async fn Engine::spawn(group : @async.TaskGroup) -> Engine {
       child_env[name] = value
     }
   }
-  child_env["OPENSEEK_GLOBAL_SKILLS_DIR"] = "/nonexistent/openseek-eval-no-skills"
+  child_env["EARTHSHINE_GLOBAL_SKILLS_DIR"] = "/nonexistent/openseek-eval-no-skills"
   let proc = @process.spawn(
     group,
     "moon",

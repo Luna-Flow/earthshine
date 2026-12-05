@@ -6,7 +6,7 @@
 pub let default_explore_max_steps : Int32 = 300
 
 ///|
-/// The entry for `openseek run --kind explore`: decode the request's input
+/// The entry for `earthshine run --kind explore`: decode the request's input
 /// (`{"query": ..., "hints"?: ...}` — what `wf.agent(prompt=, kind="explore")`
 /// sends), run the scout kind in this process, and return the report (the
 /// run's result carries it as its output). `None` when the

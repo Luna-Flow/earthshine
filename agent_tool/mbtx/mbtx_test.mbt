@@ -433,7 +433,9 @@ async test "a non-existent cwd is reported, not run" {
 /// root so no real workspace is scanned.
 async fn sandbox_enforcement_available() -> Bool {
   // A host where even tmpdir fails must skip (as the old probe did), not raise.
-  let dir = @fs.tmpdir(prefix="openseek-mbtx-gate-") catch { _ => return false }
+  let dir = @fs.tmpdir(prefix="earthshine-mbtx-gate-") catch {
+    _ => return false
+  }
   let available = @sandbox.SandboxedCommand::create_if_available(
       workspace_root=dir,
       "true",
@@ -547,7 +549,7 @@ async test "a snippet writes inside the workspace and is refused outside" {
 async test "a scratch inside the workspace stays writable while outside paths stay refused" {
   @vfs.with_tmpdir(ws => {
     @vfs.with_tmpdir(outside => {
-      let scratch = "\{ws}/.openseek/sessions/s1/scratch"
+      let scratch = "\{ws}/.earthshine/sessions/s1/scratch"
       @fs.mkdir(scratch, recursive=true)
       let source = (
           #|---
@@ -1214,7 +1216,7 @@ async test "removed target is rejected before saving or requesting approval" {
 async test "error diagnostics name `source`, not the throwaway temp path" {
   let out = run("fn main {\n  let _x : Int = \"nope\"\n}")
   assert_true(out.is_error)
-  // the model reads a path about its own input, not /tmp/openseek-mbtx-*
+  // the model reads a path about its own input, not /tmp/earthshine-mbtx-*
   assert_true(out.content.contains("source:"))
   assert_false(out.content.contains("openseek-mbtx-"))
   assert_false(out.content.contains("snippet.mbt"))

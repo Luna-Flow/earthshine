@@ -547,7 +547,7 @@ fn adopt_projects(
     return (@cmd.batch(commands), next)
   }
   if selected_detached {
-    // The detached OpenSeek selection may be hidden behind a Codex draft.
+    // The detached Earthshine selection may be hidden behind a Codex draft.
     // Clear that stale selection without changing the visible engine.
     let next = {
       ..next,
@@ -638,7 +638,7 @@ fn adopt_projects(
   // the app's own startup rotation lands here, because it is issued before
   // the registry has answered and has no project to place until it does.
   // A selected Codex task already occupies the screen even though it has no
-  // OpenSeek conversation; a registry broadcast must not rotate it away.
+  // Earthshine conversation; a registry broadcast must not rotate it away.
   if channel == next.focused &&
     next.active_conversation() is None &&
     !(next.screen is Codex && next.codex.has_active()) &&
@@ -1281,7 +1281,7 @@ fn apply_engine_event(
 }
 
 ///|
-/// The selected OpenSeek conversation or Codex task, with its single resolved
+/// The selected Earthshine conversation or Codex task, with its single resolved
 /// directory placement. Owner identity remains separate because it fences
 /// asynchronous replies even while placement is unresolved or missing.
 priv struct ActiveCheckout {
@@ -2244,7 +2244,7 @@ fn update_msg(
       let provider = ApiProvider::parse(value)
       // The update channel no longer derives from the chat provider (only
       // the hosted chat proxy was retired; self-update and the relay stay
-      // on the SeekMoon origin), so a provider switch leaves the update
+      // on the Cloud origin), so a provider switch leaves the update
       // answer alone.
       let push = push_host_settings(
         dispatch,
@@ -5160,15 +5160,15 @@ fn update_device_msg(
         BridgeLost(
           match model.locale {
             SimplifiedChinese =>
-              "无法连接 MoonBit 365，请确认其正在运行后重开此页。"
+              "无法连接 Earthshine，请确认其正在运行后重开此页。"
             TraditionalChinese =>
-              "無法連線 MoonBit 365，請確認其正在執行後重開此頁。"
+              "無法連線 Earthshine，請確認其正在執行後重開此頁。"
             Japanese =>
-              "MoonBit 365 に接続できません。起動を確認してページを開き直してください。"
+              "Earthshine に接続できません。起動を確認してページを開き直してください。"
             English =>
-              "Can't reach MoonBit 365. Ensure it's running and reopen this page."
+              "Can't reach Earthshine. Ensure it's running and reopen this page."
             Spanish =>
-              "Sin conexión con MoonBit 365. Comprueba que esté activo y reabre la página."
+              "Sin conexión con Earthshine. Comprueba que esté activo y reabre la página."
           },
         )
       } else {
@@ -7805,7 +7805,7 @@ fn update_device_msg(
           )
           commands.push(panel_cmd)
           next = panel_next
-          // The run just spent from the provider balance or MoonBit 365 quota;
+          // The run just spent from the provider balance or Cloud quota;
           // re-read it so the composer can warn before the next turn fails.
           if channel == next.focused {
             let (balance, refreshed) = next.refresh_api_balance(
@@ -7921,7 +7921,7 @@ fn @interop.ChannelId::test_project(self : @interop.ChannelId) -> @common.Uri {
 fn @interop.ChannelId::test_store_root(
   self : @interop.ChannelId,
 ) -> @common.Uri {
-  let path = self.test_project().path + "/.openseek"
+  let path = self.test_project().path + "/.earthshine"
   match @resource.of_path(self, path) {
     Some(root) => root
     None => @common.Uri::file(path)
@@ -9713,7 +9713,9 @@ test "session list assigns a commit-first conversation to its durable workspace"
 test "a rooted commit places its conversation without waiting for the list" {
   let dispatch = test_dispatch()
   let workspace = @interop.ChannelId::Local.test_resource("/work/foreign")
-  let store = @interop.ChannelId::Local.test_resource("/work/foreign/.openseek")
+  let store = @interop.ChannelId::Local.test_resource(
+    "/work/foreign/.earthshine",
+  )
   let model = test_model().with_dev(dev => { ..dev, projects: [workspace], })
   let (_, committed) = update_dev(
     dispatch,
@@ -9766,7 +9768,7 @@ test "a rooted commit places its conversation without waiting for the list" {
   )
   // The projects registry reply may still be in flight on a fresh
   // connection: a store outside the mirrored registry is still a project
-  // store, and its layout (`<project>/.openseek`) names the project.
+  // store, and its layout (`<project>/.earthshine`) names the project.
   let (_, unseen) = update_dev(
     dispatch,
     SessionCommitted(
@@ -9778,7 +9780,7 @@ test "a rooted commit places its conversation without waiting for the list" {
         submission_id: None,
       }),
       session_root=@interop.ChannelId::Local.test_resource(
-        "/work/unseen/.openseek",
+        "/work/unseen/.earthshine",
       ),
     ),
     registered,
@@ -9800,7 +9802,7 @@ test "a commit for an unlisted store refreshes past a same-id row" {
   let dispatch = test_dispatch()
   let listed = @interop.ChannelId::Local.test_project()
   let other = @interop.ChannelId::Local.test_resource("/other")
-  let store = @interop.ChannelId::Local.test_resource("/other/.openseek")
+  let store = @interop.ChannelId::Local.test_resource("/other/.earthshine")
   let model = test_model().with_dev(dev => {
     ..dev,
     projects: [listed, other],
@@ -9868,7 +9870,7 @@ test "a commit for an unlisted store refreshes past a same-id watermark" {
   let dispatch = test_dispatch()
   let listed = @interop.ChannelId::Local.test_project()
   let other = @interop.ChannelId::Local.test_resource("/other")
-  let store = @interop.ChannelId::Local.test_resource("/other/.openseek")
+  let store = @interop.ChannelId::Local.test_resource("/other/.earthshine")
   let model = test_model().with_dev(dev => {
     ..dev,
     projects: [listed, other],
@@ -10057,7 +10059,7 @@ test "Started places a foreign conversation from its host session root" {
       model=Deepseek(V4Pro),
       max_steps=1000,
       session_root=Some(
-        @interop.ChannelId::Local.test_resource("/C:/work/core/.openseek"),
+        @interop.ChannelId::Local.test_resource("/C:/work/core/.earthshine"),
       ),
       submission_id=None,
     ),
@@ -11410,7 +11412,7 @@ test "a Codex file-link failure is fenced by the selected Codex task" {
     dispatch,
     OpenPathResolved(
       FileOpenContext::new(hidden_openseek, 1),
-      Refused("hidden OpenSeek failure"),
+      Refused("hidden Earthshine failure"),
     ),
     model,
   )
@@ -11724,13 +11726,13 @@ test "started decoder preserves optional placement and submission id" {
       model: Some("deepseek-v4-pro"),
       max_steps: Some(1000),
       session: "desktop-test",
-      session_root: Some("/work/core/.openseek"),
+      session_root: Some("/work/core/.earthshine"),
     })
     is Some(Started(session_root~, submission_id~, ..)) else {
     fail("placement or submission id was lost while decoding Started")
   }
   assert_true(
-    session_root is Some(resource) && resource.path == "/work/core/.openseek",
+    session_root is Some(resource) && resource.path == "/work/core/.earthshine",
   )
   assert_eq(submission_id, Some("submission-7"))
 }
@@ -11821,7 +11823,9 @@ test "started for an unknown session materializes its conversation" {
 test "started places a conversation before the registry arrives" {
   let dispatch = test_dispatch()
   let workspace = @interop.ChannelId::Local.test_resource("/work/foreign")
-  let store = @interop.ChannelId::Local.test_resource("/work/foreign/.openseek")
+  let store = @interop.ChannelId::Local.test_resource(
+    "/work/foreign/.earthshine",
+  )
   fn start(model, session, session_root) {
     let (_, next) = update_dev(
       dispatch,
@@ -14159,7 +14163,7 @@ test "a begun conversation never changes agents" {
 }
 
 ///|
-test "an OpenSeek pick on a composing Codex draft hands the chat back" {
+test "an Earthshine pick on a composing Codex draft hands the chat back" {
   let dispatch = test_dispatch()
   let (_, drafting) = update(
     dispatch,
@@ -14240,7 +14244,7 @@ test "Codex threads share the Projects section's project rows" {
     dev,
     model.codex_sidebar_context(dev),
   )[0].project_input()
-  // The fixture's unsent OpenSeek chat is represented by its project rather
+  // The fixture's unsent Earthshine chat is represented by its project rather
   // than a child row. Durable history still interleaves newest-first across
   // both agents.
   let order = project.conversations.map(row => row.id.conversation())
@@ -16820,7 +16824,7 @@ test "a new Started incarnation retires its exact deleted tombstone" {
       model=Deepseek(V4Pro),
       max_steps=1000,
       session_root=Some(
-        @interop.ChannelId::Local.test_resource("/project/.openseek"),
+        @interop.ChannelId::Local.test_resource("/project/.earthshine"),
       ),
       submission_id=None,
     ),
@@ -17785,7 +17789,7 @@ test "Codex sidebar actions close only the narrow drawer" {
   assert_false(creating.sidebar_open())
 
   // Archiving from the shared sidebar acts on that row without changing the
-  // OpenSeek conversation currently occupying the main pane.
+  // Earthshine conversation currently occupying the main pane.
   let (_, archiving) = update(
     dispatch,
     CodexArchiveThread("codex-thread-1"),
@@ -18878,7 +18882,7 @@ test "original-revision diff comment chip does not navigate into the working fil
 }
 
 ///|
-test "Codex editor comments use annotation context, not textarea text or OpenSeek chat" {
+test "Codex editor comments use annotation context, not textarea text or Earthshine chat" {
   let dispatch = test_dispatch()
   let codex = @codex.State::from_thread_snapshot({
     "thread": {
@@ -19556,7 +19560,7 @@ test "self_update shell wiring surfaces notifications and checks busy conversati
         result=Available(
           version="0.2.0",
           installable=false,
-          unavailable_reason=Some("Move MoonBit365.app to Applications."),
+          unavailable_reason=Some("Move Earthshine.app to Applications."),
         ),
         explicit=false,
       ),
@@ -19566,7 +19570,7 @@ test "self_update shell wiring surfaces notifications and checks busy conversati
   assert_eq(unavailable.notifications.length(), 1)
   inspect(
     unavailable.notifications[0].message.text(English),
-    content="Move MoonBit365.app to Applications.",
+    content="Move Earthshine.app to Applications.",
   )
   assert_eq(unavailable.notification_seq, 1)
   // Running conversations gate restart behind the confirmation modal.
@@ -21191,7 +21195,7 @@ test "web links open (and reuse) a dock browser tab; other schemes do not" {
 }
 
 ///|
-test "Codex web links use the same dock browser route as OpenSeek" {
+test "Codex web links use the same dock browser route as Earthshine" {
   let dispatch = test_dispatch()
   let codex = @codex.State::from_thread_snapshot({
     "thread": {
@@ -21203,7 +21207,7 @@ test "Codex web links use the same dock browser route as OpenSeek" {
   })
   // Exercise the same root transition as a sidebar click. It selects the
   // Codex screen and, before a later PR click can arrive, reconciles the live
-  // dock strip from the OpenSeek conversation owner to this Codex task.
+  // dock strip from the Earthshine conversation owner to this Codex task.
   let (_, model) = update(dispatch, CodexOpenThread("codex-thread-1"), {
     ..desktop_model(),
     codex,

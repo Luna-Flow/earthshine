@@ -27,7 +27,7 @@ pub enum ApprovalPolicy {
 ///
 /// A `delegated` run (launched by a parent, `--cancel-on-stdin-eof`) has
 /// nobody to ask, and a parent's standing grant must not reach the children it
-/// delegates to: it is always `Never`, whatever `OPENSEEK_APPROVAL` it
+/// delegates to: it is always `Never`, whatever `EARTHSHINE_APPROVAL` it
 /// inherited, and an explicit `--approval` other than `never` is refused.
 pub fn approval_policy(
   matches : @argparse.Matches,

@@ -48,7 +48,7 @@ extern "js" fn subscribe_titlebar_dialogs(
   #|   }
   #|   const beforeToggle = event => {
   #|     if (!event.target.matches(selector)) return;
-  #|     // SeekMoon opens these dialogs with showModal. Count the *next*
+  #|     // Earthshine opens these dialogs with showModal. Count the *next*
   #|     // set: beforetoggle runs before the target's :modal state changes.
   #|     const next = modals().filter(dialog => dialog !== event.target);
   #|     if (event.newState === 'open') next.push(event.target);

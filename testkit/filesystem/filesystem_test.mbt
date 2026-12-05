@@ -37,7 +37,7 @@ test "from_pairs rejects duplicate paths" {
 
 ///|
 async test "fixture writes to disk and reports mismatches" {
-  @filesystem.with_tmpdir(prefix="openseek-testkit-fs", root => {
+  @filesystem.with_tmpdir(prefix="earthshine-testkit-fs", root => {
     let files = @filesystem.FileSystem({
       "src/note.txt": "alpha\n",
       "docs/summary.txt": "ready\n",

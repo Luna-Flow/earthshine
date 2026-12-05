@@ -1,7 +1,7 @@
 ///|
 #cfg(not(platform="windows"))
 async test "job files survive scope cleanup and a new runtime cannot overwrite them" {
-  let root = @fs.tmpdir(prefix="openseek-retained-jobs-")
+  let root = @fs.tmpdir(prefix="earthshine-retained-jobs-")
   defer @fs.remove(root, recursive=true)
   let run : async () -> String = () => {
     let mut path = ""
@@ -45,7 +45,7 @@ async test "job files survive scope cleanup and a new runtime cannot overwrite t
 #cfg(not(platform="windows"))
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "small foreground execution materializes all prior output at adoption" {
-  let root = @fs.tmpdir(prefix="openseek-adopt-jobs-")
+  let root = @fs.tmpdir(prefix="earthshine-adopt-jobs-")
   defer @fs.remove(root, recursive=true)
   @async.with_timeout(5000, () => {
     @async.with_task_group(group => {
@@ -75,7 +75,7 @@ async test "small foreground execution materializes all prior output at adoption
 ///|
 #cfg(not(platform="windows"))
 async test "failed background adoption stops the execution and publishes no phantom job" {
-  let root = @fs.tmpdir(prefix="openseek-adopt-failure-")
+  let root = @fs.tmpdir(prefix="earthshine-adopt-failure-")
   defer @fs.remove(root, recursive=true)
   @async.with_timeout(5000, () => {
     @async.with_task_group(group => {
@@ -98,7 +98,7 @@ async test "failed background adoption stops the execution and publishes no phan
 
 ///|
 async test "constructing session tools does not create a phantom durable session" {
-  let root = @fs.tmpdir(prefix="openseek-lazy-jobs-")
+  let root = @fs.tmpdir(prefix="earthshine-lazy-jobs-")
   defer @fs.remove(root, recursive=true)
   let session_dir = "\{root}/sessions/new-session"
   @async.with_task_group(group => {
@@ -117,7 +117,7 @@ async test "constructing session tools does not create a phantom durable session
 ///|
 #cfg(not(platform="windows"))
 async test "concurrent first jobs prepare one canonical runtime directory" {
-  let root = @fs.tmpdir(prefix="openseek-lazy-race-")
+  let root = @fs.tmpdir(prefix="earthshine-lazy-race-")
   defer @fs.remove(root, recursive=true)
   @async.with_timeout(5000, () => {
     @async.with_task_group(group => {
@@ -151,7 +151,7 @@ async test "concurrent first jobs prepare one canonical runtime directory" {
 #cfg(not(platform="windows"))
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "tiny foreground burst leaves no log files and concurrent noisy jobs retain every byte" {
-  let root = @fs.tmpdir(prefix="openseek-job-load-")
+  let root = @fs.tmpdir(prefix="earthshine-job-load-")
   defer @fs.remove(root, recursive=true)
   @async.with_timeout(15000, () => {
     @async.with_task_group(group => {
@@ -205,7 +205,7 @@ async test "tiny foreground burst leaves no log files and concurrent noisy jobs 
 ///|
 #cfg(not(platform="windows"))
 async test "foreground-only runtime generations are removed after shutdown" {
-  let root = @fs.tmpdir(prefix="openseek-empty-generations-")
+  let root = @fs.tmpdir(prefix="earthshine-empty-generations-")
   defer @fs.remove(root, recursive=true)
   for _ in 0..<3 {
     @async.with_task_group(group => {
@@ -233,7 +233,7 @@ async test "foreground-only runtime generations are removed after shutdown" {
 ///|
 #cfg(not(platform="windows"))
 async test "failed metadata persistence never prunes an adopted job log" {
-  let root = @fs.tmpdir(prefix="openseek-keep-failed-metadata-")
+  let root = @fs.tmpdir(prefix="earthshine-keep-failed-metadata-")
   defer @fs.remove(root, recursive=true)
   let mut retained = ""
   @async.with_task_group(group => {

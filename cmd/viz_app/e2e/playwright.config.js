@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const configuredBaseURL = process.env.OPENSEEK_VIZ_BROWSER_BASE_URL;
+const configuredBaseURL = process.env.EARTHSHINE_VIZ_BROWSER_BASE_URL;
 const baseURL = configuredBaseURL || 'http://127.0.0.1:5176';
 const serverPort = new URL(baseURL).port || '5176';
 const isCI = Boolean(process.env.CI);

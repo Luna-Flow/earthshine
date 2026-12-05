@@ -235,7 +235,7 @@ pub let worktree_remove : Command[
 ] = Command("worktree.remove")
 
 ///|
-/// Codex commands expose SeekMoon-owned typed envelopes. Versioned nested
+/// Codex commands expose Earthshine-owned typed envelopes. Versioned nested
 /// app-server records remain JSON fields inside those envelopes.
 pub let codex_status : Command[
   @protocol.EmptyPayload,

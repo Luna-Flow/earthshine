@@ -4,7 +4,7 @@ async test "Local preview tool uses its caller's workspace and only acknowledges
   home_env_test_lock.acquire()
   defer home_env_test_lock.release()
   let root = @pathx.Path(
-    @fs.realpath(@fs.tmpdir(prefix="seekmoon-preview-tools-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-preview-tools-")),
   ).resolve()
   defer @fs.remove(root.to_string(), recursive=true)
   let previous = @sys.get_env_var("HOME")
@@ -16,7 +16,7 @@ async test "Local preview tool uses its caller's workspace and only acknowledges
   let workspace = root.join("project")
   @fs.mkdir(workspace.to_string())
   ignore(@workspaces.add(workspace.to_string(), _ => ()))
-  let dir = workspace.join(".openseek/sessions/caller")
+  let dir = workspace.join(".earthshine/sessions/caller")
   @fs.mkdir(dir.to_string(), recursive=true)
   @fs.write_text(
     dir.join("openseek_session-caller.jsonl").to_string(),

@@ -1,6 +1,6 @@
 # File Edit Eval
 
-This harness measures whether a model can use OpenSeek's file-editing tools
+This harness measures whether a model can use Earthshine's file-editing tools
 reliably. The case definitions live in `eval/file_edit/cases`; the reusable
 runner, deterministic oracles, and report writer live in `eval/file_edit/harness`;
 the `eval/file_edit/cmd/main` package is only the CLI wrapper around that

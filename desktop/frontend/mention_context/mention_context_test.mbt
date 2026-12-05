@@ -98,7 +98,7 @@ test "semantic search mentions round-trip as one aggregate reference" {
 ///|
 test "large semantic searches round-trip as a JSONL file reference" {
   let mention = @mention_context.SemanticSearchArtifact({
-    path: ".openseek/agent-context/semantic-search/semantic-search-4-2.jsonl",
+    path: ".earthshine/agent-context/semantic-search/semantic-search-4-2.jsonl",
     pattern_count: 2,
     match_count: 812,
   })

@@ -142,15 +142,15 @@ fn trial_extra_env(
   real_workspace : String,
 ) -> Map[String, String] {
   let env = {
-    "OPENSEEK_MODEL": config.model.to_string(),
-    "OPENSEEK_MAX_STEPS": config.max_steps.to_string(),
+    "EARTHSHINE_MODEL": config.model.to_string(),
+    "EARTHSHINE_MAX_STEPS": config.max_steps.to_string(),
     // Trials inherit the developer's env, so point the global skills
     // lookup at a workspace path that does not exist — the developer's
-    // own ~/.openseek/skills must never reach a trial prompt.
-    "OPENSEEK_GLOBAL_SKILLS_DIR": "\{real_workspace}/.no-global-skills",
+    // own ~/.earthshine/skills must never reach a trial prompt.
+    "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{real_workspace}/.no-global-skills",
   }
   if config.model is Custom(_, context_window~) {
-    env["OPENSEEK_CONTEXT_WINDOW"] = context_window.to_string()
+    env["EARTHSHINE_CONTEXT_WINDOW"] = context_window.to_string()
   }
   env[config.model.api_key_env()] = config.api_key
   env

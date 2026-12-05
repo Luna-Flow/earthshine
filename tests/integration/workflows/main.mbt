@@ -2,12 +2,12 @@
 fn main {
   match @env.args() {
     _ =>
-      match @env.get_env_var("OPENSEEK_CI_FIXTURE") {
+      match @env.get_env_var("EARTHSHINE_CI_FIXTURE") {
         Some(dir) => ci_child(dir)
-        None if @env.get_env_var("OPENSEEK_MOON_FIXTURE") is Some(dir) &&
+        None if @env.get_env_var("EARTHSHINE_MOON_FIXTURE") is Some(dir) &&
           @env.args() is [exe, ..] &&
           exe.has_suffix("moon") => moon_child(dir)
-        None if @env.get_env_var("OPENSEEK_GH_FIXTURE") is Some(dir) =>
+        None if @env.get_env_var("EARTHSHINE_GH_FIXTURE") is Some(dir) =>
           gh_child(dir)
         None => {
           let root = @fs.realpath(".")
@@ -86,8 +86,8 @@ fn clean_env() -> Map[String, String] {
   let env = @env.get_env_vars()
   env.remove("WORKFLOW_HOST")
   env.remove("OPENSEEK_PTC")
-  env.remove("OPENSEEK_CI_FIXTURE")
-  env.remove("OPENSEEK_GH_FIXTURE")
-  env.remove("OPENSEEK_MOON_FIXTURE")
+  env.remove("EARTHSHINE_CI_FIXTURE")
+  env.remove("EARTHSHINE_GH_FIXTURE")
+  env.remove("EARTHSHINE_MOON_FIXTURE")
   env
 }

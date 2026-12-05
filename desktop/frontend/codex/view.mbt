@@ -215,7 +215,7 @@ fn SidebarContext::draft_input(
       root?=if root.is_empty() { None } else { Some(root) },
     ),
     title: draft.cwd,
-    // The same label an unsent OpenSeek chat's row carries: the two agents'
+    // The same label an unsent Earthshine chat's row carries: the two agents'
     // composing rows are one concept in the shared sidebar, and the model
     // chip already names which agent the chat will start with.
     label: ui(locale, NewChat),
@@ -245,7 +245,7 @@ fn CodexDraftTask::grouping_root(self : CodexDraftTask) -> String {
 }
 
 ///|
-/// A Codex row and the activity stamp used to order it with OpenSeek rows.
+/// A Codex row and the activity stamp used to order it with Earthshine rows.
 pub struct CodexProjectRow {
   input : @conversation.Input
   updated_at_ms : Double?
@@ -274,7 +274,7 @@ pub fn State::project_draft(
 
 ///|
 /// This registered project's Codex threads, in app-server order. Codex no
-/// longer owns a sidebar section — its conversations live beside OpenSeek's
+/// longer owns a sidebar section — its conversations live beside Earthshine's
 /// in the shared Projects section, distinguished only by their row identity.
 pub fn State::project_conversations(
   locale~ : @i18n.Locale = English,
@@ -323,7 +323,7 @@ pub fn State::project_activation(
 }
 
 ///|
-/// Codex archived tasks join OpenSeek's existing Archived chats section. They
+/// Codex archived tasks join Earthshine's existing Archived chats section. They
 /// stay non-selectable until restored because the live Codex page owns writer
 /// and composer state only for active app-server threads.
 #derive(Eq)
@@ -475,10 +475,10 @@ fn CodexGitStatus::presentation(
 pub(all) struct PageActions {
   toggle_terminal : @cmd.Cmd
   conversation_heading : (String, String, @common.Uri?) -> Array[@html.Html]
-  // The root shell supplies the one transcript view shared with OpenSeek.
+  // The root shell supplies the one transcript view shared with Earthshine.
   // Codex owns the normalized items, but no parallel message/activity DOM.
   transcript : @html.Html
-  // Codex and OpenSeek each instantiate the same composer component with
+  // Codex and Earthshine each instantiate the same composer component with
   // source-specific Input; the page only places the rendered component.
   composer : @html.Html
 }
@@ -534,7 +534,7 @@ pub fn State::header(
       ],
     ),
   )
-  // These are OpenSeek's existing host panels, re-rooted by `file_ctx` and
+  // These are Earthshine's existing host panels, re-rooted by `file_ctx` and
   // `terminal_ctx` to the selected app-server thread. They stay in this one
   // topbar instead of creating a nested Codex application frame.
   // Header buttons explicitly write their disabled property because a newly

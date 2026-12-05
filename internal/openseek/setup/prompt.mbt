@@ -119,7 +119,7 @@ async fn agents_prompt_section(workspace_root : String) -> String? {
 }
 
 ///|
-/// Hard startup injection caps for `.openseek/memory/MEMORY.md`: whichever
+/// Hard startup injection caps for `.earthshine/memory/MEMORY.md`: whichever
 /// ceiling is reached first stops inclusion so durable memory cannot silently
 /// bloat every new turn's prompt.
 const MemoryMaxLines : Int32 = 200
@@ -195,13 +195,13 @@ fn truncate_memory(
 }
 
 ///|
-/// Read the workspace's durable memory index (`.openseek/memory/MEMORY.md`),
+/// Read the workspace's durable memory index (`.earthshine/memory/MEMORY.md`),
 /// bounded to `MemoryMaxLines` lines and `MemoryMaxBytes` UTF-8 bytes.
 /// Missing files, directories, and blank files are omitted.
 async fn memory_prompt_section(workspace_root : String) -> String? {
   let path = @workspace_path.join_child(
     @workspace_path.join_child(
-      @workspace_path.join_child(workspace_root, ".openseek"),
+      @workspace_path.join_child(workspace_root, ".earthshine"),
       "memory",
     ),
     "MEMORY.md",
@@ -221,7 +221,7 @@ async fn memory_prompt_section(workspace_root : String) -> String? {
   }
   Some(
     (
-      $|Project memory index (read linked files under `.openseek/memory/` such as `topics/*.md` or `skills/*/SKILL.md` on demand with `@builtin/read.mbtx`; verify recalled facts against current code before acting):
+      $|Project memory index (read linked files under `.earthshine/memory/` such as `topics/*.md` or `skills/*/SKILL.md` on demand with `@builtin/read.mbtx`; verify recalled facts against current code before acting):
       $|
       $|<project_memory path="\{path}">
       $|\{slice.body}\{tail}
@@ -236,7 +236,7 @@ fn global_skills_dir_for_home(value : String?) -> String? {
   if home.is_empty() {
     None
   } else {
-    Some("\{home}/.openseek/skills")
+    Some("\{@product.user_dir(home.to_owned())}/skills")
   }
 }
 
@@ -254,8 +254,8 @@ fn default_global_skills_dir() -> String? {
 ///|
 /// The skills this agent has: those of each `--skills-dir`, then the
 /// user-level library (`--global-skills-dir`, defaulting to
-/// `$HOME/.openseek/skills` or `%USERPROFILE%/.openseek/skills` when empty),
-/// then the workspace library under `.openseek/skills`, listing `<name>.md`
+/// `$HOME/.earthshine/skills` or `%USERPROFILE%/.earthshine/skills` when empty),
+/// then the workspace library under `.earthshine/skills`, listing `<name>.md`
 /// files and `<name>/SKILL.md` layouts. A later library shadows a same-named
 /// skill of an earlier one, so a project can specialize a shared playbook.
 /// Empty or absent directories hold nothing — and eval harnesses point the
@@ -289,7 +289,7 @@ pub async fn skill_library(
   @agent_skill.merge_skills(
     skills,
     overrides=@agent_skill.discover_skills(
-      @workspace_path.resolve(workspace_root, ".openseek/skills"),
+      @workspace_path.resolve(workspace_root, ".earthshine/skills"),
     ),
   )
 }

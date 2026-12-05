@@ -1,6 +1,6 @@
 # Readonly MoonBit Viewer
 
-In the OpenSeek monorepo, the reusable Viewer has two deliberately different
+In the Earthshine monorepo, the reusable Viewer has two deliberately different
 in-tree hosts:
 
 - `viewer`: the reusable MoonBit readonly viewer. It is Monaco-shaped in API
@@ -9,19 +9,19 @@ in-tree hosts:
 - `internal/shell`: the fast repository-only development, preview, and E2E host.
   It demonstrates one composition through public Viewer APIs; it is not an
   external import surface or the product host.
-- OpenSeek's `desktop/frontend/fileeditor`: the primary downstream,
+- Earthshine's `desktop/frontend/fileeditor`: the primary downstream,
   user-facing host in this monorepo. It owns its product policy and integrates
   the viewer through the same public APIs and `ViewerServices` capabilities
   available to other embedders.
 
 The separate `moonbitlang/editor-server` module supplies the reference backend.
-OpenSeek supplies its own host integrations.
+Earthshine supplies its own host integrations.
 
 ```d2
 direction: down
 
 embedder: another MoonBit app
-openseek: OpenSeek desktop file editor — primary product host
+openseek: Earthshine desktop file editor — primary product host
 
 repo: this repository {
   viewer: viewer — reusable workspace module {
@@ -48,28 +48,28 @@ reference-only.
 ## UI Development Workflow
 
 Use `internal/shell` as the default UI development loop because it builds and
-previews much faster than the full OpenSeek desktop application. OpenSeek is
+previews much faster than the full Earthshine desktop application. Earthshine is
 still the primary real downstream host and must remain an active consumer of
 the editor's public surface.
 
 - A visual or behavioral improvement to existing Viewer UI should normally
-  appear in OpenSeek through its existing integration with no or minimal host
+  appear in Earthshine through its existing integration with no or minimal host
   changes. Develop and visually verify it in `internal/shell`, then run the
-  relevant targeted OpenSeek compile/tests and the repository integration
+  relevant targeted Earthshine compile/tests and the repository integration
   gates.
 - A new UI capability may also be developed and previewed first in
   `internal/shell`. Unless explicitly scoped to editor-only exploration, treat
-  new user-facing Viewer UI as intended for OpenSeek: the same implementation
+  new user-facing Viewer UI as intended for Earthshine: the same implementation
   task must add the required public editor seam and the
   `desktop/frontend/fileeditor` adaptation. Do not defer known provider,
   service, lifecycle, theme, or asset wiring to an unspecified downstream
   follow-up.
-- Keep OpenSeek-specific RPC, storage, workspace, and product-shell policy in
-  OpenSeek. The reference shell is a fast host and behavioral proof, not a place
+- Keep Earthshine-specific RPC, storage, workspace, and product-shell policy in
+  Earthshine. The reference shell is a fast host and behavioral proof, not a place
   to make product-specific behavior part of the reusable Viewer.
 
-A full OpenSeek package/build/preview is a final integration tool when
-OpenSeek-specific layout, effects, assets, or packaging are involved; it is not
+A full Earthshine package/build/preview is a final integration tool when
+Earthshine-specific layout, effects, assets, or packaging are involved; it is not
 the routine editor UI inner loop. See [docs/harness.md](docs/harness.md) for the
 layered commands and [docs/architecture.md](docs/architecture.md) for the host
 boundary.
@@ -98,7 +98,7 @@ the viewer keeps the safe tokenized source code visible.
 
 ## Repository Development
 
-In the OpenSeek monorepo this directory is a member of the root workspace, while
+In the Earthshine monorepo this directory is a member of the root workspace, while
 the local `moon.work` keeps the commands below scoped to the editor and its
 server. From the repository root, the equivalent integration entry points are
 `just editor-build`, `just editor-test`, and `just editor-test-browser`.

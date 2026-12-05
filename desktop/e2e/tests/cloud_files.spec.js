@@ -409,7 +409,7 @@ for (const [name, surface, button, kind] of [
     await cloud.install(); await cloud.goto(); await openFiles(page, cloud);
     await page.route(`${cloudOrigin}/v1/sessions/${sessionA}/files/import`, route => {
       const { source } = route.request().postDataJSON();
-      return route.fulfill({ json: { path: `.openseek/attachments/${source.name}` } });
+      return route.fulfill({ json: { path: `.earthshine/attachments/${source.name}` } });
     });
     await file(page, name).click();
     const document = page.locator(surface).first();

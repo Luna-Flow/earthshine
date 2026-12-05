@@ -1,4 +1,4 @@
-`two-pages.pdf` is an original two-page OpenSeek test document with selectable
+`two-pages.pdf` is an original two-page Earthshine test document with selectable
 Helvetica text. `encrypted.pdf` contains the same content and uses the test
 password `open-seek`. It was generated with Ghostscript:
 

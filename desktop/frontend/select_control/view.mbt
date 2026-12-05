@@ -324,7 +324,7 @@ fn ViewOption::row_contents(
 
 ///|
 extern "js" fn in_iphone_shell() -> Bool =
-  #|() => globalThis.navigator?.userAgent?.includes(" SeekMoonIOS/") === true
+  #|() => /(?:^| )(?:EarthshineIOS|SeekMoonIOS)\//.test(globalThis.navigator?.userAgent ?? "")
 
 ///|
 extern "js" fn restore_selection(id : String, value : String) -> Unit =

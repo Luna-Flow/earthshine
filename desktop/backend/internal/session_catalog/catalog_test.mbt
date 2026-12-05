@@ -5,7 +5,7 @@ fn inventory(count : Int32) -> @protocol.SessionsReply {
       {
         workspace: "/workspace",
         name: "Example",
-        session_root: "/workspace/.openseek",
+        session_root: "/workspace/.earthshine",
         error: "",
         sessions: [
           for i in 0..<count => {
@@ -76,7 +76,7 @@ test "store failures use the error channel rather than claim an empty list" {
       {
         workspace: "/offline",
         name: "Offline",
-        session_root: "/offline/.openseek",
+        session_root: "/offline/.earthshine",
         sessions: [],
         error: "store unavailable",
       },
@@ -121,7 +121,7 @@ test "escaped long titles stop a page before the bridge truncation limit" {
       {
         workspace: "/workspace",
         name: "Example",
-        session_root: "/workspace/.openseek",
+        session_root: "/workspace/.earthshine",
         error: "",
         sessions: [
           for i in 0..<3 => {

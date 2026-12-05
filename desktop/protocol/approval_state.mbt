@@ -1,5 +1,5 @@
 ///|
-/// Atomic process-lifetime view of every unresolved OpenSeek permission request.
+/// Atomic process-lifetime view of every unresolved Earthshine permission request.
 /// A claimed request stays visible as answered until the engine resolves it.
 #derive(Debug, Eq)
 pub(all) struct ApprovalSnapshot {

@@ -88,7 +88,7 @@ test('session deep links wait for catalogs, distinguish missing from failed load
   await page.keyboard.press('Escape'); await expect(page.locator('.navigation-notice')).toBeVisible();
 });
 
-test('first send promotes an OpenSeek draft in place without adding a history entry', async ({ page }) => {
+test('first send promotes an Earthshine draft in place without adding a history entry', async ({ page }) => {
   const app = new DesktopBrowserHarness(page); await app.install(); await app.goto();
   await page.locator('#task').fill('Promote this draft'); await expect(page).toHaveURL(/\/chat\/draft\//);
   const draft = new URL(page.url()).pathname;
@@ -155,7 +155,7 @@ test('history restores the project before creating the next conversation', async
   const app = new DesktopBrowserHarness(page);
   app.workspaces = ['/project-a', '/project-b'];
   app.liveSessions = [{ id: 'session-a', title: 'A', updated_at_ms: 1 }, { id: 'session-b', title: 'B', updated_at_ms: 2 }];
-  app.sessionGroups = sessions => ({ groups: app.workspaces.map((workspace, i) => ({ workspace, name: workspace, session_root: workspace + '/.openseek', sessions: sessions.filter(s => s.id === (i === 0 ? 'session-a' : 'session-b')), error: '' })) });
+  app.sessionGroups = sessions => ({ groups: app.workspaces.map((workspace, i) => ({ workspace, name: workspace, session_root: workspace + '/.earthshine', sessions: sessions.filter(s => s.id === (i === 0 ? 'session-a' : 'session-b')), error: '' })) });
   app.onRpc('session.load', (request, next) => { const result = next(); result.session.id = request.params.session; return result; });
   await app.install(); await app.goto();
   for (const id of ['session-a', 'session-b']) {

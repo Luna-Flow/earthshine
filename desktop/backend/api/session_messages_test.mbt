@@ -4,7 +4,7 @@ async test "host MCP offers one session tool per action" {
   home_env_test_lock.acquire()
   defer home_env_test_lock.release()
   let root = @pathx.Path(
-    @fs.realpath(@fs.tmpdir(prefix="seekmoon-session-tools-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-session-tools-")),
   ).resolve()
   defer @fs.remove(root.to_string(), recursive=true)
   let previous = @sys.get_env_var("HOME")
@@ -18,7 +18,7 @@ async test "host MCP offers one session tool per action" {
   ignore(@workspaces.add(workspace.to_string(), _ => ()))
   // `blank` has a record but no saved history.
   for session in ["sender", "target", "blank"] {
-    let dir = workspace.join(".openseek/sessions").join(session)
+    let dir = workspace.join(".earthshine/sessions").join(session)
     @fs.mkdir(dir.to_string(), recursive=true)
     let history = if session == "blank" {
       ""

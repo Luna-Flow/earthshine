@@ -1,7 +1,7 @@
 ///|
 async test "manifest round trips run artifacts" {
   @async.sleep(0)
-  @vfs.with_tmpdir(prefix="openseek-prompt-task-manifest", root => {
+  @vfs.with_tmpdir(prefix="earthshine-prompt-task-manifest", root => {
     let manifest : RunManifest = {
       model: "deepseek-v4-flash",
       problem_id: "toml_parser_cli",
@@ -24,7 +24,7 @@ async test "manifest round trips run artifacts" {
           log_path: root + "/logs/01.log",
           session_id: "trial-01",
           events_path: root +
-          "/workspaces/01/.openseek/sessions/trial-01/openseek_session-trial-01.jsonl",
+          "/workspaces/01/.earthshine/sessions/trial-01/openseek_session-trial-01.jsonl",
           exit_code: 0,
         },
       ],

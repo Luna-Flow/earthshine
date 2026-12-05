@@ -163,7 +163,7 @@ test "same output dir preserves absolute workspace paths" {
         workspace="/tmp/openseek/.moonagent/eval_runs/default/workspaces/01",
         log_path=".moonagent/eval_runs/default/logs/01.log",
         session_id="trial-01",
-        events_path="/tmp/openseek/.moonagent/eval_runs/default/workspaces/01/.openseek/sessions/trial-01/openseek_session-trial-01.jsonl",
+        events_path="/tmp/openseek/.moonagent/eval_runs/default/workspaces/01/.earthshine/sessions/trial-01/openseek_session-trial-01.jsonl",
         exit_code=0,
       ),
     ],
@@ -179,20 +179,20 @@ test "same output dir preserves absolute workspace paths" {
 
 ///|
 async test "analyze run writes reports to caller output directory" {
-  @vfs.with_tmpdir(prefix="openseek-prompt-analyze-out", root => {
+  @vfs.with_tmpdir(prefix="earthshine-prompt-analyze-out", root => {
     let out_dir = root + "/actual"
     let stale_dir = root + "/stale"
     @fs.mkdir(out_dir, recursive=true)
     let actual_events_path = out_dir +
-      "/workspaces/01/.openseek/sessions/trial-01/openseek_session-trial-01.jsonl"
+      "/workspaces/01/.earthshine/sessions/trial-01/openseek_session-trial-01.jsonl"
     let stale_events_path = stale_dir +
-      "/workspaces/01/.openseek/sessions/trial-01/openseek_session-trial-01.jsonl"
+      "/workspaces/01/.earthshine/sessions/trial-01/openseek_session-trial-01.jsonl"
     @fs.mkdir(
-      out_dir + "/workspaces/01/.openseek/sessions/trial-01",
+      out_dir + "/workspaces/01/.earthshine/sessions/trial-01",
       recursive=true,
     )
     @fs.mkdir(
-      stale_dir + "/workspaces/01/.openseek/sessions/trial-01",
+      stale_dir + "/workspaces/01/.earthshine/sessions/trial-01",
       recursive=true,
     )
     @fs.write_text(

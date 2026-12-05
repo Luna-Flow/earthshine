@@ -1,6 +1,6 @@
 ///|
 async test "file share capture preserves bytes and has no text preview limit" {
-  let root = @fs.tmpdir(prefix="seekmoon-file-share-")
+  let root = @fs.tmpdir(prefix="earthshine-file-share-")
   defer @fs.remove(root, recursive=true)
   let path = @pathx.Path(root).join("报告.bin").to_string()
   let original = b"\x00\xff\xfe\r\noriginal\x00"

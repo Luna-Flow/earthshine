@@ -1,6 +1,6 @@
 ///|
 async test "prepare output dir creates runner artifact directories" {
-  @vfs.with_tmpdir(prefix="openseek-eval-runner-output", root => {
+  @vfs.with_tmpdir(prefix="earthshine-eval-runner-output", root => {
     let out_dir = "\{root}/out"
     @runner.prepare_output_dir(out_dir)
     assert_true(@fs_test.exists("\{out_dir}/workspaces"))

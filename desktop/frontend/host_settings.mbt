@@ -256,7 +256,7 @@ fn api_key_settings_patch(
 }
 
 ///|
-test "MoonBit 365 proxy provider parses and projects account readiness" {
+test "Cloud proxy provider parses and projects account readiness" {
   assert_true(ApiProvider::parse("moonbit365") is MoonBit365)
   assert_eq(MoonBit365.wire(), "moonbit365")
   let status = HostSettings::from_status({

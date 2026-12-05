@@ -319,7 +319,7 @@ test "transcript text ignores user prompts and summaries" {
 
 ///|
 async test "eval result renders and writes report files" {
-  @vfs.with_tmpdir(prefix="openseek-session-analyzer-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-session-analyzer-", dir => {
     let result = @session_analyzer.analyze_session(sample_session())
     assert_true(result.markdown().contains("Session Eval Result"))
     assert_true(result.html().contains("<html"))

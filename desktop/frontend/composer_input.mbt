@@ -364,11 +364,11 @@ fn Model::composer_file_index(self : Model) -> @composer.FileIndex {
 
 ///|
 /// Project the selected Codex task into a second instance of the same
-/// package-owned composer component used by OpenSeek conversations.
+/// package-owned composer component used by Earthshine conversations.
 fn Model::codex_composer_input(self : Model) -> @composer.Input {
   // The two component instances stay mounted across page switches. Supply
   // workspace-file facts only while Codex owns the visible, resolved checkout
-  // so its hidden draft can never offer paths indexed for an OpenSeek chat.
+  // so its hidden draft can never offer paths indexed for an Earthshine chat.
   let workspace_ready = self.screen is Codex &&
     self.codex.active_placement(self.focused) is Some(placement) &&
     placement.checkout_root() is Some(_)
@@ -560,11 +560,11 @@ const ShrinkPrompt : String =
 /// What `/dream [focus]` sends. It ends on `Focus:`, which the text typed
 /// after the command completes.
 const DreamPrompt : String =
-  #|Consolidate recent OpenSeek sessions into durable project memory and reusable skills with the bundled dream workflow.
+  #|Consolidate recent Earthshine sessions into durable project memory and reusable skills with the bundled dream workflow.
   #|
   #|1. Call the `mbtx` tool with `filename: "@builtin/dream.mbtx"` and `args: ["--", <focus>]`, where the focus is the Focus text below; when it is empty, pass no args.
   #|2. Wait for the job with `job_wait` and read it with `job_output`.
-  #|3. Report what was added, updated, or pruned in `.openseek/memory/` (MEMORY.md, topics/, and skills/), or say plainly if everything was already up to date.
+  #|3. Report what was added, updated, or pruned in `.earthshine/memory/` (MEMORY.md, topics/, and skills/), or say plainly if everything was already up to date.
   #|
   #|Focus:
 

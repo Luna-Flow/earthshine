@@ -221,7 +221,7 @@ test "pattern repair trace remains bounded and retains recent events" {
 }
 
 ///|
-/// Run the bundled OpenSeek executable as a one-shot Pattern Repair Agent.
+/// Run the bundled Earthshine executable as a one-shot Pattern Repair Agent.
 /// The child receives no workspace tools; its sole non-submit tool validates a
 /// pattern through the provider command selected by this Host.
 async fn request_pattern_repair_candidate(
@@ -241,7 +241,7 @@ async fn request_pattern_repair_candidate(
   ).stringify()
   // A private directory for the child's result and session, removed when
   // the repair is done: nothing of a repair outlives it but its reply.
-  let dir = @fs.tmpdir(prefix="openseek-pattern-repair-") catch {
+  let dir = @fs.tmpdir(prefix="earthshine-pattern-repair-") catch {
     error => return Failed("\{error}", [])
   }
   defer (@fs.remove(dir, recursive=true) catch { _ => () })
@@ -432,7 +432,7 @@ pub async fn repair(
 
 ///|
 async test "pattern repair reads its candidate, or why there is none, from the result" {
-  let dir = @fs.tmpdir(prefix="openseek-pattern-repair-result-")
+  let dir = @fs.tmpdir(prefix="earthshine-pattern-repair-result-")
   defer (@fs.remove(dir, recursive=true) catch { _ => () })
   let path = "\{dir}/result.json"
   async fn read(result : String) -> Result[(String, String), String]? {

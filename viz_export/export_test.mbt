@@ -3,7 +3,7 @@ test "@viz_export renders standalone data and neutralizes script endings" {
   let session = @viz_export.Session(
     key="session-key",
     id="session-id",
-    root="/workspace/.openseek",
+    root="/workspace/.earthshine",
     root_label="workspace",
     is_marker=true,
     last_active=Some(42.0),
@@ -28,7 +28,7 @@ test "@viz_export renders standalone data and neutralizes script endings" {
   assert_true(json.contains("<button>plot</button>"))
   assert_eq(exporter.render_json(json), html)
   let escaped = json.replace_all(old="<", new="\\u003c")
-  assert_true(html.contains("window.__OPENSEEK_DATA__ = \{escaped};"))
+  assert_true(html.contains("window.__EARTHSHINE_DATA__ = \{escaped};"))
   assert_true(html.contains("<\\/SCRIPT>"))
   assert_false(html.contains("<script src=\"/viz_app.js\"></script>"))
   assert_false(html.contains("unsafe</script>"))

@@ -342,7 +342,7 @@ test "queued save clears its snapshot but retains context added by the editor" {
 }
 
 ///|
-test "MoonBit 365 provider enables images for DeepSeek Flash but not Pro" {
+test "Cloud provider enables images for DeepSeek Flash but not Pro" {
   let (_, moonbit_ready) = update_dev(
     test_dispatch(),
     HostSettingsLoaded(

@@ -52,7 +52,7 @@ const rootExclusions = [
 ];
 const generatedDirectories = new Set([
   "_build", "target", ".mooncakes", "node_modules", ".moonagent", ".repos",
-  ".openseek", ".claude", ".proton", ".vscode", ".DS_Store",
+  ".earthshine", ".openseek", ".claude", ".proton", ".vscode", ".DS_Store",
 ]);
 
 // Copy current tracked source, including each member's own ignore configuration.
@@ -101,7 +101,7 @@ async function publish(repository, target, stageOnly) {
     throw new Error(usage);
   }
   const module = modules[target];
-  const temporary = stageOnly ?? await mkdtemp(join(tmpdir(), "openseek-publish-"));
+  const temporary = stageOnly ?? await mkdtemp(join(tmpdir(), "earthshine-publish-"));
   try {
     await stageModule(repository, temporary, module);
     await module.prepare?.(repository, temporary);

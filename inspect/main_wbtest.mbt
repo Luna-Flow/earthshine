@@ -143,13 +143,13 @@ test "explicit --session-root drops the default cwd scan" {
   )
   // An explicit root means "serve this", not "this plus wherever I'm standing".
   let flag_root = cli_command().parse(
-    argv=["--session-root", "/srv/app/.openseek"],
+    argv=["--session-root", "/srv/app/.earthshine"],
     env=Map([]),
   )
   @debug.debug_inspect(effective_search_dirs(flag_root), content="[]")
   // An explicit --search-dir always wins: both flags means root plus scans.
   let both = cli_command().parse(
-    argv=["--session-root", "/srv/app/.openseek", "--search-dir", "/srv/lib"],
+    argv=["--session-root", "/srv/app/.earthshine", "--search-dir", "/srv/lib"],
     env=Map([]),
   )
   @debug.debug_inspect(
@@ -162,20 +162,23 @@ test "explicit --session-root drops the default cwd scan" {
 
 ///|
 async test "discover_session_roots scans recursively and skips heavy dirs" {
-  @vfs.with_tmpdir(prefix="openseek-viz-scan-", root => {
-    @fs.mkdir("\{root}/app/.openseek/sessions", recursive=true)
-    @fs.mkdir("\{root}/packages/lib/.openseek/sessions", recursive=true)
-    @fs.mkdir("\{root}/.git/ignored/.openseek/sessions", recursive=true)
-    @fs.mkdir("\{root}/node_modules/ignored/.openseek/sessions", recursive=true)
-    @fs.mkdir("\{root}/.mooncakes/ignored/.openseek/sessions", recursive=true)
-    @fs.mkdir("\{root}/_build/ignored/.openseek/sessions", recursive=true)
-    let roots = discover_session_roots([root], ".openseek").map(source => {
+  @vfs.with_tmpdir(prefix="earthshine-viz-scan-", root => {
+    @fs.mkdir("\{root}/app/.earthshine/sessions", recursive=true)
+    @fs.mkdir("\{root}/packages/lib/.earthshine/sessions", recursive=true)
+    @fs.mkdir("\{root}/.git/ignored/.earthshine/sessions", recursive=true)
+    @fs.mkdir(
+      "\{root}/node_modules/ignored/.earthshine/sessions",
+      recursive=true,
+    )
+    @fs.mkdir("\{root}/.mooncakes/ignored/.earthshine/sessions", recursive=true)
+    @fs.mkdir("\{root}/_build/ignored/.earthshine/sessions", recursive=true)
+    let roots = discover_session_roots([root], ".earthshine").map(source => {
       source.path.replace_all(old=root, new="<root>")
     })
     @debug.debug_inspect(
       roots,
       content=(
-        #|["<root>/app/.openseek", "<root>/packages/lib/.openseek"]
+        #|["<root>/app/.earthshine", "<root>/packages/lib/.earthshine"]
       ),
     )
   })
@@ -183,9 +186,9 @@ async test "discover_session_roots scans recursively and skips heavy dirs" {
 
 ///|
 async test "discover_session_roots supports a custom root marker" {
-  @vfs.with_tmpdir(prefix="openseek-viz-openroot-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-viz-openroot-", root => {
     @fs.mkdir("\{root}/app/.openroot/sessions", recursive=true)
-    @fs.mkdir("\{root}/app/.openseek/sessions", recursive=true)
+    @fs.mkdir("\{root}/app/.earthshine/sessions", recursive=true)
     let roots = discover_session_roots([root], ".openroot").map(source => {
       source.path.replace_all(old=root, new="<root>")
     })
@@ -200,11 +203,11 @@ async test "discover_session_roots supports a custom root marker" {
 
 ///|
 async test "session_catalog scans a container session root for nested stores" {
-  @vfs.with_tmpdir(prefix="openseek-viz-nested-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-viz-nested-", root => {
     // A directory of best-of-N run workspaces, each with its own nested store.
-    @fs.mkdir("\{root}/A-1/.openseek/sessions/run", recursive=true)
-    @fs.mkdir("\{root}/B-1/.openseek/sessions/run", recursive=true)
-    let catalog = session_catalog(root, [], ".openseek")
+    @fs.mkdir("\{root}/A-1/.earthshine/sessions/run", recursive=true)
+    @fs.mkdir("\{root}/B-1/.earthshine/sessions/run", recursive=true)
+    let catalog = session_catalog(root, [], ".earthshine")
     let paths = catalog.roots.map(r => {
       r.path.replace_all(old=root, new="<root>")
     })
@@ -213,7 +216,7 @@ async test "session_catalog scans a container session root for nested stores" {
     @debug.debug_inspect(
       paths,
       content=(
-        #|["<root>/A-1/.openseek", "<root>/B-1/.openseek"]
+        #|["<root>/A-1/.earthshine", "<root>/B-1/.earthshine"]
       ),
     )
   })
@@ -221,16 +224,16 @@ async test "session_catalog scans a container session root for nested stores" {
 
 ///|
 async test "session_catalog serves a direct store named like the root marker" {
-  @vfs.with_tmpdir(prefix="openseek-viz-direct-", root => {
-    @fs.mkdir("\{root}/.openseek/sessions/run", recursive=true)
-    let catalog = session_catalog("\{root}/.openseek", [], ".openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-direct-", root => {
+    @fs.mkdir("\{root}/.earthshine/sessions/run", recursive=true)
+    let catalog = session_catalog("\{root}/.earthshine", [], ".earthshine")
     let paths = catalog.roots.map(r => {
       r.path.replace_all(old=root, new="<root>")
     })
     @debug.debug_inspect(
       paths,
       content=(
-        #|["<root>/.openseek"]
+        #|["<root>/.earthshine"]
       ),
     )
   })
@@ -238,10 +241,10 @@ async test "session_catalog serves a direct store named like the root marker" {
 
 ///|
 async test "session_catalog serves a non-marker direct store without duplicates" {
-  @vfs.with_tmpdir(prefix="openseek-viz-non-marker-store-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-viz-non-marker-store-", root => {
     let store = @store.SessionStore("\{root}/store")
     store.create(Session(SessionId("only"), system_prompt=""))
-    let catalog = session_catalog("\{root}/store", [], ".openseek")
+    let catalog = session_catalog("\{root}/store", [], ".earthshine")
     let rows = catalog.rows()
     guard rows is [row] else { fail("expected one direct-store row") }
     inspect(row.id, content="only")
@@ -251,8 +254,8 @@ async test "session_catalog serves a non-marker direct store without duplicates"
 
 ///|
 async test "session listing uses jsonl files and ignores junk entries" {
-  @vfs.with_tmpdir(prefix="openseek-viz-flat-jsonl-", root => {
-    let source_store = @store.SessionStore("\{root}/source/.openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-flat-jsonl-", root => {
+    let source_store = @store.SessionStore("\{root}/source/.earthshine")
     source_store.create(Session(SessionId("flat-a"), system_prompt=""))
     source_store.create(
       @agent_session.Session(SessionId("flat-b"), system_prompt="").append(
@@ -275,7 +278,7 @@ async test "session listing uses jsonl files and ignores junk entries" {
         ),
       ),
     )
-    let sessions = "\{root}/.openseek/sessions"
+    let sessions = "\{root}/.earthshine/sessions"
     @fs.mkdir(sessions, recursive=true)
     @fs.write_text(
       "\{sessions}/openseek_session-flat-a.jsonl",
@@ -298,7 +301,7 @@ async test "session listing uses jsonl files and ignores junk entries" {
       create_mode=CreateOrTruncate,
     )
     @fs.mkdir("\{sessions}/tui-20260705-131715-289", recursive=true)
-    let catalog = session_catalog("\{root}/.openseek", [], ".openseek")
+    let catalog = session_catalog("\{root}/.earthshine", [], ".earthshine")
     let reply = session_list_reply(catalog)
     let text = reply.body
     assert_true(text.contains("\"id\":\"flat-a\""))
@@ -321,8 +324,8 @@ async test "session listing uses jsonl files and ignores junk entries" {
 
 ///|
 async test "session_catalog serves a direct directory of copied jsonl files" {
-  @vfs.with_tmpdir(prefix="openseek-viz-jsonl-dir-", root => {
-    let source_store = @store.SessionStore("\{root}/source/.openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-jsonl-dir-", root => {
+    let source_store = @store.SessionStore("\{root}/source/.earthshine")
     source_store.create(Session(SessionId("copied"), system_prompt=""))
     let copied_dir = "\{root}/copied"
     @fs.mkdir(copied_dir, recursive=true)
@@ -331,7 +334,7 @@ async test "session_catalog serves a direct directory of copied jsonl files" {
       @fs.read_text(source_store.session_file(SessionId("copied"))),
       create_mode=CreateOrTruncate,
     )
-    let catalog = session_catalog(copied_dir, [], ".openseek")
+    let catalog = session_catalog(copied_dir, [], ".earthshine")
     let reply = session_list_reply(catalog)
     let text = reply.body
     assert_true(text.contains("\"id\":\"copied\""))
@@ -345,17 +348,17 @@ async test "session_catalog serves a direct directory of copied jsonl files" {
 
 ///|
 async test "session_catalog serves marker-named copied jsonl directories" {
-  @vfs.with_tmpdir(prefix="openseek-viz-marker-jsonl-", root => {
-    let source_store = @store.SessionStore("\{root}/source/.openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-marker-jsonl-", root => {
+    let source_store = @store.SessionStore("\{root}/source/.earthshine")
     source_store.create(Session(SessionId("marker-copy"), system_prompt=""))
-    let copied_dir = "\{root}/.openseek"
+    let copied_dir = "\{root}/.earthshine"
     @fs.mkdir(copied_dir, recursive=true)
     @fs.write_text(
       "\{copied_dir}/openseek_session-marker-copy.jsonl",
       @fs.read_text(source_store.session_file(SessionId("marker-copy"))),
       create_mode=CreateOrTruncate,
     )
-    let catalog = session_catalog(copied_dir, [], ".openseek")
+    let catalog = session_catalog(copied_dir, [], ".earthshine")
     let reply = session_list_reply(catalog)
     let text = reply.body
     assert_true(text.contains("\"id\":\"marker-copy\""))
@@ -364,15 +367,15 @@ async test "session_catalog serves marker-named copied jsonl directories" {
 
 ///|
 async test "session catalog lookup supports stable and legacy keys" {
-  @vfs.with_tmpdir(prefix="openseek-viz-lookup-", root => {
-    let app_store = @store.SessionStore("\{root}/app/.openseek")
-    let lib_store = @store.SessionStore("\{root}/lib/.openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-lookup-", root => {
+    let app_store = @store.SessionStore("\{root}/app/.earthshine")
+    let lib_store = @store.SessionStore("\{root}/lib/.earthshine")
     app_store.create(Session(SessionId("legacy"), system_prompt=""))
     lib_store.create(Session(SessionId("demo"), system_prompt=""))
     let catalog : SessionCatalog = {
       roots: [
-        marker_root(root, "app/.openseek"),
-        marker_root(root, "lib/.openseek"),
+        marker_root(root, "app/.earthshine"),
+        marker_root(root, "lib/.earthshine"),
       ],
     }
     let rows = catalog.rows()
@@ -386,18 +389,18 @@ async test "session catalog lookup supports stable and legacy keys" {
     guard catalog.lookup(demo_key) is Some(row) else {
       fail("expected stable key lookup")
     }
-    inspect(row.root, content="\{root}/lib/.openseek")
+    inspect(row.root, content="\{root}/lib/.earthshine")
     inspect(row.id, content="demo")
     app_store.create(Session(SessionId("newer"), system_prompt=""))
     guard catalog.lookup(demo_key) is Some(row) else {
       fail("expected stable key lookup after file addition")
     }
-    inspect(row.root, content="\{root}/lib/.openseek")
+    inspect(row.root, content="\{root}/lib/.earthshine")
     inspect(row.id, content="demo")
     guard catalog.lookup("legacy") is Some(row) else {
       fail("expected legacy lookup")
     }
-    inspect(row.root, content="\{root}/app/.openseek")
+    inspect(row.root, content="\{root}/app/.earthshine")
     inspect(row.id, content="legacy")
     guard catalog.lookup("9|missing") is None else {
       fail("unexpected missing root lookup")
@@ -407,15 +410,15 @@ async test "session catalog lookup supports stable and legacy keys" {
 
 ///|
 async test "session_list_reply includes root metadata and stable keys" {
-  @vfs.with_tmpdir(prefix="openseek-viz-list-", root => {
-    let app_store = @store.SessionStore("\{root}/app/.openseek")
-    let lib_store = @store.SessionStore("\{root}/lib/.openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-list-", root => {
+    let app_store = @store.SessionStore("\{root}/app/.earthshine")
+    let lib_store = @store.SessionStore("\{root}/lib/.earthshine")
     app_store.create(Session(SessionId("same"), system_prompt="a"))
     lib_store.create(Session(SessionId("same"), system_prompt="b"))
     let catalog : SessionCatalog = {
       roots: [
-        marker_root(root, "app/.openseek"),
-        marker_root(root, "lib/.openseek"),
+        marker_root(root, "app/.earthshine"),
+        marker_root(root, "lib/.earthshine"),
       ],
     }
     let reply = session_list_reply(catalog)
@@ -425,8 +428,8 @@ async test "session_list_reply includes root metadata and stable keys" {
     assert_true(rows[0].key.has_prefix("file-"))
     assert_true(rows[1].key.has_prefix("file-"))
     assert_true(rows[0].key != rows[1].key)
-    assert_true(text.contains("\"root_label\":\"app/.openseek\""))
-    assert_true(text.contains("\"root_label\":\"lib/.openseek\""))
+    assert_true(text.contains("\"root_label\":\"app/.earthshine\""))
+    assert_true(text.contains("\"root_label\":\"lib/.earthshine\""))
     // The marker flag rides along so the sidebar can group by directory.
     assert_true(text.contains("\"is_marker\":true"))
   })
@@ -434,14 +437,16 @@ async test "session_list_reply includes root metadata and stable keys" {
 
 ///|
 async test "raw session file route decodes the file segment like the key" {
-  @vfs.with_tmpdir(prefix="openseek-viz-raw-", root => {
-    let store = @store.SessionStore("\{root}/.openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-raw-", root => {
+    let store = @store.SessionStore("\{root}/.earthshine")
     // An id with a space forces percent-encoding in both URL segments.
     let session = @agent_session.Session(SessionId("run 1"), system_prompt="").append(
       User(UserMessage(Content([Text("hi")]))),
     )
     store.create(session)
-    let catalog : SessionCatalog = { roots: [marker_root(root, ".openseek")], }
+    let catalog : SessionCatalog = {
+      roots: [marker_root(root, ".earthshine")],
+    }
     let reply = session_path_reply(
       catalog, "run%201/openseek_session-run%201.jsonl",
     )
@@ -452,8 +457,8 @@ async test "raw session file route decodes the file segment like the key" {
 
 ///|
 async test "session_envelope_reply includes event log byte size" {
-  @vfs.with_tmpdir(prefix="openseek-viz-envelope-", root => {
-    let store = @store.SessionStore("\{root}/.openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-envelope-", root => {
+    let store = @store.SessionStore("\{root}/.earthshine")
     let session = @agent_session.Session(SessionId("demo"), system_prompt="").append(
       User(UserMessage(Content([Text("hi")]))),
     )
@@ -475,8 +480,8 @@ async test "session_envelope_reply includes event log byte size" {
 
 ///|
 async test "session_envelope_reply answers unchanged while the size matches" {
-  @vfs.with_tmpdir(prefix="openseek-viz-watch-", root => {
-    let store = @store.SessionStore("\{root}/.openseek")
+  @vfs.with_tmpdir(prefix="earthshine-viz-watch-", root => {
+    let store = @store.SessionStore("\{root}/.earthshine")
     let session = @agent_session.Session(SessionId("demo"), system_prompt="").append(
       User(UserMessage(Content([Text("hi")]))),
     )
@@ -504,8 +509,8 @@ async test "session_envelope_reply answers unchanged while the size matches" {
 
 ///|
 async test "a second --ensure reuses the first; the token and Host gate the rest" {
-  @vfs.with_tmpdir(prefix="openseek-viz-ensure-", root => {
-    let session_root = "\{root}/.openseek"
+  @vfs.with_tmpdir(prefix="earthshine-viz-ensure-", root => {
+    let session_root = "\{root}/.earthshine"
     @fs.mkdir(session_root, recursive=true, allow_existing=true)
     let identity = server_identity(session_root, [])
     let ports = ensure_ports(identity)
@@ -572,7 +577,7 @@ async test "a second --ensure reuses the first; the token and Host gate the rest
       )
       assert_eq(tcp.read_until(b"\r\n"), Some(b"HTTP/1.1 403 Forbidden"))
       // Other sessions never take over a busy port.
-      let other = "\{root}/other/.openseek"
+      let other = "\{root}/other/.earthshine"
       @fs.mkdir(other, recursive=true, allow_existing=true)
       let other_identity = server_identity(other, [])
       assert_true(other_identity != identity)
@@ -592,8 +597,8 @@ async test "a second --ensure reuses the first; the token and Host gate the rest
 
 ///|
 async test "an idle server exits and clears its own record" {
-  @vfs.with_tmpdir(prefix="openseek-viz-idle-", root => {
-    let session_root = "\{root}/.openseek"
+  @vfs.with_tmpdir(prefix="earthshine-viz-idle-", root => {
+    let session_root = "\{root}/.earthshine"
     @fs.mkdir(session_root, recursive=true, allow_existing=true)
     let identity = server_identity(session_root, [])
     guard ensure_server(session_root, identity, ensure_ports(identity))
@@ -637,8 +642,8 @@ async test "inspect_version matches moon.mod" {
 
 ///|
 async test "a server exits once its session root is deleted" {
-  @vfs.with_tmpdir(prefix="openseek-viz-root-", root => {
-    let session_root = "\{root}/.openseek"
+  @vfs.with_tmpdir(prefix="earthshine-viz-root-", root => {
+    let session_root = "\{root}/.earthshine"
     @fs.mkdir(session_root, recursive=true, allow_existing=true)
     let identity = server_identity(session_root, [])
     guard ensure_server(session_root, identity, ensure_ports(identity))

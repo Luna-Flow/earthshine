@@ -68,7 +68,7 @@ test "the composer warns only when a BYOK balance is exhausted or nearly so" {
 }
 
 ///|
-test "MoonBit 365 quota formatting and warnings cover disabled, capped, uncapped, low, and exhausted states" {
+test "Cloud quota formatting and warnings cover disabled, capped, uncapped, low, and exhausted states" {
   assert_eq(
     format_quota(English, { enabled: false, credits: None, windows: [], }),
     ("Proxy access is not enabled for this account", true),
@@ -131,7 +131,7 @@ test "MoonBit 365 quota formatting and warnings cover disabled, capped, uncapped
 }
 
 ///|
-test "MoonBit 365 credit balance formatting and warnings follow server admission priority" {
+test "Cloud credit balance formatting and warnings follow server admission priority" {
   let expiry = "2026-12-15T16:00:00.000000Z"
   // Independently verify 6-digit fractional RFC3339 localization in a fixed zone.
   let utc_formatted = format_expiry_timestamp_in_zone(expiry, "en-US", "UTC")
@@ -293,7 +293,7 @@ test "one settings save asks for the balance once and drops superseded replies" 
 }
 
 ///|
-test "MoonBit 365 settings settle triggers quota query only when signed in and warns on exhaustion" {
+test "Cloud settings settle triggers quota query only when signed in and warns on exhaustion" {
   let base = test_model().map_host_settings(Local, _ => {
     HostSettingsMirror::loading()
   })

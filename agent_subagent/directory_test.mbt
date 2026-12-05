@@ -7,7 +7,7 @@
 /// A fresh store root holding `work/a` and `work/b`, each a repository with
 /// `lib/a.txt` committed; `work` itself is a plain directory.
 async fn repositories(group : @async.TaskGroup) -> (String, String) {
-  let root = @fs.tmpdir(prefix="openseek-directory-")
+  let root = @fs.tmpdir(prefix="earthshine-directory-")
   group.add_defer(() => @fs.remove(root, recursive=true))
   let work = "\{root}/work"
   for name in ["a", "b"] {
@@ -179,7 +179,7 @@ fn earlier_job(
     generation: "gen-dead",
     id,
     revision: 2,
-    command: "openseek run --kind worker --session p-sr-1",
+    command: "earthshine run --kind worker --session p-sr-1",
     description: Some("upgrade a"),
     cwd: None,
     state: if outcome is Some(_) {

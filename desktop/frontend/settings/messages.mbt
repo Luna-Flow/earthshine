@@ -253,21 +253,21 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, SshHosts) => "SSH 主机"
     (TraditionalChinese, SshHosts) => "SSH 主機"
     (Japanese, SshHosts) => "SSH ホスト"
-    (English, HelpImproveSeekMoon) => "Help improve MoonBit 365"
-    (Spanish, HelpImproveSeekMoon) => "Ayudar a mejorar MoonBit 365"
-    (SimplifiedChinese, HelpImproveSeekMoon) => "帮助改进 MoonBit 365"
-    (TraditionalChinese, HelpImproveSeekMoon) => "協助改進 MoonBit 365"
-    (Japanese, HelpImproveSeekMoon) => "MoonBit 365 の改善に協力する"
+    (English, HelpImproveSeekMoon) => "Help improve Cloud"
+    (Spanish, HelpImproveSeekMoon) => "Ayudar a mejorar Cloud"
+    (SimplifiedChinese, HelpImproveSeekMoon) => "帮助改进 Cloud"
+    (TraditionalChinese, HelpImproveSeekMoon) => "協助改進 Cloud"
+    (Japanese, HelpImproveSeekMoon) => "Cloud の改善に協力する"
     (English, ContentImprovementDescription) =>
-      "Use Cloud chat content and history to improve tools and models (turning off keeps chats intact). Cloud chats only; MoonBit 365 API provider requests are still uploaded."
+      "Use Cloud chat content and history to improve tools and models (turning off keeps chats intact). Cloud chats only; Cloud API provider requests are still uploaded."
     (Spanish, ContentImprovementDescription) =>
-      "Permite usar chats en la nube e historial para mejorar herramientas y modelos (desactivarlo no afecta al historial). Solo chats en la nube; el proveedor MoonBit 365 sigue subiendo datos."
+      "Permite usar chats en la nube e historial para mejorar herramientas y modelos (desactivarlo no afecta al historial). Solo chats en la nube; el proveedor Cloud sigue subiendo datos."
     (SimplifiedChinese, ContentImprovementDescription) =>
-      "允许使用云端聊天及历史改进工具与模型（关闭不影响功能与记录）。仅限云端聊天；MoonBit 365 API 服务商数据仍会上传。"
+      "允许使用云端聊天及历史改进工具与模型（关闭不影响功能与记录）。仅限云端聊天；Cloud API 服务商数据仍会上传。"
     (TraditionalChinese, ContentImprovementDescription) =>
-      "允許使用雲端聊天及歷史改進工具與模型（關閉不影響功能與記錄）。僅限雲端聊天；MoonBit 365 API 服務商資料仍會上傳。"
+      "允許使用雲端聊天及歷史改進工具與模型（關閉不影響功能與記錄）。僅限雲端聊天；Cloud API 服務商資料仍會上傳。"
     (Japanese, ContentImprovementDescription) =>
-      "クラウドチャットと履歴をツール・モデルの改善に使用します（オフでも機能・履歴に影響なし）。クラウド専用（MoonBit 365 API 利用時は引き続きアップロードされます）。"
+      "クラウドチャットと履歴をツール・モデルの改善に使用します（オフでも機能・履歴に影響なし）。クラウド専用（Cloud API 利用時は引き続きアップロードされます）。"
     (English, PushNotifications) => "Notifications"
     (Spanish, PushNotifications) => "Notificaciones"
     (SimplifiedChinese, PushNotifications) => "通知"
@@ -636,15 +636,15 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, CheckingSignIn) => "正在檢查登入狀態…"
     (Japanese, CheckingSignIn) => "ログイン状態を確認中…"
     (English, EnvironmentRelay) =>
-      "Managed by the environment (OPENSEEK_RELAY_URL). Signing out does not close this debug connection."
+      "Managed by the environment (EARTHSHINE_RELAY_URL). Signing out does not close this debug connection."
     (Spanish, EnvironmentRelay) =>
-      "Gestionado por el entorno (OPENSEEK_RELAY_URL). Cerrar sesión no cierra esta conexión de depuración."
+      "Gestionado por el entorno (EARTHSHINE_RELAY_URL). Cerrar sesión no cierra esta conexión de depuración."
     (SimplifiedChinese, EnvironmentRelay) =>
-      "由环境变量 OPENSEEK_RELAY_URL 管理。退出账号不会关闭此调试连接。"
+      "由环境变量 EARTHSHINE_RELAY_URL 管理。退出账号不会关闭此调试连接。"
     (TraditionalChinese, EnvironmentRelay) =>
-      "由環境變數 OPENSEEK_RELAY_URL 管理。登出帳號不會關閉此偵錯連線。"
+      "由環境變數 EARTHSHINE_RELAY_URL 管理。登出帳號不會關閉此偵錯連線。"
     (Japanese, EnvironmentRelay) =>
-      "環境変数 OPENSEEK_RELAY_URL で管理されています。ログアウトしてもこのデバッグ接続は閉じません。"
+      "環境変数 EARTHSHINE_RELAY_URL で管理されています。ログアウトしてもこのデバッグ接続は閉じません。"
     (English, OnlineRelay) => "online — reachable from your browser"
     (Spanish, OnlineRelay) => "en línea — accesible desde el navegador"
     (SimplifiedChinese, OnlineRelay) => "在线，可通过浏览器访问"
@@ -729,15 +729,15 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (Japanese, DeepseekHint) =>
       "リクエストはあなたのキーを使用して api.deepseek.com に直接送信されます。"
     (English, MoonBit365Hint) =>
-      "DeepSeek requests go through MoonBit 365 using your signed-in account (admin allowlist required). Data is uploaded and used to improve MoonBit 365; switch to a bring-your-own-key provider to avoid uploading."
+      "DeepSeek requests go through Cloud using your signed-in account (admin allowlist required). Data is uploaded and used to improve Cloud; switch to a bring-your-own-key provider to avoid uploading."
     (Spanish, MoonBit365Hint) =>
-      "Las solicitudes de DeepSeek pasan por MoonBit 365 usando tu cuenta iniciada (requiere autorización de administrador). Los datos se suben y se usan para mejorar MoonBit 365; cambia a un proveedor con tu propia clave de API para evitarlo."
+      "Las solicitudes de DeepSeek pasan por Cloud usando tu cuenta iniciada (requiere autorización de administrador). Los datos se suben y se usan para mejorar Cloud; cambia a un proveedor con tu propia clave de API para evitarlo."
     (SimplifiedChinese, MoonBit365Hint) =>
-      "DeepSeek 请求将使用已登录的 MoonBit 365 账号通过代理发送（需管理员授权）。使用该服务商的数据会上传并用于改进 MoonBit 365；如不希望上传，请切换为自带 API 密钥的服务商。"
+      "DeepSeek 请求将使用已登录的 Cloud 账号通过代理发送（需管理员授权）。使用该服务商的数据会上传并用于改进 Cloud；如不希望上传，请切换为自带 API 密钥的服务商。"
     (TraditionalChinese, MoonBit365Hint) =>
-      "DeepSeek 請求將使用已登入的 MoonBit 365 帳號透過代理傳送（需管理員授權）。使用該服務商的資料會上傳並用於改進 MoonBit 365；如不希望上傳，請切換為自帶 API 金鑰的服務商。"
+      "DeepSeek 請求將使用已登入的 Cloud 帳號透過代理傳送（需管理員授權）。使用該服務商的資料會上傳並用於改進 Cloud；如不希望上傳，請切換為自帶 API 金鑰的服務商。"
     (Japanese, MoonBit365Hint) =>
-      "DeepSeek へのリクエストは、ログイン済みの MoonBit 365 アカウントでプロキシ経由で送信されます（管理者の許可が必要です）。データはアップロードされ、MoonBit 365 の改善に使用されます。アップロードを避けるには、ご自身の API キーを使うプロバイダーに切り替えてください。"
+      "DeepSeek へのリクエストは、ログイン済みの Cloud アカウントでプロキシ経由で送信されます（管理者の許可が必要です）。データはアップロードされ、Cloud の改善に使用されます。アップロードを避けるには、ご自身の API キーを使うプロバイダーに切り替えてください。"
     (English, GlmHint) => "Requests go straight to api.z.ai with your key."
     (Spanish, GlmHint) =>
       "Las solicitudes se envían directamente a api.z.ai con tu clave."
@@ -776,15 +776,15 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (Japanese, DeepseekStepOne) =>
       "platform.deepseek.com を開いてログインしてください。"
     (English, MoonBit365StepOne) =>
-      "Sign in to your MoonBit 365 account below or under Settings → Account."
+      "Sign in to your Cloud account below or under Settings → Account."
     (Spanish, MoonBit365StepOne) =>
-      "Inicia sesión en tu cuenta de MoonBit 365 abajo o en Configuración → Cuenta."
+      "Inicia sesión en tu cuenta de Cloud abajo o en Configuración → Cuenta."
     (SimplifiedChinese, MoonBit365StepOne) =>
-      "在下方或「设置 → 账号」中登录你的 MoonBit 365 账号。"
+      "在下方或「设置 → 账号」中登录你的 Cloud 账号。"
     (TraditionalChinese, MoonBit365StepOne) =>
-      "在下方或「設定 → 帳號」中登入你的 MoonBit 365 帳號。"
+      "在下方或「設定 → 帳號」中登入你的 Cloud 帳號。"
     (Japanese, MoonBit365StepOne) =>
-      "下または「設定 → アカウント」から MoonBit 365 アカウントにログインしてください。"
+      "下または「設定 → アカウント」から Cloud アカウントにログインしてください。"
     (English, MoonBit365StepTwo) =>
       "Ask an administrator to enable DeepSeek proxy access for your account."
     (Spanish, MoonBit365StepTwo) =>
@@ -875,25 +875,25 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (Japanese, OptionalEndpointKey) =>
       "エンドポイントにキーが必要な場合は入力してください。"
     (English, OwnProviderDescription) =>
-      "Requests go directly to your provider (billed to you). Key stays local; MoonBit 365 never reads it."
+      "Requests go directly to your provider (billed to you). Key stays local; Cloud never reads it."
     (Spanish, OwnProviderDescription) =>
-      "Las solicitudes van directo a tu proveedor (a tu cargo). La clave es local; MoonBit 365 nunca la lee."
+      "Las solicitudes van directo a tu proveedor (a tu cargo). La clave es local; Cloud nunca la lee."
     (SimplifiedChinese, OwnProviderDescription) =>
-      "请求直接发往你的服务商（由你的账户计费），密钥仅存本地，MoonBit 365 不会读取。"
+      "请求直接发往你的服务商（由你的账户计费），密钥仅存本地，Cloud 不会读取。"
     (TraditionalChinese, OwnProviderDescription) =>
-      "請求直接傳送至你的服務商（由你的帳戶計費），金鑰僅存本機，MoonBit 365 不會讀取。"
+      "請求直接傳送至你的服務商（由你的帳戶計費），金鑰僅存本機，Cloud 不會讀取。"
     (Japanese, OwnProviderDescription) =>
-      "リクエストはプロバイダーへ直接送信されます（ご自身のアカウントに課金）。キーはローカル保存のみで MoonBit 365 は読み取りません。"
+      "リクエストはプロバイダーへ直接送信されます（ご自身のアカウントに課金）。キーはローカル保存のみで Cloud は読み取りません。"
     (English, MoonBit365ProviderDescription) =>
-      "Requests are uploaded to improve MoonBit 365. Use your own API key provider to opt out."
+      "Requests are uploaded to improve Cloud. Use your own API key provider to opt out."
     (Spanish, MoonBit365ProviderDescription) =>
-      "Las solicitudes se suben para mejorar MoonBit 365. Usa tu propia clave de API para evitarlo."
+      "Las solicitudes se suben para mejorar Cloud. Usa tu propia clave de API para evitarlo."
     (SimplifiedChinese, MoonBit365ProviderDescription) =>
-      "请求数据将上传用于改进 MoonBit 365；不想上传请换用自有密钥服务商。"
+      "请求数据将上传用于改进 Cloud；不想上传请换用自有密钥服务商。"
     (TraditionalChinese, MoonBit365ProviderDescription) =>
-      "請求資料將上傳用於改進 MoonBit 365；不想上傳請改用自有金鑰服務商。"
+      "請求資料將上傳用於改進 Cloud；不想上傳請改用自有金鑰服務商。"
     (Japanese, MoonBit365ProviderDescription) =>
-      "リクエストデータは MoonBit 365 の改善のためアップロードされます（回避には独自キーを使用）。"
+      "リクエストデータは Cloud の改善のためアップロードされます（回避には独自キーを使用）。"
     (English, DeepseekKeysLink) => "platform.deepseek.com → API Keys"
     (Spanish, DeepseekKeysLink) => "platform.deepseek.com → API Keys"
     (SimplifiedChinese, DeepseekKeysLink) =>
@@ -917,35 +917,35 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, DeepseekOfficial) => "DeepSeek 官方"
     (Japanese, DeepseekOfficial) => "DeepSeek 公式"
     (English, MoonBit365AccountSignIn) =>
-      "Sign in to your MoonBit 365 account to use the DeepSeek proxy."
+      "Sign in to your Cloud account to use the DeepSeek proxy."
     (Spanish, MoonBit365AccountSignIn) =>
-      "Inicia sesión en tu cuenta de MoonBit 365 para usar el proxy de DeepSeek."
+      "Inicia sesión en tu cuenta de Cloud para usar el proxy de DeepSeek."
     (SimplifiedChinese, MoonBit365AccountSignIn) =>
-      "请先登录 MoonBit 365 账号以使用 DeepSeek 代理。"
+      "请先登录 Cloud 账号以使用 DeepSeek 代理。"
     (TraditionalChinese, MoonBit365AccountSignIn) =>
-      "請先登入 MoonBit 365 帳號以使用 DeepSeek 代理。"
+      "請先登入 Cloud 帳號以使用 DeepSeek 代理。"
     (Japanese, MoonBit365AccountSignIn) =>
-      "DeepSeek プロキシを使用するには MoonBit 365 アカウントにログインしてください。"
+      "DeepSeek プロキシを使用するには Cloud アカウントにログインしてください。"
     (English, MoonBit365AccountSignedIn) =>
-      "Signed in — requests authenticate with your MoonBit 365 account session."
+      "Signed in — requests authenticate with your Cloud account session."
     (Spanish, MoonBit365AccountSignedIn) =>
-      "Sesión iniciada: las solicitudes se autentican con tu sesión de MoonBit 365."
+      "Sesión iniciada: las solicitudes se autentican con tu sesión de Cloud."
     (SimplifiedChinese, MoonBit365AccountSignedIn) =>
-      "已登录 — 请求将使用当前 MoonBit 365 账号会话进行认证。"
+      "已登录 — 请求将使用当前 Cloud 账号会话进行认证。"
     (TraditionalChinese, MoonBit365AccountSignedIn) =>
-      "已登入 — 請求將使用目前 MoonBit 365 帳號工作階段進行驗證。"
+      "已登入 — 請求將使用目前 Cloud 帳號工作階段進行驗證。"
     (Japanese, MoonBit365AccountSignedIn) =>
-      "ログイン済み — リクエストは現在の MoonBit 365 アカウントセッションで認証されます。"
+      "ログイン済み — リクエストは現在の Cloud アカウントセッションで認証されます。"
     (English, MoonBit365AccountDescription) =>
-      "No API key is stored on this device. Access and CNY spending limits are managed by your MoonBit 365 administrator."
+      "No API key is stored on this device. Access and CNY spending limits are managed by your Cloud administrator."
     (Spanish, MoonBit365AccountDescription) =>
-      "No se guarda ninguna clave de API en este dispositivo. El acceso y los límites de gasto en CNY los gestiona tu administrador de MoonBit 365."
+      "No se guarda ninguna clave de API en este dispositivo. El acceso y los límites de gasto en CNY los gestiona tu administrador de Cloud."
     (SimplifiedChinese, MoonBit365AccountDescription) =>
-      "本机无需保存 API 密钥。访问权限与人民币额度上限由 MoonBit 365 管理员配置。"
+      "本机无需保存 API 密钥。访问权限与人民币额度上限由 Cloud 管理员配置。"
     (TraditionalChinese, MoonBit365AccountDescription) =>
-      "本機無需儲存 API 金鑰。存取權限與人民幣額度上限由 MoonBit 365 管理員設定。"
+      "本機無需儲存 API 金鑰。存取權限與人民幣額度上限由 Cloud 管理員設定。"
     (Japanese, MoonBit365AccountDescription) =>
-      "このデバイスに API キーは保存されません。利用許可と CNY 上限は MoonBit 365 管理者が管理します。"
+      "このデバイスに API キーは保存されません。利用許可と CNY 上限は Cloud 管理者が管理します。"
     (English, GlmOfficial) => "Z.AI GLM (your API key)"
     (Spanish, GlmOfficial) => "Z.AI GLM (tu clave de API)"
     (SimplifiedChinese, GlmOfficial) => "Z.AI GLM"
@@ -1023,15 +1023,15 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, SaveApiKey) => "儲存 API 金鑰"
     (Japanese, SaveApiKey) => "API キーを保存"
     (English, KeyStorageDescription) =>
-      "Stored on this machine and sent only with API requests. MoonBit 365 never reads it."
+      "Stored on this machine and sent only with API requests. Cloud never reads it."
     (Spanish, KeyStorageDescription) =>
-      "Se almacena en este equipo y solo se envía con las solicitudes de API. MoonBit 365 nunca la lee."
+      "Se almacena en este equipo y solo se envía con las solicitudes de API. Cloud nunca la lee."
     (SimplifiedChinese, KeyStorageDescription) =>
-      "保存在此设备上，仅随 API 请求发送。MoonBit 365 不会读取它。"
+      "保存在此设备上，仅随 API 请求发送。Cloud 不会读取它。"
     (TraditionalChinese, KeyStorageDescription) =>
-      "儲存在此裝置上，僅隨 API 請求傳送。MoonBit 365 不會讀取它。"
+      "儲存在此裝置上，僅隨 API 請求傳送。Cloud 不會讀取它。"
     (Japanese, KeyStorageDescription) =>
-      "このデバイスに保存され、API リクエストでのみ送信されます。MoonBit 365 が読み取ることはありません。"
+      "このデバイスに保存され、API リクエストでのみ送信されます。Cloud が読み取ることはありません。"
     (English, Language) => "Language"
     (Spanish, Language) => "Idioma"
     (SimplifiedChinese, Language) => "语言"
@@ -1305,12 +1305,14 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, LoadingSettings) => "正在加载运行设置…"
     (TraditionalChinese, LoadingSettings) => "正在載入執行設定…"
     (Japanese, LoadingSettings) => "実行設定を読み込み中…"
-    (English, RuntimeSettings) => "Runtime settings for the OpenSeek engine."
+    (English, RuntimeSettings) => "Runtime settings for the Earthshine engine."
     (Spanish, RuntimeSettings) =>
-      "Configuración de ejecución del motor de OpenSeek."
-    (SimplifiedChinese, RuntimeSettings) => "OpenSeek 引擎的运行设置。"
-    (TraditionalChinese, RuntimeSettings) => "OpenSeek 引擎的執行設定。"
-    (Japanese, RuntimeSettings) => "OpenSeek エンジンの実行設定。"
+      "Configuración de ejecución del motor de Earthshine."
+    (SimplifiedChinese, RuntimeSettings) =>
+      "Earthshine 引擎的运行设置。"
+    (TraditionalChinese, RuntimeSettings) =>
+      "Earthshine 引擎的執行設定。"
+    (Japanese, RuntimeSettings) => "Earthshine エンジンの実行設定。"
     (English, DeepseekKey) => "Enter a DeepSeek API key to start."
     (Spanish, DeepseekKey) =>
       "Introduce una clave de API de DeepSeek para empezar."
@@ -1609,55 +1611,55 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (Japanese, ExhaustedBalanceNotice(provider)) =>
       "\{provider} の残高がなくなりました。新しいリクエストは失敗します。"
     (English, QuotaDisabledNotice) =>
-      "MoonBit 365 proxy access is not enabled for this account."
+      "Cloud proxy access is not enabled for this account."
     (Spanish, QuotaDisabledNotice) =>
-      "El acceso al proxy de MoonBit 365 no está habilitado para esta cuenta."
+      "El acceso al proxy de Cloud no está habilitado para esta cuenta."
     (SimplifiedChinese, QuotaDisabledNotice) =>
-      "此账号未开通 MoonBit 365 代理权限。"
+      "此账号未开通 Cloud 代理权限。"
     (TraditionalChinese, QuotaDisabledNotice) =>
-      "此帳號未開通 MoonBit 365 代理權限。"
+      "此帳號未開通 Cloud 代理權限。"
     (Japanese, QuotaDisabledNotice) =>
-      "このアカウントでは MoonBit 365 プロキシ利用が有効になっていません。"
+      "このアカウントでは Cloud プロキシ利用が有効になっていません。"
     (English, LowCreditsNotice(amount)) =>
-      "Your MoonBit 365 credits are low (\{amount} left)."
+      "Your Cloud credits are low (\{amount} left)."
     (Spanish, LowCreditsNotice(amount)) =>
-      "Tus créditos de MoonBit 365 son bajos (quedan \{amount})."
+      "Tus créditos de Cloud son bajos (quedan \{amount})."
     (SimplifiedChinese, LowCreditsNotice(amount)) =>
-      "MoonBit 365 可用额度偏低（剩余 \{amount}）。"
+      "Cloud 可用额度偏低（剩余 \{amount}）。"
     (TraditionalChinese, LowCreditsNotice(amount)) =>
-      "MoonBit 365 可用額度偏低（剩餘 \{amount}）。"
+      "Cloud 可用額度偏低（剩餘 \{amount}）。"
     (Japanese, LowCreditsNotice(amount)) =>
-      "MoonBit 365 の利用可能額が少なくなっています（残り \{amount}）。"
+      "Cloud の利用可能額が少なくなっています（残り \{amount}）。"
     (English, ExhaustedCreditsNotice) =>
-      "Your MoonBit 365 credits have run out — new requests will fail."
+      "Your Cloud credits have run out — new requests will fail."
     (Spanish, ExhaustedCreditsNotice) =>
-      "Tus créditos de MoonBit 365 se agotaron; las nuevas solicitudes fallarán."
+      "Tus créditos de Cloud se agotaron; las nuevas solicitudes fallarán."
     (SimplifiedChinese, ExhaustedCreditsNotice) =>
-      "MoonBit 365 可用额度已用完，新请求将失败。"
+      "Cloud 可用额度已用完，新请求将失败。"
     (TraditionalChinese, ExhaustedCreditsNotice) =>
-      "MoonBit 365 可用額度已用完，新請求將失敗。"
+      "Cloud 可用額度已用完，新請求將失敗。"
     (Japanese, ExhaustedCreditsNotice) =>
-      "MoonBit 365 の利用可能額がなくなりました。新しいリクエストは失敗します。"
+      "Cloud の利用可能額がなくなりました。新しいリクエストは失敗します。"
     (English, LowQuotaNotice(period, amount)) =>
-      "Your MoonBit 365 \{period} quota is low (\{amount} left)."
+      "Your Earthshine \{period} quota is low (\{amount} left)."
     (Spanish, LowQuotaNotice(period, amount)) =>
-      "Tu cuota de MoonBit 365 (\{period}) es baja (quedan \{amount})."
+      "Tu cuota de Cloud (\{period}) es baja (quedan \{amount})."
     (SimplifiedChinese, LowQuotaNotice(period, amount)) =>
-      "MoonBit 365 \{period}额度偏低（剩余 \{amount}）。"
+      "Earthshine \{period}额度偏低（剩余 \{amount}）。"
     (TraditionalChinese, LowQuotaNotice(period, amount)) =>
-      "MoonBit 365 \{period}額度偏低（剩餘 \{amount}）。"
+      "Earthshine \{period}額度偏低（剩餘 \{amount}）。"
     (Japanese, LowQuotaNotice(period, amount)) =>
-      "MoonBit 365 の\{period}利用枠が少なくなっています（残り \{amount}）。"
+      "Earthshine の\{period}利用枠が少なくなっています（残り \{amount}）。"
     (English, ExhaustedQuotaNotice(period)) =>
-      "Your MoonBit 365 \{period} quota has run out — new requests will fail."
+      "Your Earthshine \{period} quota has run out — new requests will fail."
     (Spanish, ExhaustedQuotaNotice(period)) =>
-      "Tu cuota de MoonBit 365 (\{period}) se agotó; las nuevas solicitudes fallarán."
+      "Tu cuota de Cloud (\{period}) se agotó; las nuevas solicitudes fallarán."
     (SimplifiedChinese, ExhaustedQuotaNotice(period)) =>
-      "MoonBit 365 \{period}额度已用完，新请求将失败。"
+      "Earthshine \{period}额度已用完，新请求将失败。"
     (TraditionalChinese, ExhaustedQuotaNotice(period)) =>
-      "MoonBit 365 \{period}額度已用完，新請求將失敗。"
+      "Earthshine \{period}額度已用完，新請求將失敗。"
     (Japanese, ExhaustedQuotaNotice(period)) =>
-      "MoonBit 365 の\{period}利用枠に達しました。新しいリクエストは失敗します。"
+      "Earthshine の\{period}利用枠に達しました。新しいリクエストは失敗します。"
     (English, ViewBalance) => "Details"
     (Spanish, ViewBalance) => "Detalles"
     (SimplifiedChinese, ViewBalance) => "详情"

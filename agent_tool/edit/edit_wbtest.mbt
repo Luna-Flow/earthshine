@@ -5,7 +5,7 @@
 /// a whitebox-only import would be unused on the targets this test skips.)
 #cfg(all(target="native", not(platform="windows")))
 async test "restore refuses a target replaced by a link to a look-alike" {
-  let dir = @fs.realpath(@fs.tmpdir(prefix="openseek-edit-restore-"))
+  let dir = @fs.realpath(@fs.tmpdir(prefix="earthshine-edit-restore-"))
   let target = "\{dir}/t.mbt"
   let other = "\{dir}/other.mbt"
   @fs.write_text(target, "candidate\n", create_mode=CreateOrTruncate)

@@ -38,7 +38,7 @@ fn assistant_view(
   sequence? : Int32,
   ts? : Double,
   step_label? : String,
-  assistant_name~ : String = "OpenSeek",
+  assistant_name~ : String = "Earthshine",
   finished~ : Bool = false,
   live~ : Bool = false,
   reasoning_complete~ : Bool = true,
@@ -1166,7 +1166,7 @@ fn step_time_label(
 
 ///|
 /// One transcript item as its own stream child. `step_label` is the ordinal an
-/// OpenSeek provider response carries ("#3"); every other source and kind
+/// Earthshine provider response carries ("#3"); every other source and kind
 /// has none.
 fn transcript_item_view(
   locale~ : @i18n.Locale = English,
@@ -1177,7 +1177,7 @@ fn transcript_item_view(
   anchor? : String,
   on_jump? : (@mention_context.Target) -> @cmd.Cmd,
   changes? : @review_changes.Control,
-  assistant_name~ : String = "OpenSeek",
+  assistant_name~ : String = "Earthshine",
   step_label? : String,
   subrun? : SubrunLink,
   fork? : @html.Html,

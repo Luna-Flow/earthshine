@@ -60,7 +60,7 @@ async test "kill_when_full stops a runaway once the sink fills" {
 ///|
 #cfg(not(platform="windows"))
 async test "large output spills and read_all returns the full output" {
-  let dir = @fs.tmpdir(prefix="openseek-exec-spill-")
+  let dir = @fs.tmpdir(prefix="earthshine-exec-spill-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/spill.out"
   @async.with_task_group(group => {

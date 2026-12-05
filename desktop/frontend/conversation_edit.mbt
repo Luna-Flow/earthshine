@@ -80,7 +80,7 @@ fn Model::edit_user_message(
     .filter_map(mention => {
       match mention.ref_ {
         @mention_context.File(path~) if path.has_prefix(
-            ".openseek/attachments/",
+            ".earthshine/attachments/",
           ) => Some(path)
         _ => None
       }

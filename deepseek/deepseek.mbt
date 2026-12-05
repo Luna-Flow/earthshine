@@ -112,7 +112,7 @@ const DefaultCustomContextWindow : Int32 = 1_000_000
 /// The environment variable that carries a custom model's API key. A custom
 /// model has no provider family, so its credential travels in the generic
 /// variable the CLI's `--api-key` option reads.
-pub const CustomApiKeyEnv : String = "OPENSEEK_API_KEY"
+pub const CustomApiKeyEnv : String = "EARTHSHINE_API_KEY"
 
 ///|
 /// The environment variable that carries this model's API key to an engine.

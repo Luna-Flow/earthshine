@@ -1,8 +1,8 @@
-// Per-workspace desktop settings: `<workspace>/.openseek/settings.json`,
+// Per-workspace desktop settings: `<workspace>/.earthshine/settings.json`,
 // desktop-owned like `worktrees.json` beside it. The file travels with the
 // workspace directory, so every client of this host — and a reattach after
 // a detach — sees the same choices. The file controls where new conversations
-// start and how OpenSeek populates new or repaired worktrees with the
+// start and how Earthshine populates new or repaired worktrees with the
 // top-level submodules already initialized in the main checkout.
 
 ///|
@@ -196,7 +196,7 @@ test "workspace settings parse tolerantly and keep unknown fields" {
 
 ///|
 async test "workspace settings survive a write/read round trip independently" {
-  let dir = @fs.tmpdir(prefix="openseek-workspace-settings-")
+  let dir = @fs.tmpdir(prefix="earthshine-workspace-settings-")
   guard @pathx.Path(dir).to_absolute() is Some(workspace) else {
     fail("expected an absolute temporary workspace path")
   }

@@ -1,6 +1,6 @@
 ///|
 async test "AGENTS.md discovery only reads the workspace" {
-  @vfs.with_tmpdir(prefix="openseek-agents-prompt-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-agents-prompt-", root => {
     let workspace = "\{root}/project/service"
     @fs.mkdir(workspace, recursive=true)
     @fs.write_text(
@@ -38,7 +38,7 @@ async test "AGENTS.md discovery only reads the workspace" {
 
 ///|
 async test "AGENTS.md leading BOM is ignored without changing body content" {
-  @vfs.with_tmpdir(prefix="openseek-agents-prompt-bom-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-agents-prompt-bom-", root => {
     let workspace = "\{root}/project"
     @fs.mkdir(workspace, recursive=true)
     @fs.write_text(
@@ -56,7 +56,7 @@ async test "AGENTS.md leading BOM is ignored without changing body content" {
 
 ///|
 async test "AGENTS.md directories are ignored" {
-  @vfs.with_tmpdir(prefix="openseek-agents-directory-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-agents-directory-", root => {
     let workspace = "\{root}/project"
     @fs.mkdir(workspace, recursive=true)
     @fs.mkdir("\{workspace}/AGENTS.md")
@@ -68,9 +68,9 @@ async test "AGENTS.md directories are ignored" {
 
 ///|
 async test "MEMORY.md reads workspace index, strips BOM, and ignores missing or directory" {
-  @vfs.with_tmpdir(prefix="openseek-memory-prompt-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-memory-prompt-", root => {
     let workspace = "\{root}/project"
-    let mem_dir = "\{workspace}/.openseek/memory"
+    let mem_dir = "\{workspace}/.earthshine/memory"
     @fs.mkdir(mem_dir, recursive=true)
     assert_true(memory_prompt_section(workspace) is None)
     // Directory named MEMORY.md is ignored.

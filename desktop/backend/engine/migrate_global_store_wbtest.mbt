@@ -20,7 +20,7 @@ async fn seed_record(record : @pathx.Absolute, content : String) -> Unit {
 async test "the migration relocates live and archived records one by one" {
   ambient_env_test_lock.acquire()
   defer ambient_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-migrate-global-")
+  let dir = @fs.tmpdir(prefix="earthshine-migrate-global-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")
@@ -97,15 +97,15 @@ async test "the migration relocates live and archived records one by one" {
 /// staging directory it passed through is empty again.
 #cfg(not(platform="windows"))
 async test "copying a record across filesystems leaves the destination whole" {
-  let dir = @fs.tmpdir(prefix="openseek-migrate-copy-")
+  let dir = @fs.tmpdir(prefix="earthshine-migrate-copy-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   guard root.to_absolute() is Some(root) else { fail("expected \{root}") }
   let record = root.join("global/sessions/chat")
   seed_record(record, "one\n")
   @fsx.write_text(record.join("meta.json").to_path(), "{}")
-  let destination = root.join("workspace/.openseek/sessions/chat")
-  let staging = root.join("workspace/.openseek/.migrating/chat")
+  let destination = root.join("workspace/.earthshine/sessions/chat")
+  let staging = root.join("workspace/.earthshine/.migrating/chat")
   @fsx.ensure_dir(destination.join("..").normalize().to_path())
   assert_true(copy_record(record, destination, staging))
   assert_eq(

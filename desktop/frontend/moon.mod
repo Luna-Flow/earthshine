@@ -20,7 +20,7 @@ import {
 
 license = "Apache-2.0"
 
-description = "SeekMoon browser frontend for the OpenSeek desktop client."
+description = "Earthshine browser frontend for the Earthshine desktop client."
 
 warnings = "+implicit_impl_as_method+test_unqualified_package"
 

@@ -42,7 +42,7 @@ fn main {
     println("app-server launch: Unix shell engine fixture skipped on Windows")
     return
   }
-  let root = @fs.tmpdir(prefix="openseek-app-server-launch-")
+  let root = @fs.tmpdir(prefix="earthshine-app-server-launch-")
   defer @fs.rmdir(root, recursive=true)
   let root = @fs.realpath(root)
   @fs.mkdir(root + "/bin")

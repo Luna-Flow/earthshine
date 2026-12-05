@@ -507,7 +507,7 @@ async test "small output stays in memory, no file" {
 
 ///|
 async test "output over the inline cap spills; read_all returns everything, head previews" {
-  let dir = @fs.tmpdir(prefix="openseek-sink-spill-")
+  let dir = @fs.tmpdir(prefix="earthshine-sink-spill-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/spill.out"
   let sink = ShellOutputSink::ShellOutputSink(
@@ -527,7 +527,7 @@ async test "output over the inline cap spills; read_all returns everything, head
 
 ///|
 async test "the spill file is seeded with output buffered before the spill" {
-  let dir = @fs.tmpdir(prefix="openseek-sink-seed-")
+  let dir = @fs.tmpdir(prefix="earthshine-sink-seed-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/spill.out"
   let sink = ShellOutputSink::ShellOutputSink(
@@ -545,7 +545,7 @@ async test "the spill file is seeded with output buffered before the spill" {
 
 ///|
 async test "spill write failures retain the underlying file error" {
-  let dir = @fs.tmpdir(prefix="openseek-sink-write-error-")
+  let dir = @fs.tmpdir(prefix="earthshine-sink-write-error-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/spill.out"
   let sink = ShellOutputSink::ShellOutputSink(inline_cap=1, spill_path=path)

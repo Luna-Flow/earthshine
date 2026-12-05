@@ -4,7 +4,7 @@ fn history_record(generation : String, id : String) -> @protocol.JobRecord {
     generation,
     id,
     revision: 3,
-    command: "openseek run --kind worker",
+    command: "earthshine run --kind worker",
     description: Some("upgrade a"),
     cwd: Some("/work/a"),
     state: Running,
@@ -53,7 +53,7 @@ async fn owner_lock(root : String, generation : String) -> @fs.File {
 /// and a record that does not match its file are left out. Nothing is created.
 async test "earlier job records are read from generations whose engine is gone" {
   @async.with_task_group(group => {
-    let root = @fs.tmpdir(prefix="openseek-job-history-")
+    let root = @fs.tmpdir(prefix="earthshine-job-history-")
     group.add_defer(() => @fs.remove(root, recursive=true))
     // A dead engine's generation: its lock is free.
     store_record(root, history_record("gen-dead", "uuid-1"))

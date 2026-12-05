@@ -199,7 +199,7 @@ async test "empty directories are removed without asking even when a channel is 
 
 ///|
 async test "a complete agent-created directory tree is removed without approval" {
-  @vfs.with_tmpdir(prefix="openseek-remove-created-tree-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-remove-created-tree-", dir => {
     let state = @agent_tool.FileStateMap()
     let root = "\{dir}/generated"
     let nested = "\{root}/nested"

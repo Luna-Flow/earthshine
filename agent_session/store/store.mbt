@@ -22,7 +22,7 @@ let lock_file_name : String = "session.lock"
 let title_file_name : String = "session-title"
 
 ///|
-/// Native filesystem-backed collection of durable OpenSeek sessions.
+/// Native filesystem-backed collection of durable Earthshine sessions.
 ///
 /// A `SessionStore` owns a root path string plus an in-memory sync cache.
 /// Under that root, each session is stored in `sessions/<id>/` with two files:

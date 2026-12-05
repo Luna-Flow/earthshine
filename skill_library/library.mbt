@@ -1,6 +1,6 @@
 // The local skills library: installing a registry skill archive into the
 // engine's global skills directory, listing what is there, and removing what
-// OpenSeek installed. The directory layout deliberately mirrors the engine's
+// Earthshine installed. The directory layout deliberately mirrors the engine's
 // `agent_skill` discovery (`<name>.md` flat files and `<name>/SKILL.md`
 // directories, here with the archive's supporting files beside the SKILL.md),
 // and names come from the engine's own frontmatter parser, so hosts show the
@@ -56,13 +56,13 @@ fn env_var(name : String) -> String? {
 }
 
 ///|
-/// Where the global library lives: `OPENSEEK_GLOBAL_SKILLS_DIR`, else the
+/// Where the global library lives: `EARTHSHINE_GLOBAL_SKILLS_DIR`, else the
 /// user's home directory (`USERPROFILE` on Windows, `HOME` elsewhere) plus
-/// `/.openseek/skills`; `None` when neither is set. Hosts hand this same
+/// `/.earthshine/skills`; `None` when neither is set. Hosts hand this same
 /// directory to every engine they spawn, so installs land where the engine
 /// reads.
 pub fn global_library_dir() -> String? {
-  if env_var("OPENSEEK_GLOBAL_SKILLS_DIR") is Some(dir) {
+  if env_var("EARTHSHINE_GLOBAL_SKILLS_DIR") is Some(dir) {
     return Some(dir)
   }
   let home = if @async.platform is Windows &&
@@ -71,14 +71,16 @@ pub fn global_library_dir() -> String? {
   } else {
     env_var("HOME")
   }
-  home.map(dir => @path.Path(dir).join(Path(".openseek/skills")).to_string())
+  home.map(dir => {
+    @path.Path(@product.user_dir(dir)).join(Path("skills")).to_string()
+  })
 }
 
 ///|
 fn library_dir_from_env() -> String raise SkillsError {
   guard global_library_dir() is Some(dir) else {
     raise SkillsError(
-      "cannot locate the skills library; set OPENSEEK_GLOBAL_SKILLS_DIR",
+      "cannot locate the skills library; set EARTHSHINE_GLOBAL_SKILLS_DIR",
     )
   }
   dir

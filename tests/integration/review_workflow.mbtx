@@ -121,7 +121,7 @@ fn main {
     fail("Usage: moon run tests/integration/review_workflow.mbtx EXE")
   }
   let executable = @fs.realpath(executable)
-  let directory = @fs.realpath(@fs.tmpdir(prefix="openseek-review-workflow-"))
+  let directory = @fs.realpath(@fs.tmpdir(prefix="earthshine-review-workflow-"))
   defer @fs.rmdir(directory, recursive=true)
   let store_root = directory + "/store"
   let ws = directory + "/ws"
@@ -197,7 +197,7 @@ fn main {
           "--max-steps", "12", "--mcp-config", "", "--session", "parent", "--session-root",
           store_root, "Audit add before I call it done.",
         ],
-        extra_env={ "OPENSEEK_RETRY_ATTEMPTS": "1" },
+        extra_env={ "EARTHSHINE_RETRY_ATTEMPTS": "1" },
         stdout=child_stdout,
         stderr=child_stderr,
         cancel_handler=@process.hard_cancel(),
