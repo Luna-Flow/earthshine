@@ -83,6 +83,10 @@ pub(all) enum RunMark {
   FailedMark
   StoppedMark
   EndedMark
+  /// The environment interrupted the session; it sleeps, it has not failed.
+  AsleepMark
+  /// The session left its counterpart.
+  LeftMark
 }
 
 ///|
@@ -96,15 +100,24 @@ pub(all) enum RunOutcome {
 }
 
 ///|
+///
+/// A session that sleeps or left shows that ahead of how its last run ended:
+/// a turn the environment ended is not shown as failed.
 pub fn RunMark::for_task(
   running~ : Bool,
   needs_input~ : Bool,
   unseen_outcome~ : RunOutcome?,
+  asleep~ : Bool = false,
+  left~ : Bool = false,
 ) -> RunMark {
   if needs_input {
     NeedsInputMark
   } else if running {
     RunningMark
+  } else if asleep {
+    AsleepMark
+  } else if left {
+    LeftMark
   } else {
     match unseen_outcome {
       Some(Completed) => CompletedMark
@@ -539,6 +552,8 @@ fn Input::status_icon(self : Input, locale : @i18n.Locale) -> @html.Html? {
     (FailedMark, false) => (FailedUnread, @icons.icon_error, "failed")
     (StoppedMark, false) => (StoppedUnread, @icons.icon_debug_stop, "completed")
     (EndedMark, false) => (EndedUnread, @icons.icon_circle, "completed")
+    (AsleepMark, false) => (AsleepLabel, @icons.icon_clockface, "asleep")
+    (LeftMark, false) => (LeftLabel, @icons.icon_circle, "left")
     (NoRunMark, false) => return None
   }
   let label = ui(locale, message)

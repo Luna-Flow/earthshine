@@ -222,6 +222,16 @@ pub fn Event::to_json(self : Event) -> Json {
     SessionError(error~) => { "event": "session_error", "error": error }
     WorkspaceCreated(dir~) => { "event": "workspace_created", "dir": dir }
     CommandError(error~) => { "event": "command_error", "error": error }
+    SessionLife(state~, since_ms~, cause~) =>
+      {
+        "event": "session_life",
+        "state": state,
+        "since_ms": match since_ms {
+          Some(ms) => Json(ms)
+          None => null
+        },
+        "cause": or_null(cause),
+      }
     McpStatus(status~) => { "event": "mcp_status", "status": Json(status) }
     McpConfigIgnored(reason~) =>
       { "event": "mcp_config_ignored", "reason": reason }

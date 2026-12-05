@@ -194,6 +194,25 @@ async fn run_serve(
         )
       None => None
     }
+    // The session's life as clients show it (`session_life`): sent now and
+    // whenever it changes. Checked after every append, so leaving and coming
+    // back are reported with the tool result that recorded them.
+    let mut reported_life : @luna_tool.Life? = None
+    fn report_life() -> Unit {
+      guard luna is Some(luna) else { return }
+      let life = luna.view().life()
+      if reported_life != Some(life) {
+        reported_life = Some(life)
+        @emit.emit(
+          SessionLife(
+            state=life.state,
+            since_ms=life.since_ms,
+            cause=life.cause,
+          ),
+        )
+      }
+    }
+    report_life()
     // Submissions sent with "send now": they interrupt and are read directly.
     let urgent : Set[String] = Set([])
     let records = @async.Mutex()
@@ -247,6 +266,7 @@ async fn run_serve(
       if item is Terminal(_) {
         close_questions()
       }
+      report_life()
       next
     }
     async fn ask(payload : @protocol.AskUserPayload) -> String {
@@ -581,8 +601,7 @@ async fn run_serve(
     // ended puts the session to sleep, and the next turn wakes it, telling it
     // first how long it slept and why, and which model it ran on before if
     // that changed. A journal that cannot be written is reported, never a
-    // reason to stop the turn. Clients read the state from `sessions list
-    // --format json` (`life`); the turn's own terminal event says when to.
+    // reason to stop the turn. Each change is reported as `session_life`.
     async fn wake_for_turn() -> Unit {
       guard luna is Some(luna) else { return }
       let notices = luna.begin_turn(
@@ -598,12 +617,14 @@ async fn run_serve(
       for notice in notices {
         let _ = append_session_item(Runtime(RuntimeNotice(notice)))
       }
+      report_life()
     }
     async fn sleep_after_turn(error : Error?) -> Unit {
       guard luna is Some(luna) else { return }
       ignore(luna.turn_ended(error~)) catch {
         error => @emit.emit(SessionError(error="life journal: \{error}"))
       }
+      report_life()
     }
 
     // What comes to mind on its own (see `luna_tool`'s personal memory). For

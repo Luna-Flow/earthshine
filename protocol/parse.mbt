@@ -215,6 +215,15 @@ pub fn parse(line : Json) -> Event? {
       let content : Content = @json.from_json(value) catch { _ => return None }
       Some(SteerDropped(content~, submission_id=text(fields, "submission_id")))
     }
+    // `since_ms` and `cause` are null unless asleep.
+    "session_life" => {
+      guard text(fields, "state") is Some(state) else { return None }
+      let since_ms = match fields.get("since_ms") {
+        Some(Number(ms, ..)) => Some(ms)
+        _ => None
+      }
+      Some(SessionLife(state~, since_ms~, cause=text(fields, "cause")))
+    }
     "background_notice" =>
       text(fields, "content").map(content => BackgroundNotice(content~))
     // `goal` is null when the goal was cleared: absent and null are the same

@@ -122,11 +122,14 @@ fn session_component_input(
       )
     _ => None
   }
+  let life = conv.bind(conv => conv.controls.life())
   let run_mark = @conversation.RunMark::for_task(
     running~,
     needs_input=conv is Some(conv) &&
       conv.pending_approval is Some({ answered: false, .. }),
     unseen_outcome~,
+    asleep=life is Some(Asleep(..)),
+    left=life is Some(LeftAjar | LeftClosed),
   )
   // The row's own tooltip carries the worktree name, joined from the
   // registry (or the local binding while the first turn is still on its way

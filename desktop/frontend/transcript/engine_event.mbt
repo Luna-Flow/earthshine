@@ -247,7 +247,10 @@ pub fn decode_engine_event(event : @protocol.Event) -> EngineEvent? {
     | McpToolsRegistered(..)
     | McpToolDuplicate(..)
     | McpToolRenamed(..)
-    | McpNoTools(..) => None
+    | McpNoTools(..)
+    // `session_life` is session-list state (`engine_session`), not a
+    // transcript event.
+    | SessionLife(..) => None
   }
 }
 

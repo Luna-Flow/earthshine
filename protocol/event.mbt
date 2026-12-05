@@ -202,6 +202,17 @@ pub(all) enum Event {
     workspace_root~ : String?,
   )
   SessionError(error~ : String)
+  /// Where a durable session stands in its own life: `state` is `"awake"`,
+  /// `"asleep"`, `"left_ajar"` or `"left_closed"`, the same object as the
+  /// `life` field of `sessions list --format json`. `since_ms` (unix
+  /// milliseconds) and `cause` (a short label, such as `"rate limited (429)
+  /// after retries"`) are set only when asleep. Sent when the engine starts
+  /// and each time the state changes: falling asleep when the environment
+  /// ended a turn, waking when the next turn starts, leaving and coming back.
+  /// Each one replaces the one before. A turn the environment ended still
+  /// emits `TurnFailed` (or `MaxStepsExhausted`) first: the session sleeps,
+  /// it has not failed.
+  SessionLife(state~ : String, since_ms~ : Double?, cause~ : String?)
   WorkspaceCreated(dir~ : String)
   CommandError(error~ : String)
 

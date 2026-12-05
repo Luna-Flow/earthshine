@@ -600,7 +600,8 @@ with `state` one of `awake`, `asleep`, `left_ajar` or `left_closed`, and
 `since_ms` and `cause` set only when asleep (`null` for an unreadable
 journal). A turn the environment ended (a 429 after retries, a dropped
 connection, the step budget) puts the session to sleep rather than failing it;
-its next turn wakes it.
+its next turn wakes it. A serve engine for the session reports the same object
+live as a `session_life` event when it starts and whenever the state changes.
 
 ```mooncram
 $ sh <<'EOF'
@@ -611,8 +612,10 @@ $ sh <<'EOF'
 > printf '%s\n' '{"version":1,"id":"demo","system_prompt":"test"}' > "$tmp/sessions/demo/openseek_session-demo.jsonl"
 > printf '%s\n' '["Slept",{"at":1700000000000,"cause":["EnvironmentFailure",{"detail":"rate limited (429) after retries"}]}]' > "$tmp/sessions/demo/luna.jsonl"
 > openseek.exe sessions list --format json --session-root "$tmp" --dir "$tmp" | grep -o '"life":{[^}]*}'
+> env DEEPSEEK=test-key openseek.exe serve --session demo --session-root "$tmp" --dir "$tmp" --mcp-config '' </dev/null 2>/dev/null | grep '"event":"session_life"'
 > EOF
 "life":{"state":"asleep","since_ms":1700000000000,"cause":"rate limited (429) after retries"}
+{"event":"session_life","state":"asleep","since_ms":1700000000000,"cause":"rate limited (429) after retries"}
 ```
 
 `serve` takes no positional; a stray task is rejected by the parser before

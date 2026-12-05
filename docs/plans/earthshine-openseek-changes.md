@@ -249,8 +249,13 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   host it runs on (`RanOn`); a turn on another model than the last one gets
   the `model_notice`. `sessions list --format json` reports `life`
   (`{state, since_ms, cause}`, `state` one of `awake`, `asleep`,
-  `left_ajar`, `left_closed`). Nothing wakes a session by itself yet: there
-  is no host scheduler.
+  `left_ajar`, `left_closed`), and a serve engine sends the same object live
+  as the `session_life` event when it starts and whenever the state changes
+  (asleep at the end of such a turn, awake when the next one starts, left and
+  back with the tool result). The desktop keeps it per conversation
+  (`engine_session` `State::life`) and marks a sleeping or departed session's
+  sidebar row as asleep or left instead of failed. Nothing wakes a session by
+  itself yet: there is no host scheduler.
 - **Personal memory.** `luna_tool` keeps `<session dir>/regolith.jsonl`, an
   append-only file replayed into a `luna/regolith` `Store`. `remember` writes
   a note in the session's own words, with cue words, an error and how it

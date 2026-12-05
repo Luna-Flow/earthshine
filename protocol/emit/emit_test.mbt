@@ -148,6 +148,12 @@ fn all_events() -> Array[@protocol.Event] {
     GoalReminder(content="remember the goal"),
     GoalContinue(remaining=4),
     GoalBudgetExhausted(turns=20),
+    SessionLife(
+      state="asleep",
+      since_ms=Some(1000.0),
+      cause=Some("rate limited (429) after retries"),
+    ),
+    SessionLife(state="awake", since_ms=None, cause=None),
     PlanReminder(content="update the plan"),
     CompactionStarted(from_sequence=1, to_sequence=9),
     CompactionFinished(from_sequence=1, to_sequence=9, summary="recap"),

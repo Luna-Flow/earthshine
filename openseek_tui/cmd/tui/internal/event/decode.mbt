@@ -98,6 +98,8 @@ pub fn decode_event(object : Json) -> AgentEvent? {
     | JobStopResult(..)
     | WorkflowStarted(..)
     | WorkflowFinished(..)
+    // A session's life state is for session lists; this UI has none.
+    | SessionLife(..)
     | McpStatus(..) => None
     McpToolsRegistered(servers~, tools~, ..) =>
       Some(

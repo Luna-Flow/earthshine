@@ -156,6 +156,7 @@ pub(all) enum Event {
   WorkflowFinished(id~ : String)
   SessionStarted(session~ : String, session_root~ : String, workspace_root~ : String?)
   SessionError(error~ : String)
+  SessionLife(state~ : String, since_ms~ : Double?, cause~ : String?)
   WorkspaceCreated(dir~ : String)
   CommandError(error~ : String)
   McpStatus(status~ : McpStatus)

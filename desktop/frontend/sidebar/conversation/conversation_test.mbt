@@ -1,4 +1,30 @@
 ///|
+test "a sleeping session is not marked failed" {
+  let mark = (asleep : Bool, left : Bool) => {
+    @conversation.RunMark::for_task(
+      running=false,
+      needs_input=false,
+      unseen_outcome=Some(Failed),
+      asleep~,
+      left~,
+    )
+  }
+  assert_true(mark(true, false) is AsleepMark)
+  assert_true(mark(false, true) is LeftMark)
+  assert_true(mark(false, false) is FailedMark)
+  // A run in flight still shows as running while the session wakes.
+  assert_true(
+    @conversation.RunMark::for_task(
+      running=true,
+      needs_input=false,
+      unseen_outcome=None,
+      asleep=true,
+    )
+    is RunningMark,
+  )
+}
+
+///|
 fn live_row(
   source : @conversation.ConversationSource,
   trailing : Array[@conversation.TrailingAction],

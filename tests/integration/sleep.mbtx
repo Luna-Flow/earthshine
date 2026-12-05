@@ -66,6 +66,7 @@ fn main {
   let session_id = "sleep-session"
   let mut requests = 0
   let mut turn_failed = false
+  let states : Array[String] = []
   let mut listed_asleep = Json::null()
   @async.with_timeout(60000, () => {
     @async.with_task_group(group => {
@@ -155,16 +156,30 @@ fn main {
         let event = @json.parse(line)
         if has_event(event, "turn_failed") {
           // The wire still reports the failed turn; the session's own view
-          // is asleep, which the session list shows.
+          // is asleep, which `session_life` and the session list show.
           turn_failed = true
-          listed_asleep = listed_life(
-            executable, directory, store_root, session_id,
-          )
-          send(writer, {
-            "command": "prompt",
-            "content": "Are you there?",
-            "submission_id": "s2",
-          })
+        } else if event
+          is { "event": "session_life", "state": String(state), .. } {
+          states.push(state)
+          if state == "asleep" {
+            assert_true(turn_failed)
+            assert_true(
+              event
+              is {
+                "since_ms": Number(_),
+                "cause": "rate limited (429) after retries",
+                ..
+              },
+            )
+            listed_asleep = listed_life(
+              executable, directory, store_root, session_id,
+            )
+            send(writer, {
+              "command": "prompt",
+              "content": "Are you there?",
+              "submission_id": "s2",
+            })
+          }
         } else if has_event(event, "agent_finished") {
           finished = true
         } else if has_event(event, "prediction_result") && finished {
@@ -178,6 +193,9 @@ fn main {
   })
   assert_true(turn_failed)
   assert_eq(requests, 2)
+  // Live: awake on start, asleep after the 429, awake when the next turn
+  // starts.
+  assert_eq(states, ["awake", "asleep", "awake"])
   // Asleep after the 429, awake again after the next turn.
   assert_true(
     listed_asleep
