@@ -12,6 +12,10 @@ import {
 }
 
 // Values
+pub const RequestNoticeLabel : String = "request"
+
+pub fn answered_requests(Array[TranscriptItem]) -> Map[String, @openseek_protocol.RequestAnswer]
+
 pub fn apply_goal_marker(GoalStanding?, GoalMarker) -> GoalStanding?
 
 pub fn apply_session_item(Array[TranscriptItem], @protocol.SessionItem, ts? : Double, sequence? : Int32) -> Bool
@@ -117,6 +121,21 @@ pub(all) enum PresenceNotice {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct RequestCard {
+  id : String
+  kind : RequestKind
+  text : String
+  options : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RequestKind {
+  Ask
+  Decline
+  Rescope
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct RunHeartbeat {
   stage : RunStage
   step : Int32?
@@ -170,6 +189,7 @@ pub(all) struct ToolCall {
   children : Array[ToolCall]
 }
 pub fn ToolCall::presence_notice(Self) -> PresenceNotice?
+pub fn ToolCall::request_card(Self) -> RequestCard?
 
 #derive(Eq)
 pub(all) enum ToolOutcome {
@@ -191,6 +211,7 @@ pub(all) struct TranscriptItem {
   sequence : Int32?
 }
 pub fn TranscriptItem::fork_through(Self) -> Int32?
+pub fn TranscriptItem::request_answer(Self) -> (String, @openseek_protocol.RequestAnswer)?
 pub fn TranscriptItem::text(Self) -> String?
 
 // Type aliases

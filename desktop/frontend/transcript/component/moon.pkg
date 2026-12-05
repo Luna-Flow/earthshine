@@ -4,6 +4,7 @@ import {
   "openseek_desktop/frontend/composer",
   "moonbitlang/openseek/deepseek",
   "moonbitlang/openseek_protocol/command_context",
+  "moonbitlang/openseek_protocol" @wire,
   "openseek_desktop/frontend/i18n",
   "moonbitlang/openseek/agent_tool/edit_diff",
   "moonbitlang/openseek/agent_tool/mbtx/html" @read_html,

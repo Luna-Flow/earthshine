@@ -907,6 +907,10 @@ fn main {
           // arrives the model already shows the next conversation.
           departed: emit.map(scroll => TranscriptLeft(slot~, scroll~)),
           load_older: emit(TranscriptLoadOlder(slot)),
+          answer_request: emit.map(request => {
+            let (id, answer) = request
+            RequestAnswerChosen(slot~, id~, answer~)
+          }),
         } : @transcript_component.Actions)
     }
     // One transcript component per conversation on screen. Switching

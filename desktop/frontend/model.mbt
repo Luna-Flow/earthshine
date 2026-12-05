@@ -2009,6 +2009,12 @@ priv enum Msg {
     draft~ : @composer.Draft,
   )
   ForkRequested(slot~ : String, through~ : Int32)
+  // The person answered one of the session's requests from its card.
+  RequestAnswerChosen(
+    slot~ : String,
+    id~ : String,
+    answer~ : @wire.RequestAnswer,
+  )
   ForkCompleted(
     ConversationFork,
     Result[@protocol.SessionForkReply, String],

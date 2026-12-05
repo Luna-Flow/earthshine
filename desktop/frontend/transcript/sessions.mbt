@@ -506,7 +506,20 @@ pub fn apply_session_item(
           // turns (a background-job completion, or a legacy `moon_check`
           // block).
           None =>
-            if is_fork_notice(payload.content) {
+            // The person's answer to one of the session's requests: kept
+            // whole as the body so the request's card can read it back.
+            if @protocol.parse_request_answer(payload.content) is Some(_) {
+              items.push({
+                kind: Notice(
+                  label=RequestNoticeLabel,
+                  brief=None,
+                  is_error=false,
+                  body=Some(payload.content),
+                ),
+                ts,
+                sequence,
+              })
+            } else if is_fork_notice(payload.content) {
               items.push({
                 kind: Notice(
                   label="fork",

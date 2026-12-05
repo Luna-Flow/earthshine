@@ -199,6 +199,9 @@ pub(all) struct Actions {
   /// keeps it per conversation and hands it back through `Input::scroll`.
   departed : @cmd.Emit[ScrollPosition]
   load_older : @cmd.Cmd
+  /// Answer one of the session's requests (`ask`, `decline`, `rescope`) by
+  /// its id, from the request's card.
+  answer_request : @cmd.Emit[(String, @wire.RequestAnswer)]
 }
 
 ///|

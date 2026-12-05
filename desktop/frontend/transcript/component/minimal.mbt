@@ -161,6 +161,8 @@ priv enum MinimalContent {
   )
   Activity(Array[MinimalActivity], live_run~ : @transcript.RunHeartbeat?)
   Note(text~ : String, error~ : Bool)
+  /// A request the session raised, as its card.
+  Request(RequestView)
   ContextSummary(String)
   Messages(Array[MinimalPart])
 }
@@ -295,6 +297,7 @@ fn MinimalStream::finish(
             assistant_name=ui(locale, AssistantLabel),
             subrun_parent=None,
             wait_labels=Map([]),
+            requests=[],
           ),
         })
       Process(parts) =>
@@ -329,6 +332,7 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
   }
   let assistant = self.source.assistant_name()
   let descriptions : Map[String, String] = Map([])
+  let answered = self.answered_requests()
   let mut previous_turn : String? = None
   for index, row in self.items {
     // A later Codex answer only retires the process in its own turn.
@@ -382,7 +386,20 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
           collect_job_description(call, descriptions)
         }
         let mut activity : Array[MinimalActivity] = []
+        let requests = self.request_views(row.item, answered)
         for call_index, call in calls {
+          // A request reads as its card in the flow, like a notice.
+          if request_view_for(requests, call) is Some(view) {
+            if !activity.is_empty() {
+              builder.push_activity(activity)
+              activity = []
+            }
+            builder.push_part(
+              "request\u{0}\{identity}\u{0}\{call_index}",
+              Request(view),
+            )
+            continue
+          }
           // A session leaving or coming back is a notice in the work log's
           // flow, not a tool call; the calls before it stay above it.
           if call.presence_notice() is Some(notice) {
@@ -718,6 +735,10 @@ fn MinimalContent::render(
         fork?=fork.map(value => value.render(locale~, actions.fork)),
         streaming=live,
       )
+    Request(view) =>
+      request_card_view(locale~, view, (id, answer) => {
+        (actions.answer_request)((id, answer))
+      })
     Note(text~, error~) =>
       @html.div(
         class=if error {

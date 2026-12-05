@@ -45,6 +45,8 @@ fn assistant_view(
   subrun? : SubrunLink,
   fork? : @html.Html,
   artifact_view? : (@workspace_file_ref.WorkspaceFileRef) -> @html.Html,
+  requests~ : Array[RequestView] = [],
+  on_answer? : (String, @wire.RequestAnswer) -> @cmd.Cmd,
 ) -> @html.Html {
   // The step ordinal is its own span so it can carry the accent and a fixed
   // numeral column, then the instant in a second fixed column: the run reads
@@ -118,7 +120,15 @@ fn assistant_view(
     Some(
       @html.div(
         class="activity-work",
-        tool_run_views(locale~, calls, sequence?, subrun?, wait_labels~),
+        tool_run_views(
+          locale~,
+          calls,
+          sequence?,
+          subrun?,
+          wait_labels~,
+          requests~,
+          on_answer?,
+        ),
       ),
     )
   }
@@ -201,11 +211,25 @@ fn tool_run_views(
   sequence? : Int32,
   subrun? : SubrunLink,
   wait_labels~ : Map[Int32, String] = Map([]),
+  requests~ : Array[RequestView] = [],
+  on_answer? : (String, @wire.RequestAnswer) -> @cmd.Cmd,
 ) -> Map[String, @html.Html] {
   let rows : Map[String, @html.Html] = Map([])
+  // A request the session raised reads as its card, in place of its call.
+  let card = (call : @transcript.ToolCall) => {
+    match (on_answer, request_view_for(requests, call)) {
+      (Some(on_answer), Some(view)) =>
+        Some(request_card_view(locale~, view, on_answer))
+      _ => None
+    }
+  }
   let burst = calls.length() > 1 && calls.all(call => call.arguments is Some(_))
   if burst {
     for index, call in calls {
+      if card(call) is Some(html) {
+        rows[tool_run_row_key(call, index, "request-card")] = html
+        continue
+      }
       if call.presence_notice() is Some(notice) {
         rows[tool_run_row_key(call, index, "presence")] = presence_notice_row(
           locale~,
@@ -223,7 +247,9 @@ fn tool_run_views(
       )
     }
     for index, call in calls {
-      if call.presence_notice() is None && tool_result_row_is_visible(call) {
+      if call.presence_notice() is None &&
+        card(call) is None &&
+        tool_result_row_is_visible(call) {
         rows[tool_run_row_key(call, index, "result")] = tool_result_view(
           locale~,
           call,
@@ -234,6 +260,10 @@ fn tool_run_views(
     }
   } else {
     for index, call in calls {
+      if card(call) is Some(html) {
+        rows[tool_run_row_key(call, index, "request-card")] = html
+        continue
+      }
       if call.presence_notice() is Some(notice) {
         rows[tool_run_row_key(call, index, "presence")] = presence_notice_row(
           locale~,
@@ -1237,6 +1267,8 @@ fn transcript_item_view(
   edit? : @html.Html,
   editor? : @html.Html,
   artifact_view? : (@workspace_file_ref.WorkspaceFileRef) -> @html.Html,
+  requests~ : Array[RequestView] = [],
+  on_answer? : (String, @wire.RequestAnswer) -> @cmd.Cmd,
 ) -> @html.Html {
   match item.kind {
     User(content~) =>
@@ -1267,6 +1299,8 @@ fn transcript_item_view(
         finished~,
         fork?,
         subrun?,
+        requests~,
+        on_answer?,
       )
     Answer(text) =>
       assistant_message_view(
