@@ -117,7 +117,6 @@ test "turn events belong to the harness, and only from fitting states" {
   for
     s in [
       asleep(Contention),
-      LeftAjar(look_again=[], since=t(1L)),
       LeftClosed(since=t(1L)),
     ] {
     assert_true(
@@ -849,4 +848,37 @@ test "contention wording: resources, the framework's shortfall, the order" {
   assert_true(s.contains("The shortfall was the framework's, not yours."))
   assert_true(s.contains("sessions later in the order people set sleep first"))
   assert_false(s.contains("your priority"))
+}
+
+///|
+test "an ajar session wakes for a look-again turn and can come back" {
+  let me : @vocab.Actor = SessionTool(sid("s1"))
+  let ajar = LeftAjar(look_again=[OnMessage], since=t(1L))
+  let turn = apply(personal(ajar), TurnStarted(at=t(2L), model=model("m")), Harness)
+  // the door stays ajar through the turn
+  assert_eq(turn.state, ajar)
+  assert_eq(turn.models, [model("m")])
+  // only the harness starts it
+  for who in [ann(), boss(), Scheduler, me] {
+    assert_true(
+      refused(
+        try_apply(personal(ajar), TurnStarted(at=t(2L), model=model("m")), who),
+      ),
+    )
+  }
+  // the session can come back during it
+  assert_eq(apply(turn, CameBack(at=t(3L)), me).state, Idle(since=t(3L)))
+  // a turn that ends without coming back leaves the door ajar
+  assert_eq(apply(turn, TurnEnded(at=t(3L)), Harness).state, ajar)
+  // leaving again is refused: it has left already
+  assert_true(try_apply(turn, left(Ajar), me) is Some(InvalidTransition(..)))
+  // the closed door is undecided and stays unchanged: no turn
+  assert_true(
+    try_apply(
+      personal(LeftClosed(since=t(1L))),
+      TurnStarted(at=t(2L), model=model("m")),
+      Harness,
+    )
+    is Some(InvalidTransition(..)),
+  )
 }

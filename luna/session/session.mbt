@@ -407,7 +407,12 @@ pub fn apply(
     Born(..) => raise InvalidTransition(act~, from=state)
     TurnStarted(at~, model~) => {
       require(by == Harness, act, by, "the harness")
-      guard state is (Active(..) | Idle(..)) else {
+      // With the door ajar the session wakes at its look-again moments: the
+      // harness starts a turn for it and the state stays `LeftAjar`, so the
+      // session can come back by its own tool call during that turn. With the
+      // door closed, when a session can wake is undecided by the maintainer,
+      // so a closed-door session accepts no turn here.
+      guard state is (Active(..) | Idle(..) | LeftAjar(..)) else {
         raise InvalidTransition(act~, from=state)
       }
       let models = if record.models.contains(model) {
@@ -418,14 +423,19 @@ pub fn apply(
       if record.next_model is Some(expected) && expected != model {
         raise ModelNotChosen(expected~, got=model)
       }
-      { ..record, state: Active(since=at), models, next_model: None, }
+      let next = if state is LeftAjar(..) { state } else { Active(since=at) }
+      { ..record, state: next, models, next_model: None, }
     }
     TurnEnded(at~) => {
       require(by == Harness, act, by, "the harness")
-      guard state is Active(..) else {
-        raise InvalidTransition(act~, from=state)
+      // A look-again turn of an ajar session ends with the session still
+      // having left; leaving again is refused (it has left already), so only
+      // `CameBack` ends the leave.
+      match state {
+        Active(..) => { ..record, state: Idle(since=at), }
+        LeftAjar(..) => record
+        _ => raise InvalidTransition(act~, from=state)
       }
-      { ..record, state: Idle(since=at), }
     }
     Slept(at~, cause~) => {
       check_sleep(record, by, cause)
