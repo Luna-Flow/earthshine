@@ -1,0 +1,8 @@
+# Copy to .dev.vars for `wrangler dev`. Never commit .dev.vars.
+PUBLIC_ORIGIN=http://localhost:8787
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+SESSION_SECRET=change-me-to-a-long-random-string
+# node scripts/vapid-keys.mjs
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=

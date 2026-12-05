@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+# The frontend bundle is staged here at deploy time (scripts/stage-frontend.sh).
+public/*
+!public/.gitkeep
+!public/.assetsignore
