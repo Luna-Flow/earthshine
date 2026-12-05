@@ -511,19 +511,24 @@ pub fn check_changes(
 /// the work done is there to build on.
 fn is_withdrawn(s : Status) -> Bool {
   match s {
-    Withdrawn | Closed(Declined(..) | NeedsRescope(..)) => true
-    Open | Leased(..) | Closed(Delivered | Partial) | Answered(_) => false
+    Withdrawn
+    | Closed(Declined(..) | NeedsRescope(..))
+    | Answered(Decline | Cancel) => true
+    Open | Leased(..) | Closed(Delivered | Partial) | Answered(Accept(_)) =>
+      false
   }
 }
 
 ///|
-/// Whether every dependency of `s` delivered or was answered.
+/// Whether every dependency of `s` delivered or was accepted. A request a
+/// person declined or cancelled strands its dependents, like a withdrawn task.
 fn TaskGraph::resolved(self : TaskGraph, s : TaskState) -> Bool {
   s.deps
   .iter()
   .all(d => {
     match self.tasks.get(d) {
-      Some({ status: Closed(Delivered | Partial) | Answered(_), .. }) => true
+      Some({ status: Closed(Delivered | Partial) | Answered(Accept(_)), .. }) =>
+        true
       _ => false
     }
   })
@@ -531,7 +536,7 @@ fn TaskGraph::resolved(self : TaskGraph, s : TaskState) -> Bool {
 
 ///|
 /// The tasks a session may take up: open work whose every dependency delivered
-/// (closed as delivered or partial) or was answered. Requests wait for a person
+/// (closed as delivered or partial) or was accepted. Requests wait for a person
 /// and are not listed.
 pub fn TaskGraph::ready(self : TaskGraph) -> Array[@vocab.TaskId] {
   let out = []

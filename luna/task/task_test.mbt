@@ -807,3 +807,28 @@ test "pending proposals go to the person when the deciding session is gone" {
   g.apply(Decided(id=pr, decision=Adopted(by=Person(pid("p")))))
   assert_true(g.proposal_decision(pr) is Some(Adopted(..)))
 }
+
+///|
+test "a declined or cancelled request strands its dependents; accepted releases" {
+  let g = @task.TaskGraph::new()
+  for q in ["acc", "dec", "can"] {
+    g.apply(
+      Created(
+        id=tid(q),
+        node=Request(question="go on?", options=["yes"]),
+        contract=None,
+        at=at(0L),
+      ),
+    )
+    work(g, "after-" + q)
+    g.apply(Depends(task=tid("after-" + q), on=tid(q)))
+  }
+  g.apply(Answered(task=tid("acc"), answer=Accept("yes"), by=pid("p")))
+  g.apply(Answered(task=tid("dec"), answer=Decline, by=pid("p")))
+  g.apply(Answered(task=tid("can"), answer=Cancel, by=pid("p")))
+  assert_eq(g.ready(), [tid("after-acc")])
+  let stranded = g.stranded().map(s => s.task)
+  assert_true(stranded.contains(tid("after-dec")))
+  assert_true(stranded.contains(tid("after-can")))
+  assert_true(!stranded.contains(tid("after-acc")))
+}

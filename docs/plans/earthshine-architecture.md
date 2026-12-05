@@ -386,8 +386,10 @@ session's choice.
 - **Requests.** Requests for a decision, refusals with the constraint that
   blocks the goal and the alternatives, rescoping requests and questions are
   nodes of the task graph with a stable id and a stored payload, not a session
-  kept waiting. The person's answer (`accept`, `decline` or `cancel`) unblocks
-  the tasks that depend on it.
+  kept waiting. The person's answer is `accept`, `decline` or `cancel`. An
+  accepted request releases the tasks that depend on it; a declined or
+  cancelled one strands them, as a withdrawn task does, and whoever decides
+  for them is asked.
 - **The unscored note.** A channel for what is not a deliverable: where the
   session got stuck, what it is unsure of, how a task went for it.
 - **Tool calls, not invented messages.** Requests and answers travel as tool

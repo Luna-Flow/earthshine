@@ -605,7 +605,8 @@ fn TaskGraph::ready(Self) -> Array[TaskId]   // open, every dependency closed or
 - `Moved` is accepted from the session holding the lease (handing over) or a
   person; never from the scheduler.
 - Dependencies may not form a cycle (`Cycle`).
-- A task waiting on a withdrawn task is listed by `stranded()` and waits
+- A task waiting on a withdrawn task, or on a request a person declined or
+  cancelled, is listed by `stranded()` and waits
   until whoever decides for it answers; `Undepends` (a person or a session,
   never the scheduler) releases it.
 - Evidence recorded is kept whatever happens to the task afterwards.
@@ -910,7 +911,9 @@ Decided by the maintainer after the implementation:
   withdrawn by the framework. `TaskGraph::stranded()` lists it, and the
   scheduler raises an `ask` to whoever decides for it (a subagent's parent,
   otherwise the person): go ahead without it, wait on something else, or
-  withdraw it too. `Undepends` releases it; the scheduler cannot.
+  withdraw it too. `Undepends` releases it; the scheduler cannot. A request
+  a person declined or cancelled strands its dependents the same way; only an
+  accepted request releases them.
 - **A session's own words alone touch a need.** They are its most direct
   account, and it owes nobody a translation into needs. Words with no other
   signal count as the kind `Spoke`, which need is unknown and not guessed,
