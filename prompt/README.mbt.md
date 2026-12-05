@@ -1,6 +1,6 @@
-# OpenSeek Prompt
+# Earthshine Prompt
 
-This package owns OpenSeek's built-in system prompt text and prompt-selection
+This package owns Earthshine's built-in system prompt text and prompt-selection
 policy. Prompt Markdown files are converted to generated MoonBit string
 functions through the module-level `md_to_mbt_string` dev-build rule.
 
@@ -77,7 +77,7 @@ clients load the committed defaults from the connected host through
 `settings.get`, save through `settings.set`, and receive `settings.changed`.
 The source selection lives in the host's runtime `engine-settings.json`;
 literal custom additional text lives in that host user's
-`~/.openseek/system-prompt.md`. Text is saved explicitly, independently from
+`~/.earthshine/system-prompt.md`. Text is saved explicitly, independently from
 source selection. Switching to the built-in guide does not delete the text.
 There is no prompt preference in localStorage and no cross-host synchronization.
 

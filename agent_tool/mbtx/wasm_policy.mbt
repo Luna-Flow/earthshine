@@ -79,7 +79,7 @@ let default_wasm_policy : @wasm_policy.Policy = Policy(
     // already here; the asymmetry was an oversight, not a decision.
     ("moon", ["--version"]),
     ("moon", ["--help"]),
-    // Proton CLI is SeekMoon's supported desktop application workflow, but it
+    // Proton CLI is Earthshine's supported desktop application workflow, but it
     // is still listed per subcommand so the surface remains reviewable. Callers
     // set `Cmd.cwd` instead of passing the global `-C`/`--cwd` option, whose
     // position before the subcommand deliberately matches no rule below.

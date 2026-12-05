@@ -13,7 +13,7 @@ async fn invoke_shared(
 
 ///|
 async test "shared endpoints persist preferences and drafts without a window" {
-  let dir = @fs.tmpdir(prefix="seekmoon-shared-endpoints-")
+  let dir = @fs.tmpdir(prefix="earthshine-shared-endpoints-")
   defer @fs.remove(dir, recursive=true)
   let state = @api.ApiState(engine="unused-test-engine", runtime_dir=Path(dir))
   let language : @protocol.UiLanguagePreference = @json.from_json(
@@ -52,7 +52,7 @@ async test "shared endpoints persist preferences and drafts without a window" {
 
 ///|
 async test "shared endpoints report signed-out sharing" {
-  let dir = @fs.tmpdir(prefix="seekmoon-shared-share-")
+  let dir = @fs.tmpdir(prefix="earthshine-shared-share-")
   defer @fs.remove(dir, recursive=true)
   let state = @api.ApiState(engine="unused-test-engine")
   let share : @protocol.SessionShareReply = @json.from_json(

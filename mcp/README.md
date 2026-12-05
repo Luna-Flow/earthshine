@@ -62,7 +62,7 @@ The desktop host serves modern discovery and tools alongside legacy clients on
 the same endpoint. It validates metadata and mirrored headers independently on
 each request, accepts direct tool calls without prior discovery, and returns
 `resultType: "complete"` and server identity on modern results. The existing
-bearer grant determines the OpenSeek conversation; self-reported client metadata
+bearer grant determines the Earthshine conversation; self-reported client metadata
 does not grant authority.
 
 References: [versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning),
@@ -93,7 +93,7 @@ Authorization header or `headersHelper`:
 ```
 
 This is the Device Authorization Grant. The bundled GitHub skill uses the
-OpenSeek OAuth App. Desktop displays the provider's URL and user code, and the
+Earthshine OAuth App. Desktop displays the provider's URL and user code, and the
 host polls at the provider's interval.
 
 For a server that supports public client registration and S256 PKCE, use the
@@ -113,11 +113,11 @@ Authorization Code Grant in the skill's `mcp.json`:
 }
 ```
 
-Copy the skill directory into `~/.openseek/skills/` (or the library set by
-`OPENSEEK_GLOBAL_SKILLS_DIR`), then connect the server in Desktop Settings → MCP.
+Copy the skill directory into `~/.earthshine/skills/` (or the library set by
+`EARTHSHINE_GLOBAL_SKILLS_DIR`), then connect the server in Desktop Settings → MCP.
 
 For `authorization_code`, the MCP URL and discovered OAuth endpoints must
-belong to the configured HTTPS issuer. OpenSeek reads protected resource and
+belong to the configured HTTPS issuer. Earthshine reads protected resource and
 issuer metadata, registers and reuses a public client, and verifies the
 provider's redirect on a loopback listener with a temporary port. The browser
 must run on the same computer as the host. The host exchanges the code
@@ -130,7 +130,7 @@ standalone MCP configurations are outside this settings list. An explicit MCP
 config overrides a same-named skill server.
 
 Credentials and public client registrations are stored under
-`~/.openseek/oauth` (`OPENSEEK_OAUTH_DIR` overrides this). Files are atomically
+`~/.earthshine/oauth` (`EARTHSHINE_OAUTH_DIR` overrides this). Files are atomically
 replaced with mode 0600 on POSIX and the directory is created with mode 0700.
 The settings UI receives status only. The engine refreshes browser grants
 before expiry and serializes refreshes across processes so each rotated token

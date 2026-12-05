@@ -47,7 +47,7 @@ jobs:
             release="vbrowser-$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
           fi
           echo "release=$release" >> "$GITHUB_OUTPUT"
-          echo "artifact=SeekMoon-browser-$release-build" >> "$GITHUB_OUTPUT"
+          echo "artifact=Earthshine-browser-$release-build" >> "$GITHUB_OUTPUT"
 
       - name: Checkout main
         uses: actions/checkout@v6
@@ -76,7 +76,7 @@ jobs:
       # desktop CI does.
       - name: Build browser release artifact
         env:
-          SEEKMOON_BROWSER_RELEASE: ${{ steps.resolve.outputs.release }}
+          EARTHSHINE_BROWSER_RELEASE: ${{ steps.resolve.outputs.release }}
         shell: bash
         run: |
           set -euo pipefail
@@ -117,7 +117,7 @@ jobs:
       cancel-in-progress: false
       queue: max
     env:
-      OPENSEEK_API_ORIGIN: https://moonbit365.com
+      EARTHSHINE_API_ORIGIN: https://moonbit365.com
       RELEASE: ${{ needs.build.outputs.release }}
     steps:
       - name: Checkout main
@@ -141,11 +141,11 @@ jobs:
       - name: Publish and verify console
         shell: bash
         env:
-          OPENSEEK_DEPLOY_TOKEN: ${{ secrets.OPENSEEK_DEPLOY_TOKEN }}
+          EARTHSHINE_DEPLOY_TOKEN: ${{ secrets.OPENSEEK_DEPLOY_TOKEN }}
         run: node desktop/scripts/release.mjs browser "$RELEASE"
 
       - name: Publish and verify the same console in Shenzhen
         env:
-          OPENSEEK_API_ORIGIN: https://moonbit365.cn
-          OPENSEEK_DEPLOY_TOKEN: ${{ secrets.OPENSEEK_CN_DEPLOY_TOKEN }}
+          EARTHSHINE_API_ORIGIN: https://moonbit365.cn
+          EARTHSHINE_DEPLOY_TOKEN: ${{ secrets.OPENSEEK_CN_DEPLOY_TOKEN }}
         run: node desktop/scripts/release.mjs browser "$RELEASE"

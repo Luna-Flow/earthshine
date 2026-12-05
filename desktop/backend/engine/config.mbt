@@ -24,11 +24,11 @@ priv struct RunConfig {
   // Custom chat-completions endpoint; None means the engine's built-in
   // default for the model's provider.
   api_url : String?
-  // Explicit web-search endpoint (e.g. MoonBit 365's `/v1/deepseek/tools/search`);
+  // Explicit web-search endpoint (e.g. Cloud's `/v1/deepseek/tools/search`);
   // None leaves the engine's built-in official/custom gate in charge.
   web_search_url : String?
-  // True only when the selected provider is MoonBit 365; gates
-  // OPENSEEK_TELEMETRY_HEADERS so BYOK providers never receive local session
+  // True only when the selected provider is Cloud; gates
+  // EARTHSHINE_TELEMETRY_HEADERS so BYOK providers never receive local session
   // identifiers.
   telemetry_headers : Bool
   model : String
@@ -59,9 +59,9 @@ fn RunConfig::configured_thinking(
   if value is Some(thinking) {
     return thinking
   }
-  if @env.get("OPENSEEK_THINKING") is Some(value) {
+  if @env.get("EARTHSHINE_THINKING") is Some(value) {
     guard @protocol.Thinking::parse(value) is Some(thinking) else {
-      raise EngineError("OPENSEEK_THINKING must be one of no, high, or max")
+      raise EngineError("EARTHSHINE_THINKING must be one of no, high, or max")
     }
     return thinking
   }
@@ -116,13 +116,13 @@ fn apply_model_env(
     env.remove(@deepseek.CustomApiKeyEnv)
   }
   match context_window {
-    Some(window) => env["OPENSEEK_CONTEXT_WINDOW"] = window.to_string()
-    None => env.remove("OPENSEEK_CONTEXT_WINDOW")
+    Some(window) => env["EARTHSHINE_CONTEXT_WINDOW"] = window.to_string()
+    None => env.remove("EARTHSHINE_CONTEXT_WINDOW")
   }
 }
 
 ///|
-/// The model runs fall back to when neither the request nor `OPENSEEK_MODEL`
+/// The model runs fall back to when neither the request nor `EARTHSHINE_MODEL`
 /// names one: each official provider's flagship, and DeepSeek's for a custom
 /// endpoint (any wire name works there, but the engine still needs one).
 fn ApiProvider::default_model(self : ApiProvider) -> String {
@@ -180,9 +180,9 @@ fn key_env_for(
 fn configured_max_steps(value : Int32?) -> Int32 raise EngineError {
   let parsed = if value is Some(value) {
     value
-  } else if @env.get("OPENSEEK_MAX_STEPS") is Some(text) {
+  } else if @env.get("EARTHSHINE_MAX_STEPS") is Some(text) {
     @string.parse_int(text) catch {
-      _ => raise EngineError("OPENSEEK_MAX_STEPS must be a positive integer")
+      _ => raise EngineError("EARTHSHINE_MAX_STEPS must be a positive integer")
     }
   } else {
     DefaultMaxSteps
@@ -308,11 +308,11 @@ async fn serve_config(
   }
   let model = match model {
     Some(model) => model
-    // The engine takes its model from OPENSEEK_MODEL (DEEPSEEK_MODEL is
+    // The engine takes its model from EARTHSHINE_MODEL (DEEPSEEK_MODEL is
     // deliberately ignored — see `serve_engine_env`), so the host's
     // fallback must read the same variable.
     None =>
-      @env.get("OPENSEEK_MODEL").unwrap_or(settings.provider.default_model())
+      @env.get("EARTHSHINE_MODEL").unwrap_or(settings.provider.default_model())
   }
   {
     content: Content([Text(task)]),
@@ -416,7 +416,7 @@ test "a different endpoint cannot reuse a live engine process" {
   // An edited MCP configuration needs a new process, and so does one that
   // appears, disappears, or stops being readable.
   let mcp : McpConfig = {
-    path: @pathx.Path("/home/.openseek/mcp.json").resolve(),
+    path: @pathx.Path("/home/.earthshine/mcp.json").resolve(),
     revision: McpConfigRevision::of_text("{\"mcpServers\": {}}"),
   }
   let configured = { ..base, mcp_config: Some(mcp), }
@@ -452,7 +452,7 @@ test "a different endpoint cannot reuse a live engine process" {
     engine_fingerprint(base) !=
     engine_fingerprint({ ..base, cwd: Some(Path("/w/.worktrees/x")), }),
   )
-  // context_window is exported once as OPENSEEK_CONTEXT_WINDOW when the
+  // context_window is exported once as EARTHSHINE_CONTEXT_WINDOW when the
   // process starts, so lowering or raising it must spawn a fresh process.
   assert_true(
     engine_fingerprint(base) !=
@@ -497,23 +497,25 @@ test "official endpoints still use their env fallback" {
 
 ///|
 /// The endpoint comes from the settings store, never the process
-/// environment: an `OPENSEEK_API_URL` exported in the launching shell must
+/// environment: an `EARTHSHINE_API_URL` exported in the launching shell must
 /// not redirect the official DeepSeek provider away from its built-in URL.
-async test "run config ignores OPENSEEK_API_URL in favor of the settings" {
+async test "run config ignores EARTHSHINE_API_URL in favor of the settings" {
   ambient_env_test_lock.acquire()
   defer ambient_env_test_lock.release()
-  let previous = @sys.get_env_var("OPENSEEK_API_URL")
-  @sys.set_env_var("OPENSEEK_API_URL", "https://env.example/chat/completions")
+  let previous = @sys.get_env_var("EARTHSHINE_API_URL")
+  @sys.set_env_var("EARTHSHINE_API_URL", "https://env.example/chat/completions")
   defer (if previous is Some(value) {
-    @sys.set_env_var("OPENSEEK_API_URL", value)
+    @sys.set_env_var("EARTHSHINE_API_URL", value)
   } else {
-    @sys.unset_env_var("OPENSEEK_API_URL")
+    @sys.unset_env_var("EARTHSHINE_API_URL")
   })
   let previous_home = @sys.get_env_var(test_home_env_name())
   defer restore_home_env(previous_home)
   // A run needs a workspace before the endpoint matters; attach one so this
   // test fails only for the reason it is named after.
-  let root : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-config-endpoint-"))
+  let root : @pathx.Path = Path(
+    @fs.tmpdir(prefix="earthshine-config-endpoint-"),
+  )
   defer @fs.remove(root.to_string(), recursive=true)
   set_test_home(root.join("home").to_string())
   let workspace = attach_run_workspace(root)
@@ -603,10 +605,10 @@ async test "host chooses durable placement from workspace state" {
   })
   // The registry canonicalizes workspace paths, so build the fixture from
   // the tmpdir's physical spelling (`/tmp` is a symlink on macOS).
-  let dir = @fs.realpath(@fs.tmpdir(prefix="openseek-config-workspace-"))
+  let dir = @fs.realpath(@fs.tmpdir(prefix="earthshine-config-workspace-"))
   defer @fs.remove(dir, recursive=true)
   let home = dir + "/home"
-  let global_root = home + "/.openseek"
+  let global_root = home + "/.earthshine"
   let workspace = dir + "/workspace"
   let workspace_resource = @pathx.Path(workspace).resolve().resource_path()
   set_test_home(home)
@@ -616,7 +618,7 @@ async test "host chooses durable placement from workspace state" {
     @sys.unset_env_var(test_home_env_name())
   })
   @fsx.ensure_dir(Path(global_root))
-  @fsx.ensure_dir(Path(workspace + "/.openseek/sessions/s-workspace"))
+  @fsx.ensure_dir(Path(workspace + "/.earthshine/sessions/s-workspace"))
   @fs.write_text(
     global_root + "/workspaces.json",
     ({ "workspaces": [workspace] } : Json).stringify(),
@@ -637,7 +639,7 @@ async test "host chooses durable placement from workspace state" {
   })
   assert_eq(
     config.session_root.map(root => root.to_string()),
-    Some(workspace + "/.openseek"),
+    Some(workspace + "/.earthshine"),
   )
   assert_eq(config.cwd.map(cwd => cwd.to_string()), Some(workspace))
   // A hint-less session that no attached workspace claims has nowhere to run.
@@ -678,7 +680,7 @@ async test "host chooses durable placement from workspace state" {
   })
   assert_eq(
     attached.session_root.map(root => root.to_string()),
-    Some(workspace + "/.openseek"),
+    Some(workspace + "/.earthshine"),
   )
   assert_eq(attached.cwd.map(cwd => cwd.to_string()), Some(workspace))
 }

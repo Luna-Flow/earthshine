@@ -336,7 +336,7 @@ pub async fn stage_attachments(
   let paths : Array[String] = []
   for mention in mentions {
     if mention is @mention_context.File(path~) &&
-      path.has_prefix(".openseek/attachments/") &&
+      path.has_prefix(".earthshine/attachments/") &&
       !paths.contains(path) {
       paths.push(path)
     }

@@ -43,8 +43,8 @@
 
 - The supported development build is the packaged `.dev` application
   (`package/build.mjs` with the development project config, e.g.
-  `dist/MoonBit365Dev.app`). It runs the same packaged layout as a release —
-  `seekmoon/web` for the frontend, the per-user runtime dir for state — and
+  `dist/EarthshineDev.app`). It runs the same packaged layout as a release —
+  `earthshine/web` for the frontend, the per-user runtime dir for state — and
   differs only by its identity suffix and the development-only behavior gated
   on it.
 - For behavior that depends on the Desktop host or packaging, reproduce and

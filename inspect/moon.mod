@@ -14,7 +14,7 @@ license = "Apache-2.0"
 
 keywords = [ "openseek", "session", "viewer" ]
 
-description = "Web viewer for OpenSeek session logs: serves the session visualizer, live with --watch; run it with `moonx moonbitlang/inspect`."
+description = "Web viewer for Earthshine session logs: serves the session visualizer, live with --watch; run it with `moonx moonbitlang/inspect`."
 
 preferred_target = "wasm"
 

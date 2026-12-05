@@ -9,10 +9,10 @@ renderer -> native client -> local loopback TCP/WebSocket
 
 `ssh` uses the user's SSH configuration and agent, and requests interactive
 authentication in the existing desktop dialog when needed.
-A temporary bootstrap SSH command starts `openseek-app-server` with `nohup`
+A temporary bootstrap SSH command starts `earthshine-app-server` with `nohup`
 in the background and reads its loopback port and process instance ID through
 an owner-only temporary file. Bootstrap stdout is not an RPC transport. Server
-stderr goes to `~/.openseek/ssh/app-server.log` so neither output holds the SSH
+stderr goes to `~/.earthshine/ssh/app-server.log` so neither output holds the SSH
 channel open. The temporary endpoint file is removed when bootstrap exits.
 The WebSocket initialize response must name the discovered instance. The server
 rejects browser Origins and binds only `127.0.0.1`; forwarding also binds only
@@ -29,15 +29,15 @@ sha256sum or shasum. The matching CLI release must include `openseek-app-server`
 CLI 0.7.3 or later is required for the WebSocket lifetime handoff; older
 releases stop the server when the bootstrap SSH input closes.
 
-Desktop release CI stamps `CliRelease` in `version.mbt` from the root OpenSeek
+Desktop release CI stamps `CliRelease` in `version.mbt` from the root Earthshine
 `moon.mod`, the same manifest used by the CLI release workflow. Local builds
 keep the checked-in default unless it is explicitly stamped. This version is
 independent of the Desktop application's own version. The matching CLI release must be published
 before a fresh remote host can download it.
 
-The prepared distribution is cached under `~/.openseek/ssh/v<version>`; reconnect
+The prepared distribution is cached under `~/.earthshine/ssh/v<version>`; reconnect
 reuses it without downloading or reinstalling. Setup installs missing MoonBit
-tools and the CLI distribution under `~/.moon` and `~/.openseek`. The SSH host
+tools and the CLI distribution under `~/.moon` and `~/.earthshine`. The SSH host
 runs the versioned executable and its companion together, even if the user's
 normal PATH contains an older working CLI. No shell startup files are changed.
 
@@ -81,7 +81,7 @@ in the remote terminal, then refresh the account in settings.
 SSH connections select a fallback credential from the local desktop's API
 settings at connect time. DeepSeek uses `DEEPSEEK` and GLM uses `GLM`; a custom
 key uses `DEEPSEEK`, `KIMI` or `GLM` according to the local default model family
-(`OPENSEEK_MODEL`, or the existing default when unset). Only the selected key
+(`EARTHSHINE_MODEL`, or the existing default when unset). Only the selected key
 is sent. The native host sends three literal lines through SSH stdin for these
 fixed names, leaving unselected slots empty. Empty slots leave the remote
 environment unchanged. Values must be single lines (no CR, LF or NUL); they
@@ -113,7 +113,7 @@ writes and matching Pong replies. An unresponsive connection is reclaimed within
 Closing/reloading the window or disconnecting closes the WebSocket and its tunnel.
 Conversation history and project registration remain on the remote disk.
 Reconnect re-reads that state; it never replays an unanswered write.
-Remote profiles persist locally in `~/.openseek/ssh-profiles.json` and start
+Remote profiles persist locally in `~/.earthshine/ssh-profiles.json` and start
 offline when the app reopens. The client remembers each host's last project
 list for the sidebar, so an existing project can be opened without adding it
 again. Opening it connects on demand; the remote registry then replaces the
@@ -126,8 +126,8 @@ and frontend requests reject events/replies from retired connections. An absent
 connection is `Unsent`, an explicit RPC error is `Refused`, and a lost reply is
 `Unknown`; there is no fallback to the local host.
 
-`SEEKMOON_SSH_PROFILES` isolates profile storage for QA.
-`OPENSEEK_ENGINE` overrides the engine used by the server for source builds.
+`EARTHSHINE_SSH_PROFILES` isolates profile storage for QA.
+`EARTHSHINE_ENGINE` overrides the engine used by the server for source builds.
 By default the server uses the `openseek` executable beside it.
 
 ## Interactive authentication

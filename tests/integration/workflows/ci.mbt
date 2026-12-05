@@ -168,7 +168,7 @@ async fn verify_ci(root : String, temp : String, exe : String) -> Unit {
     write(dir + "/fixture.json", Json(fixture).stringify())
     let env = clean_env()
     env["PATH"] = bin + ":" + path
-    env["OPENSEEK_CI_FIXTURE"] = dir
+    env["EARTHSHINE_CI_FIXTURE"] = dir
     let args = [artifact, "--"]
     if name != "current-branch" {
       args.push("42")
@@ -258,7 +258,7 @@ async fn verify_ci(root : String, temp : String, exe : String) -> Unit {
     @fs.mkdir(dir)
     let env = clean_env()
     env["PATH"] = bin + ":" + path
-    env["OPENSEEK_CI_FIXTURE"] = dir
+    env["EARTHSHINE_CI_FIXTURE"] = dir
     let result = @async.with_timeout(15000, () => {
       @process.run(
         "moonrun",

@@ -1,6 +1,6 @@
 ///|
 async test "a post reaches the reader once, in order" {
-  let dir = @fs.tmpdir(prefix="openseek-inbox-")
+  let dir = @fs.tmpdir(prefix="earthshine-inbox-")
   defer @fs.remove(dir, recursive=true)
   // The receiver's own directory does not exist until it opens the inbox.
   let path = "\{dir}/sessions/p-sr-1/inbox.jsonl"
@@ -31,7 +31,7 @@ async test "a post reaches the reader once, in order" {
 
 ///|
 async test "a damaged line costs only itself" {
-  let dir = @fs.tmpdir(prefix="openseek-inbox-")
+  let dir = @fs.tmpdir(prefix="earthshine-inbox-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/inbox.jsonl"
   @inbox.open(path)
@@ -55,7 +55,7 @@ async test "a damaged line costs only itself" {
 
 ///|
 async test "a record this build does not know is not delivered" {
-  let dir = @fs.tmpdir(prefix="openseek-inbox-")
+  let dir = @fs.tmpdir(prefix="earthshine-inbox-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/inbox.jsonl"
   @fs.write_text(
@@ -74,7 +74,7 @@ async test "a record this build does not know is not delivered" {
 
 ///|
 async test "two senders' messages with one id stay two messages" {
-  let dir = @fs.tmpdir(prefix="openseek-inbox-")
+  let dir = @fs.tmpdir(prefix="earthshine-inbox-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/inbox.jsonl"
   @inbox.open(path)

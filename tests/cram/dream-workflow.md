@@ -8,7 +8,7 @@ the repository root:
 moon cram test tests/cram/dream-workflow.md --shell bash
 ```
 
-In OpenSeek, run `/dream` or call:
+In Earthshine, run `/dream` or call:
 
 ```json
 {"filename":"@builtin/dream.mbtx"}
@@ -25,15 +25,15 @@ an error-to-recovery sequence, and a completed multi-step workflow, plus one
 subagent session (`*-sr-*`):
 
 ```mooncram
-$ mkdir -p .openseek/sessions/sess-1 .openseek/sessions/sess-1-sr-1
+$ mkdir -p .earthshine/sessions/sess-1 .earthshine/sessions/sess-1-sr-1
 ```
 
 ```mooncram
-$ printf 'Fix build and release\n' > .openseek/sessions/sess-1/session-title
+$ printf 'Fix build and release\n' > .earthshine/sessions/sess-1/session-title
 ```
 
 ```mooncram
-$ cat > .openseek/sessions/sess-1/openseek_session-sess-1.jsonl <<'EOF'
+$ cat > .earthshine/sessions/sess-1/openseek_session-sess-1.jsonl <<'EOF'
 > {"version":1,"id":"sess-1","system_prompt":"test"}
 > {"sequence":1,"ts":1758700001000,"item":{"kind":"user","payload":{"content":"run tests"}}}
 > {"sequence":2,"ts":1758700002000,"item":{"kind":"assistant","payload":{"content":"","tool_calls":[{"id":"c1","name":"mbtx","arguments":"{\"filename\":\"@builtin/test.mbtx\"}"}]}}}
@@ -46,7 +46,7 @@ $ cat > .openseek/sessions/sess-1/openseek_session-sess-1.jsonl <<'EOF'
 ```
 
 ```mooncram
-$ cat > .openseek/sessions/sess-1-sr-1/openseek_session-sess-1-sr-1.jsonl <<'EOF'
+$ cat > .earthshine/sessions/sess-1-sr-1/openseek_session-sess-1-sr-1.jsonl <<'EOF'
 > {"version":1,"id":"sess-1-sr-1","system_prompt":"child"}
 > {"sequence":1,"ts":1758700002500,"item":{"kind":"user","payload":{"content":"subagent"}}}
 > {"sequence":2,"ts":1758700002600,"item":{"kind":"terminal","payload":{"kind":"finished","message":"ok"}}}
@@ -57,8 +57,8 @@ $ cat > .openseek/sessions/sess-1-sr-1/openseek_session-sess-1-sr-1.jsonl <<'EOF
 
 ```mooncram
 $ moonx "$DREAM" --no-llm
-# OpenSeek Dream Signal Preview (--no-llm)
-Roots: .openseek | New sessions: 1 (already consolidated: 0, subagents skipped: 1)
+# Earthshine Dream Signal Preview (--no-llm)
+Roots: .earthshine | New sessions: 1 (already consolidated: 0, subagents skipped: 1)
 Signals: corrections=1 error_recoveries=1 workflow_candidates=1
 - correction [sess-1]: 记住以后先跑 moon test --target native
 - recovery [sess-1]: `mbtx` (1x `test failed on js target`) -> Total tests: 12, passed: 12, failed: 0.
@@ -71,7 +71,7 @@ Write a `dream-state.json` watermark marking `sess-1` as already consolidated at
 its latest timestamp:
 
 ```mooncram
-$ cat > .openseek/dream-state.json <<'EOF'
+$ cat > .earthshine/dream-state.json <<'EOF'
 > {"version":1,"last_ts":1758700007000,"processed_sessions":{"sess-1":1758700007000}}
 > EOF
 ```
@@ -91,11 +91,11 @@ sessions=1 corrections=1 recoveries=1 workflows=1 memory=0 topics=0 pruned=0 ski
 ## Discovering registered workspaces via `workspaces.json`
 
 ```mooncram
-$ mkdir -p global-root ws-demo/.openseek/sessions/sess-ws
+$ mkdir -p global-root ws-demo/.earthshine/sessions/sess-ws
 ```
 
 ```mooncram
-$ cat > ws-demo/.openseek/sessions/sess-ws/openseek_session-sess-ws.jsonl <<'EOF'
+$ cat > ws-demo/.earthshine/sessions/sess-ws/openseek_session-sess-ws.jsonl <<'EOF'
 > {"version":1,"id":"sess-ws","system_prompt":"test"}
 > {"sequence":1,"ts":1758700009000,"item":{"kind":"user","payload":{"content":"always run moon fmt"}}}
 > {"sequence":2,"ts":1758700010000,"item":{"kind":"terminal","payload":{"kind":"finished","message":"ok"}}}

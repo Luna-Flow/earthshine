@@ -1,6 +1,6 @@
 ///|
 test "a kind's step ceiling: explicit flag, then request, then environment, then default" {
-  let env = { "OPENSEEK_MAX_STEPS": "30" }
+  let env = { "EARTHSHINE_MAX_STEPS": "30" }
   let flag = @testkit.run_matches(argv=["--max-steps", "10", "task"], env~)
   assert_eq(step_ceiling(flag, Some(20), 100), 10)
   let env_only = @testkit.run_matches(argv=["task"], env~)

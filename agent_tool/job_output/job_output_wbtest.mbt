@@ -13,7 +13,7 @@ test "a worker's output says where its change is and how to take it" {
     workspace: Worktree({
       name: "add-b",
       path: "/repo/.worktrees/add-b",
-      branch: "openseek/add-b--1a2b3c4d-sr-1",
+      branch: "earthshine/add-b--1a2b3c4d-sr-1",
       base: "ba5e",
       allowed_paths: ["lib"],
       state: Committed(commit="c0ffee"),
@@ -24,7 +24,7 @@ test "a worker's output says where its change is and how to take it" {
   }
   // Where the change is, and the plain git that takes it.
   assert_true(
-    output.content.contains("commit c0ffee on branch openseek/add-b"),
+    output.content.contains("commit c0ffee on branch earthshine/add-b"),
     msg=output.content,
   )
   assert_true(output.content.contains("git cherry-pick c0ffee"))

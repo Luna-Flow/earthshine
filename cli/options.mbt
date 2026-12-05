@@ -8,7 +8,7 @@ let provider_api_key_options : Map[String, String] = {
 ///|
 /// Resolve a nonblank chat key from the parsed options. An explicit
 /// `--api-key` wins, followed by the selected provider's option or environment
-/// variable, then `OPENSEEK_API_KEY`.
+/// variable, then `EARTHSHINE_API_KEY`.
 pub fn resolve_api_key(
   model : @deepseek.Model,
   matches : @argparse.Matches,
@@ -38,7 +38,7 @@ pub fn resolve_api_key(
 ///
 /// The root CLI installs these on its root command with `global=true`, so
 /// they read the same value in any position — `openseek --api-key k run`,
-/// `openseek run --api-key k` — and the engine subcommands inherit them rather
+/// `earthshine run --api-key k` — and the engine subcommands inherit them rather
 /// than redeclaring (redeclaring a global is a build error). `openseek_tui`
 /// declares them non-global on its single command. `--api-key` is not
 /// argparse-`required`: argparse enforces a parent's required options for
@@ -73,7 +73,7 @@ pub fn agent_shared_options(
     OptionArg(
       "model",
       long="model",
-      env="OPENSEEK_MODEL",
+      env="EARTHSHINE_MODEL",
       default_values=[@deepseek.Deepseek(V4Flash).to_string()],
       global~,
       about="Chat model: deepseek-flash, deepseek-v4-pro, kimi-k2.7-code, kimi-k2.7-code-highspeed, glm-5.3, glm-5.3-flash, or any model id configured in Settings.",
@@ -81,7 +81,7 @@ pub fn agent_shared_options(
     OptionArg(
       "api-url",
       long="api-url",
-      env="OPENSEEK_API_URL",
+      env="EARTHSHINE_API_URL",
       default_values=[""],
       global~,
       about="OpenAI-compatible chat completions endpoint.",
@@ -89,28 +89,28 @@ pub fn agent_shared_options(
     OptionArg(
       "retry-attempts",
       long="retry-attempts",
-      env="OPENSEEK_RETRY_ATTEMPTS",
+      env="EARTHSHINE_RETRY_ATTEMPTS",
       global~,
       about="Total tries per model request before giving up on a retryable failure (429, 5xx, or a transport error); 1 disables retrying. Omit for the client default.",
     ),
     OptionArg(
       "retry-backoff-ms",
       long="retry-backoff-ms",
-      env="OPENSEEK_RETRY_BACKOFF_MS",
+      env="EARTHSHINE_RETRY_BACKOFF_MS",
       global~,
       about="Delay before the first model-request retry; it doubles per attempt, capped at 60s. Omit for the client default.",
     ),
     OptionArg(
       "max-steps",
       long="max-steps",
-      env="OPENSEEK_MAX_STEPS",
+      env="EARTHSHINE_MAX_STEPS",
       global~,
       about="Maximum agent steps per turn; omit to bound turns by the model's context window instead (a checkpoint summary carries each turn into the next).",
     ),
     OptionArg(
       "thinking",
       long="thinking",
-      env="OPENSEEK_THINKING",
+      env="EARTHSHINE_THINKING",
       default_values=["high"],
       global~,
       about="Model thinking mode: no, high, or max; GLM maps no to low effort.",
@@ -124,9 +124,9 @@ pub fn agent_shared_options(
     OptionArg(
       "session-root",
       long="session-root",
-      default_values=[".openseek"],
+      default_values=[".earthshine"],
       global~,
-      about="Directory containing durable OpenSeek sessions.",
+      about="Directory containing durable Earthshine sessions.",
     ),
   ]
 }

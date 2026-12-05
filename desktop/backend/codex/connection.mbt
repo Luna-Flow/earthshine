@@ -193,7 +193,7 @@ async fn connect(
     rpc.request(method_="initialize", params={
       "clientInfo": {
         "name": "openseek_desktop",
-        "title": "OpenSeek Desktop",
+        "title": "Earthshine Desktop",
         "version": version,
       },
       // Paginated Codex histories are read through `thread/turns/list`. That

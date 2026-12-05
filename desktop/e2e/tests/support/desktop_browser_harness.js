@@ -87,9 +87,9 @@ export class DesktopBrowserHarness {
     this.textSearchMatchCount = undefined;
     this.directoryEntries = {};
     this.workspaces = ['/workspace'];
-    this.chatRoot = '/Users/test/Library/Application Support/SeekMoon/workspaces';
+    this.chatRoot = '/Users/test/Library/Application Support/Earthshine/workspaces';
     // Per-workspace settings the Workspace Settings page reads and patches,
-    // mirroring the host's `.openseek/settings.json` store. Keyed by
+    // mirroring the host's `.earthshine/settings.json` store. Keyed by
     // workspace path so a second project can never inherit another's
     // snapshot or overwrite its identity.
     this.workspaceSettings = {
@@ -546,7 +546,7 @@ export class DesktopBrowserHarness {
         {
           workspace: '/workspace',
           name: 'Fixture',
-          session_root: '/workspace/.openseek',
+          session_root: '/workspace/.earthshine',
           sessions: withPullRequests,
           error: '',
         },
@@ -554,7 +554,7 @@ export class DesktopBrowserHarness {
     };
   }
 
-  async install({ offlineAssets = process.env.OPENSEEK_DESKTOP_OFFLINE_ASSETS } = {}) {
+  async install({ offlineAssets = process.env.EARTHSHINE_DESKTOP_OFFLINE_ASSETS } = {}) {
     this.page.on('pageerror', error => this.pageErrors.push(error.message));
     if (offlineAssets) {
       const root = resolve(offlineAssets);
@@ -1103,28 +1103,28 @@ export class DesktopBrowserHarness {
               id: this.gitHead,
               parent_ids: [this.gitMerge],
               subject: 'Cover Desktop Git flows',
-              author: 'OpenSeek fixture',
+              author: 'Earthshine fixture',
               authored_at: '2026-09-01T09:30:00+08:00',
             },
             {
               id: this.gitMerge,
               parent_ids: [this.gitParent, this.gitBaseline],
               subject: 'Merge fixture lanes',
-              author: 'OpenSeek fixture',
+              author: 'Earthshine fixture',
               authored_at: '2026-09-01T08:00:00+08:00',
             },
             {
               id: this.gitParent,
               parent_ids: [this.gitBaseline],
               subject: 'Add Review surface',
-              author: 'OpenSeek fixture',
+              author: 'Earthshine fixture',
               authored_at: '2026-08-31T18:00:00+08:00',
             },
             {
               id: this.gitBaseline,
               parent_ids: [],
               subject: 'Initialize browser fixture',
-              author: 'OpenSeek fixture',
+              author: 'Earthshine fixture',
               authored_at: '2026-08-30T10:00:00+08:00',
             },
           ],
@@ -1178,7 +1178,7 @@ export class DesktopBrowserHarness {
         const source = request.params.source;
         const name = source.name || source.path.split('/').at(-1);
         const id = this.requests.filter(r => r.method === 'fs.import_attachment').length;
-        const path = `.openseek/attachments/upload-${id}/${name}`;
+        const path = `.earthshine/attachments/upload-${id}/${name}`;
         const extension = name.split('.').at(-1).toLowerCase();
         const media_type = {
           pdf: 'application/pdf',

@@ -5,7 +5,7 @@
     "package": "."
   },
   "package": {
-    "product_name": "MoonBit365",
+    "product_name": "Earthshine",
     "version": "0.1.5",
     "formats": ["app", "zip"],
     "icons": [
@@ -13,14 +13,14 @@
       "package/windows/AppIcon.ico",
       "package/linux/appicon.png"
     ],
-    "resources": ["seekmoon/**"],
+    "resources": ["earthshine/**"],
     "output": "dist"
   },
   "platforms": {
     "macos": {
       "package": {
         "sign": {
-          "binaries": ["seekmoon/**"]
+          "binaries": ["earthshine/**"]
         }
       }
     }

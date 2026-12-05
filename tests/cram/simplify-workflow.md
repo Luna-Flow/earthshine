@@ -15,7 +15,7 @@ $ SIMPLIFY="$TESTDIR/../../share/workflow/simplify.mbtx"
 $ moonx "$SIMPLIFY" --help
 Usage: @builtin/simplify.mbtx [options] [focus...]
 
-Sweep MoonBit packages from the repository root with OpenSeek subagents.
+Sweep MoonBit packages from the repository root with Earthshine subagents.
 A leading width (1-16) sets both --scouts and --max-prs.
 Each accepted package gets its own pull request. Publishing fetches the base
 from origin and requires gh authentication. With --no-pr the sweep uses

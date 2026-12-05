@@ -89,7 +89,7 @@ pub async fn FileSystem::mismatch_on_disk(
 /// when `body` fails an assertion.
 pub async fn[T] with_tmpdir(
   body : async (String) -> T,
-  prefix~ : String = "openseek-test-",
+  prefix~ : String = "earthshine-test-",
 ) -> T {
   let dir = @fs.tmpdir(prefix~)
   defer (@fs.remove(dir, recursive=true) catch {

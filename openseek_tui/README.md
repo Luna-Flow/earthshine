@@ -1,6 +1,6 @@
 # moonbitlang/openseek_tui
 
-The interactive terminal UI for [OpenSeek](https://github.com/moonbitlang/openseek):
+The interactive terminal UI for [Earthshine](https://github.com/moonbitlang/openseek):
 the `openseek_tui` binary. It is a scrolling transcript with a live composer
 that drives the headless `openseek` engine over its JSONL protocol — streamed
 answer text appears live on the activity line, each turn's reasoning is kept as
@@ -69,7 +69,7 @@ instead, such as a local openseek build. A path ending in `.wasm` is run
 with `moonrun`: `moonrun <path> -- serve …`.
 
 **Sessions.** Every launch converses in a durable session under
-`--session-root` (default `.openseek/`), interoperable with the CLI's own
+`--session-root` (default `.earthshine/`), interoperable with the CLI's own
 sessions:
 
 - `openseek_tui --continue` resumes the most recently active session.
@@ -102,8 +102,8 @@ openseek_tui --session <new-id> --session-root <root>
 | Package | Purpose | README |
 | --- | --- | --- |
 | `moonbitlang/openseek_tui` | The executable: parses argv and hands the parsed matches to `cmd/tui`. | — |
-| `moonbitlang/openseek_tui/cmd/tui` | The OpenSeek terminal UI: engine spawn and protocol handling, transcript model, slash commands, session resume. | [`cmd/tui/README.md`](cmd/tui/README.md) |
-| `moonbitlang/openseek_tui/tui` (+ `core`, `doc`, `style`, `slash`, `completion`) | Reusable terminal-UI framework (transcript, composer, rendering) the OpenSeek UI is built on. Agent-agnostic. | [`tui/README.md`](tui/README.md) |
+| `moonbitlang/openseek_tui/cmd/tui` | The Earthshine terminal UI: engine spawn and protocol handling, transcript model, slash commands, session resume. | [`cmd/tui/README.md`](cmd/tui/README.md) |
+| `moonbitlang/openseek_tui/tui` (+ `core`, `doc`, `style`, `slash`, `completion`) | Reusable terminal-UI framework (transcript, composer, rendering) the Earthshine UI is built on. Agent-agnostic. | [`tui/README.md`](tui/README.md) |
 
 ## Development
 

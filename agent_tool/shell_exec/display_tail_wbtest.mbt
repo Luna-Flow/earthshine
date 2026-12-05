@@ -33,7 +33,7 @@ test "display polls equal full ordered replacement at every split" {
 
 ///|
 async test "late display registration joins a spilled UTF-8 prefix and future chunks" {
-  let dir = @fs.tmpdir(prefix="openseek-display-tail-")
+  let dir = @fs.tmpdir(prefix="earthshine-display-tail-")
   defer @fs.remove(dir, recursive=true)
   let sink = ShellOutputSink(inline_cap=2, spill_path="\{dir}/out")
   defer sink.close()
@@ -62,7 +62,7 @@ async test "display views keep only successfully retained output" {
 
 ///|
 async test "a live view crosses the first spill and ignores a failed write" {
-  let dir = @fs.tmpdir(prefix="openseek-display-commit-")
+  let dir = @fs.tmpdir(prefix="earthshine-display-commit-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/out"
   let sink = ShellOutputSink(inline_cap=2, hard_cap=10, spill_path=path)

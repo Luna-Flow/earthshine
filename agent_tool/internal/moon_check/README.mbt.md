@@ -112,7 +112,7 @@ that member rather than the whole workspace.
 ```mbt check
 ///|
 async test "the walk stops at the first marker it meets" {
-  @vfs.with_tmpdir(prefix="openseek-moon-check-readme-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-moon-check-readme-", dir => {
     let module_dir = "\{dir}/packages/demo"
     let source = "\{module_dir}/src"
     @fs.mkdir(source, recursive=true)

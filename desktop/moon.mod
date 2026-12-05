@@ -15,7 +15,7 @@ readme = "README.md"
 
 license = "Apache-2.0"
 
-description = "Shared desktop contracts, policies, and packaging tools for SeekMoon."
+description = "Shared desktop contracts, policies, and packaging tools for Earthshine."
 
 warnings = "+implicit_impl_as_method+test_unqualified_package"
 

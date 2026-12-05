@@ -2853,6 +2853,7 @@ button.git-history-file.selected {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--color-text-secondary);
 }
 .workflow-row-running .workflow-row-mark {
@@ -3012,7 +3013,8 @@ summary.github-checks-summary::-webkit-details-marker { display: none; }
 .github-check { display: flex; align-items: center; gap: var(--space-5); min-height: 3.5em; padding: var(--space-5) var(--space-6); font-size: var(--font-size-md); line-height: 1.5; }
 .github-check + .github-check { border-top: 1px solid var(--color-border); }
 .github-check-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 16px; width: 16px; height: 20px; color: var(--color-text-muted); }
-.github-check-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.github-check-dot { width: 8px; height: 8px; border-radius: 50%;
+  corner-shape: round; background: currentColor; }
 .github-check-provider { display: inline-flex; flex: 0 0 20px; color: var(--color-text-primary); }
 .github-check-provider .icon, .github-check-provider svg { width: 20px; height: 20px; }
 .github-check-name { flex: 1; min-width: 0; color: var(--color-text-primary); }
@@ -3075,7 +3077,8 @@ summary.github-checks-summary::-webkit-details-marker { display: none; }
 .github-checkout-discard { color: var(--color-danger); }
 @media (prefers-reduced-motion: reduce) { .github-checkout.pending .icon, .github-checkout-notification.pending .icon { animation: none; } }
 @media (hover: none) { .github-checkout { opacity: 1; } }
-.github-avatar { position: relative; display: inline-flex; flex: 0 0 16px; width: 16px; height: 16px; border-radius: 50%; overflow: hidden; color: var(--color-text-secondary); }
+.github-avatar { position: relative; display: inline-flex; flex: 0 0 16px; width: 16px; height: 16px; border-radius: 50%;
+  corner-shape: round; overflow: hidden; color: var(--color-text-secondary); }
 .github-avatar-image { position: absolute; inset: 0; border-radius: inherit; background-size: cover; background-position: center; }
 .github-item-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--font-size-sm); line-height: calc(20 / 13); }
 .github-item.draft .github-item-title { font-style: italic; }
@@ -3090,7 +3093,8 @@ summary.github-checks-summary::-webkit-details-marker { display: none; }
 .jobs-summary, .jobs-host, .jobs-row-meta, .jobs-detail-meta, .jobs-output-note, .jobs-footnote { font-size: var(--font-size-xs); color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .jobs-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
 .jobs-summary-active { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--color-text-primary); }
-.jobs-summary-active::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); }
+.jobs-summary-active::before { content: ""; width: 6px; height: 6px; border-radius: 50%;
+  corner-shape: round; background: var(--color-accent); }
 .jobs-host { padding-bottom: var(--space-5); border-bottom: 1px solid var(--color-divider); }
 .jobs-list { display: flex; flex-direction: column; gap: var(--space-6); max-height: min(360px, 42vh); flex-shrink: 0; overflow: auto; padding: var(--space-1); }
 .jobs-group { flex-shrink: 0; min-width: 0; }
@@ -3130,7 +3134,8 @@ summary.github-checks-summary::-webkit-details-marker { display: none; }
 .jobs-command { overflow-wrap: anywhere; max-width: 100%; font-size: var(--font-size-md); font-weight: 500; }
 .jobs-row-meta { line-height: 1.5; font-variant-numeric: tabular-nums; }
 .jobs-status { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-radius: var(--radius-inline); background: color-mix(in srgb, var(--job-color) 10%, transparent); color: var(--job-color); font-size: var(--font-size-xs); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
-.jobs-status::before { content: ""; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.jobs-status::before { content: ""; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%;
+  corner-shape: round; background: currentColor; }
 .jobs-row-running, .jobs-status-running { --job-color: var(--color-accent); }
 .jobs-row-stopping, .jobs-status-stopping { --job-color: var(--color-warning); }
 .jobs-row-completed, .jobs-status-completed { --job-color: var(--color-success); }
@@ -3439,7 +3444,8 @@ summary.github-checks-summary::-webkit-details-marker { display: none; }
 .github-review-toggle { display: flex; align-items: center; gap: var(--space-4); height: 2rem; padding: 0 var(--space-4); border: 1px solid var(--color-seam); border-radius: var(--radius-control); font-size: var(--font-size-xs); color: var(--color-text); background: var(--color-bg-surface); cursor: pointer; }
 .github-review-toggle svg { width: 1rem; height: 1rem; }
 .github-review-switch { display: inline-block; width: 2.25em; height: 1.25em; border-radius: var(--radius-pill); background: var(--color-text-muted); padding: 0.125em; box-sizing: border-box; }
-.github-review-switch::after { content: ''; display: block; width: 1em; height: 1em; border-radius: 50%; background: var(--color-on-accent); }
+.github-review-switch::after { content: ''; display: block; width: 1em; height: 1em; border-radius: 50%;
+  corner-shape: round; background: var(--color-on-accent); }
 .github-review-switch.on { background: var(--color-switch-on); }
 .github-review-switch.on::after { margin-left: 1em; }
 .github-review-refresh { font-size: var(--font-size-title); padding: 0 var(--space-2); cursor: pointer; }
@@ -3463,7 +3469,8 @@ summary.github-checks-summary::-webkit-details-marker { display: none; }
 .github-review-resolved-toggle { margin-left: auto; cursor: pointer; color: var(--color-text-muted); }
 .github-review-comment + .github-review-comment { border-top: 1px solid var(--color-seam); }
 .github-review-comment-header { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5) var(--space-5) var(--space-2); min-width: 0; }
-.github-review-avatar { width: 26px; height: 26px; border-radius: 50%; flex: 0 0 26px; }
+.github-review-avatar { width: 26px; height: 26px; border-radius: 50%;
+  corner-shape: round; flex: 0 0 26px; }
 .github-review-avatar-fallback { display: flex; align-items: center; justify-content: center; background: var(--color-bg-subtle); }
 .github-review-avatar-fallback svg { width: 16px; height: 16px; }
 .github-review-time { font-size: var(--font-size-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

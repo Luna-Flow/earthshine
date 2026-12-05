@@ -280,13 +280,13 @@ test('background program calls update live and retain edit diffs after reload', 
 test('subagent and worker jobs read as agents with outcome, spend, transcript, and worktree status', async ({ page }) => {
   app = new BackgroundJobsHarness(page);
   const live = app.view('runtime-new', 'agent-live', app.oldPath, { kind: 'running' });
-  live.job.command = 'openseek run --kind explore --session session-1-sr-1';
+  live.job.command = 'earthshine run --kind explore --session session-1-sr-1';
   live.job.subagent = {
     kind: 'explore', label: 'where is the parser built?', session: 'session-1-sr-1',
     launch: { kind: 'direct' }, workspace: { kind: 'in_place' },
   };
   const done = app.view('runtime-new', 'agent-done', app.oldPath, { kind: 'exited', code: 0 });
-  done.job.command = 'openseek run --kind review --session session-1-sr-2';
+  done.job.command = 'earthshine run --kind review --session session-1-sr-2';
   done.job.subagent = {
     kind: 'review', label: 'audit the CSV change', session: 'session-1-sr-2',
     launch: { kind: 'direct' }, workspace: { kind: 'in_place' },
@@ -299,7 +299,7 @@ test('subagent and worker jobs read as agents with outcome, spend, transcript, a
     branch: 'openseek/csv-quotes--1a2b3c4d-sr-3', base: '5e1f0a7', allowed_paths: ['src/csv'], state,
   });
   const committed = app.view('runtime-new', 'agent-worker', app.oldPath, { kind: 'exited', code: 0 });
-  committed.job.command = 'openseek run --kind worker --session session-1-sr-3';
+  committed.job.command = 'earthshine run --kind worker --session session-1-sr-3';
   committed.job.subagent = {
     kind: 'worker', label: 'handle escaped quotes', session: 'session-1-sr-3',
     launch: { kind: 'direct' },
@@ -309,7 +309,7 @@ test('subagent and worker jobs read as agents with outcome, spend, transcript, a
     report: { kind: 'stored' },
   };
   const rejected = app.view('runtime-new', 'agent-stray', app.oldPath, { kind: 'exited', code: 0 });
-  rejected.job.command = 'openseek run --kind worker --session session-1-sr-4';
+  rejected.job.command = 'earthshine run --kind worker --session session-1-sr-4';
   rejected.job.subagent = {
     kind: 'worker', label: 'rename the reader', session: 'session-1-sr-4',
     launch: { kind: 'direct' },

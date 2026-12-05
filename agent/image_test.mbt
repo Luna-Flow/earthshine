@@ -1,6 +1,6 @@
 ///|
 async test "direct and unprinted PTC image results reach the next request and replay after source deletion" {
-  let root = @fs.tmpdir(prefix="openseek-image-turn-")
+  let root = @fs.tmpdir(prefix="earthshine-image-turn-")
   defer @fs.remove(root, recursive=true)
   let bytes = @fs.read_binary("deepseek/client/testdata/two-colors.png")
   let image = @agent_session.Image::from_bytes(bytes)

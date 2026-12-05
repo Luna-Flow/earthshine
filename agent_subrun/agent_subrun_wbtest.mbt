@@ -137,7 +137,7 @@ async test "child_session claims the session and appends its argv" {
     println("skipped: cannot spawn sh")
     return
   }
-  let root = @fs.tmpdir(prefix="openseek-subrun-claim-")
+  let root = @fs.tmpdir(prefix="earthshine-subrun-claim-")
   defer @fs.remove(root, recursive=true)
   let result = run_script(
     script,
@@ -171,7 +171,7 @@ async test "child_session's ordinal floor skips persisted ids" {
     println("skipped: cannot spawn sh")
     return
   }
-  let root = @fs.tmpdir(prefix="openseek-subrun-floor-")
+  let root = @fs.tmpdir(prefix="earthshine-subrun-floor-")
   defer @fs.remove(root, recursive=true)
   let result = run_script(
     script,
@@ -189,7 +189,7 @@ async test "child_session's ordinal floor skips persisted ids" {
 /// A claim that cannot be made launches nothing: a Failed result with no
 /// child id and no brackets, which the gate degrades to its notice.
 async test "a failed claim is Failed and launches nothing" {
-  let root = @fs.tmpdir(prefix="openseek-subrun-noclaim-")
+  let root = @fs.tmpdir(prefix="earthshine-subrun-noclaim-")
   defer @fs.remove(root, recursive=true)
   // A file where the sessions directory should be makes every claim fail.
   @fs.write_text("\{root}/sessions", "", create_mode=CreateNew)

@@ -86,22 +86,22 @@ pub fn Model::view(
             value=content.link,
             placeholder=label(
               locale,
-              en="OpenSeek share link",
-              es="Enlace compartido de OpenSeek",
-              zh="OpenSeek 分享链接",
-              tw="OpenSeek 分享連結",
-              ja="OpenSeek 共有リンク",
+              en="Cloud share link",
+              es="Enlace compartido de Cloud",
+              zh="Cloud 分享链接",
+              tw="Cloud 分享連結",
+              ja="Cloud 共有リンク",
             ),
             on_input=emit.map(value => LinkChanged(value)),
             attrs=@html.Attrs::build()
               .aria_label(
                 label(
                   locale,
-                  en="OpenSeek share link",
-                  es="Enlace compartido de OpenSeek",
-                  zh="OpenSeek 分享链接",
-                  tw="OpenSeek 分享連結",
-                  ja="OpenSeek 共有リンク",
+                  en="Cloud share link",
+                  es="Enlace compartido de Cloud",
+                  zh="Cloud 分享链接",
+                  tw="Cloud 分享連結",
+                  ja="Cloud 共有リンク",
                 ),
               )
               .data_set("focus-owner", "true"),

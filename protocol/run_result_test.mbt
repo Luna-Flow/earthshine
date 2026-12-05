@@ -1,5 +1,5 @@
 ///|
-/// The result files `openseek run --result-file` writes, one per status. Each
+/// The result files `earthshine run --result-file` writes, one per status. Each
 /// is the exact text `to_json` produces and reads back to the same value;
 /// `docs/run-result.md` quotes the same shapes.
 let run_result_fixtures : Array[(String, @openseek_protocol.RunResult)] = [

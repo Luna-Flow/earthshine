@@ -45,7 +45,7 @@ async fn run_read_case(
   index : Int32,
   tools : @agent_tool.Tools,
 ) -> @report.ReportRow {
-  let root = @fs.tmpdir(prefix="openseek-tool-read-")
+  let root = @fs.tmpdir(prefix="earthshine-tool-read-")
   @vfs.FileSystem({
     "src/read.txt": (
       #|hello read
@@ -73,7 +73,7 @@ async fn run_write_case(
   index : Int32,
   tools : @agent_tool.Tools,
 ) -> @report.ReportRow {
-  let root = @fs.tmpdir(prefix="openseek-tool-write-")
+  let root = @fs.tmpdir(prefix="earthshine-tool-write-")
   let content =
     #|hello write
     #|second line
@@ -101,7 +101,7 @@ async fn run_edit_case(
   index : Int32,
   tools : @agent_tool.Tools,
 ) -> @report.ReportRow {
-  let root = @fs.tmpdir(prefix="openseek-tool-edit-")
+  let root = @fs.tmpdir(prefix="earthshine-tool-edit-")
   @vfs.FileSystem({
     "src/note.txt": (
       #|alpha
@@ -146,7 +146,7 @@ async fn run_multi_edit_case(
   index : Int32,
   tools : @agent_tool.Tools,
 ) -> @report.ReportRow {
-  let root = @fs.tmpdir(prefix="openseek-tool-multi-edit-")
+  let root = @fs.tmpdir(prefix="earthshine-tool-multi-edit-")
   @vfs.FileSystem({
     "src/note.txt": (
       #|alpha

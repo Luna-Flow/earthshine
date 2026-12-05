@@ -1,6 +1,6 @@
 ///|
 async test "standalone script checks do not require or inherit a module" {
-  let dir = @fs.tmpdir(prefix="openseek-script-scope-")
+  let dir = @fs.tmpdir(prefix="earthshine-script-scope-")
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(dir).resolve()
   let scripts = root.join("scripts")
@@ -48,7 +48,7 @@ async test "a symbol search keeps completed modules at its deadline" {
   if @async.platform is Windows {
     return
   }
-  let dir = @fs.tmpdir(prefix="openseek-symbol-deadline-")
+  let dir = @fs.tmpdir(prefix="earthshine-symbol-deadline-")
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(@fs.realpath(dir)).resolve()
   for name in ["a", "b"] {
@@ -84,7 +84,7 @@ async test "a symbol search keeps completed modules at its deadline" {
 
 ///|
 async test "checking one file publishes sibling diagnostics and later clears" {
-  let dir = @fs.tmpdir(prefix="openseek-diagnostic-push-")
+  let dir = @fs.tmpdir(prefix="earthshine-diagnostic-push-")
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(@fs.realpath(dir)).resolve()
   @fs.write_text(dir + "/moon.mod", "name = \"test/diagnostic_push\"")

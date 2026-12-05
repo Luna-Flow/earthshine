@@ -640,7 +640,7 @@ fn SessionSlot::claim(
     raise EngineError(
       match current.op {
         StartPending =>
-          "an OpenSeek run is already starting for this conversation"
+          "an Earthshine run is already starting for this conversation"
         CompactPending =>
           "a compaction is already being requested for this conversation"
         CommandPending =>
@@ -728,7 +728,7 @@ struct EngineManager {
   moonbit : @moonbit.ToolchainSource
   runtime_dir : @pathx.Path?
   skills_dir : @pathx.Path?
-  // Active MoonBit 365 account session for the hosted DeepSeek proxy provider,
+  // Active Cloud account session for the hosted DeepSeek proxy provider,
   // supplied by the host's AuthStore.
   account_session : () -> ProxyAccount?
   mcp : McpState
@@ -1447,7 +1447,7 @@ async fn engine_process_env(
   let env = @sys.get_env_vars()
   // The engine reads the key from the provider-specific variable the config
   // resolved (`DEEPSEEK`/`KIMI`/`GLM`; see `key_env_for`) but the model from
-  // `OPENSEEK_MODEL` (the CLI's `--model` env binding); the prefixes differ
+  // `EARTHSHINE_MODEL` (the CLI's `--model` env binding); the prefixes differ
   // on purpose, so the model must not go into `DEEPSEEK_MODEL` — the engine
   // ignores that and falls back to its default model. Other providers' shell
   // exports inherit untouched: the engine reads only its model's variable
@@ -1458,32 +1458,32 @@ async fn engine_process_env(
     api_key=config.api_key,
     context_window=config.context_window,
   )
-  env["OPENSEEK_MODEL"] = config.model
-  env["OPENSEEK_THINKING"] = config.thinking.wire()
-  env["OPENSEEK_MAX_STEPS"] = config.max_steps.to_string()
+  env["EARTHSHINE_MODEL"] = config.model
+  env["EARTHSHINE_THINKING"] = config.thinking.wire()
+  env["EARTHSHINE_MAX_STEPS"] = config.max_steps.to_string()
   // The desktop host owns the Skills panel's library writes, so every serve
   // engine gets the same resolved global library instead of falling back to
   // whatever HOME means inside that engine host.
   if @skill_library.global_library_dir() is Some(dir) {
-    env["OPENSEEK_GLOBAL_SKILLS_DIR"] = dir
+    env["EARTHSHINE_GLOBAL_SKILLS_DIR"] = dir
   }
-  // The official endpoint leaves `api_url` unset; an `OPENSEEK_API_URL`
+  // The official endpoint leaves `api_url` unset; an `EARTHSHINE_API_URL`
   // exported in the parent shell must not leak through and redirect the
   // official key at a stale custom URL.
   if config.api_url is Some(url) {
-    env["OPENSEEK_API_URL"] = url
+    env["EARTHSHINE_API_URL"] = url
   } else {
-    env.remove("OPENSEEK_API_URL")
+    env.remove("EARTHSHINE_API_URL")
   }
   if config.web_search_url is Some(url) {
-    env["OPENSEEK_WEB_SEARCH_URL"] = url
+    env["EARTHSHINE_WEB_SEARCH_URL"] = url
   } else {
-    env.remove("OPENSEEK_WEB_SEARCH_URL")
+    env.remove("EARTHSHINE_WEB_SEARCH_URL")
   }
   if config.telemetry_headers {
-    env["OPENSEEK_TELEMETRY_HEADERS"] = "1"
+    env["EARTHSHINE_TELEMETRY_HEADERS"] = "1"
   } else {
-    env.remove("OPENSEEK_TELEMETRY_HEADERS")
+    env.remove("EARTHSHINE_TELEMETRY_HEADERS")
   }
   // The engine's MCP HTTP client finds the host and proves which conversation
   // it speaks for from the grant in its environment. Everything the engine
@@ -3029,10 +3029,10 @@ async test "timed out command-lock waiter is removed" {
 ///|
 async test "native engine env has one authoritative bundled moon path" {
   let ambient_path = @sys.get_env_var("PATH")
-  let root = @pathx.Path(@fs.tmpdir(prefix="openseek-engine-env-"))
+  let root = @pathx.Path(@fs.tmpdir(prefix="earthshine-engine-env-"))
   defer (@fs.remove(root.to_string(), recursive=true) catch { _ => () })
-  let input = root.join("Resources/seekmoon")
-  let engine = input.join("bin/openseek")
+  let input = root.join("Resources/earthshine")
+  let engine = input.join("bin/earthshine")
   let seed = input.join("toolchains/moonbit/macos-arm64")
   let runtime = root.join("runtime")
   let moon_home = runtime.join("toolchains/moonbit/macos-arm64")
@@ -3068,10 +3068,10 @@ async test "native engine env has one authoritative bundled moon path" {
     mcp_config: None,
   }
   let env = engine_process_env(config, Some(runtime), source~)
-  assert_eq(env["OPENSEEK_THINKING"], "high")
+  assert_eq(env["EARTHSHINE_THINKING"], "high")
   assert_eq(env["DEEPSEEK"], "k")
-  assert_eq(env.get("OPENSEEK_TELEMETRY_HEADERS"), None)
-  assert_eq(env.get("OPENSEEK_WEB_SEARCH_URL"), None)
+  assert_eq(env.get("EARTHSHINE_TELEMETRY_HEADERS"), None)
+  assert_eq(env.get("EARTHSHINE_WEB_SEARCH_URL"), None)
   let proxy_url = "https://seekmoon.moonbitlang.com/v1/deepseek/chat/completions"
   let search_url = "https://seekmoon.moonbitlang.com/v1/deepseek/tools/search"
   let m365_env = engine_process_env(
@@ -3084,8 +3084,8 @@ async test "native engine env has one authoritative bundled moon path" {
     Some(runtime),
     source~,
   )
-  assert_eq(m365_env.get("OPENSEEK_TELEMETRY_HEADERS"), Some("1"))
-  assert_eq(m365_env.get("OPENSEEK_WEB_SEARCH_URL"), Some(search_url))
+  assert_eq(m365_env.get("EARTHSHINE_TELEMETRY_HEADERS"), Some("1"))
+  assert_eq(m365_env.get("EARTHSHINE_WEB_SEARCH_URL"), Some(search_url))
   // A GLM run's key travels in GLM, and the resolved variable — not a
   // hardcoded DEEPSEEK — is what the process env honors.
   let glm_env = engine_process_env(
@@ -3101,7 +3101,7 @@ async test "native engine env has one authoritative bundled moon path" {
     Some(runtime),
     source~,
   )
-  assert_eq(windowed["OPENSEEK_CONTEXT_WINDOW"], "131072")
+  assert_eq(windowed["EARTHSHINE_CONTEXT_WINDOW"], "131072")
   // A host with tools grants each conversation's engine its own way in; a
   // host without them grants nothing, and does not pass on a grant this
   // process inherited from the agent of another host.
@@ -3130,10 +3130,10 @@ async test "native engine env has one authoritative bundled moon path" {
   let ungranted = engine_process_env(config, Some(runtime), source~)
   assert_true(ungranted.get(@mcp.UrlEnv) is None)
   assert_true(ungranted.get(@mcp.TokenEnv) is None)
-  @sys.set_env_var("OPENSEEK_CONTEXT_WINDOW", "4096")
-  defer @sys.unset_env_var("OPENSEEK_CONTEXT_WINDOW")
+  @sys.set_env_var("EARTHSHINE_CONTEXT_WINDOW", "4096")
+  defer @sys.unset_env_var("EARTHSHINE_CONTEXT_WINDOW")
   let builtin = engine_process_env(config, Some(runtime), source~)
-  assert_true(builtin.get("OPENSEEK_CONTEXT_WINDOW") is None)
+  assert_true(builtin.get("EARTHSHINE_CONTEXT_WINDOW") is None)
   @debug.assert_eq(engine_process_args(config), [
     "serve", "--session=s-env", "--dir", ".", "--approval", "ask",
   ])
@@ -3189,7 +3189,7 @@ async test "native engine env has one authoritative bundled moon path" {
   assert_true(automatic.contains("--skills-dir=\{skills_dir}"))
   assert_false(@fs.exists(skills.to_string()))
   assert_eq(engine_mcp_args(env={}, host_mcp=true), [])
-  let fallback = { "OPENSEEK_MCP_CONFIG": "/fallback/mcp.json" }
+  let fallback = { "EARTHSHINE_MCP_CONFIG": "/fallback/mcp.json" }
   assert_eq(engine_mcp_args(skills_dir=skills, env=fallback, host_mcp=true), [
     "--skills-dir=\{skills_dir}",
     "--mcp-config=/fallback/mcp.json",
@@ -3222,7 +3222,7 @@ async fn prepare_fake_moonbit_seed(
   write_fake_executable(seed.join("bin/moonc"))
   write_fake_file(seed.join("lib/core/moon.mod"))
   @fs.write_text(
-    seed.join(".openseek-moonbit-seed-version").to_string(),
+    seed.join(".earthshine-moonbit-seed-version").to_string(),
     version,
     create_mode=CreateOrTruncate,
   )
@@ -3235,7 +3235,7 @@ async fn prepare_fake_bundled_moonbit_home(
 ) -> Unit {
   prepare_fake_moonbit_seed(moon_home, version~)
   @fs.write_text(
-    moon_home.join(".openseek-moonbit-bundle-version").to_string(),
+    moon_home.join(".earthshine-moonbit-bundle-version").to_string(),
     "version=\{version}",
     create_mode=CreateOrTruncate,
   )
@@ -3269,7 +3269,7 @@ async fn write_fake_executable(path : @pathx.Path) -> Unit {
 ///|
 #cfg(not(platform="windows"))
 async test "engine startup rolls back follower on pre-spawn failure" {
-  let dir = @fs.tmpdir(prefix="openseek-engine-startup-")
+  let dir = @fs.tmpdir(prefix="earthshine-engine-startup-")
   defer @fs.remove(dir, recursive=true)
   let baseline_engine = dir + "/baseline.sh"
   @fs.write_text(
@@ -3418,7 +3418,7 @@ fn pump_test_config(session : String) -> RunConfig {
     engine: "unused",
     cwd: None,
     session,
-    session_root: Some(@pathx.Path("/tmp/openseek-pump-test").resolve()),
+    session_root: Some(@pathx.Path("/tmp/earthshine-pump-test").resolve()),
     mcp_config: None,
   }
 }

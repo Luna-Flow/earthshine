@@ -38,7 +38,7 @@ pub(all) struct ConversationKey {
 /// blocks path-based work without inventing a sentinel path.
 #derive(Debug, Eq)
 pub(all) enum CheckoutPlacement {
-  // OpenSeek scratch conversations expose their lazily-created directory;
+  // Earthshine scratch conversations expose their lazily-created directory;
   // cwd-less Codex tasks deliberately do not. Both still identify a scratch
   // terminal group, while only `Some(root)` enables Files and language work.
   Scratch(root~ : @common.Uri?)

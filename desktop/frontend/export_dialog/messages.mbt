@@ -156,15 +156,15 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (Japanese, CompleteBrowserSignIn) =>
       "ブラウザーでログインを完了してから「共有」をクリックしてください。"
     (English, SignInDescription) =>
-      "Sign in to your OpenSeek server to share this conversation."
+      "Sign in to Cloud to share this conversation."
     (Spanish, SignInDescription) =>
-      "Inicia sesión en tu servidor OpenSeek para compartir esta conversación."
+      "Inicia sesión en tu Cloud para compartir esta conversación."
     (SimplifiedChinese, SignInDescription) =>
-      "登录 OpenSeek 服务器以分享此对话。"
+      "登录 Cloud 服务器以分享此对话。"
     (TraditionalChinese, SignInDescription) =>
-      "登入 OpenSeek 伺服器以分享此對話。"
+      "登入 Cloud 伺服器以分享此對話。"
     (Japanese, SignInDescription) =>
-      "このチャットを共有するには OpenSeek サーバーにログインしてください。"
+      "このチャットを共有するには Cloud サーバーにログインしてください。"
     (English, SignInLabel) => "Sign in"
     (Spanish, SignInLabel) => "Iniciar sesión"
     (SimplifiedChinese, SignInLabel) => "登录"

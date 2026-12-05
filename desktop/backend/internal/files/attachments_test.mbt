@@ -1,7 +1,7 @@
 ///|
 async fn attachment_test_workspace(session : String) -> @pathx.Absolute {
   let root = @pathx.Path(
-    @fs.realpath(@fs.tmpdir(prefix="openseek-attachments-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-attachments-")),
   ).resolve()
   @work_dir.authorize_host_workspace(session, root.to_string())
   root
@@ -28,7 +28,7 @@ async test "workspace documents become references without creating an upload" {
     WorkspaceAttachment(path="report.pdf"),
   )
   assert_eq(@files.import_attachment(payload).path, "report.pdf")
-  assert_false(@fs.exists(root.join(".openseek").to_string()))
+  assert_false(@fs.exists(root.join(".earthshine").to_string()))
   assert_eq(@fs.read_binary(source.to_string()), bytes)
 }
 
@@ -36,7 +36,7 @@ async test "workspace documents become references without creating an upload" {
 async test "external imports require preparation and preserve original bytes and names" {
   let session = "attachment-outside"
   let root = attachment_test_workspace(session)
-  let outside = @fs.tmpdir(prefix="openseek-attachment-original-")
+  let outside = @fs.tmpdir(prefix="earthshine-attachment-original-")
   defer @fs.remove(root.to_string(), recursive=true)
   defer @fs.remove(outside, recursive=true)
   defer @async.protect_from_cancel(() => {
@@ -54,7 +54,7 @@ async test "external imports require preparation and preserve original bytes and
     @files.prepare_attachment(payload),
     AttachmentUploadRequired(name="下载-5-1.pdf"),
   )
-  assert_false(@fs.exists(root.join(".openseek").to_string()))
+  assert_false(@fs.exists(root.join(".earthshine").to_string()))
   let first = @files.import_attachment(payload)
   let second = @files.import_attachment(payload)
   assert_true(first.path != second.path)
@@ -119,13 +119,13 @@ async test "browser document bytes import one original file and reject traversal
 async test "attachment imports reject escaping directory links before writing" {
   let session = "attachment-link"
   let root = attachment_test_workspace(session)
-  let outside = @fs.tmpdir(prefix="openseek-attachment-link-")
+  let outside = @fs.tmpdir(prefix="earthshine-attachment-link-")
   defer @fs.remove(root.to_string(), recursive=true)
   defer @fs.remove(outside, recursive=true)
   defer @async.protect_from_cancel(() => {
     @work_dir.revoke_host_workspace(session)
   })
-  @fs.symlink(target=outside, root.join(".openseek").to_string())
+  @fs.symlink(target=outside, root.join(".earthshine").to_string())
   let rejected = try {
     ignore(
       @files.import_attachment({
@@ -184,7 +184,7 @@ async test "attachment preparation rejects unavailable workspace empty and overs
     }
     assert_true(rejected)
   }
-  assert_false(@fs.exists(root.join(".openseek").to_string()))
+  assert_false(@fs.exists(root.join(".earthshine").to_string()))
 }
 
 ///|
@@ -192,7 +192,7 @@ async test "imported originals reach a newly bound worktree and remain available
   let session = "attachment-worktree"
   let source = attachment_test_workspace(session)
   let checkout = @pathx.Path(
-    @fs.realpath(@fs.tmpdir(prefix="openseek-attachment-worktree-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-attachment-worktree-")),
   ).resolve()
   defer @fs.remove(source.to_string(), recursive=true)
   defer @fs.remove(checkout.to_string(), recursive=true)
@@ -234,24 +234,27 @@ async test "attachment staging rejects non-imported paths and escaping source li
   let session = "attachment-stage-link"
   let root = attachment_test_workspace(session)
   let source = @pathx.Path(
-    @fs.realpath(@fs.tmpdir(prefix="openseek-attachment-stage-source-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-attachment-stage-source-")),
   ).resolve()
-  let outside = @fs.tmpdir(prefix="openseek-attachment-stage-link-")
+  let outside = @fs.tmpdir(prefix="earthshine-attachment-stage-link-")
   defer @fs.remove(root.to_string(), recursive=true)
   defer @fs.remove(source.to_string(), recursive=true)
   defer @fs.remove(outside, recursive=true)
   defer @async.protect_from_cancel(() => {
     @work_dir.revoke_host_workspace(session)
   })
-  @fs.mkdir(source.join(".openseek/attachments/id").to_string(), recursive=true)
+  @fs.mkdir(
+    source.join(".earthshine/attachments/id").to_string(),
+    recursive=true,
+  )
   @fs.write_binary("\{outside}/report.pdf", b"%PDF-outside")
   @fs.symlink(
     target="\{outside}/report.pdf",
-    source.join(".openseek/attachments/id/report.pdf").to_string(),
+    source.join(".earthshine/attachments/id/report.pdf").to_string(),
   )
   for
     path in [
-      "report.pdf", ".openseek/attachments/../report.pdf", ".openseek/attachments/id/report.pdf",
+      "report.pdf", ".earthshine/attachments/../report.pdf", ".earthshine/attachments/id/report.pdf",
     ] {
     let rejected = try {
       ignore(
@@ -268,5 +271,5 @@ async test "attachment staging rejects non-imported paths and escaping source li
     }
     assert_true(rejected)
   }
-  assert_false(@fs.exists(root.join(".openseek").to_string()))
+  assert_false(@fs.exists(root.join(".earthshine").to_string()))
 }

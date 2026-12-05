@@ -66,7 +66,7 @@ fn goal_test_state() -> State {
     retry_backoff_ms: None,
     thinking: Max,
     session_id: SessionId("goal-test"),
-    session_root: ".openseek",
+    session_root: ".earthshine",
     system_prompt_file: None,
     system_prompt_addendum_file: None,
     engine: "openseek",

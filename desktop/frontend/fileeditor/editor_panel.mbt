@@ -1132,7 +1132,7 @@ fn navigation_target_presentation(
 
 ///|
 /// VS Code `FileMatchImpl.updateHighlights` projects every match into one model
-/// decoration collection. OpenSeek receives the same one-based UTF-16 ranges
+/// decoration collection. Earthshine receives the same one-based UTF-16 ranges
 /// from its Host search, but deliberately uses one readable presentation for
 /// every result instead of a stronger current-match color.
 fn search_match_decorations(

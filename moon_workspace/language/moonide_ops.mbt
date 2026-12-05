@@ -728,8 +728,8 @@ test "Moon IDE CodeLens parser rejects malformed documents" {
 ///|
 #cfg(not(platform="windows"))
 async test "Moon IDE CodeLens canonicalization drops symlink targets outside the workspace" {
-  let root = @fs.tmpdir(prefix="openseek-codelens-root-")
-  let outside = @fs.tmpdir(prefix="openseek-codelens-outside-")
+  let root = @fs.tmpdir(prefix="earthshine-codelens-root-")
+  let outside = @fs.tmpdir(prefix="earthshine-codelens-outside-")
   defer (@fs.remove(outside, recursive=true) catch { _ => () })
   defer (@fs.remove(root, recursive=true) catch { _ => () })
   @fs.mkdir("\{root}/src", recursive=true)

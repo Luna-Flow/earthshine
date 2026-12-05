@@ -20,7 +20,7 @@ async fn format_skills_summary(
   let workspace_dir = if cwd.has_suffix("/") || cwd.has_suffix("\\") {
     "\{cwd}.openseek/skills"
   } else {
-    "\{cwd}/.openseek/skills"
+    "\{cwd}/.earthshine/skills"
   }
   let workspace = @agent_skill.discover_skills(workspace_dir)
   let (global, global_error) : (Array[@skill_library.InstalledSkill], String?) = match

@@ -69,12 +69,12 @@ test('PDF upload waits for confirmation then opens from its existing file mentio
   await expect.poll(() => app.requests.find(r => r.method === 'agent.start')?.params.task).toContain('<office_selection>');
   const request = app.requests.find(r => r.method === 'agent.start');
   const quotation = JSON.parse(request.params.task.match(/<office_selection>([\s\S]*?)<\/office_selection>/)[1]);
-  expect(quotation.source.reference.file).toBe('/workspace/.openseek/attachments/upload-1/下载-5-1.pdf');
+  expect(quotation.source.reference.file).toBe('/workspace/.earthshine/attachments/upload-1/下载-5-1.pdf');
   expect(quotation.selection.text).toBe('OpenSeek');
   expect(quotation.comment).toBe('Explain the selected passage');
   expect(request.params.images).toEqual([]);
   expect(app.requests.find(r => r.method === 'fs.stage_attachments').params.paths).toEqual([
-    '.openseek/attachments/upload-1/下载-5-1.pdf',
+    '.earthshine/attachments/upload-1/下载-5-1.pdf',
   ]);
 });
 

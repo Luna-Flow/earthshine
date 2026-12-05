@@ -1,0 +1,59 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/product"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const EnvPrefix : String = "EARTHSHINE_"
+
+pub const LegacyProjectDirName : String = ".openseek"
+
+pub const LegacyUserDirName : String = ".openseek"
+
+pub const ProjectDirName : String = ".earthshine"
+
+pub const UserDirName : String = ".earthshine"
+
+pub fn add_legacy_env_names(Map[String, String]) -> Unit
+
+pub fn adopt_legacy_env() -> Unit
+
+pub fn current_env_name(String) -> String?
+
+pub fn home_dir() -> String?
+
+pub async fn is_fresh_user_dir(String) -> Bool
+
+pub fn legacy_env_fallbacks(Map[String, String]) -> Array[(String, String)]
+
+pub let legacy_env_prefixes : ReadOnlyArray[String]
+
+pub async fn migrate_dir(String, String, link_legacy? : Bool, disposable? : async (String) -> Bool) -> DirMigration
+
+pub async fn prepare_project_dir(String) -> DirMigration
+
+pub async fn prepare_user_dir(String) -> DirMigration
+
+pub async fn start() -> Unit
+
+pub fn user_dir(String) -> String
+
+pub fn user_dir_name() -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum DirMigration {
+  Unneeded
+  Moved
+  MovedAside(String)
+  Conflict(String)
+  Failed(String)
+}
+
+// Type aliases
+
+// Traits

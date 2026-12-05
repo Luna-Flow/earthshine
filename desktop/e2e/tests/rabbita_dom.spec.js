@@ -563,7 +563,7 @@ test('approval card mirrors host claims and sends an unclaimed decision', async 
   app.notify('agent.started', {
     run_id: 'run-1',
     session: 'session-1',
-    session_root: '/workspace/.openseek',
+    session_root: '/workspace/.earthshine',
     model: 'deepseek-v4-pro',
     max_steps: 1000,
   });
@@ -822,7 +822,7 @@ test('Codex creates a thread, sends its first turn, and stops it', async ({ page
   await app.install();
   await app.goto();
 
-  // A model pick is the product's hand-off from a fresh OpenSeek draft to a
+  // A model pick is the product's hand-off from a fresh Earthshine draft to a
   // Codex draft. The rest of the test exercises the ordinary composer path.
   await page.getByRole('button', { name: 'Model', exact: true }).click();
   await page.getByRole('option', { name: 'GPT-5.4 Codex' }).click();
@@ -831,7 +831,7 @@ test('Codex creates a thread, sends its first turn, and stops it', async ({ page
     .toMatchObject({ params: { cwd: '/workspace' } });
 
   // The request leaves in the same update that selects the Codex draft, a
-  // frame before the Codex composer replaces SeekMoon's in the shared #task.
+  // frame before the Codex composer replaces Earthshine's in the shared #task.
   // Wait for the destination textbox rather than filling the old one.
   await page.getByRole('textbox', {
     name: 'Ask Codex to inspect, edit, or explain this workspace.',

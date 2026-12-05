@@ -8,6 +8,7 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/x/crypto",
+  "moonbitlang/openseek/product",
 }
 
 supported_targets = "+native+wasm"

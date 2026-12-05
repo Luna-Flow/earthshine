@@ -114,7 +114,7 @@ async fn signal_all(signal : String, pids : Array[String]) -> Unit {
 /// The engine's environment: credentials inherited and global skills disabled.
 fn trial_env(workspace : String) -> Map[String, String] {
   let env = @env.get_env_vars()
-  env["OPENSEEK_GLOBAL_SKILLS_DIR"] = "\{workspace}/.no-global-skills"
+  env["EARTHSHINE_GLOBAL_SKILLS_DIR"] = "\{workspace}/.no-global-skills"
   env
 }
 
@@ -1753,7 +1753,7 @@ fn require_deepseek() -> Unit raise {
 async fn main {
   guard @fs.exists("\{HERE}/baseline.md") &&
     @fs.exists("prompt/generated_default_prompt.mbt") else {
-    fail("Run this script from the OpenSeek repository root")
+    fail("Run this script from the Earthshine repository root")
   }
   let command = @argparse.Command(
     "ptc_eval",

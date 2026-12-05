@@ -1,4 +1,4 @@
-// Explicit codecs for requests that can start an OpenSeek engine process.
+// Explicit codecs for requests that can start an Earthshine engine process.
 // Unknown fields are ignored for forward evolution. Optional fields accept
 // missing or null and are omitted when encoded; known malformed fields fail
 // at their exact path instead of silently changing the engine configuration.

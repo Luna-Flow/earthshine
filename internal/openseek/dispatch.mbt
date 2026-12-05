@@ -1,10 +1,10 @@
 ///|
-/// Parse the whole `openseek` command tree and dispatch on the chosen subcommand.
+/// Parse the whole `earthshine` command tree and dispatch on the chosen subcommand.
 /// The command tree requires a subcommand, so the parser rejects a bare
-/// `openseek` (headless automation has no default action). argparse reads the
+/// `earthshine` (headless automation has no default action). argparse reads the
 /// process arguments itself (dropping the program name); only the environment
 /// has to be handed over, because `parse` defaults it to an empty map and the
-/// `[env: OPENSEEK_*]` fallbacks would otherwise silently never fire.
+/// `[env: EARTHSHINE_*]` fallbacks would otherwise silently never fire.
 pub async fn dispatch() -> Unit {
   let matches = @argparse.parse(
     @options.root_command(),

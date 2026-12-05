@@ -117,7 +117,7 @@ async test "job_output preserves a present but empty image result after completi
 ///|
 async test "job_output windows a large job's output and notes truncation" {
   @async.with_task_group(group => {
-    let dir = @fs.tmpdir(prefix="openseek-test-")
+    let dir = @fs.tmpdir(prefix="earthshine-test-")
     let bg = @bgjobs.BgJobRuntime(AgentTaskScope(group), spill_dir=dir)
     let id = bg.start(
       program="moonx",
@@ -267,7 +267,7 @@ async test "job_output applies display rewrites supplied by the launcher" {
 ///|
 async test "rewritten display and footer agree while offsets still address raw output" {
   @async.with_task_group(group => {
-    let dir = @fs.tmpdir(prefix="openseek-rewrite-window-")
+    let dir = @fs.tmpdir(prefix="earthshine-rewrite-window-")
     defer @fs.remove(dir, recursive=true)
     let bg = @bgjobs.BgJobRuntime(AgentTaskScope(group), spill_dir=dir)
     let path = "/tmp/mbtx/snippet.mbtx"
@@ -314,7 +314,7 @@ async test "rewritten display and footer agree while offsets still address raw o
 async test "a running handoff completes a partial rewrite after an intervening poll" {
   @async.with_timeout(10000, () => {
     @async.with_task_group(group => {
-      let dir = @fs.tmpdir(prefix="openseek-rewrite-handoff-")
+      let dir = @fs.tmpdir(prefix="earthshine-rewrite-handoff-")
       defer @fs.remove(dir, recursive=true)
       let bg = @bgjobs.BgJobRuntime(AgentTaskScope(group), spill_dir=dir)
       let (input, release) = @process.write_to_process()
@@ -368,7 +368,7 @@ async test "a job with policy disabled does not invent a policy refusal" {
 ///|
 async test "a terminal job finds a policy refusal before the displayed tail" {
   @async.with_task_group(group => {
-    let dir = @fs.tmpdir(prefix="openseek-job-policy-")
+    let dir = @fs.tmpdir(prefix="earthshine-job-policy-")
     let bg = @bgjobs.BgJobRuntime::BgJobRuntime(
       AgentTaskScope(group),
       spill_dir=dir,
@@ -414,7 +414,7 @@ async test "a terminal job finds a policy refusal before the displayed tail" {
 ///|
 async test "offset pages through retained output from the start" {
   @async.with_task_group(group => {
-    let dir = @fs.tmpdir(prefix="openseek-test-")
+    let dir = @fs.tmpdir(prefix="earthshine-test-")
     let bg = @bgjobs.BgJobRuntime(AgentTaskScope(group), spill_dir=dir)
     let id = bg.start(
       program="moonx",

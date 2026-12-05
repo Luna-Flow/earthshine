@@ -145,7 +145,7 @@ fn worker_task(input : WorkerInput) -> String {
 }
 
 ///|
-/// The CHILD-side entry for `openseek run --kind worker`: decode the input,
+/// The CHILD-side entry for `earthshine run --kind worker`: decode the input,
 /// assemble the confined toolset, run the worker's turn in this process, and
 /// return the report (the run's result carries it as its output). `Err` for
 /// malformed input — the child must never

@@ -30,7 +30,7 @@ async fn prepare_git_repo(dir : @pathx.Absolute) -> Unit {
 /// Stage placement rows the way the worktree registry writes them: one
 /// `(name, branch, owning session, owning Codex thread)` per row. The file is
 /// a desktop-owned on-disk contract
-/// (`<workspace>/.openseek/worktrees.json`), so writing it directly keeps
+/// (`<workspace>/.earthshine/worktrees.json`), so writing it directly keeps
 /// these engine-side tests free of a real git checkout — what they exercise
 /// is how the engine READS a placement.
 #cfg(not(platform="windows"))
@@ -73,8 +73,8 @@ async test "session workspace dir follows the worktree mapping while it exists" 
   @sys.set_env_var("HOME", root.join("global").to_string())
   defer restore_home_env(previous)
   let ws = root.join("ws")
-  @fsx.ensure_dir(ws.join(".openseek/sessions/s-wt").to_path())
-  @fsx.ensure_dir(ws.join(".openseek/sessions/s-plain").to_path())
+  @fsx.ensure_dir(ws.join(".earthshine/sessions/s-wt").to_path())
+  @fsx.ensure_dir(ws.join(".earthshine/sessions/s-plain").to_path())
   ignore(@workspaces.add(ws.to_string(), _ => ()))
   guard ws.to_uri_path() is Some(ws_resource) else {
     fail("workspace fixture could not be represented as a frontend resource")
@@ -228,10 +228,10 @@ async test "a bound session routes every start through its checkout" {
   // The durable record stays in the MAIN repository's store.
   assert_eq(
     first.session_root.map(dir => dir.to_string()),
-    Some(ws.join(".openseek").to_string()),
+    Some(ws.join(".earthshine").to_string()),
   )
   // A hint-less resume goes through the durable record and the mapping.
-  @fsx.ensure_dir(ws.join(".openseek/sessions/s-bind").to_path())
+  @fsx.ensure_dir(ws.join(".earthshine/sessions/s-bind").to_path())
   let resumed = run_config(manager, {
     system_prompt: None,
     images: [],
@@ -250,7 +250,7 @@ async test "a bound session routes every start through its checkout" {
   )
   assert_eq(
     resumed.session_root.map(dir => dir.to_string()),
-    Some(ws.join(".openseek").to_string()),
+    Some(ws.join(".earthshine").to_string()),
   )
 }
 
@@ -330,7 +330,7 @@ async test "worktree remove refuses a running conversation without unmapping it"
 
 ///|
 #cfg(not(platform="windows"))
-async test "a deleted checkout refuses runs and repairs to the last OpenSeek save point" {
+async test "a deleted checkout refuses runs and repairs to the last Earthshine save point" {
   ambient_env_test_lock.acquire()
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
@@ -368,7 +368,7 @@ async test "a deleted checkout refuses runs and repairs to the last OpenSeek sav
     name="wt",
   )
   let checkout = repo.join(".worktrees/wt")
-  // External work advances HEAD after OpenSeek saved the creation commit.
+  // External work advances HEAD after Earthshine saved the creation commit.
   // Repair must restore the saved content, not this later commit.
   @fsx.write_text(checkout.join("kept.txt").to_path(), "external work")
   ignore(@gitx.run(checkout, ["add", "kept.txt"]))
@@ -569,7 +569,7 @@ async test "archive keeps worktree placement for explicit repair after unarchive
   assert_eq(archived_worktree.branch, None)
   assert_false(
     @gitx.run(repo, [
-      "for-each-ref", "--format=%(refname)", "refs/openseek/worktrees/",
+      "for-each-ref", "--format=%(refname)", "refs/earthshine/worktrees/",
     ]).is_empty(),
   )
   assert_true(
@@ -803,7 +803,9 @@ async test "permanent archived deletion drops placement but keeps files and bran
     "keep me",
     create_mode=CreateOrTruncate,
   )
-  @fsx.ensure_dir(workspace.join(".openseek/archived/sessions/chat").to_path())
+  @fsx.ensure_dir(
+    workspace.join(".earthshine/archived/sessions/chat").to_path(),
+  )
   stage_worktree_placements(
     workspace,
     [
@@ -976,7 +978,7 @@ async test "deleting a live conversation skips the archive and drops its placeme
   assert_true(@worktree.list(repo).worktrees.is_empty())
   assert_false(
     @gitx.run(repo, [
-      "for-each-ref", "--format=%(refname)", "refs/openseek/worktrees/",
+      "for-each-ref", "--format=%(refname)", "refs/earthshine/worktrees/",
     ]).is_empty(),
   )
   assert_true(manager.record_guards.is_empty())

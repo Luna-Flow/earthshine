@@ -2,7 +2,7 @@
 test "a workspace's session store is the engine's in-project default" {
   assert_eq(
     @workspaces.store_root(@pathx.Path("/home/u/proj").resolve()).to_string(),
-    "/home/u/proj/.openseek",
+    "/home/u/proj/.earthshine",
   )
 }
 
@@ -63,7 +63,7 @@ fn restore_env(name : String, previous : String?) -> Unit {
 async test "the default workspace is attached once and never re-attached" {
   registry_env_test_lock.acquire()
   defer registry_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-default-workspace-")
+  let dir = @fs.tmpdir(prefix="earthshine-default-workspace-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")
@@ -74,8 +74,8 @@ async test "the default workspace is attached once and never re-attached" {
   guard @workspaces.initialize() is Some(attached) else {
     fail("expected the default workspace to be attached")
   }
-  assert_true(@fsx.is_dir(root.join("home/OpenSeek")))
-  assert_eq(attached.to_path().basename(), "OpenSeek")
+  assert_true(@fsx.is_dir(root.join("home/Earthshine")))
+  assert_eq(attached.to_path().basename(), "Earthshine")
   assert_eq(@workspaces.registered(), [attached])
   // A second launch with the registry already initialized changes nothing,
   // even though the default workspace is still attached.
@@ -98,13 +98,13 @@ async test "the default workspace is attached once and never re-attached" {
 async test "a registry without the marker still receives the default workspace" {
   registry_env_test_lock.acquire()
   defer registry_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-legacy-registry-")
+  let dir = @fs.tmpdir(prefix="earthshine-legacy-registry-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")
   @sys.set_env_var("HOME", root.join("home").to_string())
   defer restore_env("HOME", previous_home)
-  let global_root = root.join("home/.openseek")
+  let global_root = root.join("home/.earthshine")
   let existing = root.join("project")
   @fsx.ensure_dir(existing)
   @fsx.ensure_dir(global_root)
@@ -134,13 +134,13 @@ async test "a registry without the marker still receives the default workspace" 
 async test "an attach waits for another host's change and keeps its entry" {
   registry_env_test_lock.acquire()
   defer registry_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-registry-two-hosts-")
+  let dir = @fs.tmpdir(prefix="earthshine-registry-two-hosts-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")
   @sys.set_env_var("HOME", root.join("home").to_string())
   defer restore_env("HOME", previous_home)
-  let registry = root.join("home/.openseek/workspaces.json")
+  let registry = root.join("home/.earthshine/workspaces.json")
   let theirs = root.join("theirs")
   let ours = root.join("ours")
   @fsx.ensure_dir(theirs)
@@ -183,13 +183,13 @@ async fn registry_refusal(action : async () -> Unit) -> String {
 async test "an unreadable registry refuses instead of reading as empty" {
   registry_env_test_lock.acquire()
   defer registry_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-unreadable-registry-")
+  let dir = @fs.tmpdir(prefix="earthshine-unreadable-registry-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")
   @sys.set_env_var("HOME", root.join("home").to_string())
   defer restore_env("HOME", previous_home)
-  let registry = root.join("home/.openseek/workspaces.json")
+  let registry = root.join("home/.earthshine/workspaces.json")
   let project = root.join("project")
   @fsx.ensure_dir(project)
   @fsx.ensure_dir(registry.dirname())
@@ -226,13 +226,13 @@ async test "an unreadable registry refuses instead of reading as empty" {
 async test "a malformed registry refuses and is left untouched" {
   registry_env_test_lock.acquire()
   defer registry_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-malformed-registry-")
+  let dir = @fs.tmpdir(prefix="earthshine-malformed-registry-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")
   @sys.set_env_var("HOME", root.join("home").to_string())
   defer restore_env("HOME", previous_home)
-  let registry = root.join("home/.openseek/workspaces.json")
+  let registry = root.join("home/.earthshine/workspaces.json")
   let project = root.join("project")
   @fsx.ensure_dir(project)
   @fsx.ensure_dir(registry.dirname())
@@ -264,7 +264,7 @@ async test "a malformed registry refuses and is left untouched" {
 async test "attaching a path that cannot be inspected says so" {
   registry_env_test_lock.acquire()
   defer registry_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-uninspectable-workspace-")
+  let dir = @fs.tmpdir(prefix="earthshine-uninspectable-workspace-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")

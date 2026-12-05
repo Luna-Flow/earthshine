@@ -1,4 +1,4 @@
-# OpenSeek Agent Runtime
+# Earthshine Agent Runtime
 
 `moonbitlang/openseek/agent_runtime` owns the small piece of per-agent-loop state
 that side-effectful tools need but concrete tool packages should not own:

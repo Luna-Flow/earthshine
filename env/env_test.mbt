@@ -17,10 +17,10 @@ test "current executable identifies the running test artifact" {
   assert_eq(dir, @path.Path(exe).dirname().to_string())
   // Integration probes can relocate the artifact, including Unicode paths,
   // and launch it from another working directory with exact expectations.
-  if @sys.get_env_var("OPENSEEK_TEST_CURRENT_EXE") is Some(expected) {
+  if @sys.get_env_var("EARTHSHINE_TEST_CURRENT_EXE") is Some(expected) {
     assert_eq(exe, expected)
   }
-  if @sys.get_env_var("OPENSEEK_TEST_CURRENT_EXE_DIR") is Some(expected) {
+  if @sys.get_env_var("EARTHSHINE_TEST_CURRENT_EXE_DIR") is Some(expected) {
     assert_eq(dir, expected)
   }
 }

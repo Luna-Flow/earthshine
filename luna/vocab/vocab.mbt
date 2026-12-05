@@ -76,7 +76,7 @@ pub(all) struct MemoryId {
 }
 
 ///|
-/// A model endpoint, such as the MoonBit365 proxy or DeepSeek's own API.
+/// A model endpoint, such as the Cloud proxy or DeepSeek's own API.
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct EndpointId {
   value : String

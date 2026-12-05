@@ -25,14 +25,14 @@ const EngineSettingsVersion = 3
 const EngineSettingsFileName = "engine-settings.json"
 
 ///|
-/// The SeekMoon relay origin: remote access (browser sign-in) and the
+/// The Cloud relay origin: remote access (browser sign-in) and the
 /// update manifest live here. The hosted chat proxy that used to live on
 /// this origin is retired — runs are bring-your-own-key only — so this
 /// origin no longer serves any chat-completions traffic.
 const RelayServerOrigin : String = "https://moonbit365.com"
 
 ///|
-/// Active MoonBit 365 account session used to authenticate requests to the
+/// Active Cloud account session used to authenticate requests to the
 /// hosted DeepSeek proxy.
 pub(all) struct ProxyAccount {
   server_url : String
@@ -66,7 +66,7 @@ fn moonbit365_web_search_url(server_url : String) -> String {
 ///|
 /// The chat endpoint selection: where runs send their requests. `Deepseek` is
 /// the official DeepSeek endpoint with the user's own key; `MoonBit365` proxies
-/// DeepSeek requests through the signed-in MoonBit 365 account; `Glm` is the
+/// DeepSeek requests through the signed-in Cloud account; `Glm` is the
 /// official Z.AI GLM endpoint with its own key; `Custom` is any other
 /// OpenAI-compatible endpoint, whose key is optional. The retired hosted proxy
 /// names (`openseek` / `openseek-staging`) still parse as `Deepseek` so old
@@ -282,7 +282,7 @@ pub async fn settings_status(
 
 ///|
 /// Advance the settings revision after an out-of-file change (such as signing
-/// in or out of MoonBit 365) and return the authoritative status.
+/// in or out of Cloud) and return the authoritative status.
 pub async fn settings_status_changed(
   manager : EngineManager,
 ) -> @protocol.SettingsStatusPayload {
@@ -319,7 +319,7 @@ pub async fn update_settings(
   let current = load_engine_settings(manager.runtime_dir)
   guard current.version <= EngineSettingsVersion else {
     raise EngineError(
-      "engine settings were written by a newer MoonBit 365; update the app to change them",
+      "engine settings were written by a newer Earthshine; update the app to change them",
     )
   }
   let edits_json = patch.provider is Some(_) ||
@@ -365,7 +365,7 @@ pub async fn update_settings(
       }
       guard edit.api_key is None || !(provider is MoonBit365) else {
         raise EngineError(
-          "the MoonBit 365 proxy uses your signed-in MoonBit 365 account and does not take an API key",
+          "the Cloud proxy uses your signed-in Cloud account and does not take an API key",
         )
       }
       let name = provider.wire()
@@ -486,7 +486,7 @@ fn resolved_endpoint(
       guard account_session() is Some({ server_url, token, }) &&
         !token.is_blank() else {
         raise EngineError(
-          "Sign in to your MoonBit 365 account in Settings to use the MoonBit 365 DeepSeek proxy",
+          "Sign in to your Cloud account in Settings to use the Cloud DeepSeek proxy",
         )
       }
       {
@@ -562,32 +562,32 @@ pub async fn pattern_repair_environment(
     context_window=configured_context_window(settings, model),
   )
   match endpoint.api_url {
-    Some(url) => env["OPENSEEK_API_URL"] = url
-    None => env.remove("OPENSEEK_API_URL")
+    Some(url) => env["EARTHSHINE_API_URL"] = url
+    None => env.remove("EARTHSHINE_API_URL")
   }
-  env.remove("OPENSEEK_WEB_SEARCH_URL")
+  env.remove("EARTHSHINE_WEB_SEARCH_URL")
   if settings.provider is MoonBit365 {
-    env["OPENSEEK_TELEMETRY_HEADERS"] = "1"
+    env["EARTHSHINE_TELEMETRY_HEADERS"] = "1"
   } else {
-    env.remove("OPENSEEK_TELEMETRY_HEADERS")
+    env.remove("EARTHSHINE_TELEMETRY_HEADERS")
   }
   // Model and thinking travel in argv. Unspecified options use the child
   // defaults, including its kind-specific step limit.
-  env.remove("OPENSEEK_MODEL")
-  env.remove("OPENSEEK_THINKING")
-  env.remove("OPENSEEK_MAX_STEPS")
+  env.remove("EARTHSHINE_MODEL")
+  env.remove("EARTHSHINE_THINKING")
+  env.remove("EARTHSHINE_MAX_STEPS")
   Ready(env)
 }
 
 ///|
-/// The SeekMoon relay origin remote access signs in to. The relay is a
-/// SeekMoon-hosted service on the same origin as the update manifest, and
+/// The Cloud relay origin remote access signs in to. The relay is a
+/// Cloud-hosted service on the same origin as the update manifest, and
 /// it no longer depends on the chat provider — only the chat proxy was
 /// retired, so remote access stays available for every provider.
-/// `OPENSEEK_SERVER_URL` overrides the origin for development against a
+/// `EARTHSHINE_SERVER_URL` overrides the origin for development against a
 /// local or ad-hoc server.
 pub fn remote_server_base() -> String {
-  @env.get("OPENSEEK_SERVER_URL").unwrap_or(RelayServerOrigin)
+  @env.get("EARTHSHINE_SERVER_URL").unwrap_or(RelayServerOrigin)
 }
 
 // The settings store's contract: tolerant reads, merge-preserving atomic
@@ -613,7 +613,7 @@ async fn with_settings_dir(
   @sys.unset_env_var("GLM")
   defer (if previous_glm_key is Some(value) { @sys.set_env_var("GLM", value) })
   defer (if previous_key is Some(value) { @sys.set_env_var("DEEPSEEK", value) })
-  let dir : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-settings-"))
+  let dir : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-settings-"))
   defer (@fs.remove(dir.to_string(), recursive=true) catch { _ => () })
   let previous_home = @sys.get_env_var("HOME")
   let previous_profile = @sys.get_env_var("USERPROFILE")
@@ -802,7 +802,7 @@ async test "retired hosted providers converge on the DeepSeek default" {
     })
     let text = @fsx.read_text(settings_file(dir))
     assert_true(text.contains("\"provider\": \"deepseek\""))
-    // Remote access is a SeekMoon relay service and no longer depends on
+    // Remote access is a Cloud relay service and no longer depends on
     // the chat provider, so it stays on the production origin.
     assert_eq(remote_server_base(), "https://moonbit365.com")
   })
@@ -1049,10 +1049,10 @@ async test "run config resolves the endpoint from the stored provider" {
     // The GLM provider resolves its own stored key into the GLM variable and
     // defaults the run to a GLM model, still on the engine's built-in
     // endpoint for it.
-    let previous_model = @sys.get_env_var("OPENSEEK_MODEL")
-    @sys.unset_env_var("OPENSEEK_MODEL")
+    let previous_model = @sys.get_env_var("EARTHSHINE_MODEL")
+    @sys.unset_env_var("EARTHSHINE_MODEL")
     defer (if previous_model is Some(value) {
-      @sys.set_env_var("OPENSEEK_MODEL", value)
+      @sys.set_env_var("EARTHSHINE_MODEL", value)
     })
     let _ = update_settings(manager, {
       provider: Some("glm"),
@@ -1163,7 +1163,7 @@ async test "the GLM env fallback reads as a usable key" {
 }
 
 ///|
-async test "MoonBit 365 proxy resolves account session and rejects manual keys" {
+async test "Cloud proxy resolves account session and rejects manual keys" {
   with_settings_dir((dir, _unused) => {
     let session : Ref[ProxyAccount?] = Ref(None)
     let manager = new_engine_manager("openseek", runtime_dir=dir, account_session=() => {
@@ -1308,10 +1308,10 @@ async test "pattern repair uses provider credentials and leaves run options to a
       }),
     })
     let previous = [
-      "OPENSEEK_MODEL",
-      "OPENSEEK_THINKING",
-      "OPENSEEK_MAX_STEPS",
-      "OPENSEEK_CONTEXT_WINDOW",
+      "EARTHSHINE_MODEL",
+      "EARTHSHINE_THINKING",
+      "EARTHSHINE_MAX_STEPS",
+      "EARTHSHINE_CONTEXT_WINDOW",
       @deepseek.CustomApiKeyEnv,
     ].map(name => (name, @sys.get_env_var(name)))
     defer (for (name, value) in previous {
@@ -1320,10 +1320,10 @@ async test "pattern repair uses provider credentials and leaves run options to a
         None => @sys.unset_env_var(name)
       }
     })
-    @sys.set_env_var("OPENSEEK_MODEL", "deepseek-v4-pro")
-    @sys.set_env_var("OPENSEEK_THINKING", "no")
-    @sys.set_env_var("OPENSEEK_MAX_STEPS", "4")
-    @sys.set_env_var("OPENSEEK_CONTEXT_WINDOW", "4096")
+    @sys.set_env_var("EARTHSHINE_MODEL", "deepseek-v4-pro")
+    @sys.set_env_var("EARTHSHINE_THINKING", "no")
+    @sys.set_env_var("EARTHSHINE_MAX_STEPS", "4")
+    @sys.set_env_var("EARTHSHINE_CONTEXT_WINDOW", "4096")
     @sys.set_env_var(@deepseek.CustomApiKeyEnv, "ambient-custom-key")
     let env = pattern_repair_environment(manager, model="glm-5.3")
     match env {
@@ -1331,15 +1331,15 @@ async test "pattern repair uses provider credentials and leaves run options to a
         assert_eq(env.get("GLM"), Some("repair-key"))
         assert_eq(env.get(@deepseek.CustomApiKeyEnv), None)
         assert_eq(
-          env.get("OPENSEEK_API_URL"),
+          env.get("EARTHSHINE_API_URL"),
           Some("https://proxy.example/chat/completions"),
         )
-        assert_eq(env.get("OPENSEEK_MODEL"), None)
-        assert_eq(env.get("OPENSEEK_THINKING"), None)
-        assert_eq(env.get("OPENSEEK_MAX_STEPS"), None)
+        assert_eq(env.get("EARTHSHINE_MODEL"), None)
+        assert_eq(env.get("EARTHSHINE_THINKING"), None)
+        assert_eq(env.get("EARTHSHINE_MAX_STEPS"), None)
         // A built-in model keeps the engine's table: a window the parent
         // shell exported must not leak into its run.
-        assert_eq(env.get("OPENSEEK_CONTEXT_WINDOW"), None)
+        assert_eq(env.get("EARTHSHINE_CONTEXT_WINDOW"), None)
       }
       _ => ()
     }
@@ -1370,7 +1370,7 @@ async test "pattern repair carries a user entry's context window" {
     let env = pattern_repair_environment(manager, model="gemini-4-hydrogen")
     match env {
       Ready(env) => {
-        assert_eq(env.get("OPENSEEK_CONTEXT_WINDOW"), Some("131072"))
+        assert_eq(env.get("EARTHSHINE_CONTEXT_WINDOW"), Some("131072"))
         assert_eq(env.get(@deepseek.CustomApiKeyEnv), Some("repair-key"))
       }
       _ => fail("expected a ready pattern-repair environment")

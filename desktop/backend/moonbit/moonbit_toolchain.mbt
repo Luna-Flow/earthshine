@@ -170,7 +170,7 @@ async fn ensure_moonx_alias(moon_home : @pathx.Path) -> Unit {
   let bin = moonbit_bin_dir(moon_home)
   let moonx = bin.join("moonx" + ExecutableSuffix)
   if !@fsx.exists(moonx) {
-    let unique : @pathx.Path = @fs.tmpdir(prefix="openseek-moonx-")
+    let unique : @pathx.Path = @fs.tmpdir(prefix="earthshine-moonx-")
     defer @fs.remove(unique.to_string())
     let temporary = bin.join(unique.basename().to_owned())
     defer @async.protect_from_cancel(() => @fsx.remove_if_exists(temporary))
@@ -272,7 +272,7 @@ async fn prepare_moonbit_payload(
 
 ///|
 async test "prepared payload dir accepts existing toolchain root" {
-  let runtime = @pathx.Path(@fs.tmpdir(prefix="openseek-moonbit-runtime-"))
+  let runtime = @pathx.Path(@fs.tmpdir(prefix="earthshine-moonbit-runtime-"))
   defer (@fs.remove(runtime.to_string(), recursive=true) catch { _ => () })
   let root = runtime.join("toolchains/moonbit")
   @fs.mkdir(root.to_string(), recursive=true)
@@ -292,7 +292,7 @@ async test "prepared payload dir accepts existing toolchain root" {
 /// this one would find no stamp, remove the directory, and try to build the
 /// bundles itself — which this fixture's empty `moon` cannot do.
 async test "a host waits for another host's preparation and reuses it" {
-  let runtime = @pathx.Path(@fs.tmpdir(prefix="openseek-moonbit-two-hosts-"))
+  let runtime = @pathx.Path(@fs.tmpdir(prefix="earthshine-moonbit-two-hosts-"))
   defer (@fs.remove(runtime.to_string(), recursive=true) catch { _ => () })
   let seed_dir = runtime.join("seed").join("macos-arm64").resolve()
   @fs.mkdir(seed_dir.to_string(), recursive=true)

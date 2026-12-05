@@ -1,6 +1,6 @@
 # Choosing the scope of a shrink run
 
-In OpenSeek, pass each argument to `@builtin/shrink.mbtx` as a separate
+In Earthshine, pass each argument to `@builtin/shrink.mbtx` as a separate
 element of the mbtx `args` array. For example, this keeps each round on a
 local branch and excludes a directory whose name contains a space.
 

@@ -1,5 +1,7 @@
 ///|
 /// Resolve the workspace and create a missing final directory when its parent exists.
+/// An existing workspace whose store still has the legacy `.openseek` name
+/// gets it renamed to `.earthshine` first, so every command reads one store.
 pub async fn prepare_workspace_root(
   matches : @argparse.Matches,
   log_created~ : Bool = true,
@@ -10,7 +12,22 @@ pub async fn prepare_workspace_root(
   }
   let dir = trim_trailing_path_separators("\{dir_input.trim()}")
   match probe_dir(dir) {
-    Exists(root) => root
+    Exists(root) => {
+      let warning = match @product.prepare_project_dir(root) {
+        Failed(message) =>
+          Some(
+            "warning: could not move \{root}/\{@product.LegacyProjectDirName} to \{@product.ProjectDirName}: \{message}\n",
+          )
+        Conflict(message) => Some("warning: \{message}\n")
+        Unneeded | Moved | MovedAside(_) => None
+      }
+      if warning is Some(text) {
+        @stdio.stderr.text.write(text) catch {
+          _ => ()
+        }
+      }
+      root
+    }
     Absent => {
       @fs.mkdir(dir)
       let root = @fs.realpath(dir)

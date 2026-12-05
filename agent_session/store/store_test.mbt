@@ -1,6 +1,6 @@
 ///|
 async fn new_store() -> @store.SessionStore {
-  let root = @fs.tmpdir(prefix="openseek-session-store-")
+  let root = @fs.tmpdir(prefix="earthshine-session-store-")
   SessionStore(root)
 }
 
@@ -75,7 +75,7 @@ async test "store creates different sessions concurrently under one root" {
 
 ///|
 async test "store creates different sessions concurrently under a missing root" {
-  let parent = @fs.tmpdir(prefix="openseek-session-store-race-")
+  let parent = @fs.tmpdir(prefix="earthshine-session-store-race-")
   defer @fs.remove(parent, recursive=true)
   let store : @store.SessionStore = SessionStore("\{parent}/missing-root")
   ignore(
@@ -93,7 +93,7 @@ async test "store creates different sessions concurrently under a missing root" 
 
 ///|
 async test "store validates invalid ids before creating directories" {
-  let parent = @fs.tmpdir(prefix="openseek-session-store-invalid-")
+  let parent = @fs.tmpdir(prefix="earthshine-session-store-invalid-")
   defer @fs.remove(parent, recursive=true)
   let root = "\{parent}/missing-root"
   let store : @store.SessionStore = SessionStore(root)

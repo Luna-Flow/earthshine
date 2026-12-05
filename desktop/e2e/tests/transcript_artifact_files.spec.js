@@ -2,10 +2,10 @@ import { test, expect } from './support/test.js';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
-// Use a small HTML fixture by default. OPENSEEK_ARTIFACT_HTML supplies a compiled
+// Use a small HTML fixture by default. EARTHSHINE_ARTIFACT_HTML supplies a compiled
 // application for the same preview checks.
-const sample = process.env.OPENSEEK_ARTIFACT_HTML
-  ? readFileSync(process.env.OPENSEEK_ARTIFACT_HTML, 'utf8')
+const sample = process.env.EARTHSHINE_ARTIFACT_HTML
+  ? readFileSync(process.env.EARTHSHINE_ARTIFACT_HTML, 'utf8')
   : `<!doctype html><html><head><style>body{margin:0;font:14px system-ui}svg{width:100%;height:auto}button{padding:8px}[role=tooltip]{position:absolute;top:20px;left:100px;background:white}</style></head><body>
     <svg viewBox="0 0 760 400"><text x="280" y="30">Weekly revenue</text><polyline stroke="#2563eb" fill="none" points="60,300 200,220 340,250 480,160 620,100"/></svg>
     <button aria-pressed="true">Actual</button><div role="tooltip" hidden>19</div>
@@ -59,18 +59,18 @@ test('file artifacts preserve their interactive application in minimal answers',
   await page.locator('#task').fill('Keep the chart while I type.');
   await expect(frame.getByRole('button', { name: 'Actual', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const request = app.requests.find(request => request.method === 'fs.read_file');
-  expect(request.params).toEqual({ root: '/workspace', path: '.openseek/sessions/session-1/scratch/artifact/chart.html', max_bytes: 8 * 1024 * 1024 });
+  expect(request.params).toEqual({ root: '/workspace', path: '.earthshine/sessions/session-1/scratch/artifact/chart.html', max_bytes: 8 * 1024 * 1024 });
   expect(await frame.locator('body').evaluate(() => {
     try { void parent.document.body; return false; } catch { return true; }
   })).toBe(true);
   expect(await frame.locator('body').evaluate(async () => {
     try { await fetch('https://example.com/'); return false; } catch { return true; }
   })).toBe(true);
-  if (process.env.OPENSEEK_UI_CAPTURE_DIR) {
-    mkdirSync(process.env.OPENSEEK_UI_CAPTURE_DIR, { recursive: true });
+  if (process.env.EARTHSHINE_UI_CAPTURE_DIR) {
+    mkdirSync(process.env.EARTHSHINE_UI_CAPTURE_DIR, { recursive: true });
     await page.locator('#task').fill('');
     await hoverSample(page, element, frame);
-    await page.screenshot({ path: `${process.env.OPENSEEK_UI_CAPTURE_DIR}/artifact-file-chart.png` });
+    await page.screenshot({ path: `${process.env.EARTHSHINE_UI_CAPTURE_DIR}/artifact-file-chart.png` });
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await element.scrollIntoViewIfNeeded();
@@ -80,8 +80,8 @@ test('file artifacts preserve their interactive application in minimal answers',
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await frame.locator('body').evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)).toBe(true);
   await expect(frame.getByRole('button', { name: 'Actual', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  if (process.env.OPENSEEK_UI_CAPTURE_DIR) {
-    await page.screenshot({ path: `${process.env.OPENSEEK_UI_CAPTURE_DIR}/artifact-file-chart-dark-narrow.png` });
+  if (process.env.EARTHSHINE_UI_CAPTURE_DIR) {
+    await page.screenshot({ path: `${process.env.EARTHSHINE_UI_CAPTURE_DIR}/artifact-file-chart-dark-narrow.png` });
   }
 });
 
@@ -109,6 +109,6 @@ test('non-HTML and oversized artifact cards resolve their owning file without ex
   await page.getByRole('button', { name: 'Open revenue.csv', exact: true }).click();
   await expect.poll(() => app.requests.filter(request => request.method === 'host.open_path' || request.method === 'host.open_path_preview').length).toBeGreaterThan(0);
   const open = app.requests.find(request => request.method === 'host.open_path' || request.method === 'host.open_path_preview');
-  expect(open.params.path).toBe('.openseek/sessions/session-1/scratch/artifact/revenue.csv');
+  expect(open.params.path).toBe('.earthshine/sessions/session-1/scratch/artifact/revenue.csv');
   expect(open.params.cwd).toBe('/workspace');
 });

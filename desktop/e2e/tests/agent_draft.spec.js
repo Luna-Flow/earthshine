@@ -53,7 +53,7 @@ test('one draft carries current text, file mentions and images through repeated 
   await task.press('End');
   await task.pressSequentially(' Edited in Codex');
   const codexText = await task.inputValue();
-  await choose(page, 'OpenSeek');
+  await choose(page, 'Earthshine');
   await expect.poll(() => new URL(page.url()).pathname).toBe(chatDraftPath);
   expect(await page.evaluate(() => history.length)).toBe(historyLength);
   await expect(task).toHaveValue(codexText);
@@ -83,7 +83,7 @@ test('an image-only Codex draft migrates back and sends through DeepSeek', async
   await page.getByRole('button', { name: 'Attach files', exact: true }).click();
   await (await chooser).setFiles({ name: 'screen.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await expect(page.locator('.composer-image img')).toHaveAttribute('src', imageURL);
-  await choose(page, 'OpenSeek');
+  await choose(page, 'Earthshine');
   await expect(page.locator('#task')).toHaveValue('');
   await expect(page.locator('.composer-image img')).toHaveAttribute('src', imageURL);
   await noDraftRows(page, initialRows);
@@ -112,7 +112,7 @@ test('a submitted Codex draft keeps the agent fixed while thread creation is pen
   await page.getByRole('button', { name: 'Model', exact: true }).click();
   const menu = page.getByRole('listbox', { name: 'Model', exact: true });
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole('group', { name: 'OpenSeek', exact: true })).toHaveCount(0);
+  await expect(menu.getByRole('group', { name: 'Earthshine', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 
@@ -120,7 +120,7 @@ test('a submitted Codex draft keeps the agent fixed while thread creation is pen
   await expect(page.getByText(/Reply lost/)).toBeVisible();
   await page.getByRole('button', { name: 'Model', exact: true }).click();
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole('group', { name: 'OpenSeek', exact: true })).toHaveCount(0);
+  await expect(menu.getByRole('group', { name: 'Earthshine', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
   const first = app.requests.find(r => r.method === 'codex.thread.start');
@@ -173,7 +173,7 @@ test('reusing a draft waits for its pending open and close before reopening', as
   await choose(page, 'Codex');
   await expect.poll(() => opens).toBe(1);
   const id = app.requests.find(r => r.method === 'codex.draft.open').params.draft_id;
-  await choose(page, 'OpenSeek');
+  await choose(page, 'Earthshine');
   await choose(page, 'Codex');
   expect(app.requests.filter(r => r.method === 'codex.draft.close')).toHaveLength(0);
   expect(opens).toBe(1);
@@ -208,7 +208,7 @@ test('Local native goal and compact commands share input and wait for engine con
   const sequence = app.sessionEvents.at(-1).sequence + 1;
   const event = {sequence, item: {kind: 'runtime_notice', payload: {content: '[goal]\nFinish the shared command work'}}};
   app.sessionEvents.push(event);
-  app.notify('session.event', {session: 'session-1', session_root: '/workspace/.openseek', sequence, event});
+  app.notify('session.event', {session: 'session-1', session_root: '/workspace/.earthshine', sequence, event});
   await expect(page.locator('.composer-goal.pending')).toHaveCount(0);
   await expect(page.locator('.composer-goal')).toContainText('Goal: Finish the shared command work');
   await task.fill('/compact');

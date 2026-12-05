@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "MoonBit 365",
-  "short_name": "MoonBit 365",
+  "name": "Earthshine",
+  "short_name": "Earthshine",
   "start_url": "/cloud",
   "scope": "/",
   "display": "standalone",

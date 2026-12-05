@@ -28,7 +28,7 @@ test("Windows install migration, conflict handling and retry", { skip: process.p
   }
   function migrate(selected, extra = {}, registered = state) {
     const env = { ...process.env, ...extra };
-    if (!extra.SEEKMOON_STATE_DIR) delete env.SEEKMOON_STATE_DIR;
+    if (!extra.EARTHSHINE_STATE_DIR) delete env.EARTHSHINE_STATE_DIR;
     return spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
       "-File", script, "-Local", root, "-Registered", registered, "-Selected", selected, "-ResultFile", ini],
     { env, encoding: "utf8", windowsHide: true });
@@ -49,7 +49,7 @@ test("Windows install migration, conflict handling and retry", { skip: process.p
   }
   await put(previous, "auth.json", "original login");
   await put(previous, "codex/state_5.sqlite-wal", "uncheckpointed");
-  await put(previous, "workspaces/chat_0001/chat/.openseek/sessions/a/record", "old chat");
+  await put(previous, "workspaces/chat_0001/chat/.earthshine/sessions/a/record", "old chat");
   // Lock a required file after other files have been staged. Setup must fail
   // without installing or publishing a partial profile, and the retry must work.
   const lockScript = [
@@ -59,17 +59,17 @@ test("Windows install migration, conflict handling and retry", { skip: process.p
   ].join("\n");
   const failure = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", lockScript], {
     encoding: "utf8", windowsHide: true, env: {
-      ...process.env, SEEKMOON_STATE_DIR: "", QA_SCRIPT: script, QA_SELECTED: state, QA_LOCAL: root, QA_INI: ini,
+      ...process.env, EARTHSHINE_STATE_DIR: "", QA_SCRIPT: script, QA_SELECTED: state, QA_LOCAL: root, QA_INI: ini,
       QA_LOCK: join(previous, "codex/state_5.sqlite-wal"),
     },
   });
   assert.notEqual(failure.status, 0);
   await assert.rejects(readFile(join(state, "auth.json")), { code: "ENOENT" });
   ok(migrate(state));
-  await checkDirectory(join(root, "Programs/MoonBit365"));
+  await checkDirectory(join(root, "Programs/Earthshine"));
   assert.equal(await readFile(join(state, "auth.json"), "utf8"), "original login");
   assert.equal(await readFile(join(state, "codex/state_5.sqlite-wal"), "utf8"), "uncheckpointed");
-  assert.equal(await readFile(join(state, "workspaces/chat_0001/chat/.openseek/sessions/a/record"), "utf8"), "old chat");
+  assert.equal(await readFile(join(state, "workspaces/chat_0001/chat/.earthshine/sessions/a/record"), "utf8"), "old chat");
   await rm(join(state, "auth.json"));
   ok(migrate(state));
   await assert.rejects(readFile(join(state, "auth.json")), { code: "ENOENT" });
@@ -113,15 +113,15 @@ test("Windows install migration, conflict handling and retry", { skip: process.p
   }
   await put(custom, "unrelated", "preserved");
   assert.notEqual(migrate(custom).status, 0);
-  ok(migrate(custom, { SEEKMOON_STATE_DIR: join(custom, "profile") }));
+  ok(migrate(custom, { EARTHSHINE_STATE_DIR: join(custom, "profile") }));
   assert.equal(await readFile(join(custom, "unrelated"), "utf8"), "preserved");
   await put(custom, "Uninstall.exe");
   await put(custom, "seekmoon.exe");
   await put(custom, "launcher-specified/state/login", "unchanged");
   ok(migrate(custom, {}, custom));
-  await checkDirectory(join(custom, "MoonBit365"));
+  await checkDirectory(join(custom, "Earthshine"));
   assert.equal(await readFile(join(custom, "launcher-specified/state/login"), "utf8"), "unchanged");
-  await put(custom, "MoonBit365/foreign", "occupied");
+  await put(custom, "Earthshine/foreign", "occupied");
   assert.notEqual(migrate(custom, {}, custom).status, 0);
   const literalTilde = join(root, "customer~2");
   await mkdir(literalTilde);
@@ -165,12 +165,12 @@ test("Proton-generated NSIS embeds the migration in the distributed setup", { sk
     assert.equal(result.status, 0, command + ": " + (result.error ?? result.stderr + result.stdout));
   }
   await packageWindowsInstaller({
-    desktop: root, config, product: "MoonBit365", targets: ["nsis"],
+    desktop: root, config, product: "Earthshine", targets: ["nsis"],
     async build(project, formats) {
       const spec = JSON.parse(await readFile(join(root, project), "utf8"));
       const env = { ...process.env, PATH: dirname(compiler) + ";" + process.env.PATH };
       run("moonx", ["moonbit-community/proton_package@0.10.0", "--executable", join(process.env.SystemRoot, "System32/whoami.exe"),
-        "--product-name", "MoonBit365", "--identifier", "example.invalid.migration-test", "--version", "1.2.3",
+        "--product-name", "Earthshine", "--identifier", "example.invalid.migration-test", "--version", "1.2.3",
         ...formats.flatMap(f => ["--format", f]), "--output", resolve(root, spec.package.output)], { env });
     },
     async run(_, args) {
@@ -181,14 +181,14 @@ test("Proton-generated NSIS embeds the migration in the distributed setup", { sk
       run(compiler, args);
     },
   });
-  const setup = join(root, "dist/moonbit365-setup.exe");
+  const setup = join(root, "dist/earthshine-setup.exe");
   run(setup, ["/S", "/D=" + state]);
-  const app = join(local, "Programs/MoonBit365");
-  assert.equal(existsSync(join(app, "moonbit365.exe")), true);
+  const app = join(local, "Programs/Earthshine");
+  assert.equal(existsSync(join(app, "earthshine.exe")), true);
   assert.equal(await readFile(join(state, "auth.json"), "utf8"), "account");
   assert.equal(existsSync(join(state, "Uninstall.exe")), false);
   assert.equal(await readFile(join(previous, "auth.json"), "utf8"), "account");
   run(setup, ["/S", "/D=" + app]);
-  assert.equal(existsSync(join(app + ".proton-previous", "moonbit365.exe")), true);
+  assert.equal(existsSync(join(app + ".proton-previous", "earthshine.exe")), true);
   assert.equal(await readFile(join(state, "auth.json"), "utf8"), "account");
 });

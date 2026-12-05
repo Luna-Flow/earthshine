@@ -493,7 +493,7 @@ test "a socket that dies under a sent request is not a refusal" {
   let lost = ws_reply_failure(
     js_raised(
       js_error(
-        "MoonBit 365 connection lost",
+        "Earthshine connection lost",
         rpc_rejection=false,
         connection_lost=true,
       ),

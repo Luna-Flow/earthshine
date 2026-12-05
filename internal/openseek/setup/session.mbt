@@ -67,7 +67,7 @@ pub async fn generated_session_id() -> @agent_session.SessionId {
 /// pollable). The probe directory is removed immediately, and the suffix is
 /// filtered to alphanumerics (platforms decorate it with pid and dots).
 pub async fn random_salt() -> String {
-  let prefix = "openseek-salt-"
+  let prefix = "earthshine-salt-"
   let dir = @fs.tmpdir(prefix~) catch { _ => return "" }
   @fs.remove(dir) catch {
     _ => ()

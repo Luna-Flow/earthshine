@@ -1,8 +1,8 @@
 ///|
-const MoonbitBundleStampFile : String = ".openseek-moonbit-bundle-version"
+const MoonbitBundleStampFile : String = ".earthshine-moonbit-bundle-version"
 
 ///|
-const MoonbitSeedVersionFile : String = ".openseek-moonbit-seed-version"
+const MoonbitSeedVersionFile : String = ".earthshine-moonbit-seed-version"
 
 ///|
 /// A seed is detected by the version stamp packaging writes as its final
@@ -13,7 +13,7 @@ const MoonbitSeedVersionFile : String = ".openseek-moonbit-seed-version"
 /// bundle guards integrity from there.
 async fn bundled_moonbit_seed_dir(engine_command : String) -> @pathx.Absolute? {
   let command_dir = @pathx.Path(engine_command).dirname().resolve()
-  // Every installed engine is `seekmoon/bin/openseek[.exe]`; Proton exposes
+  // Every installed engine is `earthshine/bin/earthshine[.exe]`; Proton exposes
   // the containing resource directory consistently on all three platforms.
   // Platform names still differ because each package carries a native seed,
   // but there is only one structural location to search.
@@ -151,8 +151,8 @@ fn moonbit_wasm_gc_bundle_probe_path(moon_home : @pathx.Path) -> @pathx.Path {
 
 ///|
 /// The installed engine and native MoonBit seed always share the canonical
-/// `seekmoon/` resource root, independent of Proton's outer package layout.
-async test "the seed is found in the canonical seekmoon resource tree" {
+/// `earthshine/` resource root, independent of Proton's outer package layout.
+async test "the seed is found in the canonical earthshine resource tree" {
   // Lay a fake completed seed under `root`, including the version stamp that
   // packaging writes only after it has verified the extracted toolchain.
   async fn write_fake_seed(root : @pathx.Absolute) -> Unit {
@@ -172,14 +172,14 @@ async test "the seed is found in the canonical seekmoon resource tree" {
       )
     }
   }
-  let tmp = @pathx.Path(@fs.tmpdir(prefix="openseek-moonbit-seed-layout-")).resolve()
+  let tmp = @pathx.Path(@fs.tmpdir(prefix="earthshine-moonbit-seed-layout-")).resolve()
   defer (@fs.remove(tmp.to_string(), recursive=true) catch { _ => () })
-  let resources = tmp.join("seekmoon")
+  let resources = tmp.join("earthshine")
   let seed = resources.join("toolchains/moonbit/macos-arm64")
   write_fake_seed(seed)
   @fs.mkdir(resources.join("bin").to_string(), recursive=true)
   let found = bundled_moonbit_seed_dir(
-    resources.join("bin/openseek").to_string(),
+    resources.join("bin/earthshine").to_string(),
   ).map(dir => dir.to_string())
   assert_eq(found, Some(seed.normalize().to_string()))
 }

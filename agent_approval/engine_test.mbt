@@ -1,6 +1,6 @@
 ///|
 /// Mock-endpoint harness for `run_approval_review`, which runs the review in
-/// this process exactly as `openseek run --kind approval` does.
+/// this process exactly as `earthshine run --kind approval` does.
 async fn approval_test_server(
   group : @async.TaskGroup,
   handle : (Json) -> String raise,

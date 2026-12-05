@@ -364,7 +364,7 @@ async test "a command sent while the reaper asks about jobs keeps its engine" {
 /// tail is not replayed and the new engine's first commit is not skipped.
 #cfg(not(platform="windows"))
 async test "a conversation resumes on a fresh engine after an idle stop" {
-  let dir = @fs.tmpdir(prefix="openseek-idle-reap-")
+  let dir = @fs.tmpdir(prefix="earthshine-idle-reap-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   ambient_env_test_lock.acquire()

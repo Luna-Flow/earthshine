@@ -8,7 +8,7 @@ Run `moon --help` to discover commands and `moon <command> --help` for the insta
 
 Run `moon check` via `mbtx`, fix the reported locations, then recheck. For an API rename that needs compatibility, add the new name, deprecate the old one, and let the compiler identify callers to migrate instead of replacing text blindly.
 
-OpenSeek may append bounded `moon check:` feedback to MoonBit `edit` and `write` results. Use it for immediate feedback; run an explicit check when the summary is incomplete or you need to verify the final state. Review changes to generated `.mbti` files for unintended public API changes.
+Earthshine may append bounded `moon check:` feedback to MoonBit `edit` and `write` results. Use it for immediate feedback; run an explicit check when the summary is incomplete or you need to verify the final state. Review changes to generated `.mbti` files for unintended public API changes.
 
 Look up APIs from the relevant module with `moon ide doc "<query>"` via `mbtx`. Query a symbol or imported package alias, not an English description. If a qualified lookup misses, try a broader symbol query or inspect the imported package before guessing signatures. For structural searches that text cannot express, see `guide:moongrep`.
 

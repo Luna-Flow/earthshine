@@ -1,7 +1,7 @@
 ///|
 /// A compact, sorted, directory-only outline of `root`: one entry per line, two
 /// spaces of indent per nesting level (e.g. `lib/` then `  internal/`). Hidden
-/// dirs (covers `.git`, `.mooncakes`, `.openseek`, `.github`, …), build output
+/// dirs (covers `.git`, `.mooncakes`, `.earthshine`, `.github`, …), build output
 /// (`_build`, `target`), and vendored deps (`node_modules`) are omitted.
 ///
 /// Bounded to `max_depth` levels and `max_dirs` entries so it stays small on

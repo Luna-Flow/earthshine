@@ -151,7 +151,7 @@ test('Chat and Work searches isolate Cloud and project history and leave archive
     { id: 'chat-archive', title: 'Matching chat archive', workspace: chat, updated_at_ms: 1 },
   ];
   app.sessionGroups = sessions => ({ groups: app.workspaces.map(workspace => ({
-    workspace, name: workspace.split('/').at(-1), session_root: `${workspace}/.openseek`,
+    workspace, name: workspace.split('/').at(-1), session_root: `${workspace}/.earthshine`,
     sessions: sessions.filter(session => session.workspace === workspace), error: '',
   })) });
   await cloud.install();

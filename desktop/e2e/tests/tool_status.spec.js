@@ -18,7 +18,7 @@ test('Codex partial output and result-only calls retain pending status until com
   await page.getByRole('button', { name: 'Model', exact: true }).click();
   await page.getByRole('option', { name: 'GPT-5.4 Codex' }).click();
   await expect.poll(() => app.requests.some(request => request.method === 'codex.draft.open')).toBe(true);
-  // The model chip updates before the Codex composer replaces SeekMoon's.
+  // The model chip updates before the Codex composer replaces Earthshine's.
   // Wait for the destination textbox rather than filling the shared old #task.
   await page.getByRole('textbox', { name: 'Ask Codex to inspect, edit, or explain this workspace.', exact: true }).fill('Check tool status');
   await page.getByTitle('Send', { exact: true }).click();
@@ -86,7 +86,7 @@ test('tool success and failure preserve each call’s selected inputs and indepe
     await expect(originalJson).toBeChecked();
     const sequence = 3 + index;
     app.notify('session.event', {
-      session: 'session-1', session_root: '/workspace/.openseek', sequence,
+      session: 'session-1', session_root: '/workspace/.earthshine', sequence,
       event: { sequence, item: { kind: 'tool_result', payload: {
         tool_call_id: id, tool_name: 'mbtx',
         content: isError ? 'Command failed' : 'status', is_error: isError,

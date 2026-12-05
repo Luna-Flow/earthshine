@@ -15,7 +15,7 @@ struct McpRegistry {
 /// server replaces an earlier one of the same name. The servers each of
 /// `skills` brings in its `mcp.json` join them, ahead of the files, so a
 /// file's server replaces a skill's of the same name. A skill's configuration
-/// expands the engine's environment plus `${OPENSEEK_SKILL_DIR}`, its own
+/// expands the engine's environment plus `${EARTHSHINE_SKILL_DIR}`, its own
 /// directory. Stdio commands run as configured, without an
 /// engine-injected sandbox. No server connects here: each connects in the
 /// background on `scope`'s group
@@ -108,9 +108,9 @@ pub async fn start_mcp(
 
 ///|
 /// The variable naming the directory of the skill whose `mcp.json` is being
-/// read: its configuration may reference it as `${OPENSEEK_SKILL_DIR}`, and
+/// read: its configuration may reference it as `${EARTHSHINE_SKILL_DIR}`, and
 /// its stdio servers find it in their environment.
-const SkillDirEnv : String = "OPENSEEK_SKILL_DIR"
+const SkillDirEnv : String = "EARTHSHINE_SKILL_DIR"
 
 ///|
 /// Preserve stdio commands and arguments and provide the skill directory in

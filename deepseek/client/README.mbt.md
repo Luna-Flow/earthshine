@@ -328,10 +328,10 @@ moon test deepseek/client --target native --filter 'realworld DeepSeek image upl
 ```
 
 Kimi smoke tests are opt-in: set `KIMI` to a Kimi API key. The normal
-Kimi smoke also uses `OPENSEEK_MODEL` to choose the Kimi model; streaming,
+Kimi smoke also uses `EARTHSHINE_MODEL` to choose the Kimi model; streaming,
 tool-call, and multi-turn reasoning-content smokes use `kimi-k2.7-code`.
 The GLM streaming tool-call smoke test runs when `GLM` is set.
 Without those environment variables, the smoke tests print skip messages and
 return successfully.
 
-Hosts can set `OPENSEEK_DEEPSEEK_USER_ID` to a stable, non-personal account identifier for DeepSeek cache isolation. Direct chat completions carry it as `user_id`, and native web search carries it as `metadata.user_id`. Compatible third-party endpoints omit it.
+Hosts can set `EARTHSHINE_DEEPSEEK_USER_ID` to a stable, non-personal account identifier for DeepSeek cache isolation. Direct chat completions carry it as `user_id`, and native web search carries it as `metadata.user_id`. Compatible third-party endpoints omit it.

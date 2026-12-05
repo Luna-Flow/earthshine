@@ -112,7 +112,7 @@ test "review pagination cannot mistake a missing cursor for a complete discussio
 
 ///|
 async test "review file snapshots use pinned local commits across renames additions and deletions" {
-  let dir = @fs.tmpdir(prefix="openseek-review-files-")
+  let dir = @fs.tmpdir(prefix="earthshine-review-files-")
   let repo = git_test_repo(dir)
   let _ = {
     defer git_test_cleanup(dir)
@@ -180,7 +180,7 @@ async test "review file snapshots use pinned local commits across renames additi
 #skip("flaky: moonbitlang/async 0.22.x raises EAGAIN on a spurious process-read wake-up; unskip after bumping to a release with moonbitlang/async#634")
 async test "review snapshots distinguish an absent side from an empty blob" {
   for added in [true, false] {
-    let dir = @fs.tmpdir(prefix="openseek-review-empty-")
+    let dir = @fs.tmpdir(prefix="earthshine-review-empty-")
     let repo = git_test_repo(dir)
     let _ = {
       defer git_test_cleanup(dir)

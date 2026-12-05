@@ -1,5 +1,5 @@
 ///|
-/// The neutral local-OpenSeek input the component tests below start from;
+/// The neutral local-Earthshine input the component tests below start from;
 /// each test names only the fields it varies, with struct update.
 fn base_input() -> Input {
   Input(

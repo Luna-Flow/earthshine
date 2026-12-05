@@ -62,7 +62,7 @@ priv struct McpConfig {
 ///|
 /// Read the user's MCP configuration. An absent file is the ordinary
 /// unconfigured state and names nothing, which leaves an
-/// `OPENSEEK_MCP_CONFIG` inherited from the launching shell in effect exactly
+/// `EARTHSHINE_MCP_CONFIG` inherited from the launching shell in effect exactly
 /// as it is for the CLI. Called before the workspace lifecycle lock is taken,
 /// never under it.
 async fn resolved_mcp_config() -> McpConfig? {
@@ -92,7 +92,7 @@ async test "an absent MCP configuration names nothing; a present one is read" {
   let previous_home = @sys.get_env_var(test_home_env_name())
   defer restore_home_env(previous_home)
   let root : @pathx.Path = Path(
-    @fs.realpath(@fs.tmpdir(prefix="openseek-mcp-config-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-mcp-config-")),
   )
   defer @fs.remove(root.to_string(), recursive=true)
   set_test_home(root.to_string())
@@ -100,7 +100,7 @@ async test "an absent MCP configuration names nothing; a present one is read" {
   guard mcp_config_path() is Some(path) else {
     fail("a home directory should place the MCP configuration")
   }
-  assert_eq(path.to_string(), root.join(".openseek/mcp.json").to_string())
+  assert_eq(path.to_string(), root.join(".earthshine/mcp.json").to_string())
   @fsx.ensure_dir(path.to_path().dirname())
   @fsx.write_text(path.to_path(), "{\"mcpServers\": {}}")
   guard resolved_mcp_config() is Some(empty) else {
@@ -131,13 +131,13 @@ async test "an unreadable MCP configuration is carried, not treated as absent" {
   let previous_home = @sys.get_env_var(test_home_env_name())
   defer restore_home_env(previous_home)
   let root : @pathx.Path = Path(
-    @fs.realpath(@fs.tmpdir(prefix="openseek-mcp-config-unreadable-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-mcp-config-unreadable-")),
   )
   defer @fs.remove(root.to_string(), recursive=true)
   set_test_home(root.to_string())
   // A directory where the file belongs exists but can never be read as one,
   // on every platform and regardless of the user's permissions.
-  @fsx.ensure_dir(root.join(".openseek/mcp.json"))
+  @fsx.ensure_dir(root.join(".earthshine/mcp.json"))
   guard resolved_mcp_config() is Some(config) else {
     fail("a configuration that exists but cannot be read must not be dropped")
   }
@@ -156,7 +156,7 @@ async test "MCP configs report broken files once" {
   let manager = new_engine_manager("/bin/sh")
   let emitted : Array[EngineEvent] = []
   let sink = EventSink(event => emitted.push(event))
-  let source = "/home/.openseek/mcp.json"
+  let source = "/home/.earthshine/mcp.json"
   // What reached pages: the error of each report that was forwarded.
   fn reported() -> Array[String] {
     let errors : Array[String] = []
@@ -335,7 +335,7 @@ fn engine_mcp_args(
   if config is Some(mcp) {
     args.push("--mcp-config=\{mcp.path.to_string()}")
   } else if host_mcp &&
-    env.get("OPENSEEK_MCP_CONFIG") is Some(path) &&
+    env.get("EARTHSHINE_MCP_CONFIG") is Some(path) &&
     !path.is_empty() {
     args.push("--mcp-config=\{path}")
   }

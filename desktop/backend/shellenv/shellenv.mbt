@@ -15,7 +15,7 @@
 ///|
 /// Set while probing so rc files can detect the probe (and skip slow work),
 /// and so a probe can never recurse into another probe.
-const ResolvingGuardVar : String = "OPENSEEK_RESOLVING_ENVIRONMENT"
+const ResolvingGuardVar : String = "EARTHSHINE_RESOLVING_ENVIRONMENT"
 
 ///|
 /// Interactive shells can hang on rc files that wait for input; give up and
@@ -271,7 +271,7 @@ test "parse_probe_output rejects noise without markers" {
 
 ///|
 test "session-local variables are not grafted" {
-  assert_true(session_local("OPENSEEK_RESOLVING_ENVIRONMENT"))
+  assert_true(session_local("EARTHSHINE_RESOLVING_ENVIRONMENT"))
   assert_true(session_local("_"))
   assert_true(session_local("SHLVL"))
   assert_true(session_local("PWD"))

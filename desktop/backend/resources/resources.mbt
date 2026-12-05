@@ -5,7 +5,7 @@
 /// its files are.
 ///
 /// `dir` is Proton's resource directory: the package root holding canonical
-/// `seekmoon/` when `packaged`, and the checkout's `desktop/` otherwise.
+/// `earthshine/` when `packaged`, and the checkout's `desktop/` otherwise.
 pub(all) struct Resources {
   dir : @pathx.Path
   packaged : Bool

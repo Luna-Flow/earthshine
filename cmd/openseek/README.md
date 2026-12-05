@@ -1,6 +1,6 @@
-# OpenSeek CLI
+# Earthshine CLI
 
-This package is the deprecated compatibility entry point for OpenSeek.
+This package is the deprecated compatibility entry point for Earthshine.
 Use `moonx moonbitlang/openseek` or `moon run .` from the repository root.
 The old coordinate remains supported and prints one warning to stderr.
 
@@ -16,10 +16,10 @@ process-level error handling. Command parsing, handlers, and shared setup live u
 [`internal/openseek`](../../internal/openseek/README.md).
 
 ```
-openseek run [options] TASK    run one task headlessly; answer on stdout, progress on stderr
-openseek serve                 JSONL command server (stdin: prompt/steer/cancel/compact)
-openseek mcp                   list configured MCP servers and their tools
-openseek sessions list|show <id>|compact <id> …   manage durable sessions
+earthshine run [options] TASK    run one task headlessly; answer on stdout, progress on stderr
+earthshine serve                 JSONL command server (stdin: prompt/steer/cancel/compact)
+earthshine mcp                   list configured MCP servers and their tools
+earthshine sessions list|show <id>|compact <id> …   manage durable sessions
 ```
 
 The whole CLI is **one `moonbitlang/core/argparse` command tree**:
@@ -31,39 +31,39 @@ rejected; launch the UI with `openseek_tui`. The options shared with the engine
 (`--prompt`, `--engine`, `--continue`) live on the `openseek_tui` binary, along
 with the prompt-file flags it forwards to `serve`.
 
-## `openseek run`
+## `earthshine run`
 
 ```bash
-moon run . -- run [--api-key sk-...] [--model deepseek-flash] [--api-url https://api.deepseek.com/chat/completions] [--dir .] [--max-steps N] [--system-prompt-file prompt.md] [--system-prompt-addendum-file addendum.md] [--session session-id] [--session-root .openseek] "task text"
+moon run . -- run [--api-key sk-...] [--model deepseek-flash] [--api-url https://api.deepseek.com/chat/completions] [--dir .] [--max-steps N] [--system-prompt-file prompt.md] [--system-prompt-addendum-file addendum.md] [--session session-id] [--session-root .earthshine] "task text"
 ```
 
 Runs require `--api-key` or the provider-specific environment variable:
 `DEEPSEEK` for DeepSeek models, `KIMI` for Kimi models, and `GLM` for Z.AI GLM
-models. `--model` can also be supplied with `OPENSEEK_MODEL`; it accepts
+models. `--model` can also be supplied with `EARTHSHINE_MODEL`; it accepts
 `deepseek-flash`, the retired `deepseek-v4-flash` alias, `deepseek-v4-pro`,
 `kimi-k2.7-code`, `kimi-k2.7-code-highspeed`, `glm-5.3`, and
 `glm-5.3-flash`, and defaults to `deepseek-flash`. `--max-steps` can also
 be supplied with
-`OPENSEEK_MAX_STEPS`; when omitted, turns are bounded by the model's context
+`EARTHSHINE_MAX_STEPS`; when omitted, turns are bounded by the model's context
 window instead of a step count. `--api-url` can also be supplied
-with `OPENSEEK_API_URL`; when omitted, OpenSeek uses the official endpoint for
+with `EARTHSHINE_API_URL`; when omitted, Earthshine uses the official endpoint for
 the model's provider.
 The run exits non-zero unless its turn completes: running out of steps,
 stopping at the model's context window, an agent abort, and a failure each end
 with `error: run did not complete: …` on stderr, after the last JSONL event.
 `--dir` defaults to `.` and becomes the workspace root for relative prompt
 files, sessions, workspace skills, and agent tools. If the directory itself is
-missing but its parent exists, OpenSeek creates that final component and logs a
+missing but its parent exists, Earthshine creates that final component and logs a
 `workspace_created` event. Missing parents are rejected, so `--dir a/b/c`
 creates only `c` when `a/b` already exists.
 `--system-prompt-file` and `--system-prompt-addendum-file` can also be supplied
-with `OPENSEEK_SYSTEM_PROMPT_FILE` and
-`OPENSEEK_SYSTEM_PROMPT_ADDENDUM_FILE`. The base file is read literally, without
+with `EARTHSHINE_SYSTEM_PROMPT_FILE` and
+`EARTHSHINE_SYSTEM_PROMPT_ADDENDUM_FILE`. The base file is read literally, without
 template expansion. Both built-in and custom bases receive the same runtime
 context, including the bundled resource path and directory layout when present,
 workspace environment, project instructions, and skills.
 `--session` explicitly creates or resumes that session under `--session-root`
-(default `.openseek`). Relative
+(default `.earthshine`). Relative
 session roots are resolved under `--dir`.
 `--review-deadline` bounds one automatic `--review-gate` audit to that many
 milliseconds; the default is 900000 (15 minutes). Model-initiated reviews run
@@ -77,33 +77,33 @@ A read-only code review of `REF...HEAD` runs as the `review` preset, with
 the report as the result file's `output`:
 
 ```bash
-printf '{"version":1,"input":{"base":"origin/main"}}' | openseek run --kind review --input-format json --result-file review.json
+printf '{"version":1,"input":{"base":"origin/main"}}' | earthshine run --kind review --input-format json --result-file review.json
 ```
 
 Every run records a durable session: without `--session`, a generated
 `cli-YYYYMMDD-HHMMSS-mmm` id is used and announced on a `session` line on
-stderr, so the conversation is reviewable afterwards with `openseek sessions
-list` / `openseek sessions show <id>` (or the viz server) and resumable with
+stderr, so the conversation is reviewable afterwards with `earthshine sessions
+list` / `earthshine sessions show <id>` (or the viz server) and resumable with
 `--session <id>`. Pass `--no-session` to run ephemerally; combining it with
 `--session` is rejected.
 
 A durable session records the model and thinking mode it runs on in
 `model.json` beside its transcript. Resuming it runs on that model again,
-unless `--model` / `--thinking` (or `OPENSEEK_MODEL` / `OPENSEEK_THINKING`)
+unless `--model` / `--thinking` (or `EARTHSHINE_MODEL` / `EARTHSHINE_THINKING`)
 configure another, which then becomes the session's model.
 
 Without an explicit prompt file, the CLI uses the built-in prompt
 (`prompt/default_prompt.mbt.md`) for every supported DeepSeek, Kimi, and GLM
 model name.
 
-## `openseek sessions`
+## `earthshine sessions`
 
 The session-management subcommands are offline and do not require `--api-key`:
 
 ```bash
-moon run . -- sessions list --session-root .openseek
-moon run . -- sessions list --format=json --session-root .openseek
-moon run . -- sessions show parser-fix --session-root .openseek
+moon run . -- sessions list --session-root .earthshine
+moon run . -- sessions list --format=json --session-root .earthshine
+moon run . -- sessions show parser-fix --session-root .earthshine
 moon run . -- sessions compact parser-fix --file summary.txt --from 1 --to 120
 moon run . -- sessions fork parser-fix --as parser-fix-retry
 ```
@@ -150,7 +150,7 @@ makes a new git worktree for a fork and knows what the source left
 uncommitted — passes it with `--notice <text>`, which the notice carries after
 its standard part as given.
 
-## `openseek serve`
+## `earthshine serve`
 
 In `serve` mode, controllers can ask the engine to generate and append a summary
 without using a temporary file:
@@ -177,7 +177,7 @@ moon run . -- run "run moon test and summarize the result"
 ```
 
 ```bash
-OPENSEEK_MODEL=deepseek-flash moon run . -- run "inspect the package docs"
+EARTHSHINE_MODEL=deepseek-flash moon run . -- run "inspect the package docs"
 ```
 
 ```bash

@@ -119,7 +119,7 @@ export class VizBrowserHarness {
       {
         key: this.sessionId,
         id: this.sessionId,
-        root_label: '/workspace/.openseek',
+        root_label: '/workspace/.earthshine',
         is_marker: true,
         last_active: 1,
         first_prompt: 'Inspect the session viewer',
@@ -161,7 +161,7 @@ export class VizBrowserHarness {
     if (watchMs > 0) {
       // What `inspect --watch` injects into the shell it serves.
       await this.page.addInitScript(ms => {
-        window.__OPENSEEK_WATCH_MS__ = ms;
+        window.__EARTHSHINE_WATCH_MS__ = ms;
       }, watchMs);
     }
     this.page.on('request', request => {
@@ -171,7 +171,7 @@ export class VizBrowserHarness {
     });
     if (standalone) {
       await this.page.addInitScript(data => {
-        window.__OPENSEEK_DATA__ = data;
+        window.__EARTHSHINE_DATA__ = data;
       }, {
         '/api/sessions': JSON.stringify(this.sessionRows()),
         [`/api/sessions/${this.sessionId}`]: JSON.stringify(this.sessionEnvelope()),
@@ -213,7 +213,7 @@ export class VizBrowserHarness {
 
   async goto(hash = '') {
     await this.page.goto(`/web/index.html${hash}`);
-    await this.page.getByRole('heading', { name: 'OpenSeek sessions' }).waitFor();
+    await this.page.getByRole('heading', { name: 'Earthshine sessions' }).waitFor();
   }
 
   async openSession() {

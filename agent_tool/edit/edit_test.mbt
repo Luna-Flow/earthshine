@@ -185,7 +185,7 @@ async test "edit rejects replace_all even with a range" {
 ///|
 #cfg(all(target="native", not(platform="windows")))
 async test "edit resolves relative paths under the workspace root" {
-  @vfs.with_tmpdir(prefix="openseek-edit-workspace-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-workspace-", dir => {
     let path = "\{dir}/note.txt"
     @vfs.FileSystem({ "note.txt": "before" }).write_to(dir)
     let output = run_edit_in_workspace(dir, {
@@ -408,7 +408,7 @@ async test "edit rejects identical replacement" {
 
 ///|
 async test "edit rejects invalid moon.pkg comment rewrite" {
-  @vfs.with_tmpdir(prefix="openseek-edit-manifest-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-manifest-", dir => {
     let path = "\{dir}/moon.pkg"
     @vfs.FileSystem({ "moon.pkg": "warnings = \"+unnecessary_annotation\"" }).write_to(
       dir,
@@ -430,7 +430,7 @@ async test "edit rejects invalid moon.pkg comment rewrite" {
 
 ///|
 async test "edit rejects generated mbti files" {
-  @vfs.with_tmpdir(prefix="openseek-edit-generated-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-generated-", dir => {
     let path = "\{dir}/pkg.generated.mbti"
     @vfs.FileSystem({ "pkg.generated.mbti": "package old\n" }).write_to(dir)
     let output = run_edit({
@@ -579,7 +579,7 @@ async test "edit surfaces read errors through the dispatch boundary" {
 /// plain tmpdir exercises the reject, the pre-existing-error tolerance, and
 /// the opt-out.
 async test "edit gates .mbt results through moonc before writing" {
-  @vfs.with_tmpdir(prefix="openseek-edit-gate-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-edit-gate-", dir => {
     let original = "///|\npub fn f() -> Int {\n  42\n}\n"
     let path = "\{dir}/a.mbt"
     @fs.write_text(path, original, create_mode=CreateOrTruncate)
@@ -661,7 +661,7 @@ async fn assert_link_edit_gated(
 #cfg(all(target="native", not(platform="windows")))
 async test "edit gates a breaking edit made through a non-mbt symlink" {
   assert_link_edit_gated(
-    prefix="openseek-edit-gate-link-",
+    prefix="earthshine-edit-gate-link-",
     target="lib.mbt",
     link="alias.txt",
   )
@@ -675,7 +675,7 @@ async test "edit gates a breaking edit made through a non-mbt symlink" {
 #cfg(all(target="native", not(platform="windows")))
 async test "edit gates by the target kind through a .mbt.md-named symlink" {
   assert_link_edit_gated(
-    prefix="openseek-edit-gate-mdlink-",
+    prefix="earthshine-edit-gate-mdlink-",
     target="lib.mbt",
     link="doc.mbt.md",
   )
@@ -691,7 +691,7 @@ async test "edit gates by the target kind through a .mbt.md-named symlink" {
 #cfg(all(target="native", not(platform="windows")))
 async test "edit gates by the link kind through a .mbt-named symlink" {
   assert_link_edit_gated(
-    prefix="openseek-edit-gate-mbtlink-",
+    prefix="earthshine-edit-gate-mbtlink-",
     target="notes.mbt.md",
     link="link.mbt",
   )

@@ -1,6 +1,6 @@
 ///|
 async fn new_prompt_store() -> SessionStore {
-  let root = @fs.tmpdir(prefix="openseek-session-store-")
+  let root = @fs.tmpdir(prefix="earthshine-session-store-")
   SessionStore(root)
 }
 

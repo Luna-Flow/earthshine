@@ -3,7 +3,7 @@
 pub const RunRequestVersion : Int32 = 1
 
 ///|
-/// One structured request for `openseek run --input-format json`: what to run
+/// One structured request for `earthshine run --input-format json`: what to run
 /// and on what. See `docs/run-result.md` for how it is framed on stdin.
 #derive(Eq, Debug)
 pub(all) struct RunRequest {

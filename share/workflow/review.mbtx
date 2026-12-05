@@ -27,7 +27,7 @@ const Usage : String =
   #|when no goal stands. --sha names the baseline commit the criteria were
   #|recorded at (--dirty: the worktree was already dirty then) and overrides
   #|the engine's. A blocker finding fails the call: the claim does not hold
-  #|yet. Needs an OpenSeek session that can start subagents.
+  #|yet. Needs an Earthshine session that can start subagents.
   #|
   #|--swarm runs one reviewer per default lens (correctness, architecture,
   #|tests); --lens NAME, repeatable, picks the lenses instead (also:

@@ -12,7 +12,7 @@ async fn configure_windows_updates(
     error => raise error
   }
   guard installed else { return false }
-  let config = resources.dir.join("seekmoon/windows-update-channel.json")
+  let config = resources.dir.join("earthshine/windows-update-channel.json")
   let text = @fs.read_text(config.to_string()) catch {
     @os_error.OsError(NotFound, ..) => return false
     error => raise error

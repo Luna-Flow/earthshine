@@ -21,12 +21,12 @@ async test "unconnected requests are unsent regardless of supplied epoch" {
 async test "saved SSH profiles survive an existing directory and subsequent additions" {
   let directory = @fs.tmpdir(prefix="ssh-profiles-")
   defer @fs.remove(directory, recursive=true)
-  let previous = @env.get_env_var("SEEKMOON_SSH_PROFILES")
+  let previous = @env.get_env_var("EARTHSHINE_SSH_PROFILES")
   defer (match previous {
-    Some(value) => @env.set_env_var("SEEKMOON_SSH_PROFILES", value)
-    None => @env.unset_env_var("SEEKMOON_SSH_PROFILES")
+    Some(value) => @env.set_env_var("EARTHSHINE_SSH_PROFILES", value)
+    None => @env.unset_env_var("EARTHSHINE_SSH_PROFILES")
   })
-  @env.set_env_var("SEEKMOON_SSH_PROFILES", directory + "/profiles.json")
+  @env.set_env_var("EARTHSHINE_SSH_PROFILES", directory + "/profiles.json")
   let first = @ssh.save({
     id: "",
     command: "ssh first",

@@ -1,4 +1,4 @@
-// Codex's complete update boundary. The OpenSeek shell supplies only the
+// Codex's complete update boundary. The Earthshine shell supplies only the
 // focused host channel and its external-link command; every app-server state
 // transition remains inside this package.
 
@@ -272,7 +272,7 @@ fn update_message(
             requested_thread: Some(thread_id),
             // These fields are the adapter's last canonical submission snapshot.
             // The shared component keeps each task's unsent local draft under
-            // its own identity, exactly as it does for OpenSeek conversations.
+            // its own identity, exactly as it does for Earthshine conversations.
             draft: "",
             mentions: [],
             images: [],
@@ -645,7 +645,7 @@ fn update_message(
         refresh
       } else if method_ == "turn/completed" {
         // A turn may check out another branch or create a PR. Refresh the same
-        // compact status chip OpenSeek updates at its run boundary.
+        // compact status chip Earthshine updates at its run boundary.
         let (git, refreshed) = next.refresh_git(dispatch, channel)
         next = refreshed
         git
@@ -1417,7 +1417,7 @@ test "Codex turn connection errors settle immediately without a history read" {
     dispatch,
     Failed(
       kind=CodexTurnStartReply("thread-1"),
-      message="MoonBit 365 connection lost",
+      message="Earthshine connection lost",
     ),
     original,
     @interop.ChannelId::Local,
@@ -1427,7 +1427,7 @@ test "Codex turn connection errors settle immediately without a history read" {
   assert_false(failed.loading)
   assert_true(failed.foreground is None)
   assert_true(failed.can_prompt())
-  assert_eq(failed.notice, "Codex turn: MoonBit 365 connection lost")
+  assert_eq(failed.notice, "Codex turn: Earthshine connection lost")
   assert_false(failed.waiting_for_first_user_item())
   assert_eq(failed.transcript_items().length(), 1)
 
@@ -1440,7 +1440,7 @@ test "Codex turn connection errors settle immediately without a history read" {
     dispatch,
     Failed(
       kind=CodexWorktreeTurnReply("thread-1", worktree),
-      message="MoonBit 365 connection lost",
+      message="Earthshine connection lost",
     ),
     original,
     @interop.ChannelId::Local,
@@ -1448,7 +1448,7 @@ test "Codex turn connection errors settle immediately without a history read" {
   )
   assert_true(worktree_failed.placement is @composer.BoundWorktree("wt-1"))
   assert_eq(worktree_failed.draft_text(), "new prompt")
-  assert_eq(worktree_failed.notice, "Codex turn: MoonBit 365 connection lost")
+  assert_eq(worktree_failed.notice, "Codex turn: Earthshine connection lost")
 }
 
 ///|
@@ -2704,7 +2704,7 @@ test "Codex settings notifications do not retarget the selected task" {
     @interop.ChannelId::Local,
     _ => @cmd.none,
   )
-  // OpenSeek already owns every setting it sends with `turn/start`. The
+  // Earthshine already owns every setting it sends with `turn/start`. The
   // app-server notification is informational and must not change the
   // Files/Terminal placement.
   assert_eq(

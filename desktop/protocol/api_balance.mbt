@@ -18,7 +18,7 @@ pub(all) struct ApiBalance {
 }
 
 ///|
-/// One billing window enforced by the MoonBit 365 DeepSeek proxy.
+/// One billing window enforced by the Cloud DeepSeek proxy.
 #derive(Debug, Eq)
 pub(all) enum ApiQuotaPeriod {
   FiveHour
@@ -28,7 +28,7 @@ pub(all) enum ApiQuotaPeriod {
 }
 
 ///|
-/// CNY usage and optional spending cap for one MoonBit 365 quota window.
+/// CNY usage and optional spending cap for one Cloud quota window.
 #derive(Debug, Eq)
 pub(all) struct ApiQuotaWindow {
   period : ApiQuotaPeriod
@@ -37,7 +37,7 @@ pub(all) struct ApiQuotaWindow {
 }
 
 ///|
-/// Available credit balance and earliest active expiry when the MoonBit 365
+/// Available credit balance and earliest active expiry when the Cloud
 /// proxy enforces per-user credit grants.
 #derive(Debug, Eq)
 pub(all) struct ApiCreditBalance {
@@ -46,7 +46,7 @@ pub(all) struct ApiCreditBalance {
 }
 
 ///|
-/// Per-user MoonBit 365 proxy access, optional credit balance, and CNY spending
+/// Per-user Cloud proxy access, optional credit balance, and CNY spending
 /// cap windows from `GET /v1/deepseek/status`.
 #derive(Debug, Eq)
 pub(all) struct ApiQuota {

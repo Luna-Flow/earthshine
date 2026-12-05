@@ -56,7 +56,7 @@ async test "sandbox profile does not grow with the source tree" {
 
 ///|
 async test "macOS CI requires an enforcing sandbox instead of skipping" {
-  if @env.get_env_var("OPENSEEK_REQUIRE_SANDBOX_TESTS") == Some("1") {
+  if @env.get_env_var("EARTHSHINE_REQUIRE_SANDBOX_TESTS") == Some("1") {
     assert_true(
       sandbox_exec_available(),
       msg="macOS sandbox CI must enforce the profile",

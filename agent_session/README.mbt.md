@@ -1,7 +1,7 @@
-# OpenSeek Agent Session
+# Earthshine Agent Session
 
 `moonbitlang/openseek/agent_session` is the typed, provider-aware conversation
-state for resumable OpenSeek agents. It owns the durable event log and the
+state for resumable Earthshine agents. It owns the durable event log and the
 projection from that log into model history before provider-specific request encoding.
 
 It is intentionally separate from the TUI transcript model. A `Session` is the

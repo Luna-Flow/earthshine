@@ -20,7 +20,7 @@ fn rotate_session(
 
 ///|
 /// A Codex add action carries the chosen project through the same effectful id
-/// rotation as OpenSeek, without constructing an app-server thread. Keeping
+/// rotation as Earthshine, without constructing an app-server thread. Keeping
 /// this operation on a small type makes the external clock/random read explicit
 /// and keeps `update` deterministic.
 priv struct CodexDraftRotation {

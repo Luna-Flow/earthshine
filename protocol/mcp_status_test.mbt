@@ -8,7 +8,7 @@ test "an mcp_status survives the wire with every config and server state" {
   let status : @openseek_protocol.McpStatus = {
     configs: [
       { path: "/run/host-mcp.json", state: Loaded, },
-      { path: "/home/.openseek/mcp.json", state: Loaded, },
+      { path: "/home/.earthshine/mcp.json", state: Loaded, },
       {
         path: "/project/mcp.json",
         state: Failed("configuration is missing an `mcpServers` object"),

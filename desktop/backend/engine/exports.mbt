@@ -5,7 +5,7 @@
 // test seam another package's suite drives. Each entry names its consumer.
 
 ///|
-/// The engine executable to run. Installed apps use canonical `seekmoon/`
+/// The engine executable to run. Installed apps use canonical `earthshine/`
 /// below the resource directory. The supported development launcher
 /// declares `desktop/` as that directory and always builds the native debug
 /// host and engine together, so no executable path needs to cross this API.
@@ -47,7 +47,7 @@ pub async fn ssh_model_credentials(
       }
       ("DEEPSEEK", key)
     }
-    // Never forward a MoonBit 365 account session token into a remote SSH
+    // Never forward a Cloud account session token into a remote SSH
     // host's ambient DEEPSEEK variable.
     MoonBit365 => ("DEEPSEEK", None)
     Glm => {
@@ -58,7 +58,7 @@ pub async fn ssh_model_credentials(
       ("GLM", key)
     }
     OpenRouter | Custom as provider => {
-      let model = @env.get("OPENSEEK_MODEL").unwrap_or(
+      let model = @env.get("EARTHSHINE_MODEL").unwrap_or(
         settings.provider.default_model(),
       )
       (model_key_env(model), settings.provider_config(provider).api_key)

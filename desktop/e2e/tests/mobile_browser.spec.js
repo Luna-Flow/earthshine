@@ -18,7 +18,7 @@ async function assertFits(page) {
 test.use({ viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true });
 
 async function installIPhoneConsole(page) {
-  const shell = new URL('../../../ios/MoonBit365/', import.meta.url);
+  const shell = new URL('../../../ios/Earthshine/', import.meta.url);
   const [composer, surfaces, navigation, style] = await Promise.all(
     ['ConsoleComposer.js', 'ConsoleSurfaces.js', 'ConsoleNavigation.js', 'ConsoleMobile.css'].map(name => readFile(new URL(name, shell), 'utf8')),
   );
@@ -26,7 +26,7 @@ async function installIPhoneConsole(page) {
   await cloud.install();
   // Supply the same app marker and WebKit message destination as the iPhone.
   await page.addInitScript({ content: `
-    Object.defineProperty(navigator, 'userAgent', { value: navigator.userAgent + ' SeekMoonIOS/0.1.0' });
+    Object.defineProperty(navigator, 'userAgent', { value: navigator.userAgent + ' EarthshineIOS/0.1.0' });
     window.iphone = {};
     window.webkit = { messageHandlers: { consoleNavigation: { postMessage(message) {
       window.iphone[message.event] = message;
@@ -500,7 +500,7 @@ test('Back closes the topmost layer first and reports when none is open', async 
 
 test('long engine-start failures remain readable within the phone viewport and restore the draft', { tag: '@webkit-layout' }, async ({ page }) => {
   const app = await installConsole(page);
-  const failure = 'Engine failed to start: invalid option\nUsage: openseek serve [OPTIONS]\n' +
+  const failure = 'Engine failed to start: invalid option\nUsage: earthshine serve [OPTIONS]\n' +
     '--session-root <directory> Directory containing durable sessions.\n'.repeat(65);
   app.rpcErrors.set('agent.start', failure);
   await app.goto();
@@ -608,7 +608,7 @@ test('Cloud conversation fits a small phone and a multiline draft survives a hei
 
 test.describe('Cloud ask_user on a phone', () => {
   // The bundled apps run the shared frontend without a desktop bridge.
-  test.use({ userAgent: 'Mozilla/5.0 (iPhone) Mobile SeekMoonIOS/0.1.0' });
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone) Mobile EarthshineIOS/0.1.0' });
 
   test('a phone reopens a pending question and sends its answer to the session', async ({ page }) => {
     const app = new CloudHarness(page);

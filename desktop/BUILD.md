@@ -8,7 +8,7 @@ and `tar`).
 | Owner | Responsibility |
 | --- | --- |
 | Moon | Compile the host, engine, and JavaScript frontends. |
-| `package/build.mjs` | Download verified browser/native inputs, generate browser assets, and stage SeekMoon resources. |
+| `package/build.mjs` | Download verified browser/native inputs, generate browser assets, and stage Earthshine resources. |
 | Proton | Run development CEF, create packages, sign, and notarize. |
 
 The packages at `package/macos`, `package/windows`, `package/linux`,
@@ -63,7 +63,7 @@ Windows installer builds require NSIS (`makensis.exe` on `PATH`). Only the
 release workflow installs NSIS 3.12.0 through Chocolatey; ordinary Windows CI
 builds and uploads the unpacked app. Both jobs set `CL=/bigobj` for MSVC.
 The release workflow builds the installer and publishes
-`MoonBit365-windows-x64-setup.exe`; `--target zip` remains available for local
+`Earthshine-windows-x64-setup.exe`; `--target zip` remains available for local
 portable builds.
 
 Browser inputs and the standalone esbuild executable are fixed-version
@@ -105,7 +105,7 @@ Package commands perform these steps:
 2. set up the Proton CEF runtime;
 3. compile the engine (on Linux, compile the window host first);
 4. MoonBit seed download and `moonc -v` verification;
-5. staging of the fixed `seekmoon/` tree;
+5. staging of the fixed `earthshine/` tree;
 6. one `proton_cli package` invocation for the requested formats.
 
 `package/dev` builds the frontend, viz, and engine, then calls
@@ -117,7 +117,7 @@ runs the Desktop package; there is no second development launcher.
 All installed platforms receive the same application-owned tree:
 
 ```text
-seekmoon/
+earthshine/
   web/
     index.html
     assets/
@@ -139,13 +139,13 @@ seekmoon/
   toolchains/moonbit/<platform>/
 ```
 
-`proton.project.json` includes `seekmoon/**`. Runtime code starts at
+`proton.project.json` includes `earthshine/**`. Runtime code starts at
 `@proton.resource_dir()` and appends paths below this tree. The platform outer
 directories remain Proton details:
 
-- macOS: `MoonBit365.app/Contents/Resources/seekmoon/`
-- Linux: `usr/Resources/seekmoon/`
-- Windows: `Resources/seekmoon/`
+- macOS: `Earthshine.app/Contents/Resources/earthshine/`
+- Linux: `usr/Resources/earthshine/`
+- Windows: `Resources/earthshine/`
 
 On macOS, the engine uses `target/moonbuild/macos-12.0` to isolate its
 build cache. Proton builds the window host in `app/moon.work` when it packages

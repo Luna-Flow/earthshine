@@ -24,12 +24,12 @@ async test "SSH removal closes the route only after profile persistence succeeds
   let directory = @fs.tmpdir(prefix="ssh-remove-owner-")
   defer @fs.rmdir(directory, recursive=true)
   let path = "\{directory}/profiles.json"
-  let previous = @env.get_env_var("SEEKMOON_SSH_PROFILES")
+  let previous = @env.get_env_var("EARTHSHINE_SSH_PROFILES")
   defer (match previous {
-    Some(value) => @env.set_env_var("SEEKMOON_SSH_PROFILES", value)
-    None => @env.unset_env_var("SEEKMOON_SSH_PROFILES")
+    Some(value) => @env.set_env_var("EARTHSHINE_SSH_PROFILES", value)
+    None => @env.unset_env_var("EARTHSHINE_SSH_PROFILES")
   })
-  @env.set_env_var("SEEKMOON_SSH_PROFILES", path)
+  @env.set_env_var("EARTHSHINE_SSH_PROFILES", path)
   let profile = @ssh.save({
     id: "",
     command: "ssh demo",

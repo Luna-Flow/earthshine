@@ -2,12 +2,12 @@
 async test "a late poll or cancel cannot retire the replacement login" {
   let dir = @fs.tmpdir(prefix="connectors-login-")
   defer @fs.remove(dir, recursive=true)
-  let old_dir = @env.get_env_var("OPENSEEK_OAUTH_DIR")
-  @env.set_env_var("OPENSEEK_OAUTH_DIR", "\{dir}/tokens")
+  let old_dir = @env.get_env_var("EARTHSHINE_OAUTH_DIR")
+  @env.set_env_var("EARTHSHINE_OAUTH_DIR", "\{dir}/tokens")
   defer (if old_dir is Some(path) {
-    @env.set_env_var("OPENSEEK_OAUTH_DIR", path)
+    @env.set_env_var("EARTHSHINE_OAUTH_DIR", path)
   } else {
-    @env.unset_env_var("OPENSEEK_OAUTH_DIR")
+    @env.unset_env_var("EARTHSHINE_OAUTH_DIR")
   })
   @fs.mkdir("\{dir}/skills/example", recursive=true)
   @fs.write_text(

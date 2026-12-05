@@ -3,7 +3,7 @@
 pub const RunResultVersion : Int32 = 1
 
 ///|
-/// How a one-shot `openseek run` ended. Only `Completed` means the task was
+/// How a one-shot `earthshine run` ended. Only `Completed` means the task was
 /// done; every other status is a run that stopped short, whatever it printed.
 ///
 /// The statuses mirror how a turn can end in the session log, plus runs that
@@ -32,7 +32,7 @@ pub(all) enum RunStatus {
 }
 
 ///|
-/// What `openseek run --result-file PATH` writes to `PATH`: the one
+/// What `earthshine run --result-file PATH` writes to `PATH`: the one
 /// authoritative account of how the run ended. See `docs/run-result.md` for
 /// the file's lifecycle and the exact JSON.
 #derive(Eq, Debug)

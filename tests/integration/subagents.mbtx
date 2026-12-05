@@ -213,7 +213,7 @@ fn model_turn(messages : String) -> Json {
 /// One run of the real CLI against the scripted server; `script` picks the
 /// case. Returns after checking both children's sessions.
 async fn run_case(executable : String, script~ : Bool) -> Unit {
-  let directory = @fs.tmpdir(prefix="openseek-subagents-")
+  let directory = @fs.tmpdir(prefix="earthshine-subagents-")
   defer @fs.rmdir(directory, recursive=true)
   let store_root = directory + "/store"
   @fs.mkdir(directory + "/ws", recursive=true)
@@ -282,7 +282,7 @@ async fn run_case(executable : String, script~ : Bool) -> Unit {
           "--max-steps", "12", "--mcp-config", "", "--session", "parent", "--session-root",
           store_root, "Ask two scouts and report.",
         ],
-        extra_env={ "DEEPSEEK": "key-from-env", "OPENSEEK_RETRY_ATTEMPTS": "1" },
+        extra_env={ "DEEPSEEK": "key-from-env", "EARTHSHINE_RETRY_ATTEMPTS": "1" },
         stdout=child_stdout,
         stderr=child_stderr,
         cancel_handler=@process.hard_cancel(),

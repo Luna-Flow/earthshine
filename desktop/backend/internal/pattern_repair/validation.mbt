@@ -5,7 +5,7 @@
 const PatternRepairDumpMaxDiagnosticUnits : Int32 = 1000
 
 ///|
-const PatternRepairValidatorEnvironment : String = "OPENSEEK_PATTERN_REPAIR_VALIDATOR"
+const PatternRepairValidatorEnvironment : String = "EARTHSHINE_PATTERN_REPAIR_VALIDATOR"
 
 ///|
 /// Enable after moongrep's `dump --expr` accepts Pattern metavariables.

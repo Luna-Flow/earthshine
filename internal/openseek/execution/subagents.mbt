@@ -125,7 +125,7 @@ fn child_model_env(
 ) -> Map[String, String] {
   let env = Map([])
   if model is Custom(_, context_window~) {
-    env["OPENSEEK_CONTEXT_WINDOW"] = context_window.to_string()
+    env["EARTHSHINE_CONTEXT_WINDOW"] = context_window.to_string()
   }
   if api_key is Some(key) {
     env[model.api_key_env()] = key

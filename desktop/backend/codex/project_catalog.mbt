@@ -102,7 +102,7 @@ pub fn ProjectCatalog::main_project(
 }
 
 ///|
-/// Add OpenSeek's `projectRoot` extension to one app-server thread object.
+/// Add Earthshine's `projectRoot` extension to one app-server thread object.
 /// All original app-server fields stay byte-for-byte equivalent as JSON data;
 /// an unavailable/deleted cwd is left without a project instead of being
 /// promoted to a misleading top-level worktree.
@@ -161,7 +161,7 @@ test "Codex project catalog maps every linked worktree to the main checkout" {
 ///|
 async test "Codex project catalog rechecks a missing cwd on later refreshes" {
   let catalog = ProjectCatalog()
-  let missing = ".openseek-codex-project-catalog-missing-cwd"
+  let missing = ".earthshine-codex-project-catalog-missing-cwd"
   if @fs.exists(missing) {
     fail("reserved missing-cwd test path unexpectedly exists")
   }

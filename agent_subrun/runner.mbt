@@ -228,7 +228,7 @@ pub async fn[T] run_subrun(
 /// Where a child persists its own transcript: the parent's session root
 /// plus the parent's session id. The runner derives the child's session id
 /// as `<parent>-<subrun id>` — a sibling of the parent's session in the
-/// same root, so session tooling (the viewer, `openseek sessions`)
+/// same root, so session tooling (the viewer, `earthshine sessions`)
 /// discovers child transcripts with no extra plumbing.
 ///
 /// `first_free` is the lowest child ordinal no earlier engine process has

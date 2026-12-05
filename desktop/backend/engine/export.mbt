@@ -136,7 +136,7 @@ async fn SessionExport::artifacts(
 }
 
 ///|
-/// One current or archived OpenSeek conversation rendered as the standalone
+/// One current or archived Earthshine conversation rendered as the standalone
 /// HTML visualizer plus its embedded dataset. The supplied shell and bundle
 /// are the host build's packaged `viz_app` assets, so the document carries the
 /// parser that matches this application.

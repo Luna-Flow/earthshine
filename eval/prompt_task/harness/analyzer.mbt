@@ -46,9 +46,9 @@ pub fn default_toml_validation_probes() -> Array[ValidationProbeSpec] {
     ValidationProbeSpec(
       name="file probe",
       command=[
-        "moon", "run", "--target", "native", "cmd/tomljson", "--", ".openseek-file-probe.toml",
+        "moon", "run", "--target", "native", "cmd/tomljson", "--", ".earthshine-file-probe.toml",
       ],
-      write_file=".openseek-file-probe.toml",
+      write_file=".earthshine-file-probe.toml",
       write_content=(
         #|[owner]
         #|name = "Alice"
@@ -394,7 +394,7 @@ async fn resolve_events_path(trial : TrialArtifact) -> String {
     fallback=if recorded_under_workspace {
       trial.events_path
     } else {
-      "\{trial.workspace}/.openseek/sessions/\{trial.session_id}/openseek_session-\{trial.session_id}.jsonl"
+      "\{trial.workspace}/.earthshine/sessions/\{trial.session_id}/openseek_session-\{trial.session_id}.jsonl"
     },
   )
 }
@@ -471,7 +471,7 @@ async fn run_validation_probe(
     Inherit
   } else {
     let stdin_path = workspace +
-      "/.openseek-" +
+      "/.earthshine-" +
       sanitize_artifact_name(spec.name) +
       "-stdin"
     @fs.write_text(

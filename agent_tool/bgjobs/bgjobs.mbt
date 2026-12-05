@@ -883,7 +883,7 @@ async test "job snapshots do not alias launcher rewrite arrays" {
 async test "failed display replay stops the process before publishing an adoption" {
   @async.with_timeout(10000, () => {
     @async.with_task_group(group => {
-      let dir = @fs.tmpdir(prefix="openseek-failed-display-")
+      let dir = @fs.tmpdir(prefix="earthshine-failed-display-")
       defer @fs.remove(dir, recursive=true)
       let rt = BgJobRuntime(AgentTaskScope(group), spill_dir=dir)
       let (input, release) = @process.write_to_process()

@@ -2,12 +2,12 @@
 async test "a corrupt OAuth credential is isolated and a repaired credential retries" {
   let dir = @fs.tmpdir(prefix="mcp-oauth-isolation-")
   defer @fs.remove(dir, recursive=true)
-  let old = @env.get_env_var("OPENSEEK_OAUTH_DIR")
-  @env.set_env_var("OPENSEEK_OAUTH_DIR", dir)
+  let old = @env.get_env_var("EARTHSHINE_OAUTH_DIR")
+  @env.set_env_var("EARTHSHINE_OAUTH_DIR", dir)
   defer (if old is Some(value) {
-    @env.set_env_var("OPENSEEK_OAUTH_DIR", value)
+    @env.set_env_var("EARTHSHINE_OAUTH_DIR", value)
   } else {
-    @env.unset_env_var("OPENSEEK_OAUTH_DIR")
+    @env.unset_env_var("EARTHSHINE_OAUTH_DIR")
   })
   @async.with_task_group() <| group => {
     let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))

@@ -139,7 +139,7 @@ pub async fn reveal_path(
 
 ///|
 async test "reveal_path shares open_path reference refusals" {
-  let root = @fs.tmpdir(prefix="openseek-host-reveal-missing-")
+  let root = @fs.tmpdir(prefix="earthshine-host-reveal-missing-")
   let missing = "\{root}/missing.mbt:12"
   let reply = reveal_path({
     session: "unused-for-absolute-path",
@@ -162,7 +162,7 @@ async fn should_reveal_checkout_directory(
 
 ///|
 async test "open_path only requires a working directory for relative paths" {
-  let root = @fs.tmpdir(prefix="openseek-host-open-without-cwd-")
+  let root = @fs.tmpdir(prefix="earthshine-host-open-without-cwd-")
   let missing_path = "\{root}/missing.bin"
   // The absolute target reached the existence check (not the working-
   // directory gate), proving it was treated as an absolute system path.
@@ -202,7 +202,7 @@ async test "open_path only requires a working directory for relative paths" {
 async test "open_path returns workspace editor positions without a system open" {
   // A kernel-created directory keeps concurrent package tests from racing to
   // create the shared `_build` parent.
-  let dir = @fs.tmpdir(prefix="openseek-host-open-editor-")
+  let dir = @fs.tmpdir(prefix="earthshine-host-open-editor-")
   let file = "\{dir}/source.mbt"
   @fs.write_text(file, "fn main {}", create_mode=CreateOrTruncate)
   let cwd = @pathx.Path(@fs.realpath(dir))
@@ -293,8 +293,8 @@ async test "open_path returns workspace editor positions without a system open" 
 
 ///|
 async test "macOS application bundles bypass the workspace Files tree" {
-  let dir = @fs.tmpdir(prefix="openseek-host-open-app-bundle-")
-  let bundle = "\{dir}/SeekMoon.app"
+  let dir = @fs.tmpdir(prefix="earthshine-host-open-app-bundle-")
+  let bundle = "\{dir}/Earthshine.app"
   @fs.mkdir("\{bundle}/Contents", recursive=true)
   @fs.write_text(
     "\{bundle}/Contents/Info.plist",
@@ -310,7 +310,7 @@ async test "macOS application bundles bypass the workspace Files tree" {
 
 ///|
 async test "open_path rejects missing files and opens outside text files" {
-  let root = @fs.tmpdir(prefix="openseek-host-open-boundary-")
+  let root = @fs.tmpdir(prefix="earthshine-host-open-boundary-")
   let dir = "\{root}/workspace"
   @fs.mkdir(dir)
   let cwd = @pathx.Path(@fs.realpath(dir))

@@ -79,12 +79,12 @@ test "an unavailable startup update reports why without offering Update" {
       result=Available(
         version="0.2.0",
         installable=false,
-        unavailable_reason=Some("Move MoonBit365.app to Applications."),
+        unavailable_reason=Some("Move Earthshine.app to Applications."),
       ),
       explicit=false,
     ),
   )
-  assert_eq(effect, Some(NotifyError("Move MoonBit365.app to Applications.")))
+  assert_eq(effect, Some(NotifyError("Move Earthshine.app to Applications.")))
   assert_eq(result.sidebar_label(), None)
   assert_false(result.sidebar_enabled())
   let (clicked, click_effect) = step(result, ActionClicked)
@@ -152,7 +152,7 @@ test "a broken package entry is loud even when the app asked" {
     effect,
     Some(
       NotifyError(
-        "MoonBit 365 0.2.0 is published but its package is unusable: url is not https",
+        "Earthshine 0.2.0 is published but its package is unusable: url is not https",
       ),
     ),
   )

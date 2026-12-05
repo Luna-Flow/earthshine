@@ -1,6 +1,6 @@
-# OpenSeek Agent
+# Earthshine Agent
 
-`moonbitlang/openseek/agent` is the native-only OpenSeek loop. It connects four
+`moonbitlang/openseek/agent` is the native-only Earthshine loop. It connects four
 lower-level packages:
 
 - `agent_session`: immutable conversation state and model-message projection;
@@ -25,7 +25,7 @@ The exported surface is small:
   api_key~,
   model=Deepseek(V4Pro),
   task="fix the tests",
-  system_prompt_text="You are an OpenSeek agent.",
+  system_prompt_text="You are an Earthshine agent.",
 )
 
 let persisted = @agent.run_turn_with_append(

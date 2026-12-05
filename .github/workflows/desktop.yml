@@ -136,7 +136,7 @@ jobs:
       - name: Run Desktop E2E tests
         working-directory: desktop/e2e
         env:
-          OPENSEEK_DESKTOP_BROWSER_BASE_URL: http://127.0.0.1:5175
+          EARTHSHINE_DESKTOP_BROWSER_BASE_URL: http://127.0.0.1:5175
         # Keep native compilation on the runner: the browser image has no C
         # development toolchain. Tests reuse this server over the host network.
         run: |
@@ -144,10 +144,10 @@ jobs:
           server_pid=$!
           trap 'kill -- "-$server_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 120 --retry-connrefused --retry-delay 1 \
-            --output /dev/null "$OPENSEEK_DESKTOP_BROWSER_BASE_URL/index.html"
+            --output /dev/null "$EARTHSHINE_DESKTOP_BROWSER_BASE_URL/index.html"
           docker run --rm --init --ipc=host --network host \
             --env CI=true \
-            --env OPENSEEK_DESKTOP_BROWSER_BASE_URL \
+            --env EARTHSHINE_DESKTOP_BROWSER_BASE_URL \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
             --workdir "$GITHUB_WORKSPACE/desktop/e2e" \
             "$PLAYWRIGHT_IMAGE" npm test

@@ -12,7 +12,7 @@ Browsers download the standalone HTML directly. Cancelling the
 save dialog keeps the export modal open. A file that was saved but could not be
 opened is reported as saved, with its path.
 
-Share uses the current client's OpenSeek account. If sign-in is required, the
+Share uses the current client's Earthshine account. If sign-in is required, the
 modal offers the existing sign-in flow; the user then clicks Share again.
 Local native Work captures and uploads in its host using that host's account.
 Remote Work first obtains a single upload grant with the client's account,

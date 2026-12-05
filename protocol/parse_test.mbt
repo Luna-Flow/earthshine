@@ -167,14 +167,14 @@ test "an older engine's session_started still decodes" {
   debug_inspect(
     decode(
       (
-        #|{"event":"session_started","session":"cli-1","session_root":".openseek"}
+        #|{"event":"session_started","session":"cli-1","session_root":".earthshine"}
       ),
     ),
     content=(
       #|Some(
       #|  SessionStarted(
       #|    session="cli-1",
-      #|    session_root=".openseek",
+      #|    session_root=".earthshine",
       #|    workspace_root=None,
       #|  ),
       #|)

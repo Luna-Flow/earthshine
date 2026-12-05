@@ -18,7 +18,7 @@ let reporting_child : String =
 /// with the report.
 #cfg(not(platform="windows"))
 async test "a session's subagent ends with a notice and a readable report" {
-  let root = @fs.tmpdir(prefix="openseek-agent-subagents-")
+  let root = @fs.tmpdir(prefix="earthshine-agent-subagents-")
   defer @fs.remove(root, recursive=true)
   @async.with_timeout(10000, () => {
     @async.with_task_group(group => {

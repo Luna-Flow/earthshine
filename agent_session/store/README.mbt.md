@@ -1,7 +1,7 @@
-# OpenSeek Agent Session Store
+# Earthshine Agent Session Store
 
 `moonbitlang/openseek/agent_session/store` is the native filesystem persistence
-layer for typed OpenSeek sessions. It wraps `agent_session.Session` with the
+layer for typed Earthshine sessions. It wraps `agent_session.Session` with the
 filesystem rules needed to save, resume, list, compact, and fork durable
 conversations.
 
@@ -41,7 +41,7 @@ lives inside the per-id directory and is never collected alongside the jsonl.
 The root API is small:
 
 ```mbt nocheck
-let store = @store.SessionStore(".openseek")
+let store = @store.SessionStore(".earthshine")
 
 store.create(session) // create or replace a complete session
 let session = store.load(@agent_session.SessionId("demo"))
@@ -97,7 +97,7 @@ must choose the id before loading.
 ```mbt check
 ///|
 async test "create and load a complete session" {
-  @vfs.with_tmpdir(prefix="openseek-store-readme-create-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-store-readme-create-", root => {
     let store = @store.SessionStore(root)
     let session = @agent_session.Session(
         SessionId("demo"),
@@ -148,7 +148,7 @@ Single text parts serialize as strings; other content serializes as arrays.
 ```mbt check
 ///|
 async test "append saves progress and load resumes it" {
-  @vfs.with_tmpdir(prefix="openseek-store-readme-append-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-store-readme-append-", root => {
     let store = @store.SessionStore(root)
     let session = @agent_session.Session(
       SessionId("demo"),
@@ -199,7 +199,7 @@ forking the log:
 ```mbt check
 ///|
 async test "append rejects a stale in-memory session" {
-  @vfs.with_tmpdir(prefix="openseek-store-readme-stale-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-store-readme-stale-", root => {
     let store = @store.SessionStore(root)
     let session = @agent_session.Session(
       SessionId("demo"),
@@ -235,7 +235,7 @@ events are skipped and the later summary message is used instead.
 ```mbt check
 ///|
 async test "compact appends a durable summary" {
-  @vfs.with_tmpdir(prefix="openseek-store-readme-compact-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-store-readme-compact-", root => {
     let store = @store.SessionStore(root)
     let session = @agent_session.Session(
         SessionId("demo"),
@@ -307,7 +307,7 @@ session and two forks to one new id cannot both succeed.
 ```mbt check
 ///|
 async test "fork continues from the last finished turn" {
-  @vfs.with_tmpdir(prefix="openseek-store-readme-fork-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-store-readme-fork-", root => {
     let store = @store.SessionStore(root)
     let session = @agent_session.Session(
         SessionId("demo"),
@@ -344,7 +344,7 @@ returns the newest loadable session id, skipping torn sessions.
 ```mbt check
 ///|
 async test "list sessions by id" {
-  @vfs.with_tmpdir(prefix="openseek-store-readme-list-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-store-readme-list-", root => {
     let store = @store.SessionStore(root)
 
     store.create(Session(SessionId("b"), system_prompt="system"))

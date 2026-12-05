@@ -1,8 +1,8 @@
 ///|
 async test "artifact directories isolate sessions and equal IDs in separate workspaces and survive reopen" {
   @vfs.with_tmpdir(root => {
-    let one = @store.SessionStore(root + "/project-one/.openseek")
-    let two = @store.SessionStore(root + "/project-two/.openseek")
+    let one = @store.SessionStore(root + "/project-one/.earthshine")
+    let two = @store.SessionStore(root + "/project-two/.earthshine")
     let id : @agent_session.SessionId = SessionId("same-id")
     let first = one.artifact_dir(id)
     let second = two.artifact_dir(id)

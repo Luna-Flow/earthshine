@@ -48,7 +48,7 @@ async fn harness(
   let root = match root {
     Some(root) => root
     None => {
-      let root = @fs.tmpdir(prefix="openseek-subagent-")
+      let root = @fs.tmpdir(prefix="earthshine-subagent-")
       group.add_defer(() => @fs.remove(root, recursive=true))
       root
     }

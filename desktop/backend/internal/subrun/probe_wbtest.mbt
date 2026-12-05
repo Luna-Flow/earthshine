@@ -12,7 +12,7 @@ fn record_path_of(root : String, session : String) -> String {
 /// A probe over a brand-new record holding only the store's header line —
 /// which the probe must read past without mistaking it for an item.
 async fn fresh_record(name : String) -> SubrunProbeState {
-  let root = @fs.realpath(@fs.tmpdir(prefix="openseek-subrun-probe-\{name}-"))
+  let root = @fs.realpath(@fs.tmpdir(prefix="earthshine-subrun-probe-\{name}-"))
   let session = "parent-sr-1"
   let path = record_path_of(root, session)
   @fsx.ensure_dir(@pathx.Path(path).dirname())
@@ -278,7 +278,7 @@ async test "activity walks a batch in the order it runs" {
 
 ///|
 async test "a record that does not exist yet is not an error" {
-  let root = @fs.realpath(@fs.tmpdir(prefix="openseek-subrun-probe-missing-"))
+  let root = @fs.realpath(@fs.tmpdir(prefix="earthshine-subrun-probe-missing-"))
   let state = {
     path: record_path_of(root, "parent-sr-9"),
     offset: 0,

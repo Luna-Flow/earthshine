@@ -22,31 +22,31 @@ fn main {
   }
   let windows = platform == "windows-x64"
   let suffix = if windows { ".exe" } else { "" }
-  let stage = @fs.tmpdir(prefix="openseek-package-")
+  let stage = @fs.tmpdir(prefix="earthshine-package-")
   defer @fs.rmdir(stage, recursive=true)
-  let name = "openseek-\{platform}"
+  let name = "earthshine-\{platform}"
   let root = "\{stage}/\{name}"
   @fs.mkdir("\{root}/bin", recursive=true)
   @fs.write_file(
-    "\{root}/bin/openseek\{suffix}",
+    "\{root}/bin/earthshine\{suffix}",
     @fs.read_file(
       "_build/native/release/build/moonbitlang/openseek/openseek.exe",
     ),
   )
   @fs.write_file(
-    "\{root}/bin/openseek-app-server\{suffix}",
+    "\{root}/bin/earthshine-app-server\{suffix}",
     @fs.read_file(
       "_build/native/release/build/openseek_desktop/backend/server/server.exe",
     ),
   )
   if !windows {
-    @fs.chmod("\{root}/bin/openseek", 0o755)
-    @fs.chmod("\{root}/bin/openseek-app-server", 0o755)
+    @fs.chmod("\{root}/bin/earthshine", 0o755)
+    @fs.chmod("\{root}/bin/earthshine-app-server", 0o755)
   }
   copy_tree("share", "\{root}/share")
   @fs.mkdir("\{root}/share/licenses", allow_exist=true)
   @fs.write_file(
-    "\{root}/share/licenses/OpenSeek-LICENSE",
+    "\{root}/share/licenses/Earthshine-LICENSE",
     @fs.read_file("LICENSE"),
   )
   @fs.mkdir(output, recursive=true, allow_exist=true)

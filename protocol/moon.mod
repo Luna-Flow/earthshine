@@ -8,6 +8,6 @@ repository = "https://github.com/moonbitlang/openseek"
 
 license = "Apache-2.0"
 
-description = "Typed engine event stream: the openseek serve stdout wire contract, rendered as text by openseek run."
+description = "Typed engine event stream: the earthshine serve stdout wire contract, rendered as text by earthshine run."
 
 warnings = "+implicit_impl_as_method+test_unqualified_package"

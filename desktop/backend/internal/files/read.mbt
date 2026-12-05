@@ -35,7 +35,7 @@ pub async fn materialize_semantic_selection(
     raise InvalidRequest("semantic selection is too large to materialize")
   }
   let root = @pathx.Absolute::parse_resource_path(payload.root)
-  let relative_dir = ".openseek/agent-context/semantic-search"
+  let relative_dir = ".earthshine/agent-context/semantic-search"
   let dir = root.join(relative_dir)
   @fs.mkdir(dir.to_string(), recursive=true) catch {
     // `recursive=true` only creates missing parents; an existing artifact
@@ -102,7 +102,7 @@ pub async fn materialize_semantic_selection(
 
 ///|
 async test "semantic selections materialize as bounded JSONL below the checkout" {
-  let dir = @fs.tmpdir(prefix="openseek-semantic-selection-")
+  let dir = @fs.tmpdir(prefix="earthshine-semantic-selection-")
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(@fs.realpath(dir))
     .to_absolute()
@@ -130,7 +130,7 @@ async test "semantic selections materialize as bounded JSONL below the checkout"
   })
   assert_eq(
     reply.path,
-    ".openseek/agent-context/semantic-search/semantic-search-8-3.jsonl",
+    ".earthshine/agent-context/semantic-search/semantic-search-8-3.jsonl",
   )
   assert_eq(reply.match_count, 1)
   assert_eq(reply.file_count, 1)
@@ -141,7 +141,7 @@ async test "semantic selections materialize as bounded JSONL below the checkout"
 
 ///|
 async test "semantic selection accepts an existing artifact directory" {
-  let dir = @fs.tmpdir(prefix="openseek-semantic-selection-existing-")
+  let dir = @fs.tmpdir(prefix="earthshine-semantic-selection-existing-")
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(@fs.realpath(dir))
     .to_absolute()
@@ -149,7 +149,7 @@ async test "semantic selection accepts an existing artifact directory" {
     .to_uri_path()
     .unwrap()
   let artifact_dir = @pathx.Path(dir).join(
-    ".openseek/agent-context/semantic-search",
+    ".earthshine/agent-context/semantic-search",
   )
   @fs.mkdir(artifact_dir.to_string(), recursive=true)
   @fs.write_text(
@@ -175,7 +175,7 @@ async test "semantic selection accepts an existing artifact directory" {
 
 ///|
 async test "semantic selection materialization rejects path-shaped ids" {
-  let dir = @fs.tmpdir(prefix="openseek-semantic-selection-invalid-")
+  let dir = @fs.tmpdir(prefix="earthshine-semantic-selection-invalid-")
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(@fs.realpath(dir))
     .to_absolute()
@@ -201,7 +201,7 @@ async test "semantic selection materialization rejects path-shaped ids" {
 
 ///|
 async test "semantic selection materialization never replaces an old snapshot" {
-  let dir = @fs.tmpdir(prefix="openseek-semantic-selection-retry-")
+  let dir = @fs.tmpdir(prefix="earthshine-semantic-selection-retry-")
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(@fs.realpath(dir))
     .to_absolute()
@@ -363,7 +363,7 @@ fn office_media_type(path : String) -> String? {
 
 ///|
 async test "PDF reads preserve bytes and use the document limit with or without an extension" {
-  let dir = @fs.tmpdir(prefix="openseek-read-pdf-")
+  let dir = @fs.tmpdir(prefix="earthshine-read-pdf-")
   defer @fs.remove(dir, recursive=true)
   let bytes = @utf8.encode("%PDF-1.7\n" + "x".repeat(MaxEditorFileBytes + 1))
   for name in ["report.PDF", "report-without-extension"] {

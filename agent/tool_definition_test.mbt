@@ -1,7 +1,7 @@
 ///|
 /// A turn built by `run_turn_with_append` offers `escalated` only when the
 /// caller hands it a channel — which is the plumbing best-of-N runs were
-/// missing. The since-removed `openseek run --concurrency N --approval always` parsed the flag,
+/// missing. The since-removed `earthshine run --concurrency N --approval always` parsed the flag,
 /// discarded it, and built every attempt's runtime without one, so the
 /// argument was never advertised and the option was silently inert.
 ///
@@ -33,7 +33,7 @@ async test "a turn advertises escalation exactly when it is given a channel" {
 ///|
 async test "registered remove uses approval without holding the shared file gate" {
   @async.with_timeout(5000, () => {
-    let dir = @fs.tmpdir(prefix="openseek-remove-approval-")
+    let dir = @fs.tmpdir(prefix="earthshine-remove-approval-")
     defer @fs.remove(dir, recursive=true)
     @async.with_task_group(group => {
       let registered : Ref[@agent_tool.Tools?] = Ref(None)

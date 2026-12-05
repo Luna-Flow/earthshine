@@ -3,6 +3,8 @@ dist/
 target/
 # The resource tree a package build stages here. Anchored: other directories
 # of this name are source.
+/earthshine/
+# Staging root of builds before the Earthshine rename.
 /seekmoon/
 .ninja_log
 .ninja_deps

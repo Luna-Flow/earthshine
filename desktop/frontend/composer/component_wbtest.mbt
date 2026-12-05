@@ -1335,7 +1335,7 @@ test "expiring an inline notice clears only its matching feedback or image warni
 }
 
 ///|
-test "MoonBit 365 privacy notice renders across locales and scopes its actions to the composer identity" {
+test "Earthshine privacy notice renders across locales and scopes its actions to the composer identity" {
   let input = Input::fixture("")
   let locales : Array[@i18n.Locale] = [
     English,

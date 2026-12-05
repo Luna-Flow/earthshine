@@ -1,6 +1,6 @@
-# SeekMoon
+# Earthshine
 
-A [Proton](https://github.com/moonbit-community/proton) + [Rabbita](https://mooncakes.io/docs/moonbit-community/rabbita) desktop client for the OpenSeek agent, written in MoonBit.
+A [Proton](https://github.com/moonbit-community/proton) + [Rabbita](https://mooncakes.io/docs/moonbit-community/rabbita) desktop client for the Earthshine agent, written in MoonBit.
 
 The native side is two modules. `backend` is a library and `app` is the
 executable that hosts it:
@@ -45,13 +45,13 @@ the frontend workspace member separately and consumes its generated bundle.
 ## Importing conversations
 
 The **⋯** button at the left of the top-right controls opens an **Export and import** menu. **Export** opens
-the existing sharing/download dialog; **Import** accepts an OpenSeek conversation
-export `.json` file or an OpenSeek share URL. The imported conversation opens in
+the existing sharing/download dialog; **Import** accepts an Earthshine conversation
+export `.json` file or an Earthshine share URL. The imported conversation opens in
 the normal chat view and appears in the sidebar under the current project or
 worktree. From an unplaced chat, Desktop creates a chat workspace. Imports persist
 across restarts, including exported subruns, and repeated imports get new ids.
 
-Imported conversations are ordinary writable sessions under `.openseek/sessions`.
+Imported conversations are ordinary writable sessions under `.earthshine/sessions`.
 They support continuing, editing, forking, renaming and archiving through the
 existing session APIs. The imported system prompt and historical messages are
 preserved; original workspace files, processes and filesystem attachments are not
@@ -63,7 +63,7 @@ report an error and retain the link for retry.
 
 ## Sessions and streaming
 
-Each conversation is served by one persistent `openseek serve` engine
+Each conversation is served by one persistent `earthshine serve` engine
 process: the host spawns it on the conversation's first prompt and then talks
 to it over stdio (`{"command": "prompt"|"cancel", ...}` JSONL in, the usual
 event stream out). Because the process spans turns, stateful tools survive
@@ -89,21 +89,21 @@ with every `start`, so the conversation survives the engine process and the
 app. The sidebar's **New chat** button rotates to a fresh id — usable at any
 time; a conversation that is still running keeps going in the background.
 Sessions are stored under the `session_root` start-payload field, falling back
-to `~/.openseek` (absolute, so a packaged app whose working directory is `/`
+to `~/.earthshine` (absolute, so a packaged app whose working directory is `/`
 still works). They are interoperable with the CLI/TUI stores: resume one with
-`openseek_tui --session-root ~/.openseek --session <id>`.
+`openseek_tui --session-root ~/.earthshine --session <id>`.
 
 Each conversation also gets its own workspace directory, used as the engine's
-working directory: `Documents/OpenSeek/<session-id>` (Documents as the
+working directory: `Documents/Earthshine/<session-id>` (Documents as the
 platform defines it — the Windows known folder, which OneDrive may relocate,
-or the XDG documents folder on Linux; `~/OpenSeek/…` when no Documents folder
+or the XDG documents folder on Linux; `~/Earthshine/…` when no Documents folder
 exists). The path is
 derived from the session id alone — and desktop ids embed their creation
 date, so a name-sorted listing reads chronologically — so resuming a
 conversation returns to the same directory without recording it anywhere. The
 directory is created on the conversation's first prompt, and the topbar
 tooltip shows it next to the session id. Session event logs are app data and
-stay under `~/.openseek`; the workspace holds only what the agent writes.
+stay under `~/.earthshine`; the workspace holds only what the agent writes.
 
 The sidebar lists every durable session in the store, newest first, titled by
 the first user message (the host shells out to the bundled engine's
@@ -133,7 +133,7 @@ response's usage, a tool result, or the next step). It leaves the
 current model step and all durable rows untouched; the retry notice is live
 state and is not written to `session.jsonl`.
 
-After a successful OpenSeek turn leaves the engine idle, it generates and saves
+After a successful Earthshine turn leaves the engine idle, it generates and saves
 one next-message prediction. The host broadcasts the completed result as
 `agent.prediction` to all local and relay clients. Frontends do not request or
 cancel predictions: an empty composer displays the matching suggestion, Tab
@@ -164,7 +164,7 @@ the composer.
 ## Conversation overview
 
 The titlebar's overview control shows or hides a column of cards about the
-OpenSeek conversation on screen. **Changes** lists the current checkout and
+Earthshine conversation on screen. **Changes** lists the current checkout and
 attached pull requests and branches. **Background tasks** shows the
 conversation's background jobs and subagents.
 Showing it is a window preference kept across conversations and launches.
@@ -212,8 +212,8 @@ API's `readme`. This client requires the standalone skills API and must ship
 with that server update; the old module/package catalog is not supported.
 Installing a skill downloads its documentation archive, verifies the registry-provided sha256 digest, and
 writes `SKILL.md`, companion files, and a `.mooncakes.json` provenance marker to
-`<slug>/` in the engine's global skills library (`OPENSEEK_GLOBAL_SKILLS_DIR`,
-defaulting to `~/.openseek/skills`). Installation uses documentation only; tools
+`<slug>/` in the engine's global skills library (`EARTHSHINE_GLOBAL_SKILLS_DIR`,
+defaulting to `~/.earthshine/skills`). Installation uses documentation only; tools
 mentioned in a playbook are resolved separately when the agent uses them. The engine
 advertises the library in the system prompt of every **new** session — so
 installed skills apply to new chats, and to the CLI/TUI as well, since the
@@ -260,11 +260,11 @@ In the desktop app, **Settings → Connectors** manages OAuth authorization
 for connectors provided by installed skills.
 
 The agent can use tools from [MCP](https://modelcontextprotocol.io) servers
-listed in `~/.openseek/mcp.json`, the `{"mcpServers": {...}}` shape described
+listed in `~/.earthshine/mcp.json`, the `{"mcpServers": {...}}` shape described
 in the repository README. The user file is created and edited by hand. When no
-user file exists, `OPENSEEK_MCP_CONFIG` from the launching environment applies.
-The host also bundles a `seekmoon` skill under `seekmoon/skills/seekmoon/` in
-its application resources. The bundled `seekmoon/skills` directory is handed
+user file exists, `EARTHSHINE_MCP_CONFIG` from the launching environment applies.
+The host also bundles a `seekmoon` skill under `earthshine/skills/seekmoon/` in
+its application resources. The bundled `earthshine/skills` directory is handed
 to each engine through `--skills-dir` and read directly without a runtime copy. Its
 `SKILL.md` describes the host tools, and its `mcp.json` reaches the host through
 the conversation's grant using environment-variable placeholders. The user
@@ -294,7 +294,7 @@ read this file — Codex takes its MCP servers from its own `config.toml`.
 
 ### The app's own tools
 
-The app offers browser tools and session artifacts to the OpenSeek agents
+The app offers browser tools and session artifacts to the Earthshine agents
 it runs. An agent works with the Browser tabs of its own conversation:
 `browser_tabs` lists them, `browser_open` opens a new one on an address, and
 `browser_navigate` loads an address in one, steps back or forward in its
@@ -306,15 +306,15 @@ snapshot once the page has settled, and `browser_screenshot` takes a JPEG of
 what a tab shows. The engine connects directly to the host over MCP
 Streamable HTTP and registers these tools automatically, including for scheduled
 runs. No user configuration is required. To customize the host entry, put an
-override like this in `~/.openseek/mcp.json`:
+override like this in `~/.earthshine/mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "seekmoon": {
-      "url": "${OPENSEEK_DESKTOP_TOOLS_URL}",
+      "url": "${EARTHSHINE_DESKTOP_TOOLS_URL}",
       "headers": {
-        "Authorization": "Bearer ${OPENSEEK_DESKTOP_TOOLS_TOKEN}"
+        "Authorization": "Bearer ${EARTHSHINE_DESKTOP_TOOLS_TOKEN}"
       }
     }
   }
@@ -337,7 +337,7 @@ available groups. See the [host MCP reference](backend/mcp/README.md).
 
 ### Attach pull requests and remote branches
 
-With the host MCP entry configured, an OpenSeek agent can attach PR and
+With the host MCP entry configured, an Earthshine agent can attach PR and
 remote branch URLs to its current conversation:
 
 - `artifacts_list({})` reads the saved `{ "artifacts": [{ "type": "pull_request", "url": "…" }] }` list.
@@ -356,14 +356,14 @@ clear, or replace the list. Unpublished local branches cannot be attached by nam
 
 Artifacts are stored in `artifacts.json` beside the transcript, survive
 restart, and follow the conversation through archive and restore. This
-feature applies to OpenSeek conversations; the Codex MCP configuration is
+feature applies to Earthshine conversations; the Codex MCP configuration is
 unchanged. Authenticated frontend clients can list and remove artifacts
 through the separate
 [session protocol commands](../docs/remote-protocol.md#session-artifacts).
 
 ## API endpoint
 
-SeekMoon is bring-your-own-key: there is no hosted chat proxy, so requests
+Earthshine is bring-your-own-key: there is no hosted chat proxy, so requests
 go straight from the machine running the host to the configured provider,
 billed to that account. The default, **DeepSeek official**, sends requests
 to `api.deepseek.com` with your own key; the engine also falls back to the
@@ -404,7 +404,7 @@ that model ID against the Custom endpoint.
 models saved for the Custom URL provider slot. Each entry names its wire `id`,
 optional display `label`, and `context_window` (default 1,000,000, allowed
 range 1,024 to 10,000,000). `settings.status` returns the saved entries in
-order, and the host exports a saved model's window as `OPENSEEK_CONTEXT_WINDOW`
+order, and the host exports a saved model's window as `EARTHSHINE_CONTEXT_WINDOW`
 when running under the Custom provider (built-in providers keep the engine's
 built-in table).
 
@@ -417,7 +417,7 @@ Existing base URLs are also normalized when resolving a run's endpoint.
 While no usable endpoint is configured, an API-setup modal opens
 over the chat (the Settings page's API section lifted out of the page) and
 the composer keeps Send disabled, with a notice saying why. The host passes
-a custom endpoint to the engine as `OPENSEEK_API_URL`, substituting a
+a custom endpoint to the engine as `EARTHSHINE_API_URL`, substituting a
 placeholder key when it is configured without one (the engine insists on a
 non-empty key). Changing the endpoint mid-conversation retires that
 conversation's engine process on the next prompt.
@@ -425,12 +425,12 @@ conversation's engine process on the next prompt.
 ## Updates
 
 Windows users moving from a version without in-app updates install the latest
-`MoonBit365-windows-x64-setup.exe` manually once. Close the running desktop
+`Earthshine-windows-x64-setup.exe` manually once. Close the running desktop
 before starting setup. The installer keeps the desktop data at its existing
 path so threads and linked Git worktrees retain their absolute paths. When
 the old installation shares that path, setup installs the program under
-`%LOCALAPPDATA%\Programs\MoonBit365`. For an existing custom installation,
-setup puts the program in a dedicated `MoonBit365` subdirectory. Files the
+`%LOCALAPPDATA%\Programs\Earthshine`. For an existing custom installation,
+setup puts the program in a dedicated `Earthshine` subdirectory. Files the
 user saved beside the old executable stay in place through future updates.
 
 The installed Windows app checks the signed `windows-update.json` and
@@ -446,7 +446,7 @@ private key. The Windows installer acceptance workflow generates a separate
 key for its two test packages.
 
 On macOS, after the webview connects, the host fetches the hosted release manifest
-(`/desktop/releases/latest.json` on the SeekMoon relay origin, see
+(`/desktop/releases/latest.json` on the Cloud relay origin, see
 `internal/version` for the version it compares against) in the background.
 When the manifest lists a `macos-arm64` package and the running
 bundle is Developer ID signed, the host downloads the zip, checks its
@@ -503,7 +503,7 @@ with page navigation, zoom, fit to width, rotation, search, and password prompts
 In Word and PDF previews, the **Page thumbnails** toolbar button opens a
 collapsible page navigator, initially closed. Click a thumbnail to jump to its
 page; the highlight follows document scrolling. Office Viewer provides preview
-generation, page synchronization, navigation, caching, and cleanup. OpenSeek owns its
+generation, page synchronization, navigation, caching, and cleanup. Earthshine owns its
 container and open/closed state. The navigator floats over narrow previews, and
 supports arrow keys, Home, and End for page navigation.
 The Office/PDF controls and password prompts follow the application's language
@@ -540,7 +540,7 @@ The composer's **Attach files** action also accepts PDF, DOCX, and XLSX files
 (up to 20 MiB), including clipboard and drop input. A native file already in
 the conversation's workspace becomes a file reference immediately. Otherwise,
 the composer asks before copying the original into
-`.openseek/attachments/<id>/<filename>`; cancelling writes nothing, and the
+`.earthshine/attachments/<id>/<filename>`; cancelling writes nothing, and the
 source file is retained. Browser and remote attachments upload their bytes
 after the same confirmation. Imported files are present before sending and
 carried into a new task worktree when necessary. Click a file reference to
@@ -581,13 +581,13 @@ What still needs preparing, beyond the MoonBit packages:
   package ships `libproton` for each platform but not CEF, so the first native
   build assembles a runtime from the two — see "Run during development" below.
 - The shared build program stages web files, the engine, licenses, and the
-  MoonBit seed below `seekmoon/`. Packaged code asks Proton for its resource
+  MoonBit seed below `earthshine/`. Packaged code asks Proton for its resource
   directory and resolves only this fixed relative tree.
 
 ## Build
 
 Moon compiles programs, one sequential Node program assembles browser assets
-and stages `seekmoon/`, and Proton owns the final package. Check the shared
+and stages `earthshine/`, and Proton owns the final package. Check the shared
 program and all Moon compatibility entries with:
 
 ```sh
@@ -603,7 +603,7 @@ validation limits.
 Release builds use a single instance per application identity so Proton can
 persist the browser profile, including localStorage preferences such as theme
 and font size. A second launch activates the existing window. Pass
-`--no-single-instance` (or `OPENSEEK_DESKTOP_SINGLE_INSTANCE=0`) to use a
+`--no-single-instance` (or `EARTHSHINE_DESKTOP_SINGLE_INSTANCE=0`) to use a
 temporary profile instead. Development builds keep temporary profiles by
 design, including when `--single-instance` is passed. Account and engine
 settings remain host-owned files.
@@ -676,18 +676,18 @@ only one part of the contract: runtime lookup, child-process and integrated
 terminal `PATH`, licensing, signing, platform dependencies, and installed
 package smoke tests must move together.
 
-Codex conversations appear beside OpenSeek conversations in the Desktop's
+Codex conversations appear beside Earthshine conversations in the Desktop's
 global left sidebar; selecting one uses the same main transcript/composer area,
 backed by Codex's `app-server` mode and an isolated `CODEX_HOME` under the
-app's per-user runtime directory (`~/Library/Application Support/SeekMoon/codex`
-on macOS, `%LOCALAPPDATA%\SeekMoon\codex` on Windows,
-`$XDG_DATA_HOME/SeekMoon/codex` on Linux). The Desktop never touches the
+app's per-user runtime directory (`~/Library/Application Support/Earthshine/codex`
+on macOS, `%LOCALAPPDATA%\Earthshine\codex` on Windows,
+`$XDG_DATA_HOME/Earthshine/codex` on Linux). The Desktop never touches the
 CLI's `~/.codex`: Codex account, config, threads, and worktrees in the Desktop
 are separate from the CLI, and the first run requires a Desktop-side sign-in.
-OpenSeek does not bundle the Codex CLI or store its credentials.
+Earthshine does not bundle the Codex CLI or store its credentials.
 Both packaged and unbundled hosts resolve `codex` from the login-shell `PATH`;
 when it is unavailable, the Codex section reports that status without affecting
-OpenSeek conversations. See
+Earthshine conversations. See
 [`docs/codex-app-server.md`](../docs/codex-app-server.md) for the process,
 protocol, approval, and packaging contract.
 
@@ -701,7 +701,7 @@ moon run package/windows
 ```
 
 The shared build program builds and verifies the application inputs under
-`desktop/seekmoon/`, then calls Proton once to create the portable application,
+`desktop/earthshine/`, then calls Proton once to create the portable application,
 ZIP, and NSIS outputs under `desktop/dist/`. Proton owns the CEF/runtime files,
 package metadata, portable layout, compression, installer layout, and Windows
 signing targets. Pass `--release` for optimized MoonBit artifacts. `--target`
@@ -727,7 +727,7 @@ packaged engine copy to the GUI subsystem; Proton performs the final package
 work.
 
 Inside every Windows output, application-owned resources have one fixed path:
-`Resources/seekmoon/`, independent of machine and package format.
+`Resources/earthshine/`, independent of machine and package format.
 
 ## Package (macOS)
 
@@ -753,10 +753,10 @@ moon run package/macos -- --release --no-open --target dmg
 moon run package/macos -- --release --no-open --target zip
 ```
 
-- `dist/MoonBit365.dmg` is for first-time installation. It
+- `dist/Earthshine.dmg` is for first-time installation. It
   contains the app and an `/Applications` shortcut so users can install by
   dragging the app into Applications.
-- `dist/MoonBit365.app.zip` carries the same app for in-app
+- `dist/Earthshine.app.zip` carries the same app for in-app
   updates.
 
 `--target` is the compatible repeatable package option. The `dmg` and `zip`
@@ -792,7 +792,7 @@ ad-hoc signed. Such outputs are not intended for distribution.
 
 ## Package (Linux)
 
-The shared build program builds and verifies the same `seekmoon/` input tree,
+The shared build program builds and verifies the same `earthshine/` input tree,
 then asks Proton to create the AppDir, CEF/runtime layout, launcher, RPATH, metadata, and
 final AppImage under `desktop/dist/`. Build debug artifacts with:
 

@@ -1,6 +1,6 @@
 # `run` requests and results (v1)
 
-`openseek run --result-file PATH TASK` writes one JSON object to `PATH` saying
+`earthshine run --result-file PATH TASK` writes one JSON object to `PATH` saying
 how the run ended. It is the one authoritative result of a run: stdout is the
 answer as text for a human, stderr is progress, and neither is meant to be
 parsed. A parent that needs live progress reads the run's session log instead.
@@ -70,7 +70,7 @@ names one, the two must agree. `--kind` needs `--input-format json`, and a
 task on the command line cannot be combined with it.
 
 The step ceiling is, in order: an explicit `--max-steps`, else the request's
-`limits.max_steps`, else `OPENSEEK_MAX_STEPS`, else the preset's default (a
+`limits.max_steps`, else `EARTHSHINE_MAX_STEPS`, else the preset's default (a
 general run has none).
 
 A preset always starts a new session: `--session` must name one that does not
@@ -92,7 +92,7 @@ one ends `no_report`.
 A managed run is a delegated run, and it delegates no further: its `mbtx`
 snippets get no workflow handoff (they see an empty `WORKFLOW_HOST`), and
 `--review-gate` is refused. It also refuses every escalation: an inherited
-`OPENSEEK_APPROVAL` does not apply, and `--approval` other than `never` is
+`EARTHSHINE_APPROVAL` does not apply, and `--approval` other than `never` is
 refused. One launched from a hosted workflow must carry
 its reserved `--session`.
 
@@ -122,7 +122,7 @@ anything after that prefix is the snippet's, and the run cannot trust it:
   new session; it never appends to an existing one.
 
 Only one managed general run may work in a workspace at a time. It holds a
-lock on `<workspace>/.openseek/general-child.lock` for as long as it runs; a
+lock on `<workspace>/.earthshine/general-child.lock` for as long as it runs; a
 second is refused with a `failed` result. The lock is released with its
 process, even when that process crashes. A parallel writer should be a
 `worker` preset, which gets its own git worktree.

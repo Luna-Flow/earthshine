@@ -799,7 +799,7 @@ async fn move_session_record(
 /// default workspace it attaches lands in its own temporary tree instead of
 /// the developer's real one.
 ///
-/// The other ambient variable the tests touch, `OPENSEEK_API_URL`, needs no
+/// The other ambient variable the tests touch, `EARTHSHINE_API_URL`, needs no
 /// lock: the host always writes it explicitly into a child's environment, so
 /// nothing reads the ambient value except the test that set it.
 let ambient_env_test_lock : @async.Mutex = Mutex()
@@ -837,11 +837,11 @@ async test "archive refuses a durable record while the pump is stopped" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-stopped-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-stopped-")
   defer @fs.remove(dir, recursive=true)
   @sys.set_env_var("HOME", dir + "/global")
   ignore(attach_run_workspace(Path(dir)))
-  let store = dir + "/ws/.openseek"
+  let store = dir + "/ws/.earthshine"
   @fsx.ensure_dir(Path(store + "/sessions/s-stopped"))
   let manager = new_engine_manager("unused")
   let committed = Ref(false)
@@ -869,7 +869,7 @@ async test "archive publishes its move before a cancelled listing reply" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-commit-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-commit-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   // The listing this test cancels is per registered workspace, so the
@@ -877,7 +877,7 @@ async test "archive publishes its move before a cancelled listing reply" {
   // registry that `attach_run_workspace` writes.
   @sys.set_env_var("HOME", root.join("global").to_string())
   ignore(attach_run_workspace(root))
-  let store = root.join("ws/.openseek")
+  let store = root.join("ws/.earthshine")
   @fsx.ensure_dir(store.join("sessions/s-commit"))
   let manager = new_engine_manager("unused")
   manager.pump = Serving(sessions=Map([]))
@@ -917,11 +917,11 @@ async test "archive and restore move a subagent session family together" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-family-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-family-")
   defer @fs.remove(dir, recursive=true)
   @sys.set_env_var("HOME", dir + "/global")
   ignore(attach_run_workspace(Path(dir)))
-  let store = dir + "/ws/.openseek"
+  let store = dir + "/ws/.earthshine"
   let live = store + "/sessions/"
   let archived = store + "/archived/sessions/"
   let family = ["chat", "chat-sr-1", "chat-sr-1-sr-3", "chat-sr-2"]
@@ -978,10 +978,10 @@ async test "permanent deletion removes one archived session family only" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-delete-family-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-delete-family-")
   defer @fs.remove(dir, recursive=true)
   let home = dir + "/home"
-  let global_root = home + "/.openseek"
+  let global_root = home + "/.earthshine"
   let workspace = dir + "/workspace"
   @sys.set_env_var("HOME", home)
   @fsx.ensure_dir(Path(global_root))
@@ -990,7 +990,7 @@ async test "permanent deletion removes one archived session family only" {
     ({ "workspaces": [workspace] } : Json).stringify(),
     create_mode=CreateOrTruncate,
   )
-  let store = workspace + "/.openseek"
+  let store = workspace + "/.earthshine"
   let archived = store + "/archived/sessions/"
   let family = ["chat", "chat-sr-1", "chat-sr-1-sr-2", "chat-sr-4"]
   for session_id in family {
@@ -1029,15 +1029,15 @@ async test "permanent deletion uses the selected archived store" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-delete-selected-store-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-delete-selected-store-")
   defer @fs.remove(dir, recursive=true)
   let home = dir + "/home"
-  let global_root = home + "/.openseek"
+  let global_root = home + "/.earthshine"
   let workspace = dir + "/workspace"
   @sys.set_env_var("HOME", home)
   @fsx.ensure_dir(Path(global_root + "/sessions/chat"))
   @fsx.ensure_dir(Path(global_root + "/archived/sessions/chat"))
-  @fsx.ensure_dir(Path(workspace + "/.openseek/archived/sessions/chat"))
+  @fsx.ensure_dir(Path(workspace + "/.earthshine/archived/sessions/chat"))
   @fs.write_text(
     global_root + "/workspaces.json",
     ({ "workspaces": [workspace] } : Json).stringify(),
@@ -1055,7 +1055,7 @@ async test "permanent deletion uses the selected archived store" {
   assert_true(@fsx.is_dir(Path(global_root + "/sessions/chat")))
   assert_true(@fsx.is_dir(Path(global_root + "/archived/sessions/chat")))
   assert_false(
-    @fsx.exists(Path(workspace + "/.openseek/archived/sessions/chat")),
+    @fsx.exists(Path(workspace + "/.earthshine/archived/sessions/chat")),
   )
   assert_eq(deleted_workspaces, [workspace_token])
 }
@@ -1067,15 +1067,15 @@ async test "permanent deletion refuses a live twin in the selected store" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-delete-live-twin-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-delete-live-twin-")
   defer @fs.remove(dir, recursive=true)
   let home = dir + "/home"
-  let global_root = home + "/.openseek"
+  let global_root = home + "/.earthshine"
   let workspace = dir + "/workspace"
   @sys.set_env_var("HOME", home)
   @fsx.ensure_dir(Path(global_root))
-  @fsx.ensure_dir(Path(workspace + "/.openseek/sessions/chat"))
-  @fsx.ensure_dir(Path(workspace + "/.openseek/archived/sessions/chat"))
+  @fsx.ensure_dir(Path(workspace + "/.earthshine/sessions/chat"))
+  @fsx.ensure_dir(Path(workspace + "/.earthshine/archived/sessions/chat"))
   @fs.write_text(
     global_root + "/workspaces.json",
     ({ "workspaces": [workspace] } : Json).stringify(),
@@ -1096,9 +1096,9 @@ async test "permanent deletion refuses a live twin in the selected store" {
     error => "\{error}"
   }
   assert_true(detail.contains("live record"))
-  assert_true(@fsx.is_dir(Path(workspace + "/.openseek/sessions/chat")))
+  assert_true(@fsx.is_dir(Path(workspace + "/.earthshine/sessions/chat")))
   assert_true(
-    @fsx.is_dir(Path(workspace + "/.openseek/archived/sessions/chat")),
+    @fsx.is_dir(Path(workspace + "/.earthshine/archived/sessions/chat")),
   )
 }
 
@@ -1109,11 +1109,11 @@ async test "startup sweep erases condemned records" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-delete-sweep-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-delete-sweep-")
   defer @fs.remove(dir, recursive=true)
   @sys.set_env_var("HOME", dir + "/global")
   ignore(attach_run_workspace(Path(dir)))
-  let store = dir + "/ws/.openseek"
+  let store = dir + "/ws/.earthshine"
   // A leading dot is a valid session id; the sweep must include hidden
   // entries instead of silently stranding this leftover.
   @fsx.ensure_dir(Path(store + "/archived/deleting/.chat/events"))
@@ -1133,14 +1133,16 @@ async test "selected archived store is revalidated after detachment" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-delete-detached-selection-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-delete-detached-selection-")
   defer @fs.remove(dir, recursive=true)
   let home = dir + "/home"
-  let global_root = home + "/.openseek"
+  let global_root = home + "/.earthshine"
   let workspace = @pathx.Path(dir + "/workspace").resolve()
   @sys.set_env_var("HOME", home)
   @fsx.ensure_dir(Path(global_root))
-  @fsx.ensure_dir(workspace.join(".openseek/archived/sessions/chat").to_path())
+  @fsx.ensure_dir(
+    workspace.join(".earthshine/archived/sessions/chat").to_path(),
+  )
   @fs.write_text(
     global_root + "/workspaces.json",
     ({ "workspaces": [workspace.to_string()] } : Json).stringify(),
@@ -1165,7 +1167,7 @@ async test "selected archived store is revalidated after detachment" {
   }
   assert_true(detail.contains("not a registered workspace"))
   assert_true(
-    @fsx.is_dir(workspace.join(".openseek/archived/sessions/chat").to_path()),
+    @fsx.is_dir(workspace.join(".earthshine/archived/sessions/chat").to_path()),
   )
 }
 
@@ -1176,11 +1178,11 @@ async test "a claimed child prevents a partial family archive" {
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
   defer restore_home_env(previous)
-  let dir = @fs.tmpdir(prefix="openseek-archive-family-busy-")
+  let dir = @fs.tmpdir(prefix="earthshine-archive-family-busy-")
   defer @fs.remove(dir, recursive=true)
   @sys.set_env_var("HOME", dir + "/global")
   ignore(attach_run_workspace(Path(dir)))
-  let store = dir + "/ws/.openseek"
+  let store = dir + "/ws/.earthshine"
   @fsx.ensure_dir(Path(store + "/sessions/chat"))
   @fsx.ensure_dir(Path(store + "/sessions/chat-sr-1"))
   let manager = new_engine_manager("unused")

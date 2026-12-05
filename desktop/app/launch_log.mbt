@@ -15,7 +15,7 @@ async fn launch_logger(executable : String) -> Unit {
   // Proton's native shutdown path can run from `atexit`, after MoonBit has
   // already left the app pump. Give it the same append-only JSONL sink so a
   // missing MoonBit "end" record and the native CEF state can be correlated.
-  @env.set_env_var("OPENSEEK_DESKTOP_LOG", path)
+  @env.set_env_var("EARTHSHINE_DESKTOP_LOG", path)
   @xlog.global().set_handler(@xlog.File(path))
   @xlog.global().set_level(Debug)
 }

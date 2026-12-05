@@ -16,7 +16,7 @@
 #include <shlobj.h>
 
 #if !defined(_MSC_VER)
-#error "SeekMoon's Windows desktop host requires an MSVC-compatible compiler"
+#error "Earthshine's Windows desktop host requires an MSVC-compatible compiler"
 #endif
 
 #pragma comment(lib, "shell32.lib")

@@ -1,4 +1,4 @@
-// The provider balance or MoonBit 365 proxy quota of the focused host's
+// The provider balance or Cloud proxy quota of the focused host's
 // configured credential. Credentials never leave the host, so the host queries
 // the provider (`settings.balance`) and the page mirrors the answer in
 // Settings and warns in the composer when funds or quota are low or exhausted.
@@ -78,7 +78,7 @@ fn Model::api_balance_queryable(self : Model) -> Bool {
 }
 
 ///|
-/// Ask the focused host for its provider balance or MoonBit 365 quota.
+/// Ask the focused host for its provider balance or Cloud quota.
 /// `force` re-asks for an already-queried revision (manual Refresh or after a
 /// finished run that just spent from the balance/quota).
 fn Model::refresh_api_balance(
@@ -315,7 +315,7 @@ priv struct LowHeadroom {
 }
 
 ///|
-/// The composer's warning for a MoonBit 365 proxy quota, if one is due.
+/// The composer's warning for a Cloud proxy quota, if one is due.
 /// Checks access, available credits, and longest-lived spending caps first
 /// (Credits -> Total -> Monthly -> Weekly -> FiveHour), matching
 /// `openseek-api`'s admission order.

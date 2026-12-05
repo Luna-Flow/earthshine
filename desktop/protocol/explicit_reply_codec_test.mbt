@@ -55,7 +55,7 @@ test "session groups codec preserves row tolerance inside strict envelopes" {
       {
         "workspace": "/work/demo",
         "name": "Demo",
-        "session_root": "/work/demo/.openseek",
+        "session_root": "/work/demo/.earthshine",
         "error": "",
         "sessions": [
           { "id": "s1", "title": null, "updated_at_ms": "old" },
@@ -81,7 +81,7 @@ test "session groups codec preserves row tolerance inside strict envelopes" {
       {
         "workspace": "/work/demo",
         "name": "Demo",
-        "session_root": "/work/demo/.openseek",
+        "session_root": "/work/demo/.earthshine",
         "error": "",
         "sessions": [
           { "id": "s1" },

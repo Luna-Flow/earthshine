@@ -2,7 +2,7 @@
 /// A store root with `session`'s directory already in place, plus the path its
 /// record belongs at.
 async fn record_fixture(session : String) -> (@pathx.Absolute, @pathx.Path) {
-  let dir = @fs.tmpdir(prefix="openseek-record-")
+  let dir = @fs.tmpdir(prefix="earthshine-record-")
   let root : @pathx.Absolute = @pathx.Path(dir + "/root").resolve()
   let path = @session_record.record_path(root, session)
   @fsx.ensure_dir(path.dirname())
@@ -203,7 +203,7 @@ async test "an event line longer than one read is folded in whole" {
 
 ///|
 async test "a lock that cannot be taken is a failure, not an unlocked read" {
-  let dir = @fs.tmpdir(prefix="openseek-record-lock-")
+  let dir = @fs.tmpdir(prefix="earthshine-record-lock-")
   let root : @pathx.Absolute = @pathx.Path(dir + "/root").resolve()
   // The session's own directory is a regular file, so opening anything beneath
   // it raises ENOTDIR — a failure that is not "no lock file yet", and so must

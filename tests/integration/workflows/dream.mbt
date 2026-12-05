@@ -80,8 +80,8 @@ async fn verify_dream(root : String, temp : String) -> Unit {
       "bad-json", "bad-slug", "over-budget",
     ] {
     let ws = temp + "/dream-ws-" + mode
-    let sess_dir = ws + "/.openseek/sessions/sess-1"
-    let topics_dir = ws + "/.openseek/memory/topics"
+    let sess_dir = ws + "/.earthshine/sessions/sess-1"
+    let topics_dir = ws + "/.earthshine/memory/topics"
     @fs.mkdir(sess_dir, recursive=true)
     @fs.mkdir(topics_dir, recursive=true)
     write(topics_dir + "/obsolete.md", "# Old\n")
@@ -121,19 +121,19 @@ async fn verify_dream(root : String, temp : String) -> Unit {
           output.contains("memory=1 topics=1 pruned=1 skills=1"),
           msg=output,
         )
-        let index = @fs.read_text(ws + "/.openseek/memory/MEMORY.md")
+        let index = @fs.read_text(ws + "/.earthshine/memory/MEMORY.md")
         assert_true(index.contains("topics/testing.md"), msg=index)
-        assert_true(@fs.exists(ws + "/.openseek/memory/topics/testing.md"))
-        assert_false(@fs.exists(ws + "/.openseek/memory/topics/obsolete.md"))
+        assert_true(@fs.exists(ws + "/.earthshine/memory/topics/testing.md"))
+        assert_false(@fs.exists(ws + "/.earthshine/memory/topics/obsolete.md"))
         let skill = @fs.read_text(
-          ws + "/.openseek/memory/skills/fast-native-check/SKILL.md",
+          ws + "/.earthshine/memory/skills/fast-native-check/SKILL.md",
         )
         assert_true(
           skill.has_prefix("---\nname: \"fast-native-check\""),
           msg=skill,
         )
-        assert_false(@fs.exists(ws + "/.openseek/skills"))
-        assert_true(@fs.exists(ws + "/.openseek/dream-state.json"))
+        assert_false(@fs.exists(ws + "/.earthshine/skills"))
+        assert_true(@fs.exists(ws + "/.earthshine/dream-state.json"))
         // Second run with no new sessions is an instant up-to-date no-op (0 subagents).
         let second_host = fake_host("dream", "apply")
         let (code2, out2) = run_against(Some(second_host), artifact, [], cwd=ws)
@@ -144,15 +144,17 @@ async fn verify_dream(root : String, temp : String) -> Unit {
       "dry-run" => {
         assert_eq(host.starts.length(), 1)
         assert_true(output.contains("dry-run"), msg=output)
-        assert_false(@fs.exists(ws + "/.openseek/memory/MEMORY.md"))
-        assert_true(@fs.exists(ws + "/.openseek/memory/topics/obsolete.md"))
-        assert_false(@fs.exists(ws + "/.openseek/dream-state.json"))
+        assert_false(@fs.exists(ws + "/.earthshine/memory/MEMORY.md"))
+        assert_true(@fs.exists(ws + "/.earthshine/memory/topics/obsolete.md"))
+        assert_false(@fs.exists(ws + "/.earthshine/dream-state.json"))
       }
       "no-skills" => {
         assert_true(output.contains("skills=0"), msg=output)
-        assert_true(@fs.exists(ws + "/.openseek/memory/MEMORY.md"))
+        assert_true(@fs.exists(ws + "/.earthshine/memory/MEMORY.md"))
         assert_false(
-          @fs.exists(ws + "/.openseek/memory/skills/fast-native-check/SKILL.md"),
+          @fs.exists(
+            ws + "/.earthshine/memory/skills/fast-native-check/SKILL.md",
+          ),
         )
       }
       "focus" => assert_eq(host.starts.length(), 1)
@@ -166,15 +168,15 @@ async fn verify_dream(root : String, temp : String) -> Unit {
         assert_true(output.contains("did not submit a plan"), msg=output)
       "bad-json" => {
         assert_true(output.contains("invalid JSON"), msg=output)
-        assert_false(@fs.exists(ws + "/.openseek/dream-state.json"))
+        assert_false(@fs.exists(ws + "/.earthshine/dream-state.json"))
       }
       "bad-slug" => {
         assert_true(output.contains("invalid topic slug"), msg=output)
-        assert_false(@fs.exists(ws + "/.openseek/dream-state.json"))
+        assert_false(@fs.exists(ws + "/.earthshine/dream-state.json"))
       }
       "over-budget" => {
         assert_true(output.contains("exceeds 150 lines"), msg=output)
-        assert_false(@fs.exists(ws + "/.openseek/memory/MEMORY.md"))
+        assert_false(@fs.exists(ws + "/.earthshine/memory/MEMORY.md"))
       }
       _ => ()
     }

@@ -52,7 +52,7 @@ async fn lookup_refused(lookup : async () -> Unit) -> Bool {
 async test "a session lookup raises when a store cannot be inspected" {
   store_env_test_lock.acquire()
   defer store_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-session-lookup-")
+  let dir = @fs.tmpdir(prefix="earthshine-session-lookup-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")
@@ -66,11 +66,11 @@ async test "a session lookup raises when a store cannot be inspected" {
   // the record. The lookup has to pass the first to find it.
   let hollow = root.join("hollow")
   @fsx.ensure_dir(hollow)
-  @fsx.write_text(hollow.join(".openseek"), "")
+  @fsx.write_text(hollow.join(".earthshine"), "")
   let project = root.join("project")
-  let sessions = project.join(".openseek/sessions")
+  let sessions = project.join(".earthshine/sessions")
   @fsx.ensure_dir(sessions.join("chat"))
-  @fsx.ensure_dir(project.join(".openseek/archived/sessions/shelved"))
+  @fsx.ensure_dir(project.join(".earthshine/archived/sessions/shelved"))
   ignore(@workspaces.add(hollow.to_string(), _ => ()))
   guard @workspaces.add(project.to_string(), _ => ()) is [_, owner] else {
     fail("expected both workspaces to be registered")

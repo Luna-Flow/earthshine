@@ -1,6 +1,6 @@
 # Bundled workflows
 
-These OpenSeek scripts ship in the application's `share/workflow/`,
+These Earthshine scripts ship in the application's `share/workflow/`,
 alongside the official documentation in `share/doc/moonbit/`.
 `Bundled resources` points to `share/`; the engine's environment prompt gives
 this resource root's absolute path.
@@ -21,7 +21,7 @@ the workspace.
 Scripts use the ordinary mbtx sandbox and approval path. Read them with the
 read workflow to inspect their behavior; save a customized copy in the workspace
 when needed. The bundled copies are installation resources and should not be
-edited. `@builtin/` runs the copy embedded in the OpenSeek binary at build
+edited. `@builtin/` runs the copy embedded in the Earthshine binary at build
 time; these files are its source and a readable reference. Ordinary names such as `check.mbtx` resolve from the workspace.
 Missing bundled names do not fall back to workspace files. Other `@namespace/`
 prefixes are reserved and currently rejected. To customize a script, save the
@@ -78,11 +78,11 @@ other colons. Paths with spaces are single args without shell quoting.
   `moon ide analyze` finds nothing left to shrink, one stacked pull request per
   round (see below).
 - `dream.mbtx` consolidates high-signal lessons (user corrections, error-to-fix
-  recoveries, and repeated workflows) from recorded OpenSeek sessions into the
-  bounded `.openseek/memory/MEMORY.md` pointer index, `.openseek/memory/topics/`,
-  and reusable `.openseek/memory/skills/<slug>/SKILL.md` playbooks (discovered
+  recoveries, and repeated workflows) from recorded Earthshine sessions into the
+  bounded `.earthshine/memory/MEMORY.md` pointer index, `.earthshine/memory/topics/`,
+  and reusable `.earthshine/memory/skills/<slug>/SKILL.md` playbooks (discovered
   via pointers in `MEMORY.md` without colliding with user-installed skills),
-  tracking progress in `.openseek/dream-state.json`.
+  tracking progress in `.earthshine/dream-state.json`.
 
 Run these in a session that can start subagents; they start them through the
 host with `@tools.call("subagent", ...)`:
@@ -258,9 +258,9 @@ calling agent can compare and consolidate the reports without another scout.
 Run against a stable working tree so the scouts inspect the same state.
 
 To customize, copy a script into the workspace and edit its questions or step
-limit. The children are OpenSeek's own subagents, so they are accounted for
+limit. The children are Earthshine's own subagents, so they are accounted for
 and shown in the desktop. Compile them with `moon run --build-only --target
-wasm share/workflow/repo-map.mbtx`; execute them through OpenSeek.
+wasm share/workflow/repo-map.mbtx`; execute them through Earthshine.
 
 Maintainers: `just test-workflows` exercises all three scripts against an
 offline fake host that speaks the PTC protocol, including partial failure, a
@@ -281,7 +281,7 @@ Omit `--once` to watch for up to 300 seconds, polling every 15 seconds. Override
 with `--timeout-seconds` (1–3600) and `--interval-seconds` (1–60). Without an
 explicit PR, `cwd` must select the repository containing the current branch.
 `--repo` accepts `OWNER/REPO` or `HOST/OWNER/REPO`. Use `--help` for usage. The
-host's own execution deadline can end the script sooner; with an OpenSeek job
+host's own execution deadline can end the script sooner; with an Earthshine job
 runtime, long runs use its normal automatic background handoff. No scheduled
 automation is needed.
 

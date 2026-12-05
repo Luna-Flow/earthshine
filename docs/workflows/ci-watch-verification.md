@@ -19,7 +19,7 @@ pins the PR URL, missing output fields use JSON null rather than payload
 sentinels, and failed Actions checks produce the expected log-command argv.
 
 All 17 existing hosted-workflow scenarios passed. The mbtx native suite passed
-86 tests with `OPENSEEK_REFERENCES` pointing to this checkout's `share/`,
+86 tests with `EARTHSHINE_REFERENCES` pointing to this checkout's `share/`,
 including `@builtin/ci-watch.mbtx` argument forwarding and help/error handling.
 That outer-tool test is offline; it does not authenticate with GitHub.
 

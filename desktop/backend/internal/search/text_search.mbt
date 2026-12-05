@@ -1513,7 +1513,7 @@ async test "text search replies echo resource-form workspace roots" {
 
 ///|
 async test "text search replies once the search process exits" {
-  let dir = @fs.tmpdir(prefix="openseek-text-search-")
+  let dir = @fs.tmpdir(prefix="earthshine-text-search-")
   defer @fs.remove(dir, recursive=true)
   @fs.write_text("\{dir}/a.txt", "hello needle\n")
   let root = @pathx.Path(dir).resolve()

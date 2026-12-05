@@ -13,7 +13,7 @@
 /// (/private/tmp on macOS) but by its link name, so the guard must recognise
 /// errors in it by neither the written spelling nor the realpath alone.
 async test "multi_edit tells a fix that lets the build reach further from breakage" {
-  @vfs.with_tmpdir(prefix="openseek-multi-edit-reach-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-multi-edit-reach-", dir => {
     let a_original = "///|\npub fn base() -> Int {\n  \"one\"\n}\n"
     let b_lines : Array[String] = [
       for index in 1..<=12 => "  let x\{index} : Int = \"s\""

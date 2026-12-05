@@ -47,7 +47,7 @@ pub async fn start_run(
     match engine.phase {
       Running(..) =>
         raise EngineError(
-          "an OpenSeek run is still active in this conversation",
+          "an Earthshine run is still active in this conversation",
         )
       // A prompt accepted now would queue behind the compaction, where a
       // Stop (which cancels only the compaction) could not reach it.
@@ -1014,7 +1014,7 @@ fn test_start_payload(
 ///|
 #cfg(not(platform="windows"))
 async test "start echoes the client submission id in Started" {
-  let dir = @fs.tmpdir(prefix="openseek-start-submission-")
+  let dir = @fs.tmpdir(prefix="earthshine-start-submission-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   // A run is handed the global skills library under `HOME`. Own it, so this
@@ -1105,7 +1105,7 @@ async test "start echoes the client submission id in Started" {
 /// must not arrive when it does not.
 #cfg(not(platform="windows"))
 async test "native commands share writer delivery and preserve turn ownership" {
-  let dir = @fs.tmpdir(prefix="openseek-goal-ack-")
+  let dir = @fs.tmpdir(prefix="earthshine-goal-ack-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   // A run is handed the global skills library under `HOME`. Own it, so this
@@ -1343,7 +1343,7 @@ async test "a discarded command answers its sender" {
 ///|
 #cfg(not(platform="windows"))
 async test "setup failure retires the writer before an immediate next start" {
-  let dir = @fs.tmpdir(prefix="openseek-setup-failed-seam-")
+  let dir = @fs.tmpdir(prefix="earthshine-setup-failed-seam-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   // A run is handed the global skills library under `HOME`. Own it, so this
@@ -1452,7 +1452,7 @@ async test "setup failure retires the writer before an immediate next start" {
 /// whether the writer's failure or the consumer's EOF gets there first.
 #cfg(not(platform="windows"))
 async test "a prompt bigger than the pipe still settles exactly once" {
-  let dir = @fs.tmpdir(prefix="openseek-backpressured-command-")
+  let dir = @fs.tmpdir(prefix="earthshine-backpressured-command-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   // A run is handed the global skills library under `HOME`. Own it, so this
@@ -1532,7 +1532,7 @@ async test "a prompt bigger than the pipe still settles exactly once" {
 async test "named session retries after its first prompt creates no record" {
   ambient_env_test_lock.acquire()
   defer ambient_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-first-prompt-retry-")
+  let dir = @fs.tmpdir(prefix="earthshine-first-prompt-retry-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let previous_home = @sys.get_env_var("HOME")
@@ -1543,7 +1543,7 @@ async test "named session retries after its first prompt creates no record" {
   let runtime = root.join("runtime")
   let workspace = attach_run_workspace(root)
   // The conversation's record lives in its workspace's in-project store.
-  let store = root.join("ws/.openseek")
+  let store = root.join("ws/.earthshine")
   let count = root.join("serve-count")
   let first_ready = root.join("first-ready")
   let session = "s-" + mint_run_id()
@@ -1638,7 +1638,7 @@ async test "session load preserves a future item without hiding known events" {
   ambient_env_test_lock.acquire()
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
-  let dir = @fs.tmpdir(prefix="openseek-load-future-item-")
+  let dir = @fs.tmpdir(prefix="earthshine-load-future-item-")
   defer @fs.remove(dir, recursive=true)
   @sys.set_env_var("HOME", dir + "/global")
   defer restore_home_env(previous)
@@ -1646,7 +1646,7 @@ async test "session load preserves a future item without hiding known events" {
   // lives, so the record goes in an attached workspace's own store.
   ignore(attach_run_workspace(Path(dir)))
   write_session_record(
-    @pathx.Path(dir + "/ws/.openseek").resolve(),
+    @pathx.Path(dir + "/ws/.earthshine").resolve(),
     "s-future",
     [
       session_user_event(1, "question"),
@@ -1674,14 +1674,14 @@ async test "archived session load reads without restoring the record" {
   ambient_env_test_lock.acquire()
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
-  let dir = @fs.tmpdir(prefix="openseek-load-archived-")
+  let dir = @fs.tmpdir(prefix="earthshine-load-archived-")
   defer @fs.remove(dir, recursive=true)
   @sys.set_env_var("HOME", dir + "/global")
   defer restore_home_env(previous)
   // A hint-less load resolves the store from where the record actually
   // lives, so the record goes in an attached workspace's own store.
   ignore(attach_run_workspace(Path(dir)))
-  let store = dir + "/ws/.openseek"
+  let store = dir + "/ws/.earthshine"
   write_session_record(
     @pathx.Path(store + "/archived").resolve(),
     "s-archived",
@@ -1711,7 +1711,7 @@ async test "load rejects a detached workspace hint instead of probing global" {
   ambient_env_test_lock.acquire()
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
-  let dir = @fs.tmpdir(prefix="openseek-load-detached-")
+  let dir = @fs.tmpdir(prefix="earthshine-load-detached-")
   defer @fs.remove(dir, recursive=true)
   let marker = dir + "/engine-ran"
   let engine = dir + "/engine.sh"
@@ -1750,7 +1750,7 @@ async test "workspace detach refuses a running conversation without hiding it" {
   // The registry canonicalizes workspace paths, so build the fixture from
   // the tmpdir's physical spelling (`/tmp` is a symlink on macOS).
   let root : @pathx.Path = Path(
-    @fs.realpath(@fs.tmpdir(prefix="openseek-detach-running-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-detach-running-")),
   )
   defer @fs.remove(root.to_string(), recursive=true)
   let global_store = root.join("global")
@@ -1822,7 +1822,7 @@ async test "workspace detach drains an idle writer and its follower first" {
   // The registry canonicalizes workspace paths, so build the fixture from
   // the tmpdir's physical spelling (`/tmp` is a symlink on macOS).
   let root : @pathx.Path = Path(
-    @fs.realpath(@fs.tmpdir(prefix="openseek-detach-idle-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-detach-idle-")),
   )
   defer @fs.remove(root.to_string(), recursive=true)
   let global_store = root.join("global")

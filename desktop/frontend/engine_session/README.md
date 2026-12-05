@@ -1,4 +1,4 @@
-# Shared OpenSeek command handling
+# Shared Earthshine command handling
 
 Local and Cloud use this package for command interaction and native event state.
 Local and Cloud share the full `Model::openseek_commands` catalog, including

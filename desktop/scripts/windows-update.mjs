@@ -11,7 +11,7 @@ export const windowsSignature = windowsManifest + ".sig";
 
 function rsaPublicKey(pem) {
   if (!/^-----BEGIN (?:RSA )?PUBLIC KEY-----/.test(pem?.trim() ?? "")) {
-    throw new Error("OPENSEEK_WINDOWS_UPDATE_PUBLIC_KEY must contain a public PEM key");
+    throw new Error("EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY must contain a public PEM key");
   }
   const key = createPublicKey(pem);
   if (key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails.modulusLength < 2048) {
@@ -49,7 +49,7 @@ async function measureInstaller(body, signature) {
 
 export async function signWindowsUpdate({ version, path, url, privateKey, publicKey }) {
   validateTarget(version, url);
-  if (!privateKey) throw new Error("Set OPENSEEK_WINDOWS_UPDATE_PRIVATE_KEY to the release signing key");
+  if (!privateKey) throw new Error("Set EARTHSHINE_WINDOWS_UPDATE_PRIVATE_KEY to the release signing key");
   const trusted = rsaPublicKey(publicKey);
   const key = { key: privateKey, padding: constants.RSA_PKCS1_PADDING };
   const signer = createSign("sha256");
@@ -98,8 +98,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const [version, path, url] = process.argv.slice(2);
     if (!version || !path || !url) throw new Error("usage: node windows-update.mjs X.Y.Z SETUP_PATH HTTPS_ARTIFACT_URL");
     await signWindowsUpdate({ version, path, url,
-      privateKey: process.env.OPENSEEK_WINDOWS_UPDATE_PRIVATE_KEY,
-      publicKey: process.env.OPENSEEK_WINDOWS_UPDATE_PUBLIC_KEY });
+      privateKey: process.env.EARTHSHINE_WINDOWS_UPDATE_PRIVATE_KEY,
+      publicKey: process.env.EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY });
   } catch (error) {
     console.error(`error: ${error.message}`);
     process.exitCode = 1;

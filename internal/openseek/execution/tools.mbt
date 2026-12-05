@@ -39,7 +39,7 @@ pub fn build_extra_tools(
 ///|
 /// Resolve the credential and optional endpoint override for `web_search`:
 ///
-/// - When an explicit `web_search_url` is configured (e.g. by the MoonBit 365
+/// - When an explicit `web_search_url` is configured (e.g. by the Earthshine
 ///   provider), DeepSeek runs reuse the turn's own credential against that
 ///   endpoint (and non-DeepSeek runs fall back to `deepseek_api_key`).
 /// - Without an explicit `web_search_url`, a custom `--api-url` disables the

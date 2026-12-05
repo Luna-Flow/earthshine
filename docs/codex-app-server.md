@@ -1,6 +1,6 @@
-# Codex app-server in OpenSeek Desktop
+# Codex app-server in Earthshine Desktop
 
-OpenSeek Desktop starts one `codex app-server` child process. On Windows the
+Earthshine Desktop starts one `codex app-server` child process. On Windows the
 default command runs through `cmd.exe /d /c` so npm's `codex.cmd` shim resolves
 through `PATH`/`PATHEXT`; explicit executable paths spawn directly. As in MCP
 stdio, shutdown cancels the IO tasks, which close their own pipes, and cancels
@@ -10,10 +10,10 @@ The host converts app-server's native cwd and project roots to Desktop resource
 paths before sending them to the frontend, and resolves incoming resource paths
 back to native paths before starting a thread or turn. This matches worktree
 replies and broadcasts and keeps platform handling out of the frontend.
-Codex and OpenSeek conversation lists share the global left sidebar; selecting either source swaps
+Codex and Earthshine conversation lists share the global left sidebar; selecting either source swaps
 the main transcript and composer without creating a second nested application
 shell. Codex remains the owner of its account and thread data, separate from
-OpenSeek's existing engine and conversation store.
+Earthshine's existing engine and conversation store.
 
 The sidebar presents Workspaces, Codex, and Chats as peer collapsible sections
 in one scroll lane. Folding a section is page-local view state; it never
@@ -23,7 +23,7 @@ conversations from both stores are listed on Settings' archived chats page.
 The browser code mirrors that ownership. `desktop/frontend/codex` is a
 standalone MoonBit package containing the Codex state, update function,
 app-server calls, sidebar rows, approvals, and composer wiring. It converts
-app-server items into the same display-ready transcript items OpenSeek uses;
+app-server items into the same display-ready transcript items Earthshine uses;
 the root `desktop/frontend` package renders both through one conversation
 transcript view. The root package also selects the main screen, combines the
 two conversation lists, and supplies shell-owned commands for Sidebar,
@@ -42,11 +42,11 @@ page requests.
 
 - One `CodexActor` owns one app-server child for the Desktop process lifetime.
   All Desktop and relay clients share that connection and Codex account.
-- Every run resolves `codex` from the user's login-shell `PATH`. SeekMoon does
+- Every run resolves `codex` from the user's login-shell `PATH`. Earthshine does
   not download, install, update, or bundle a Codex runtime.
 - App-server receives an isolated `CODEX_HOME` under the per-user runtime
   directory (see "Isolated Codex home" below). It never touches the CLI's
-  `~/.codex`. OpenSeek does not read, copy, persist, or relay an API key or
+  `~/.codex`. Earthshine does not read, copy, persist, or relay an API key or
   ChatGPT token; the token stays inside the isolated home's `auth.json`,
   protected by the OS keychain.
 - A disconnect drops streamed presentation state. After reconnect, the page
@@ -59,7 +59,7 @@ page requests.
 
 ## Exposed Desktop methods
 
-OpenSeek does not expose an arbitrary app-server proxy. The Desktop catalog is
+Earthshine does not expose an arbitrary app-server proxy. The Desktop catalog is
 limited to:
 
 - account read, ChatGPT login start/cancel, and logout;
@@ -72,7 +72,7 @@ limited to:
 shows the account's interactive history in the global sidebar. This matters
 because app-server clients can persist interactive threads with the `vscode`
 source label; forcing only `appServer` would hide a thread immediately after
-OpenSeek created it. The method sets `useStateDbOnly: true` so a page refresh
+Earthshine created it. The method sets `useStateDbOnly: true` so a page refresh
 cannot trigger a full JSONL scan-and-repair pass that exceeds the Desktop
 request deadline.
 App-server reports only each thread's exact `cwd`; it does not expose the
@@ -114,7 +114,7 @@ the selected model.
 New turns pass the checked choice as `turn/start.effort`, including the first
 turn in a newly created worktree. `turn/steer` has no effort override, so a
 steered prompt keeps the active turn's settings. Compatibility is catalog
-driven: if an older app-server omits reasoning metadata, OpenSeek hides the
+driven: if an older app-server omits reasoning metadata, Earthshine hides the
 picker and omits `effort` instead of guessing supported values.
 
 ## Image input
@@ -141,12 +141,12 @@ including when history is loaded again.
 
 ## Isolated Codex home
 
-OpenSeek Desktop gives its app-server a dedicated `CODEX_HOME` instead of
+Earthshine Desktop gives its app-server a dedicated `CODEX_HOME` instead of
 sharing the CLI's `~/.codex`:
 
-- macOS: `~/Library/Application Support/SeekMoon/codex`
-- Windows: `%LOCALAPPDATA%\SeekMoon\codex`
-- Linux and other POSIX: `$XDG_DATA_HOME/SeekMoon/codex` (fallback `~/.local/share/SeekMoon/codex`)
+- macOS: `~/Library/Application Support/Earthshine/codex`
+- Windows: `%LOCALAPPDATA%\Earthshine\codex`
+- Linux and other POSIX: `$XDG_DATA_HOME/Earthshine/codex` (fallback `~/.local/share/Earthshine/codex`)
 - development (unbundled Moon host): `<checkout>/desktop/target/dev-state/codex`
 
 The directory is created at startup and restricted to its owner with mode
@@ -176,14 +176,14 @@ CLI's `~/.codex` is never part of that scope.
 ## Workspace panels
 
 App-server supplies each thread's working directory as `thread.cwd`; it does
-not render a terminal or file editor. OpenSeek reuses its existing Terminal and
+not render a terminal or file editor. Earthshine reuses its existing Terminal and
 Files panels for the selected Codex conversation. Both panels run on the
 focused device, use the Codex thread id as their session identity, and use the
 thread cwd as their workspace. Switching the global sidebar selection re-roots
-the panels to the newly selected OpenSeek or Codex conversation.
+the panels to the newly selected Earthshine or Codex conversation.
 
 The file panel stays disabled until the selected Codex thread has a non-empty
-cwd. OpenSeek does not guess a filesystem directory from a Codex thread id.
+cwd. Earthshine does not guess a filesystem directory from a Codex thread id.
 The terminal can still open a scratch shell for an active thread whose cwd is
 absent.
 
@@ -191,9 +191,9 @@ After a file read succeeds, the editor reconstructs the exact root from the
 host-returned absolute file and the requested relative path. Diagnostics,
 hover, definition, and references send that root plus a relative path to the
 language host, so a Codex cwd or linked worktree does not have to appear in
-OpenSeek's attached-workspace list.
+Earthshine's attached-workspace list.
 
-The Codex composer uses the same workspace-symbol service as the OpenSeek
+The Codex composer uses the same workspace-symbol service as the Earthshine
 composer: `#query` calls the Desktop host's `lsp.workspace_symbols` method and
 keeps the returned file and range when the symbol is selected. `@query` is
 reserved for Codex app-server's `fuzzyFileSearch`; selected files remain native
@@ -204,10 +204,10 @@ A successful app-server `thread/start`, `thread/resume`, or `thread/read`
 reply authorizes only its exact `(thread id, cwd)` pair for the lifetime of the
 Desktop process. Files and Terminal must present that same pair; a browser
 cannot substitute another absolute path. This authorization does not silently
-add a Codex cwd to OpenSeek's persisted workspace list, and archiving the Codex
+add a Codex cwd to Earthshine's persisted workspace list, and archiving the Codex
 thread revokes it.
 
-The Proton page and an authenticated owner using OpenSeek's relay see the same
+The Proton page and an authenticated owner using Earthshine's relay see the same
 reviewed method catalog. The app-server stdio stream is never exposed on a
 socket, and remote callers cannot choose an arbitrary app-server method name.
 
@@ -239,13 +239,13 @@ rendered as a raw response editor.
 
 ## Runtime discovery
 
-Codex integration is optional. On startup, SeekMoon imports the user's
+Codex integration is optional. On startup, Earthshine imports the user's
 login-shell environment, starts `codex app-server` through `PATH`, and performs
 the normal initialize handshake. A missing command, a CLI without the
 `app-server` subcommand, or a failed handshake marks Codex unavailable without
-preventing OpenSeek conversations from working.
+preventing Earthshine conversations from working.
 
-SeekMoon deliberately does not probe private Codex App state or copy its
+Earthshine deliberately does not probe private Codex App state or copy its
 runtime. Installing and updating the Codex CLI remains the user's or system
 administrator's responsibility. The discovered command runs against the
 Desktop's isolated `CODEX_HOME` — its own account, configuration, sandbox,

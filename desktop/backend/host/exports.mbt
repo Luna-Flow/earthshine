@@ -8,7 +8,7 @@
 ///|
 /// Locate the frontend from the resource directory. The supported
 /// development launcher exposes `desktop/` as that directory, while every
-/// installed app exposes the package root containing canonical `seekmoon/`.
+/// installed app exposes the package root containing canonical `earthshine/`.
 ///
 /// Exported for the Desktop window host, which serves it as the window asset
 /// (`desktop/app/main.mbt`).
@@ -80,7 +80,7 @@ pub fn desktop_resources(resources : @resources.Resources) -> HostResources {
     viz: Some(assets),
     skills: Some(
       resources.dir
-      .join(if resources.packaged { "seekmoon/skills" } else { "skills" })
+      .join(if resources.packaged { "earthshine/skills" } else { "skills" })
       .normalize(),
     ),
   }

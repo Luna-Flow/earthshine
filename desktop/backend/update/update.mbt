@@ -5,11 +5,11 @@
 // caller reports it rather than reading a broken release as "no update".
 
 ///|
-/// The one manifest the app ever checks, served by the SeekMoon relay
+/// The one manifest the app ever checks, served by the Cloud relay
 /// origin from its releases directory. There is no other stream and no
 /// override: the staging channel went with the Settings server selector
 /// (nothing could reach it anymore), and the old
-/// OPENSEEK_UPDATE_MANIFEST_URL environment variable is gone because an
+/// EARTHSHINE_UPDATE_MANIFEST_URL environment variable is gone because an
 /// exported variable silently redirecting the check is exactly how a
 /// production install ends up answering from somewhere else.
 const ManifestUrl : String = "https://moonbit365.com/desktop/releases/latest.json"
@@ -113,7 +113,7 @@ pub async fn check_for_update(current~ : String) -> UpdateInfo? {
 ///|
 /// The actionable explanation shared by the capability check and the final
 /// apply-time check when the running bundle's directory cannot be changed.
-const BundleReplacementFailureMessage : String = "MoonBit 365 cannot replace the app in its current location. Move MoonBit365.app to Applications, reopen it, and try again."
+const BundleReplacementFailureMessage : String = "Earthshine cannot replace the app in its current location. Move Earthshine.app to Applications, reopen it, and try again."
 
 ///|
 /// Why `bundle_path` cannot be renamed within its current directory. Rename
@@ -383,7 +383,7 @@ test "a well-formed platforms entry becomes the artifact" {
     "url": "https://example.com/releases",
     "platforms": {
       "macos-arm64": {
-        "url": "https://example.com/OpenSeek-0.2.0-macos-arm64.zip",
+        "url": "https://example.com/Earthshine-0.2.0-macos-arm64.zip",
         "sha256": TestSha,
       },
       "windows-x64": {
@@ -397,7 +397,7 @@ test "a well-formed platforms entry becomes the artifact" {
     Some({
       version: "0.2.0",
       artifact: Some({
-        url: "https://example.com/OpenSeek-0.2.0-macos-arm64.zip",
+        url: "https://example.com/Earthshine-0.2.0-macos-arm64.zip",
         sha256: TestSha,
       }),
       download_url: Some("https://example.com/releases"),
@@ -441,7 +441,7 @@ test "min_autoupdate_version switches older clients to manual download" {
         "url": "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.app.zip",
         "sha256": TestSha,
         "min_autoupdate_version": "0.2.80",
-        "message": "Download the new MoonBit 365 installer.",
+        "message": "Download the new Earthshine installer.",
       },
       "macos-arm64-dmg": {
         "url": "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.dmg",
@@ -462,7 +462,7 @@ test "min_autoupdate_version switches older clients to manual download" {
       download_url: Some(
         "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.dmg",
       ),
-      message: Some("Download the new MoonBit 365 installer."),
+      message: Some("Download the new Earthshine installer."),
     }),
   )
   assert_true(

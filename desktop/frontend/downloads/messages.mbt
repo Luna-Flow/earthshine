@@ -42,40 +42,40 @@ fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, DownloadVersion(version)) => "下載 v\{version}"
     (Japanese, DownloadVersion(version)) => "v\{version} をダウンロード"
     (English, RenameReinstallNotice) =>
-      "SeekMoon is now MoonBit 365. Existing users must install it separately instead of updating in place."
+      "SeekMoon and MoonBit 365 are now Earthshine. Existing users must install it separately instead of updating in place."
     (Spanish, RenameReinstallNotice) =>
-      "SeekMoon ahora es MoonBit 365. Los usuarios anteriores deben instalarlo de nuevo en vez de actualizar."
+      "SeekMoon y MoonBit 365 ahora son Earthshine. Los usuarios anteriores deben instalarlo de nuevo en vez de actualizar."
     (SimplifiedChinese, RenameReinstallNotice) =>
-      "SeekMoon 已更名为 MoonBit 365，旧版无法原地更新，请重新下载安装。"
+      "SeekMoon 和 MoonBit 365 已更名为 Earthshine，旧版无法原地更新，请重新下载安装。"
     (TraditionalChinese, RenameReinstallNotice) =>
-      "SeekMoon 已更名為 MoonBit 365，舊版無法原地更新，請重新下載安裝。"
+      "SeekMoon 和 MoonBit 365 已更名為 Earthshine，舊版無法原地更新，請重新下載安裝。"
     (Japanese, RenameReinstallNotice) =>
-      "SeekMoon は MoonBit 365 になりました。旧版からはアプリ内更新できないため、新規インストールしてください。"
+      "SeekMoon と MoonBit 365 は Earthshine になりました。旧版からはアプリ内更新できないため、新規インストールしてください。"
     (English, GitHubReleases) => "All releases on GitHub"
     (Spanish, GitHubReleases) => "Todas las versiones en GitHub"
     (SimplifiedChinese, GitHubReleases) => "在 GitHub 查看全部版本"
     (TraditionalChinese, GitHubReleases) => "在 GitHub 查看全部版本"
     (Japanese, GitHubReleases) => "GitHub ですべてのリリースを見る"
     (English, InstallStep) =>
-      "Install MoonBit 365 on the computer you want to use."
+      "Install Earthshine on the computer you want to use."
     (Spanish, InstallStep) =>
-      "Instala MoonBit 365 en el equipo que quieras usar."
+      "Instala Earthshine en el equipo que quieras usar."
     (SimplifiedChinese, InstallStep) =>
-      "在要使用的电脑上安装 MoonBit 365。"
+      "在要使用的电脑上安装 Earthshine。"
     (TraditionalChinese, InstallStep) =>
-      "在要使用的電腦上安裝 MoonBit 365。"
+      "在要使用的電腦上安裝 Earthshine。"
     (Japanese, InstallStep) =>
-      "使いたいコンピューターに MoonBit 365 をインストールします。"
+      "使いたいコンピューターに Earthshine をインストールします。"
     (English, SignInStep) =>
       "Open it and sign in with this account under Settings → Account."
     (Spanish, SignInStep) =>
       "Ábrelo e inicia sesión con esta cuenta en Configuración → Cuenta."
     (SimplifiedChinese, SignInStep) =>
-      "打开 MoonBit 365，在“设置 → 账户”中登录此账户。"
+      "打开 Earthshine，在“设置 → 账户”中登录此账户。"
     (TraditionalChinese, SignInStep) =>
-      "開啟 MoonBit 365，在「設定 → 帳戶」中登入此帳戶。"
+      "開啟 Earthshine，在「設定 → 帳戶」中登入此帳戶。"
     (Japanese, SignInStep) =>
-      "MoonBit 365 を開き、「設定 → アカウント」でこのアカウントにログインします。"
+      "Earthshine を開き、「設定 → アカウント」でこのアカウントにログインします。"
     (English, RemoteControlStep) =>
       "Turn on Remote control under Settings → Connections → Remote access."
     (Spanish, RemoteControlStep) =>
@@ -87,14 +87,14 @@ fn text(locale : @i18n.Locale, message : Message) -> String {
     (Japanese, RemoteControlStep) =>
       "「設定 → 接続 → リモートアクセス」でリモート操作を有効にします。"
     (English, ListedWhileRunning) =>
-      "The computer then appears online under Settings → Device whenever MoonBit 365 is running on it."
+      "The computer then appears online under Settings → Device whenever Earthshine is running on it."
     (Spanish, ListedWhileRunning) =>
-      "Después, el equipo aparecerá en línea en Configuración → Dispositivo mientras MoonBit 365 esté abierto en él."
+      "Después, el equipo aparecerá en línea en Configuración → Dispositivo mientras Earthshine esté abierto en él."
     (SimplifiedChinese, ListedWhileRunning) =>
-      "之后，只要这台电脑上的 MoonBit 365 正在运行，它就会在“设置 → 设备”中显示为在线。"
+      "之后，只要这台电脑上的 Earthshine 正在运行，它就会在“设置 → 设备”中显示为在线。"
     (TraditionalChinese, ListedWhileRunning) =>
-      "之後，只要這台電腦上的 MoonBit 365 正在執行，它就會在「設定 → 裝置」中顯示為線上。"
+      "之後，只要這台電腦上的 Earthshine 正在執行，它就會在「設定 → 裝置」中顯示為線上。"
     (Japanese, ListedWhileRunning) =>
-      "以降、そのコンピューターで MoonBit 365 が起動している間は「設定 → デバイス」にオンラインとして表示されます。"
+      "以降、そのコンピューターで Earthshine が起動している間は「設定 → デバイス」にオンラインとして表示されます。"
   }
 }

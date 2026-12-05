@@ -59,7 +59,7 @@ async fn probe_sandbox_exec_available() -> Bool {
   if !@fs.exists(SandboxExecPath) {
     return false
   }
-  let probe_dir = @fs.tmpdir(prefix="openseek-sandbox-probe-") catch {
+  let probe_dir = @fs.tmpdir(prefix="earthshine-sandbox-probe-") catch {
     _ => return false
   }
   // sandbox-exec matches `file-write*` rules against the *realpath* of the

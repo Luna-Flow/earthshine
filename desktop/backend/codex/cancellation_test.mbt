@@ -1,7 +1,7 @@
 ///|
 #cfg(not(platform="windows"))
 async test "cancelling the Codex actor settles an in-flight API call" {
-  let dir = @fs.tmpdir(prefix="openseek-codex-cancel-")
+  let dir = @fs.tmpdir(prefix="earthshine-codex-cancel-")
   defer @fs.remove(dir, recursive=true)
   let script = dir + "/app-server.sh"
   let source =

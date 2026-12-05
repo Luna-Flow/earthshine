@@ -5,7 +5,7 @@ fn unnamed_workspaces_dir() -> @pathx.Absolute raise HostError {
   guard platform_app_data_dir() is Some(data) else {
     raise HostError("cannot determine the application data directory")
   }
-  guard data.join("SeekMoon").join("workspaces").to_absolute() is Some(root) else {
+  guard data.join("Earthshine").join("workspaces").to_absolute() is Some(root) else {
     raise HostError("the application data directory must be absolute")
   }
   root.normalize()

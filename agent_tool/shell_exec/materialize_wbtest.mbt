@@ -1,6 +1,6 @@
 ///|
 async test "background materialization seeds small output and preserves an empty file" {
-  let dir = @fs.tmpdir(prefix="openseek-materialize-")
+  let dir = @fs.tmpdir(prefix="earthshine-materialize-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/output.log"
   let sink = ShellOutputSink(inline_cap=100, spill_path=path)
@@ -20,7 +20,7 @@ async test "background materialization seeds small output and preserves an empty
 
 ///|
 async test "materialization serializes with the writer and retains split UTF-8" {
-  let dir = @fs.tmpdir(prefix="openseek-materialize-race-")
+  let dir = @fs.tmpdir(prefix="earthshine-materialize-race-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/output.log"
   let sink = ShellOutputSink(inline_cap=10000, spill_path=path)
@@ -45,7 +45,7 @@ async test "materialization serializes with the writer and retains split UTF-8" 
 
 ///|
 async test "a failed log write never advances the committed offset or hides the failure" {
-  let dir = @fs.tmpdir(prefix="openseek-log-error-")
+  let dir = @fs.tmpdir(prefix="earthshine-log-error-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/output.log"
   let sink = ShellOutputSink(inline_cap=100, spill_path=path)
@@ -66,7 +66,7 @@ async test "a failed log write never advances the committed offset or hides the 
 
 ///|
 async test "file creation and read failures are distinct from an empty log" {
-  let dir = @fs.tmpdir(prefix="openseek-log-missing-")
+  let dir = @fs.tmpdir(prefix="earthshine-log-missing-")
   defer @fs.remove(dir, recursive=true)
   let bad = ShellOutputSink(inline_cap=100, spill_path="\{dir}/missing/out")
   try bad.materialize() catch {
@@ -88,7 +88,7 @@ async test "file creation and read failures are distinct from an empty log" {
 
 ///|
 async test "full reads remain consistent while output is appended" {
-  let dir = @fs.tmpdir(prefix="openseek-read-prefix-")
+  let dir = @fs.tmpdir(prefix="earthshine-read-prefix-")
   defer @fs.remove(dir, recursive=true)
   let sink = ShellOutputSink(inline_cap=100, spill_path="\{dir}/log")
   defer sink.close()
@@ -105,7 +105,7 @@ async test "full reads remain consistent while output is appended" {
 
 ///|
 async test "a failed seed keeps the captured head readable and partial path inspectable" {
-  let dir = @fs.tmpdir(prefix="openseek-seed-failure-")
+  let dir = @fs.tmpdir(prefix="earthshine-seed-failure-")
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/log"
   let sink = ShellOutputSink(inline_cap=100, spill_path=path)

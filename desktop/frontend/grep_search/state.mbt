@@ -553,7 +553,7 @@ pub fn State::handle(self : State, msg : Msg, input : Input) -> State {
 
 ///|
 /// Project the retained Host results for `path` into the editor's one-based
-/// UTF-16 coordinate space. OpenSeek's source viewer is read-only, so these
+/// UTF-16 coordinate space. Earthshine's source viewer is read-only, so these
 /// ranges stay authoritative for the search snapshot without duplicating
 /// ripgrep's regex, case, and whole-word semantics in the frontend.
 pub fn State::editor_highlights(

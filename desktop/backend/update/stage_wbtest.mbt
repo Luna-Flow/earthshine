@@ -22,7 +22,7 @@ async test "package download streams to disk and reports byte progress" {
         max_connections=1,
       )
     }
-    let dir = @fs.tmpdir(prefix="openseek-update-download-")
+    let dir = @fs.tmpdir(prefix="earthshine-update-download-")
     defer @fs.remove(dir, recursive=true)
     let destination = "\{dir}/package.zip"
     let progress : Array[(Int32, Int32?)] = []
@@ -87,7 +87,7 @@ async test "package download follows HTTP 302 redirects" {
         max_connections=1,
       )
     }
-    let dir = @fs.tmpdir(prefix="openseek-update-download-")
+    let dir = @fs.tmpdir(prefix="earthshine-update-download-")
     defer @fs.remove(dir, recursive=true)
     let destination = "\{dir}/package.zip"
     let progress : Array[(Int32, Int32?)] = []
@@ -141,7 +141,7 @@ async test "package download reports redirect and final response failures" {
           max_connections=1,
         )
       }
-      let dir = @fs.tmpdir(prefix="openseek-update-redirect-")
+      let dir = @fs.tmpdir(prefix="earthshine-update-redirect-")
       defer @fs.remove(dir, recursive=true)
       let destination = "\{dir}/package.zip"
       for

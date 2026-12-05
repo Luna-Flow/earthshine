@@ -1,6 +1,6 @@
 // MoonBit documentation comments and item separators are anchored by the
 // formatter's top-level `///|` marker. The reusable Viewer stays
-// language-neutral, so OpenSeek supplies this small language adapter.
+// language-neutral, so Earthshine supplies this small language adapter.
 
 ///|
 priv struct MoonBitMarkdownCommentProvider {}

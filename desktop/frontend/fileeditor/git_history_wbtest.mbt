@@ -28,7 +28,7 @@ fn graph_fixture_state() -> State {
           id: commit,
           parent_ids: [base],
           subject: "Add Git Graph",
-          author: "OpenSeek",
+          author: "Earthshine",
           authored_at: "2026-08-19T10:00:00+08:00",
         },
         {

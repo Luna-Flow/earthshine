@@ -1,7 +1,7 @@
 // Codex app-server state for the dedicated Codex page. Codex keeps its own
 // durable thread/turn/item model because `thread/read(includeTurns=true)` is
 // the authoritative reconnect snapshot. At the view boundary those items are
-// adapted to `frontend/transcript.TranscriptItem`, so Codex and OpenSeek use
+// adapted to `frontend/transcript.TranscriptItem`, so Codex and Earthshine use
 // one transcript renderer without pretending their persistence models match.
 
 ///|
@@ -99,7 +99,7 @@ priv struct CodexModelOption {
 ///|
 /// One effort advertised by app-server for one exact model. Values remain
 /// catalog-owned strings so newer Codex releases can add a level without a
-/// SeekMoon protocol release.
+/// Earthshine protocol release.
 #derive(Eq)
 priv struct CodexReasoningEffort {
   value : String
@@ -116,7 +116,7 @@ priv struct CodexThreadRow {
   worktree : CodexWorktree?
   runtime : CodexThreadRuntime?
   // App-server last-activity stamp, converted to milliseconds so it is
-  // directly comparable with OpenSeek's session mtimes when the shared
+  // directly comparable with Earthshine's session mtimes when the shared
   // sidebar interleaves the two sources by recency.
   updated_at_ms : Double?
 }
@@ -131,7 +131,7 @@ priv enum CodexThreadRuntime {
 }
 
 ///|
-/// A worktree explicitly owned by this Codex thread in SeekMoon's registry.
+/// A worktree explicitly owned by this Codex thread in Earthshine's registry.
 /// The annotation comes from the native host; cwd shape alone never claims an
 /// external Codex App or manually-created Git worktree.
 #derive(Eq)
@@ -207,7 +207,7 @@ priv struct CodexThread {
 
 ///|
 /// A Codex task before its first prompt. The id is client-local: it isolates
-/// Files and Terminal exactly like OpenSeek's fresh session id, but it is never
+/// Files and Terminal exactly like Earthshine's fresh session id, but it is never
 /// sent to app-server as a thread id. `cwd` is the project chosen by the add
 /// button; the host confirms `project_root` before filesystem panels use it.
 #derive(Eq)
@@ -1132,7 +1132,7 @@ pub fn State::active_id(self : State) -> String? {
 /// their cwd from app-server and their managed-worktree annotation from the
 /// native host; local drafts get their project from `codex.draft.open`.
 /// Malformed or incomplete data stays unresolved so files, terminals, and LSP
-/// never guess an OpenSeek directory.
+/// never guess an Earthshine directory.
 pub fn State::active_placement(
   self : State,
   channel : @interop.ChannelId,
@@ -1320,7 +1320,7 @@ fn State::select_draft(self : State, id : String, cwd : String) -> State {
 }
 
 ///|
-/// Add an editor comment as the same annotation chip OpenSeek renders. The
+/// Add an editor comment as the same annotation chip Earthshine renders. The
 /// textarea remains the user's typed draft; selected text and comment travel
 /// as structured context and are deduplicated like ordinary file mentions.
 /// Original-revision comments retain their source line but deliberately have no
@@ -1363,7 +1363,7 @@ pub fn State::with_semantic_selection(
 
 ///|
 /// Keep Office selections in Codex's independently owned composer using the
-/// same explicit-confirmation and accumulation rules as the OpenSeek composer.
+/// same explicit-confirmation and accumulation rules as the Earthshine composer.
 pub fn State::with_office_selection(
   self : State,
   materialized : String?,
@@ -1436,7 +1436,7 @@ fn CodexThreadRuntime::decode(value : Json?) -> CodexThreadRuntime? {
 ///|
 /// Select the exact registry row created or rebuilt for this Codex owner.
 /// The host reply is authoritative; name alone is insufficient because the
-/// same workspace can contain worktrees owned by OpenSeek conversations.
+/// same workspace can contain worktrees owned by Earthshine conversations.
 fn CodexWorktree::from_create_reply(
   reply : @protocol.WorktreeCreateReply,
   thread_id : String,
@@ -1483,7 +1483,7 @@ fn CodexThread::decode(value : Json) -> CodexThread? {
 /// The native registry owns the checkout path for managed worktrees; app-server
 /// can still report the creation-time cwd when a stored task is reopened.
 /// An unannotated cwd remains an ordinary root even when app-server reports a
-/// different `projectRoot`: SeekMoon must not claim ownership of an external
+/// different `projectRoot`: Earthshine must not claim ownership of an external
 /// Codex App or manually-created Git worktree from path shape alone.
 fn CodexThread::placement(
   self : CodexThread,
@@ -2003,7 +2003,7 @@ fn State::with_git_reply(
 }
 
 ///|
-/// The shell uses this to install the same click-away dismissal as OpenSeek's
+/// The shell uses this to install the same click-away dismissal as Earthshine's
 /// Git details popover without reaching into Codex's private fields.
 pub fn State::git_details_open(self : State) -> Bool {
   self.git_details_open
@@ -2747,7 +2747,7 @@ fn CodexItem::text(
 
 ///|
 /// Convert one app-server semantic item into the display model consumed by
-/// OpenSeek's transcript renderer. This is the only place that knows both
+/// Earthshine's transcript renderer. This is the only place that knows both
 /// vocabularies; the shared view never switches on Codex JSON item names.
 fn CodexItem::transcript_item(
   locale~ : @i18n.Locale = English,
@@ -2806,7 +2806,7 @@ fn CodexItem::transcript_item(
     // The current app-server item snapshot has no durable display timestamp.
     // Leaving it absent is honest; the shared turn rule simply omits its clock.
     ts: None,
-    // App-server items have their own ids but no OpenSeek store sequence. The
+    // App-server items have their own ids but no Earthshine store sequence. The
     // transcript overview therefore derives a stable fallback turn key.
     sequence: None,
   }
@@ -2814,7 +2814,7 @@ fn CodexItem::transcript_item(
 
 ///|
 /// Normalize app-server tool-like item names to the categories already used
-/// by OpenSeek's activity summary (read/edit/shell) where the meaning matches.
+/// by Earthshine's activity summary (read/edit/shell) where the meaning matches.
 fn CodexItem::tool_name(self : CodexItem) -> String {
   match self.kind {
     "commandExecution" => "shell"
@@ -2968,7 +2968,7 @@ fn CodexItem::tool_brief(
 
 ///|
 /// The root shell consumes this display-only snapshot with the same transcript
-/// view used for OpenSeek. Notices and per-turn failures become ordinary
+/// view used for Earthshine. Notices and per-turn failures become ordinary
 /// danger messages, so Codex does not need a parallel banner/message layout.
 pub fn State::transcript_rows(
   locale~ : @i18n.Locale = English,

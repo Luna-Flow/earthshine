@@ -43,7 +43,7 @@ async fn serve(
     fail("Preview file is outside its root or is not a regular file")
   }
   let provider = moonx.resolve()
-  let temp = @fs.tmpdir(prefix="seekmoon-preview-")
+  let temp = @fs.tmpdir(prefix="earthshine-preview-")
   defer (@fs.remove(temp, recursive=true) catch { _ => () })
   let policy_path = temp + "/policy.json"
   let policy : Json = {

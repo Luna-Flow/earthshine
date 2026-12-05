@@ -34,7 +34,7 @@ fn has_moonbit365_privacy_notice(model : Model) -> Bool {
 }
 
 ///|
-test "MoonBit 365 composer privacy notice waits for storage load and gates on ready MoonBit365 provider" {
+test "Earthshine composer privacy notice waits for storage load and gates on ready MoonBit365 provider" {
   let dispatch = test_dispatch()
   let (_, moonbit_ready) = update_dev(
     dispatch,
@@ -53,7 +53,7 @@ test "MoonBit 365 composer privacy notice waits for storage load and gates on re
     moonbit_ready,
   )
   assert_true(has_moonbit365_privacy_notice(shown))
-  // Hidden when MoonBit 365 is not signed in (ApiSetupNotice owns that state).
+  // Hidden when Earthshine is not signed in (ApiSetupNotice owns that state).
   let (_, signed_out) = update_dev(
     dispatch,
     HostSettingsLoaded(
@@ -79,7 +79,7 @@ test "MoonBit 365 composer privacy notice waits for storage load and gates on re
 }
 
 ///|
-test "MoonBit 365 privacy notice opens Engine settings without dismissing and dismisses idempotently" {
+test "Earthshine privacy notice opens Engine settings without dismissing and dismisses idempotently" {
   let dispatch = test_dispatch()
   let (_, ready) = update_dev(
     dispatch,
@@ -122,7 +122,7 @@ test "MoonBit 365 privacy notice opens Engine settings without dismissing and di
 }
 
 ///|
-test "MoonBit 365 privacy copy is populated across all built-in locales" {
+test "Earthshine privacy copy is populated across all built-in locales" {
   let locales : Array[@i18n.Locale] = [
     English,
     Spanish,

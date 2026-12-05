@@ -34,7 +34,7 @@ fn Model::cloud_feedback_reply(
 
 ///|
 /// Route one editor/diff annotation to whichever composer owns the document:
-/// Cloud (via `ComposerReply`), Codex, or the active Host OpenSeek chat.
+/// Cloud (via `ComposerReply`), Codex, or the active Host Earthshine chat.
 fn route_editor_annotation(
   dispatch : @cmd.Emit[Msg],
   model : Model,

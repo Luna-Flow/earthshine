@@ -1,5 +1,5 @@
 // Typed Desktop contracts for the curated Codex app-server surface. These
-// records describe the stable boundary owned by SeekMoon; nested app-server
+// records describe the stable boundary owned by Earthshine; nested app-server
 // documents remain JSON where their schema is versioned independently.
 
 ///|

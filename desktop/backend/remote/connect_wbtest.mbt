@@ -21,7 +21,7 @@ async fn fake_control(
 
 ///|
 async test "a registered connector tells the relay about a settled run" {
-  let root = @fs.tmpdir(prefix="openseek-connector-push-")
+  let root = @fs.tmpdir(prefix="earthshine-connector-push-")
   defer @fs.remove(root, recursive=true)
   let state = @api.ApiState(engine="unused-test-engine", runtime_dir=Path(root))
   let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))

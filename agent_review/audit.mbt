@@ -64,7 +64,7 @@ fn audit_task(
 }
 
 ///|
-/// Run the goal audit IN THIS PROCESS (`openseek run --kind review` with a
+/// Run the goal audit IN THIS PROCESS (`earthshine run --kind review` with a
 /// `goal` input calls this, as does the goal-met gate's child; the shape
 /// mirrors `run_review`). `None` when the auditor finished without a valid
 /// submission.

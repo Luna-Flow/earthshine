@@ -36,7 +36,7 @@ pub fn agent_settings(
 /// Read the launcher's custom model window. Absent or invalid values leave
 /// the saved or default window in effect.
 pub fn context_window() -> Int32? {
-  parse_context_window(@env.get_env_var("OPENSEEK_CONTEXT_WINDOW"))
+  parse_context_window(@env.get_env_var("EARTHSHINE_CONTEXT_WINDOW"))
 }
 
 ///|
@@ -89,7 +89,7 @@ pub fn retry_overrides(matches : @argparse.Matches) -> (Int32?, Int32?) raise {
 /// Write the resolved retry overrides back into this process's environment, so
 /// that a child sees exactly what this process resolved.
 ///
-/// `--retry-attempts 2` and `OPENSEEK_RETRY_ATTEMPTS=2` must mean the same
+/// `--retry-attempts 2` and `EARTHSHINE_RETRY_ATTEMPTS=2` must mean the same
 /// thing to a subagent, and before this a child got only the second: nothing
 /// injects these on the child command line, and separate spawn sites
 /// would each have to — the review gate and
@@ -104,10 +104,10 @@ pub fn retry_overrides(matches : @argparse.Matches) -> (Int32?, Int32?) raise {
 pub fn export_retry_overrides(matches : @argparse.Matches) -> Unit raise {
   let (attempts, backoff_ms) = retry_overrides(matches)
   if attempts is Some(attempts) {
-    @env.set_env_var("OPENSEEK_RETRY_ATTEMPTS", "\{attempts}")
+    @env.set_env_var("EARTHSHINE_RETRY_ATTEMPTS", "\{attempts}")
   }
   if backoff_ms is Some(backoff_ms) {
-    @env.set_env_var("OPENSEEK_RETRY_BACKOFF_MS", "\{backoff_ms}")
+    @env.set_env_var("EARTHSHINE_RETRY_BACKOFF_MS", "\{backoff_ms}")
   }
 }
 
@@ -136,11 +136,11 @@ pub fn deepseek_api_key(matches : @argparse.Matches) -> String? {
 }
 
 ///|
-/// Explicit search endpoint (`OPENSEEK_WEB_SEARCH_URL`), trimmed, or `None`
-/// when absent or blank. Used by hosts such as MoonBit 365 to route
+/// Explicit search endpoint (`EARTHSHINE_WEB_SEARCH_URL`), trimmed, or `None`
+/// when absent or blank. Used by hosts such as Earthshine to route
 /// `web_search` through a DeepSeek `/v1/tools/search`-compatible proxy.
 pub let web_search_url : String? = parse_web_search_url(
-  @env.get_env_var("OPENSEEK_WEB_SEARCH_URL"),
+  @env.get_env_var("EARTHSHINE_WEB_SEARCH_URL"),
 )
 
 ///|

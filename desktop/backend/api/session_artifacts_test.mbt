@@ -9,7 +9,7 @@ async test "host MCP attaches only to its caller and preserves concurrent artifa
   home_env_test_lock.acquire()
   defer home_env_test_lock.release()
   let root = @pathx.Path(
-    @fs.realpath(@fs.tmpdir(prefix="seekmoon-pr-artifacts-")),
+    @fs.realpath(@fs.tmpdir(prefix="earthshine-pr-artifacts-")),
   ).resolve()
   defer @fs.remove(root.to_string(), recursive=true)
   let previous = @sys.get_env_var("HOME")
@@ -22,7 +22,7 @@ async test "host MCP attaches only to its caller and preserves concurrent artifa
   @fs.mkdir(workspace.to_string())
   ignore(@workspaces.add(workspace.to_string(), _ => ()))
   for session in ["one", "two"] {
-    let dir = workspace.join(".openseek/sessions").join(session)
+    let dir = workspace.join(".earthshine/sessions").join(session)
     @fs.mkdir(dir.to_string(), recursive=true)
     @fs.write_text(
       dir.join("openseek_session-\{session}.jsonl").to_string(),
@@ -203,7 +203,7 @@ async test "host MCP attaches only to its caller and preserves concurrent artifa
     assert_true(
       @fs.exists(
         workspace
-        .join(".openseek/archived/sessions/two/artifacts.json")
+        .join(".earthshine/archived/sessions/two/artifacts.json")
         .to_string(),
       ),
     )
@@ -224,11 +224,11 @@ async test "host MCP attaches only to its caller and preserves concurrent artifa
     // Hold the cross-host archive commit boundary while a second manager
     // starts an attach. Move the record under that lock, as archive does, then
     // let the writer resume: it must revalidate before creating any sidecar.
-    let live = workspace.join(".openseek/sessions/two")
-    let archived = workspace.join(".openseek/archived/sessions/two")
+    let live = workspace.join(".earthshine/sessions/two")
+    let archived = workspace.join(".earthshine/archived/sessions/two")
     let pending = {
       let shared = @fsx.FileLock::acquire(
-        workspace.join(".openseek/archived").to_path(),
+        workspace.join(".earthshine/archived").to_path(),
       )
       defer shared.release()
       let mut completed = false
@@ -260,7 +260,7 @@ async test "host MCP attaches only to its caller and preserves concurrent artifa
     ignore(@engine.unarchive_session(actor.manager(), "two", (_, _) => ()))
     assert_true(@session_store.list_artifacts("two") == two)
     // I/O failure must not masquerade as an empty list.
-    let file = workspace.join(".openseek/sessions/one/artifacts.json")
+    let file = workspace.join(".earthshine/sessions/one/artifacts.json")
     @fs.remove(file.to_string())
     @fs.mkdir(file.to_string())
     assert_true(client.call_tool(name="artifacts_list", arguments={}).is_error)

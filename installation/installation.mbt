@@ -143,7 +143,7 @@ async fn install(
 ) -> Unit {
   let source_cli = @fs.realpath(source_cli)
   let source = @path.Path(source_cli).dirname().dirname().to_string()
-  let root = home + "/.openseek"
+  let root = @product.user_dir(home)
   let bin = root + "/bin"
   @fs.mkdir(bin, recursive=true, allow_existing=true)
   let lock = @fs.open(
@@ -154,10 +154,10 @@ async fn install(
   )
   defer lock.close()
   @async.with_timeout(1200000, () => lock.lock(Exclusive))
-  let cli_name = executable_name("openseek")
+  let cli_name = executable_name("earthshine")
   let needs_cli = !available(bin + "/" + cli_name, ["--help"])
   // The installed CLI can run setup too: preserve its source before removal.
-  let stage = @fs.tmpdir(prefix="openseek-share-")
+  let stage = @fs.tmpdir(prefix="earthshine-share-")
   defer @fs.remove(stage, recursive=true)
   copy_tree(source + "/share", stage + "/share")
   let needs_moonbit = !moonbit_available(home, available)
@@ -172,7 +172,7 @@ async fn install(
   if needs_cli {
     copy_file(source_cli, bin + "/" + cli_name, executable=true)
   }
-  let companion = executable_name("openseek-app-server")
+  let companion = executable_name("earthshine-app-server")
   if @fs.exists(source + "/bin/" + companion) &&
     (needs_cli || !@fs.exists(bin + "/" + companion)) {
     copy_file(
@@ -245,7 +245,7 @@ async fn install_moonbit(destination : String) -> Unit {
 /// Install the extracted native distribution and any missing MoonBit tools.
 pub async fn setup() -> Unit {
   guard native_distribution else {
-    fail("setup requires the native OpenSeek binary distribution")
+    fail("setup requires the native Earthshine binary distribution")
   }
   let home = if is_windows() {
     @env.get_env_var("USERPROFILE")
@@ -257,6 +257,6 @@ pub async fn setup() -> Unit {
   }
   install(home, @exe.current_exe(), available=usable, toolchain=install_moonbit)
   @stdio.stdout.text.write(
-    "Installation complete. Add \{home}/.moon/bin and \{home}/.openseek/bin to PATH.\n",
+    "Installation complete. Add \{home}/.moon/bin and \{@product.user_dir(home)}/bin to PATH.\n",
   )
 }

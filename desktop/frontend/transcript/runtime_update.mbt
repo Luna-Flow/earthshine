@@ -16,7 +16,7 @@ fn is_model_directed_notice(content : String) -> Bool {
 }
 
 ///|
-/// The notice `openseek sessions fork` writes after a fork's copied history.
+/// The notice `earthshine sessions fork` writes after a fork's copied history.
 /// Its text is for the model; the reader gets a marker where the fork's own
 /// part of the conversation begins.
 fn is_fork_notice(content : String) -> Bool {

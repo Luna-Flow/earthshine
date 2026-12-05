@@ -528,8 +528,8 @@ async fn verify_shrink(root : String, temp : String, exe : String) -> Unit {
   }
   let extra_env = pinned_env()
   extra_env["PATH"] = bin + ":" + path
-  extra_env["OPENSEEK_GH_FIXTURE"] = calls
-  extra_env["OPENSEEK_MOON_FIXTURE"] = calls
+  extra_env["EARTHSHINE_GH_FIXTURE"] = calls
+  extra_env["EARTHSHINE_MOON_FIXTURE"] = calls
   // The arguments the bounded run prints, which the next mode runs.
   let mut continued = ""
   let branch1 = "shrink/r1-\{tip1[:8]}"

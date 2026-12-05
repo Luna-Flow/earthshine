@@ -5,7 +5,7 @@ fn test_scan_entry(name : String, is_dir : Bool) -> FileScanEntry {
 
 ///|
 async test "file scan respects Git ignores and keeps tracked files" {
-  let root = @fs.tmpdir(prefix="openseek-search-ignore-")
+  let root = @fs.tmpdir(prefix="earthshine-search-ignore-")
   defer @async.protect_from_cancel(() => @fs.remove(root, recursive=true))
   git_test_run(root, ["init", "--quiet"])
   @fs.mkdir("\{root}/toolchains")
@@ -58,7 +58,7 @@ async test "file scan prunes ignored trees before reading them" {
 
 ///|
 async test "file scan supports ordinary folders without Git" {
-  let root = @fs.tmpdir(prefix="openseek-search-no-git-")
+  let root = @fs.tmpdir(prefix="earthshine-search-no-git-")
   defer @async.protect_from_cancel(() => @fs.remove(root, recursive=true))
   @fs.write_text("\{root}/main.mbt", "", create_mode=CreateOrTruncate)
   let snapshot = scan_workspace_files(@pathx.Path(root).resolve())

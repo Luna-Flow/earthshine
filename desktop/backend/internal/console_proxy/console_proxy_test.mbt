@@ -73,7 +73,7 @@ async fn fake_relay(
 
 ///|
 async fn with_bundle(body : async (String) -> Unit) -> Unit {
-  let root = @fs.tmpdir(prefix="openseek-console-proxy-")
+  let root = @fs.tmpdir(prefix="earthshine-console-proxy-")
   defer @fs.rmdir(root, recursive=true)
   @fs.write_file(
     "\{root}/index.html",

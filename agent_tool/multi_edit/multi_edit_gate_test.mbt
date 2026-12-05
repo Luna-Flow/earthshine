@@ -4,7 +4,7 @@
 /// and the opt-out. `run_multi_edit` comes from multi_edit_test.mbt (same
 /// blackbox package).
 async test "multi_edit gates the whole batch through moonc before writing" {
-  @vfs.with_tmpdir(prefix="openseek-multi-edit-gate-", dir => {
+  @vfs.with_tmpdir(prefix="earthshine-multi-edit-gate-", dir => {
     let a_original = "///|\npub fn f() -> Int {\n  42\n}\n"
     let b_original = "///|\npub fn g() -> Int {\n  7\n}\n"
     @fs.write_text("\{dir}/a.mbt", a_original, create_mode=CreateOrTruncate)

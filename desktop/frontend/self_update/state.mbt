@@ -4,7 +4,7 @@
 // release. The staged download then waits in `Ready` until the user asks to
 // restart — confirming first when a conversation would be interrupted — and
 // only that click walks `apply_update` → window close. The update manifest
-// lives on the SeekMoon origin; there is one release stream, so the requests
+// lives on the Cloud origin; there is one release stream, so the requests
 // carry no parameters.
 
 ///|
@@ -271,7 +271,7 @@ pub fn State::update(
         Broken(version~, reason~) => {
           // A broken package entry can only be the publisher's fault:
           // loud both ways.
-          let message = "MoonBit 365 \{version} is published but its package is unusable: \{reason}"
+          let message = "Earthshine \{version} is published but its package is unusable: \{reason}"
           let effect : Effect? = if explicit {
             None
           } else {

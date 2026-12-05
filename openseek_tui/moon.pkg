@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/openseek/product",
   "moonbitlang/openseek_tui/cmd/tui",
   "moonbitlang/openseek/cli",
   "moonbitlang/core/async/stdio",

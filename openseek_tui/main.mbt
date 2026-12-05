@@ -20,6 +20,7 @@ fn main {
 /// parsing, `--help`, and error reporting; `@tui.run` owns the preflight and the
 /// terminal loop.
 async fn run() -> Unit {
+  @product.start()
   let argv = @env.args()[1:]
   let env = @env.get_env_vars()
   let matches = @tui.cli_command().parse(argv~, env~)

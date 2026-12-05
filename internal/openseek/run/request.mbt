@@ -128,7 +128,7 @@ async fn read_invocation(
 ///|
 /// The step ceiling a run asked for, by precedence: an explicit `--max-steps`
 /// on the command line (the operator's word), else the request's ceiling, else
-/// `OPENSEEK_MAX_STEPS`. The environment ranks below the request because it is
+/// `EARTHSHINE_MAX_STEPS`. The environment ranks below the request because it is
 /// a standing default, not a word about this call. `None` leaves the run
 /// bounded by its own default.
 fn resolved_max_steps(
@@ -150,7 +150,7 @@ fn resolved_max_steps(
 /// writer should be a `worker`, with its own worktree. The lease is an OS lock,
 /// so a crashed holder releases it with its process.
 async fn acquire_general_child_lease(workspace_root : String) -> @fs.File {
-  let dir = "\{workspace_root}/.openseek"
+  let dir = "\{workspace_root}/.earthshine"
   @fs.mkdir(dir, recursive=true, allow_existing=true)
   let file = @fs.open(
     "\{dir}/general-child.lock",

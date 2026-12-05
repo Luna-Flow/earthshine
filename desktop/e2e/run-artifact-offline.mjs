@@ -23,8 +23,8 @@ try {
     cwd: e2e,
     env: {
       ...process.env,
-      OPENSEEK_DESKTOP_OFFLINE_ASSETS: join(repo, 'desktop/dist/browser'),
-      OPENSEEK_COMPONENT_HTML: join(artifact, 'speedup-v1.html'),
+      EARTHSHINE_DESKTOP_OFFLINE_ASSETS: join(repo, 'desktop/dist/browser'),
+      EARTHSHINE_COMPONENT_HTML: join(artifact, 'speedup-v1.html'),
     },
   });
 } finally {

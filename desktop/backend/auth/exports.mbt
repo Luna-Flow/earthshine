@@ -3,7 +3,7 @@
 
 ///|
 /// What the connector needs to run — one shape for both a signed-in
-/// session (derived) and the `OPENSEEK_RELAY_URL`/`OPENSEEK_DEVICE_TOKEN`
+/// session (derived) and the `EARTHSHINE_RELAY_URL`/`EARTHSHINE_DEVICE_TOKEN`
 /// development override (verbatim). Exported `pub(all)` for the window host
 /// in `desktop/app`, a module outside this workspace: `relay_settings` in
 /// `desktop/app/main.mbt` builds the override with a `ConnectorConfig`

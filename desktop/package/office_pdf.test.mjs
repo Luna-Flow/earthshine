@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { stageOfficePdfAssets } from "./office_pdf.mjs";
 
 async function fixture(t) {
-  const root = await mkdtemp(join(tmpdir(), "openseek-pdf-assets-"));
+  const root = await mkdtemp(join(tmpdir(), "earthshine-pdf-assets-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const source = join(root, "source");
   for (const name of ["build", "web", "cmaps", "standard_fonts", "wasm", "iccs"]) {

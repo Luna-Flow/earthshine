@@ -1,4 +1,4 @@
-# SeekMoon for Android
+# Earthshine for Android
 
 Remote conversations through Connect. Kotlin hosts the shared MoonBit/Rabbita
 frontend; Connect conversations and commands run on the selected computer.
@@ -17,7 +17,7 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`
 
 ```sh
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n cn.lunaflow.earthshine.debug/com.moonbit.openseek.MainActivity
+adb shell am start -n cn.lunaflow.earthshine.debug/cn.lunaflow.earthshine.MainActivity
 ```
 
 This builds a debug-signed Android 8+ APK. CI runs the same build, lint and
@@ -49,9 +49,9 @@ The temporary runner keystore is removed when the build step exits.
 For a local signed build, export the matching environment variables, then run:
 
 ```sh
-export OPENSEEK_ANDROID_KEYSTORE_PATH=/absolute/path/to/release.jks
-export OPENSEEK_ANDROID_KEY_ALIAS=release
-# Supply OPENSEEK_ANDROID_KEYSTORE_PASSWORD and OPENSEEK_ANDROID_KEY_PASSWORD
+export EARTHSHINE_ANDROID_KEYSTORE_PATH=/absolute/path/to/release.jks
+export EARTHSHINE_ANDROID_KEY_ALIAS=release
+# Supply EARTHSHINE_ANDROID_KEYSTORE_PASSWORD and EARTHSHINE_ANDROID_KEY_PASSWORD
 # privately in your environment; do not commit them or put them in commands.
 node android/build.mjs --release
 ```
@@ -81,7 +81,7 @@ no APK, the app shows nothing, and manifest failures only reach the log; a
 failed download shows a message.
 
 Installing goes through `PackageInstaller`. The first time, Android asks the
-user to allow installs from SeekMoon (`REQUEST_INSTALL_PACKAGES`); the app
+user to allow installs from Earthshine (`REQUEST_INSTALL_PACKAGES`); the app
 then continues the installation when it returns from Settings. Android shows
 its own confirmation unless the device is on Android 12+ and this app
 installed the current version itself (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`).
@@ -180,8 +180,9 @@ whether login, Back or file selection is available. CSR route parsing and histor
 belong to the frontend. After #2045 lands, verify deep-link refresh and asset
 resolution with that frontend before claiming end-to-end CSR support.
 
-The Android shell appends `SeekMoonAndroid/<version>` to the WebView's default
-User-Agent before loading any page. The frontend reads this app token at startup
+The Android shell appends `EarthshineAndroid/<version> SeekMoonAndroid/<version>`
+to the WebView's default User-Agent before loading any page; the legacy token
+keeps frontend bundles released before the rename working. The frontend reads this app token at startup
 to hide “Download apps” in the sidebar and the signed-out Cloud home. The token
 applies to the APK bundle and downloaded Browser releases, including reloads
 and device switches; browsers keep their download links. HTML is served unchanged.

@@ -4,7 +4,7 @@
 /// from one filesystem to another when `rename` cannot span them.
 #cfg(not(platform="windows"))
 async test "copy_dir reproduces a nested tree over what is already there" {
-  let dir = @fs.tmpdir(prefix="openseek-copy-dir-")
+  let dir = @fs.tmpdir(prefix="earthshine-copy-dir-")
   defer @fs.remove(dir, recursive=true)
   let root : @pathx.Path = Path(dir)
   let source = root.join("source")

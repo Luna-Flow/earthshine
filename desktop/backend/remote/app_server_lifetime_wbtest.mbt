@@ -17,6 +17,33 @@ async fn lifetime_request(
 }
 
 ///|
+/// Serialises the tests that point the process's home at a fixture.
+let home_env_test_lock : @async.Mutex = Mutex()
+
+///|
+/// The app-server starts every backend service, and those write under the
+/// user's home: the workspace registry and skills in the Earthshine user
+/// directory, and Codex state. Point the home at `root` for the server's
+/// lifetime so a test run never creates them in the developer's real home,
+/// where a fresh user directory would block the migration of the old one.
+async fn with_fixture_home(root : String, body : async () -> Unit) -> Unit {
+  home_env_test_lock.acquire()
+  defer home_env_test_lock.release()
+  let names = ["HOME", "USERPROFILE"]
+  let previous = names.map(name => @sys.get_env_var(name))
+  for name in names {
+    @sys.set_env_var(name, root)
+  }
+  defer (for index, name in names {
+    match previous[index] {
+      Some(value) => @sys.set_env_var(name, value)
+      None => @sys.unset_env_var(name)
+    }
+  })
+  body()
+}
+
+///|
 async fn with_lifetime_server(
   body : async (@async.Task[Unit], @io.MemoryPipeWrite, String, String) -> Unit,
   startup_timeout_ms~ : Int32 = 5000,
@@ -24,6 +51,18 @@ async fn with_lifetime_server(
 ) -> Unit {
   let root = @fs.tmpdir(prefix="app-server-lifetime-")
   defer @fs.remove(root, recursive=true)
+  with_fixture_home(root, () => {
+    run_lifetime_server(root, body, startup_timeout_ms~, heartbeat_ms~)
+  })
+}
+
+///|
+async fn run_lifetime_server(
+  root : String,
+  body : async (@async.Task[Unit], @io.MemoryPipeWrite, String, String) -> Unit,
+  startup_timeout_ms~ : Int32,
+  heartbeat_ms~ : Int32,
+) -> Unit {
   let state = @api.ApiState(
     engine="unused-lifetime-test-engine",
     runtime_dir=Path(root),

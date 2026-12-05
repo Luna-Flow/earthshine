@@ -8,7 +8,7 @@ struct SessionRow {
   id : String
   root_label : String
   last_active : Int64?
-  // Whether the server discovered this root as a marker store (a `.openseek`-like
+  // Whether the server discovered this root as a marker store (a `.earthshine`-like
   // directory) rather than a direct `--session-root` store. Drives whether the
   // sidebar strips the last path segment when grouping. Absent → `false`.
   is_marker : Bool
@@ -739,7 +739,7 @@ fn fetch_text(
   url : String,
   to_msg : (Result[String, Error]) -> Msg,
 ) -> @cmd.Cmd {
-  // A standalone export bakes the API responses into `window.__OPENSEEK_DATA__`,
+  // A standalone export bakes the API responses into `window.__EARTHSHINE_DATA__`,
   // so answer from there when present and skip the network entirely; a normal
   // server build has no such global and falls through to HTTP unchanged.
   if embedded_has(url) {
@@ -972,7 +972,7 @@ fn sidebar_pane(emit : @cmd.Emit[Msg], model : Model) -> @html.Html {
   @html.aside(class="sidebar") <| [
     @html.div(class="sidebar-head") <| [
       @html.div(class="sidebar-title-row") <| [
-        @html.h1(class="brand", "OpenSeek sessions"),
+        @html.h1(class="brand", "Earthshine sessions"),
         @html.button(
           class="sidebar-hide-button",
           title="Hide sessions",
@@ -1141,7 +1141,7 @@ fn path_basename(p : String) -> String {
 }
 
 ///|
-/// Drop a leading `./` so the default-scan labels (`./app/.openseek`) and an
+/// Drop a leading `./` so the default-scan labels (`./app/.earthshine`) and an
 /// absolute/bare form derive the same group. Without this, `parent_dir` of a
 /// `./app` workspace is `.`, which would merge every direct workspace under one
 /// `.` heading.
@@ -1162,7 +1162,7 @@ fn is_meaningful_dir(d : String) -> Bool {
 ///|
 /// The sidebar group key for a session's store path. The server tells us via
 /// `is_marker` whether the last path segment is a discovered store marker (e.g.
-/// `.openseek`) — only then is it stripped. For a marker store: the container
+/// `.earthshine`) — only then is it stripped. For a marker store: the container
 /// directory holding the workspace (grandparent of the store) so sibling run
 /// workspaces (best-of-N copies) cluster under one heading; a workspace directly
 /// under the cwd groups by itself; a bare marker under the current directory
@@ -1974,17 +1974,17 @@ test "parse_load distinguishes not-found from malformed" {
 ///|
 test "parse_session_rows reads the listing, skipping malformed rows" {
   let text =
-    #|[{"key":"0|a","id":"a","root_label":"app/.openseek","last_active":1,"first_prompt":"hello"},{"first_prompt":"no id"},{"id":"b","root":"lib/.openseek","first_prompt":""}]
+    #|[{"key":"0|a","id":"a","root_label":"app/.earthshine","last_active":1,"first_prompt":"hello"},{"first_prompt":"no id"},{"id":"b","root":"lib/.earthshine","first_prompt":""}]
   guard parse_session_rows(text) is Some(rows) else { fail("expected Some") }
   inspect(rows.length(), content="2")
   inspect(rows[0].key, content="0|a")
   inspect(rows[0].id, content="a")
-  inspect(rows[0].root_label, content="app/.openseek")
+  inspect(rows[0].root_label, content="app/.earthshine")
   inspect(rows[0].first_prompt, content="hello")
   debug_inspect(rows[0].last_active, content="Some(1)")
   inspect(rows[1].key, content="b")
   inspect(rows[1].id, content="b")
-  inspect(rows[1].root_label, content="lib/.openseek")
+  inspect(rows[1].root_label, content="lib/.earthshine")
   debug_inspect(rows[1].last_active, content="None")
 }
 
@@ -2011,39 +2011,39 @@ test "session_url percent-encodes the id" {
 test "session grouping derives container, row label, and heading" {
   // A nested run workspace (marker store): grouped by container, labelled by
   // workspace name.
-  inspect(session_group("/tmp/ab/A-1/.openseek", true), content="/tmp/ab")
+  inspect(session_group("/tmp/ab/A-1/.earthshine", true), content="/tmp/ab")
   inspect(
-    session_row_label("/tmp/ab/A-1/.openseek", "run", true),
+    session_row_label("/tmp/ab/A-1/.earthshine", "run", true),
     content="A-1",
   )
   inspect(group_display("/tmp/ab"), content="/tmp/ab")
   // A workspace directly under cwd groups by itself, labelled by id — and the
   // default-scan "./" prefix normalizes to the same key as the bare form.
-  inspect(session_group("./app/.openseek", true), content="app")
-  inspect(session_group("app/.openseek", true), content="app")
-  inspect(session_row_label("./app/.openseek", "c", true), content="c")
+  inspect(session_group("./app/.earthshine", true), content="app")
+  inspect(session_group("app/.earthshine", true), content="app")
+  inspect(session_row_label("./app/.earthshine", "c", true), content="c")
   // A bare cwd store: the current-directory group, labelled by id.
-  inspect(session_group("./.openseek", true), content="")
-  inspect(session_group(".openseek", true), content="")
-  inspect(session_row_label(".openseek", "cli-1", true), content="cli-1")
+  inspect(session_group("./.earthshine", true), content="")
+  inspect(session_group(".earthshine", true), content="")
+  inspect(session_row_label(".earthshine", "cli-1", true), content="cli-1")
   inspect(group_display(""), content="current directory")
   // Nested "./"-prefixed roots cluster by their normalized container.
   inspect(
-    session_group("./.repos/toml_run_1/.openseek", true),
+    session_group("./.repos/toml_run_1/.earthshine", true),
     content=".repos",
   )
   inspect(
-    session_row_label("./.repos/toml_run_1/.openseek", "run", true),
+    session_row_label("./.repos/toml_run_1/.earthshine", "run", true),
     content="toml_run_1",
   )
   // A direct store (is_marker=false) is its own group, labelled by id — even a
   // hidden one is NOT stripped, so unrelated direct stores never merge.
   inspect(
-    session_group("/tmp/openseek-sessions", false),
-    content="/tmp/openseek-sessions",
+    session_group("/tmp/earthshine-sessions", false),
+    content="/tmp/earthshine-sessions",
   )
   inspect(
-    session_row_label("/tmp/openseek-sessions", "cli-1", false),
+    session_row_label("/tmp/earthshine-sessions", "cli-1", false),
     content="cli-1",
   )
   inspect(

@@ -120,19 +120,19 @@ async fn wait_for_callback(
       Unrelated => respond(conn, 404, "Not Found", "Not found")
       Denied => {
         respond(
-          conn, 200, "OK", "Authorization was declined. Return to MoonBit 365.",
+          conn, 200, "OK", "Authorization was declined. Return to Earthshine.",
         )
         fail("Authorization was declined")
       }
       Granted(code) => {
         errdefer @async.protect_from_cancel(() => {
           respond(
-            conn, 400, "Bad Request", "Authorization failed. Return to MoonBit 365.",
+            conn, 400, "Bad Request", "Authorization failed. Return to Earthshine.",
           )
         })
         credential.save(client.exchange(code~, verifier~))
         respond(
-          conn, 200, "OK", "Connected. Return to MoonBit 365 to use this connector.",
+          conn, 200, "OK", "Connected. Return to Earthshine to use this connector.",
         )
         return
       }

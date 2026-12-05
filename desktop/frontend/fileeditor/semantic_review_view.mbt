@@ -818,7 +818,7 @@ fn project_semantic_modified_diagnostics(
 /// Seed or refresh the synthetic Modified resource from the diagnostics
 /// already owned by the live working model. The shared marker service then
 /// drives the ordinary diff-pane marker contribution without teaching the
-/// reusable Viewer about OpenSeek's fragment projection.
+/// reusable Viewer about Earthshine's fragment projection.
 fn sync_semantic_modified_diagnostics(
   services : DesktopViewerServices,
   live_modified : SemanticReviewLiveDocument?,

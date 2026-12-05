@@ -148,7 +148,7 @@ pub async fn import_attachment(
   if file.path is Some(path) && path.relative_to(root~) is Some(relative) {
     return { path: relative.to_string(), }
   }
-  let directory = ".openseek/attachments/\{@uuid.mint()}"
+  let directory = ".earthshine/attachments/\{@uuid.mint()}"
   // Check existing parents, including symlinks, before any workspace mutation.
   guard @work_dir.resolve_in_workspace(
       payload.session,
@@ -177,7 +177,7 @@ pub async fn stage_attachments(
   let source_root = @pathx.Path(@fs.realpath(source_root.to_string())).resolve()
   for relative in payload.paths {
     guard relative.split("/").collect()
-      is [".openseek", "attachments", id, name] &&
+      is [".earthshine", "attachments", id, name] &&
       attachment_name_is_safe(id.to_owned()) &&
       attachment_name_is_safe(name.to_owned()) &&
       is_document_attachment(name.to_owned()) else {

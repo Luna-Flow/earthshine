@@ -1,7 +1,7 @@
 # Tunnel control frames
 
 This package defines the JSON control messages exchanged between the desktop
-process and the public OpenSeek service: the four that arrange a remote
+process and the public Earthshine service: the four that arrange a remote
 browser connection, and `notify`, which asks the service to send a Web Push. It contains no HTTP server, authentication, socket ownership, or
 retry loop.
 

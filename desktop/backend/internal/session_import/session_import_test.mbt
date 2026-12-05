@@ -18,7 +18,7 @@ fn dataset(events? : String) -> String {
     @viz_export.Session(
       key="session-0",
       id="original",
-      root="/original/workspace/.openseek",
+      root="/original/workspace/.earthshine",
       root_label="old",
       is_marker=true,
       last_active=None,
@@ -28,7 +28,7 @@ fn dataset(events? : String) -> String {
     @viz_export.Session(
       key="session-1",
       id="original-sr-1",
-      root="/original/workspace/.openseek",
+      root="/original/workspace/.earthshine",
       root_label="old",
       is_marker=true,
       last_active=None,
@@ -82,7 +82,7 @@ async test "invalid JSON and incomplete logs are rejected before writing" {
 }
 
 ///|
-test "OpenSeek share links resolve only to the public JSON resource" {
+test "Cloud share links resolve only to the public JSON resource" {
   for suffix in ["", "/", "/preview", "/files/json", "?utm_source=test#preview"] {
     assert_eq(
       @session_import.share_json_url(

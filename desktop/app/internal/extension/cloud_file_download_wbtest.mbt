@@ -10,7 +10,7 @@ fn download_account() -> @protocol.AccountSession {
 async test "Cloud downloads validate cached bytes and fetch changed originals without text conversion" {
   @async.with_timeout(5000, () => {
     for unchanged in [true, false] {
-      let directory = @fs.tmpdir(prefix="seekmoon-download-")
+      let directory = @fs.tmpdir(prefix="earthshine-download-")
       defer @fs.rmdir(directory, recursive=true)
       let original = b"\xef\xbb\xbfline one\r\nline two\r\n"
       let updated = b"\xff\x00\x80new bytes\r\n"
@@ -91,7 +91,7 @@ async test "Cloud downloads validate cached bytes and fetch changed originals wi
 async test "downloads without preview bytes use the raw endpoint and fence account changes" {
   @async.with_timeout(5000, () => {
     for retire in [false, true] {
-      let directory = @fs.tmpdir(prefix="seekmoon-download-account-")
+      let directory = @fs.tmpdir(prefix="earthshine-download-account-")
       defer @fs.rmdir(directory, recursive=true)
       let current = download_account()
       let account = Ref(Some(current))
@@ -143,7 +143,7 @@ async test "downloads without preview bytes use the raw endpoint and fence accou
 async test "download failures create no saved file and never reveal a partial download" {
   @async.with_timeout(5000, () => {
     for status in [401, 403, 500] {
-      let directory = @fs.tmpdir(prefix="seekmoon-download-failure-")
+      let directory = @fs.tmpdir(prefix="earthshine-download-failure-")
       defer @fs.rmdir(directory, recursive=true)
       @async.with_task_group(group => {
         let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
@@ -169,7 +169,7 @@ async test "download failures create no saved file and never reveal a partial do
         assert_eq(@fs.readdir(directory), [])
       })
     }
-    let directory = @fs.tmpdir(prefix="seekmoon-download-partial-")
+    let directory = @fs.tmpdir(prefix="earthshine-download-partial-")
     defer @fs.rmdir(directory, recursive=true)
     let failed = try {
       ignore(
@@ -189,7 +189,7 @@ async test "download failures create no saved file and never reveal a partial do
 
 ///|
 async test "concurrent downloads number collisions without overwriting existing files" {
-  let directory = @fs.tmpdir(prefix="seekmoon-download-collision-")
+  let directory = @fs.tmpdir(prefix="earthshine-download-collision-")
   defer @fs.rmdir(directory, recursive=true)
   let existing = @pathx.Path(directory).join(Relative("report.txt")).to_string()
   @fs.write_file(existing, b"keep me")
@@ -224,7 +224,7 @@ async test "concurrent downloads number collisions without overwriting existing 
 
 ///|
 async test "cancelled downloads remove their incomplete destination" {
-  let directory = @fs.tmpdir(prefix="seekmoon-download-cancel-")
+  let directory = @fs.tmpdir(prefix="earthshine-download-cancel-")
   defer @fs.rmdir(directory, recursive=true)
   @async.with_task_group(group => {
     let started : @async.Queue[Unit] = Queue(kind=Blocking(1))

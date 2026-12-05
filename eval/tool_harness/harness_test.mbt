@@ -9,7 +9,7 @@ async test "deterministic harness exercises file, command, and control tools" {
 
 ///|
 async test "harness report can be written for inspection" {
-  @vfs.with_tmpdir(prefix="openseek-tool-harness-report-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-tool-harness-report-", root => {
     let report = @tool_harness.run_harness()
     report.write_files(root)
     let markdown = @fs.read_text("\{root}/report.md")

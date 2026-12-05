@@ -125,15 +125,15 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (Japanese, NavigationMissing) =>
       "移動先が存在しないか、ワークスペースが解除されています。"
     (English, HostIncompatibleNotice) =>
-      "Incompatible MoonBit 365 version on this host. Update it there and reload."
+      "Incompatible Earthshine version on this host. Update it there and reload."
     (Spanish, HostIncompatibleNotice) =>
-      "Versión incompatible de MoonBit 365 en ese equipo. Actualízalo allí y recarga."
+      "Versión incompatible de Earthshine en ese equipo. Actualízalo allí y recarga."
     (SimplifiedChinese, HostIncompatibleNotice) =>
-      "主机上的 MoonBit 365 版本不兼容，请在该电脑更新后刷新页面。"
+      "主机上的 Earthshine 版本不兼容，请在该电脑更新后刷新页面。"
     (TraditionalChinese, HostIncompatibleNotice) =>
-      "主機上的 MoonBit 365 版本不相容，請在該電腦更新後重新整理。"
+      "主機上的 Earthshine 版本不相容，請在該電腦更新後重新整理。"
     (Japanese, HostIncompatibleNotice) =>
-      "この PC の MoonBit 365 は非対応バージョンです。更新してから再読み込みしてください。"
+      "この PC の Earthshine は非対応バージョンです。更新してから再読み込みしてください。"
     (English, NavigationInvalid) => "This page address is invalid."
     (Spanish, NavigationInvalid) =>
       "La dirección de esta página no es válida."
@@ -180,15 +180,15 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (TraditionalChinese, LoadingDevice) => "正在載入裝置…"
     (Japanese, LoadingDevice) => "デバイスを読み込み中…"
     (English, NoDevices) =>
-      "No devices yet — open MoonBit 365, sign in under Settings → Account, then enable Remote control under Connections → Remote access."
+      "No devices yet — open Earthshine, sign in under Settings → Account, then enable Remote control under Connections → Remote access."
     (Spanish, NoDevices) =>
-      "Aún no hay dispositivos; abre MoonBit 365, inicia sesión en Configuración → Cuenta y activa Control remoto en Conexiones → Acceso remoto."
+      "Aún no hay dispositivos; abre Earthshine, inicia sesión en Configuración → Cuenta y activa Control remoto en Conexiones → Acceso remoto."
     (SimplifiedChinese, NoDevices) =>
-      "尚无设备，请打开 MoonBit 365，在“设置 → 账户”中登录，然后在“连接 → 远程访问”中开启远程控制。"
+      "尚无设备，请打开 Earthshine，在“设置 → 账户”中登录，然后在“连接 → 远程访问”中开启远程控制。"
     (TraditionalChinese, NoDevices) =>
-      "尚無裝置，請開啟 MoonBit 365，在「設定 → 帳戶」中登入，然後在「連線 → 遠端存取」中開啟遠端控制。"
+      "尚無裝置，請開啟 Earthshine，在「設定 → 帳戶」中登入，然後在「連線 → 遠端存取」中開啟遠端控制。"
     (Japanese, NoDevices) =>
-      "デバイスがありません。MoonBit 365 を開き、「設定 → アカウント」でログインしてから、「接続 → リモートアクセス」でリモートコントロールを有効にしてください。"
+      "デバイスがありません。Earthshine を開き、「設定 → アカウント」でログインしてから、「接続 → リモートアクセス」でリモートコントロールを有効にしてください。"
     (English, NoOnlineDevice) => "No online device — reconnecting…"
     (Spanish, NoOnlineDevice) =>
       "No hay dispositivos en línea; reconectando…"
@@ -250,15 +250,15 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (TraditionalChinese, OpenProject) => "開啟專案"
     (Japanese, OpenProject) => "プロジェクトを開く"
     (English, ProjectOnboarding) =>
-      "MoonBit 365 works inside a project directory. Add one and its first chat opens here."
+      "Earthshine works inside a project directory. Add one and its first chat opens here."
     (Spanish, ProjectOnboarding) =>
-      "MoonBit 365 trabaja dentro de un directorio de proyecto. Añade uno y su primera conversación se abrirá aquí."
+      "Earthshine trabaja dentro de un directorio de proyecto. Añade uno y su primera conversación se abrirá aquí."
     (SimplifiedChinese, ProjectOnboarding) =>
-      "MoonBit 365 在项目目录中工作。添加项目后，首个对话将在此处打开。"
+      "Earthshine 在项目目录中工作。添加项目后，首个对话将在此处打开。"
     (TraditionalChinese, ProjectOnboarding) =>
-      "MoonBit 365 在專案目錄中工作。新增專案後，首個對話將在此處開啟。"
+      "Earthshine 在專案目錄中工作。新增專案後，首個對話將在此處開啟。"
     (Japanese, ProjectOnboarding) =>
-      "MoonBit 365 はプロジェクトのディレクトリで作業します。プロジェクトを追加すると、最初のチャットがここに開きます。"
+      "Earthshine はプロジェクトのディレクトリで作業します。プロジェクトを追加すると、最初のチャットがここに開きます。"
     (English, AddProject) => "Add a project"
     (Spanish, AddProject) => "Añadir un proyecto"
     (SimplifiedChinese, AddProject) => "添加项目"
@@ -290,15 +290,15 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (TraditionalChinese, SignInLabel) => "登入"
     (Japanese, SignInLabel) => "ログイン"
     (English, BrowserAccess) =>
-      "Access this MoonBit 365 device from your browser."
+      "Access this Earthshine device from your browser."
     (Spanish, BrowserAccess) =>
-      "Accede a este dispositivo MoonBit 365 desde el navegador."
+      "Accede a este dispositivo Earthshine desde el navegador."
     (SimplifiedChinese, BrowserAccess) =>
-      "通过浏览器访问此 MoonBit 365 设备。"
+      "通过浏览器访问此 Earthshine 设备。"
     (TraditionalChinese, BrowserAccess) =>
-      "透過瀏覽器訪問此 MoonBit 365 裝置。"
+      "透過瀏覽器訪問此 Earthshine 裝置。"
     (Japanese, BrowserAccess) =>
-      "ブラウザーからこの MoonBit 365 デバイスにアクセスします。"
+      "ブラウザーからこの Earthshine デバイスにアクセスします。"
     (English, CheckingDevice) => "Checking device…"
     (Spanish, CheckingDevice) => "Comprobando dispositivo…"
     (SimplifiedChinese, CheckingDevice) => "正在检查设备…"
@@ -350,15 +350,15 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (TraditionalChinese, DeviceLinkRequired) => "需要裝置連結"
     (Japanese, DeviceLinkRequired) => "デバイスのリンクが必要です"
     (English, DeviceLinkDescription) =>
-      "Open this page from Remote access in MoonBit 365 so the URL identifies one device."
+      "Open this page from Remote access in Earthshine so the URL identifies one device."
     (Spanish, DeviceLinkDescription) =>
-      "Abre esta página desde Acceso remoto en MoonBit 365 para que la URL identifique un dispositivo."
+      "Abre esta página desde Acceso remoto en Earthshine para que la URL identifique un dispositivo."
     (SimplifiedChinese, DeviceLinkDescription) =>
-      "请从 MoonBit 365 的“远程访问”中打开此页面，以便通过链接识别设备。"
+      "请从 Earthshine 的“远程访问”中打开此页面，以便通过链接识别设备。"
     (TraditionalChinese, DeviceLinkDescription) =>
-      "請從 MoonBit 365 的「遠端存取」中開啟此頁面，以便透過連結識別裝置。"
+      "請從 Earthshine 的「遠端存取」中開啟此頁面，以便透過連結識別裝置。"
     (Japanese, DeviceLinkDescription) =>
-      "MoonBit 365 の「リモートアクセス」からこのページを開いてください。リンクによってデバイスを識別します。"
+      "Earthshine の「リモートアクセス」からこのページを開いてください。リンクによってデバイスを識別します。"
     (English, SigningOut) => "Signing out…"
     (Spanish, SigningOut) => "Cerrando sesión…"
     (SimplifiedChinese, SigningOut) => "正在退出登录…"
@@ -511,11 +511,11 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (SimplifiedChinese, SetupOpenRouter) => "设置 OpenRouter"
     (TraditionalChinese, SetupOpenRouter) => "設定 OpenRouter"
     (Japanese, SetupOpenRouter) => "OpenRouter を設定"
-    (English, SetupMoonBit365) => "Sign in to MoonBit 365"
-    (Spanish, SetupMoonBit365) => "Inicia sesión en MoonBit 365"
-    (SimplifiedChinese, SetupMoonBit365) => "登录 MoonBit 365 账号"
-    (TraditionalChinese, SetupMoonBit365) => "登入 MoonBit 365 帳號"
-    (Japanese, SetupMoonBit365) => "MoonBit 365 にログイン"
+    (English, SetupMoonBit365) => "Sign in to Earthshine"
+    (Spanish, SetupMoonBit365) => "Inicia sesión en Earthshine"
+    (SimplifiedChinese, SetupMoonBit365) => "登录 Cloud 账号"
+    (TraditionalChinese, SetupMoonBit365) => "登入 Cloud 帳號"
+    (Japanese, SetupMoonBit365) => "Earthshine にログイン"
     (English, SetupEndpoint) => "Set your endpoint URL"
     (Spanish, SetupEndpoint) => "Configura la URL de tu endpoint"
     (SimplifiedChinese, SetupEndpoint) => "设置端点 URL"
@@ -577,15 +577,15 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (Japanese, NoOpenRouterKey) =>
       "OpenRouter API キーが未設定のため送信できません。"
     (English, NoMoonBit365Account) =>
-      "Not signed in to MoonBit 365 — Send is disabled."
+      "Not signed in to Earthshine — Send is disabled."
     (Spanish, NoMoonBit365Account) =>
-      "No has iniciado sesión en MoonBit 365; Enviar está deshabilitado."
+      "No has iniciado sesión en Earthshine; Enviar está deshabilitado."
     (SimplifiedChinese, NoMoonBit365Account) =>
-      "尚未登录 MoonBit 365 账号，无法发送。"
+      "尚未登录 Cloud 账号，无法发送。"
     (TraditionalChinese, NoMoonBit365Account) =>
-      "尚未登入 MoonBit 365 帳號，無法傳送。"
+      "尚未登入 Cloud 帳號，無法傳送。"
     (Japanese, NoMoonBit365Account) =>
-      "MoonBit 365 にログインしていないため送信できません。"
+      "Earthshine にログインしていないため送信できません。"
     (English, NoDeepSeekKey) =>
       "No DeepSeek API key configured — Send is disabled."
     (Spanish, NoDeepSeekKey) =>
@@ -733,14 +733,14 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (Japanese, SteerPlaceholder) =>
       "実行中のタスクに指示します。メッセージは次のステップで追加されます。"
     (English, AskPlaceholder) =>
-      "Ask MoonBit 365 to inspect, edit, or explain this workspace."
+      "Ask Earthshine to inspect, edit, or explain this workspace."
     (Spanish, AskPlaceholder) =>
-      "Pide a MoonBit 365 que examine, edite o explique este espacio de trabajo."
+      "Pide a Earthshine que examine, edite o explique este espacio de trabajo."
     (SimplifiedChinese, AskPlaceholder) =>
-      "让 MoonBit 365 检查、编辑或解释此工作区。"
+      "让 Earthshine 检查、编辑或解释此工作区。"
     (TraditionalChinese, AskPlaceholder) =>
-      "讓 MoonBit 365 檢查、編輯或解釋此工作區。"
+      "讓 Earthshine 檢查、編輯或解釋此工作區。"
     (Japanese, AskPlaceholder) =>
-      "このワークスペースの調査・編集・説明を MoonBit 365 に依頼。"
+      "このワークスペースの調査・編集・説明を Earthshine に依頼。"
   }
 }

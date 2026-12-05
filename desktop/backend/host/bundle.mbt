@@ -1,8 +1,8 @@
 ///|
-const PackagedFrontendEntryPath = "seekmoon/web/index.html"
+const PackagedFrontendEntryPath = "earthshine/web/index.html"
 
 ///|
-const PackagedVizDir = "seekmoon/web/viz"
+const PackagedVizDir = "earthshine/web/viz"
 
 ///|
 /// The checkout-relative visualizer shell used during development. The
@@ -22,7 +22,7 @@ const DevelopmentVizBundlePath = "_build/js/debug/build/moonbitlang/openseek-viz
 ///
 /// Both branches read the host's resource directory, exactly like
 /// `frontend_entry_path`: an installed application resolves the canonical
-/// `seekmoon/` tree, while the development launcher declares `desktop/` and
+/// `earthshine/` tree, while the development launcher declares `desktop/` and
 /// the checkout above it holds the shell and the bundle. Resolving both
 /// entries the same way keeps them from disagreeing about which layout is
 /// running. A missing asset fails instead of silently embedding an unrelated
@@ -58,7 +58,7 @@ pub async fn VizAssets::read(self : VizAssets) -> (String, String) {
 
 ///|
 async test "development frontend comes from the declared resource root" {
-  let root : @pathx.Path = @fs.tmpdir(prefix="openseek-development-frontend-")
+  let root : @pathx.Path = @fs.tmpdir(prefix="earthshine-development-frontend-")
   defer @fs.remove(root.to_string(), recursive=true)
   let development = root.join("desktop-dev.html").to_string()
   @fs.write_text(development, "development", create_mode=CreateOrTruncate)

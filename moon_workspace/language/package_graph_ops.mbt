@@ -212,7 +212,7 @@ test "package graph process errors retain Moon's best diagnostic" {
 
 ///|
 async test "package graph cwd is the authorized moon.mod parent" {
-  let root = @fs.tmpdir(prefix="openseek-package-graph-root-")
+  let root = @fs.tmpdir(prefix="earthshine-package-graph-root-")
   defer (@fs.remove(root, recursive=true) catch { _ => () })
   @fs.mkdir("\{root}/nested/module", recursive=true)
   @fs.write_text(

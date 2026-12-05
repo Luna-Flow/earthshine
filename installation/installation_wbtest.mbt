@@ -36,7 +36,7 @@ async fn fixture_bundle(destination : String) -> Unit {
 async fn fixture_distribution(home : String) -> String {
   let directory = home + "/download"
   fixture_bundle(directory)
-  let cli = directory + "/bin/openseek"
+  let cli = directory + "/bin/earthshine"
   executable(cli, "bootstrap-cli")
   cli
 }
@@ -51,7 +51,7 @@ async test "setup installs missing dependencies and reuses them offline" {
   if @async.platform is Windows {
     return
   }
-  let home = @fs.tmpdir(prefix="openseek-setup-test-")
+  let home = @fs.tmpdir(prefix="earthshine-setup-test-")
   defer @fs.remove(home, recursive=true)
   let source_cli = fixture_distribution(home)
   install(
@@ -62,28 +62,28 @@ async test "setup installs missing dependencies and reuses them offline" {
   )
   assert_eq(command(home + "/.moon/bin/moon", ["version"]), "existing-sdk\n")
   assert_eq(
-    command(home + "/.openseek/bin/openseek", ["--help"]),
+    command(home + "/.earthshine/bin/earthshine", ["--help"]),
     "bootstrap-cli\n",
   )
   assert_eq(
-    @fs.read_text(home + "/.openseek/share/licenses/LICENSE"),
+    @fs.read_text(home + "/.earthshine/share/licenses/LICENSE"),
     "fixture license",
   )
   @fs.remove(home + "/download", recursive=true)
   install(
     home,
-    home + "/.openseek/bin/openseek",
+    home + "/.earthshine/bin/earthshine",
     available=isolated_available,
     toolchain=_ => fail("must not reinstall SDK"),
   )
   assert_eq(
     @fs.read_text(
-      home + "/.openseek/share/doc/moonbit/language/fundamentals.md",
+      home + "/.earthshine/share/doc/moonbit/language/fundamentals.md",
     ),
     "resource",
   )
   assert_eq(
-    @fs.read_text(home + "/.openseek/share/licenses/LICENSE"),
+    @fs.read_text(home + "/.earthshine/share/licenses/LICENSE"),
     "fixture license",
   )
 }
@@ -93,10 +93,10 @@ async test "setup resolves a launcher symlink outside the extracted distribution
   if @async.platform is Windows {
     return
   }
-  let home = @fs.tmpdir(prefix="openseek-setup-test-")
+  let home = @fs.tmpdir(prefix="earthshine-setup-test-")
   defer @fs.remove(home, recursive=true)
   let source_cli = fixture_distribution(home)
-  let launcher = home + "/launchers/openseek"
+  let launcher = home + "/launchers/earthshine"
   @fs.mkdir(home + "/launchers")
   @fs.symlink(target=source_cli, launcher)
   install(
@@ -106,11 +106,11 @@ async test "setup resolves a launcher symlink outside the extracted distribution
     toolchain=fixture_toolchain,
   )
   assert_eq(
-    command(home + "/.openseek/bin/openseek", ["--help"]),
+    command(home + "/.earthshine/bin/earthshine", ["--help"]),
     "bootstrap-cli\n",
   )
   assert_eq(
-    @fs.read_text(home + "/.openseek/share/doc/moonbit/index.md"),
+    @fs.read_text(home + "/.earthshine/share/doc/moonbit/index.md"),
     "resource",
   )
 }
@@ -120,16 +120,16 @@ async test "setup reuses PATH MoonBit but replaces the complete resource tree" {
   if @async.platform is Windows {
     return
   }
-  let home = @fs.tmpdir(prefix="openseek-setup-test-")
+  let home = @fs.tmpdir(prefix="earthshine-setup-test-")
   defer @fs.remove(home, recursive=true)
   let source_cli = fixture_distribution(home)
-  fixture_bundle(home + "/.openseek")
+  fixture_bundle(home + "/.earthshine")
   @fs.write_text(
-    home + "/.openseek/share/doc/moonbit/index.md",
+    home + "/.earthshine/share/doc/moonbit/index.md",
     "old documentation",
   )
-  @fs.write_text(home + "/.openseek/share/doc/moonbit/obsolete.md", "old")
-  @fs.remove(home + "/.openseek/share/doc/moonbit/language/fundamentals.md")
+  @fs.write_text(home + "/.earthshine/share/doc/moonbit/obsolete.md", "old")
+  @fs.remove(home + "/.earthshine/share/doc/moonbit/language/fundamentals.md")
   install(
     home,
     source_cli,
@@ -144,17 +144,17 @@ async test "setup reuses PATH MoonBit but replaces the complete resource tree" {
   )
   assert_false(@fs.exists(home + "/.moon"))
   assert_eq(
-    command(home + "/.openseek/bin/openseek", ["--help"]),
+    command(home + "/.earthshine/bin/earthshine", ["--help"]),
     "bootstrap-cli\n",
   )
   assert_eq(
-    @fs.read_text(home + "/.openseek/share/doc/moonbit/index.md"),
+    @fs.read_text(home + "/.earthshine/share/doc/moonbit/index.md"),
     "resource",
   )
-  assert_false(@fs.exists(home + "/.openseek/share/doc/moonbit/obsolete.md"))
+  assert_false(@fs.exists(home + "/.earthshine/share/doc/moonbit/obsolete.md"))
   assert_eq(
     @fs.read_text(
-      home + "/.openseek/share/doc/moonbit/language/fundamentals.md",
+      home + "/.earthshine/share/doc/moonbit/language/fundamentals.md",
     ),
     "resource",
   )
@@ -165,17 +165,20 @@ async test "setup keeps a working MoonBit and CLI" {
   if @async.platform is Windows {
     return
   }
-  let home = @fs.tmpdir(prefix="openseek-setup-test-")
+  let home = @fs.tmpdir(prefix="earthshine-setup-test-")
   defer @fs.remove(home, recursive=true)
   let source_cli = fixture_distribution(home)
   fixture_toolchain(home + "/.moon")
-  fixture_bundle(home + "/.openseek")
-  executable(home + "/.openseek/bin/openseek", "keep-cli")
+  fixture_bundle(home + "/.earthshine")
+  executable(home + "/.earthshine/bin/earthshine", "keep-cli")
   @fs.write_text(home + "/.moon/credentials", "keep")
   install(home, source_cli, available=isolated_available, toolchain=_ => {
     fail("SDK must not be replaced")
   })
-  assert_eq(command(home + "/.openseek/bin/openseek", ["--help"]), "keep-cli\n")
+  assert_eq(
+    command(home + "/.earthshine/bin/earthshine", ["--help"]),
+    "keep-cli\n",
+  )
   assert_eq(@fs.read_text(home + "/.moon/credentials"), "keep")
 }
 
@@ -184,11 +187,11 @@ async test "setup propagates installer failure and trusts successful return" {
   if @async.platform is Windows {
     return
   }
-  let home = @fs.tmpdir(prefix="openseek-setup-test-")
+  let home = @fs.tmpdir(prefix="earthshine-setup-test-")
   defer @fs.remove(home, recursive=true)
   let source_cli = fixture_distribution(home)
   let available : async (String, Array[String]) -> Bool = (program, args) => {
-    if program.has_suffix("/openseek") {
+    if program.has_suffix("/earthshine") {
       isolated_available(program, args)
     } else {
       false
@@ -207,7 +210,7 @@ async test "setup propagates installer failure and trusts successful return" {
   assert_true(error.contains("installer failed"))
   install(home, source_cli, available~, toolchain=fixture_toolchain)
   assert_eq(
-    command(home + "/.openseek/bin/openseek", ["--help"]),
+    command(home + "/.earthshine/bin/earthshine", ["--help"]),
     "bootstrap-cli\n",
   )
   assert_eq(@fs.read_text(home + "/.moon/credentials"), "keep")
@@ -218,7 +221,7 @@ async test "concurrent setup checks installed files again after taking the lock"
   if @async.platform is Windows {
     return
   }
-  let home = @fs.tmpdir(prefix="openseek-setup-test-")
+  let home = @fs.tmpdir(prefix="earthshine-setup-test-")
   defer @fs.remove(home, recursive=true)
   let source_cli = fixture_distribution(home)
   let installations = Ref(0)
@@ -242,10 +245,10 @@ async test "a missing resource source fails before installing MoonBit or deletin
   if @async.platform is Windows {
     return
   }
-  let home = @fs.tmpdir(prefix="openseek-setup-test-")
+  let home = @fs.tmpdir(prefix="earthshine-setup-test-")
   defer @fs.remove(home, recursive=true)
   let source_cli = fixture_distribution(home)
-  fixture_bundle(home + "/.openseek")
+  fixture_bundle(home + "/.earthshine")
   @fs.remove(home + "/download/share", recursive=true)
   let error = try {
     install(home, source_cli, available=isolated_available, toolchain=_ => {
@@ -258,7 +261,7 @@ async test "a missing resource source fails before installing MoonBit or deletin
   assert_true(error.contains(home + "/download/share"))
   assert_false(@fs.exists(home + "/.moon"))
   assert_eq(
-    @fs.read_text(home + "/.openseek/share/licenses/LICENSE"),
+    @fs.read_text(home + "/.earthshine/share/licenses/LICENSE"),
     "fixture license",
   )
 }
@@ -268,13 +271,13 @@ async test "setup installs the app-server companion and repairs its absence" {
   if @async.platform is Windows {
     return
   }
-  let home = @fs.tmpdir(prefix="openseek-setup-companion-")
+  let home = @fs.tmpdir(prefix="earthshine-setup-companion-")
   defer @fs.remove(home, recursive=true)
   let cli = fixture_distribution(home)
-  let companion = home + "/download/bin/openseek-app-server"
+  let companion = home + "/download/bin/earthshine-app-server"
   executable(companion, "fixture-server")
   install(home, cli, available=isolated_available, toolchain=fixture_toolchain)
-  let installed = home + "/.openseek/bin/openseek-app-server"
+  let installed = home + "/.earthshine/bin/earthshine-app-server"
   assert_eq(command(installed, []), "fixture-server\n")
   @fs.remove(installed)
   install(home, cli, available=isolated_available, toolchain=_ => {
@@ -284,7 +287,7 @@ async test "setup installs the app-server companion and repairs its absence" {
   // Re-running setup from the installed distribution must not truncate itself.
   install(
     home,
-    home + "/.openseek/bin/openseek",
+    home + "/.earthshine/bin/earthshine",
     available=isolated_available,
     toolchain=_ => fail("SDK already prepared"),
   )

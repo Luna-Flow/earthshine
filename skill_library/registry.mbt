@@ -1,4 +1,4 @@
-// Adapt moonbit-community/skills to the OpenSeek skill catalog and
+// Adapt moonbit-community/skills to the Earthshine skill catalog and
 // transactional local library. The client owns registry JSON, HTTP, and
 // download validation.
 
@@ -102,7 +102,7 @@ async fn fetch_archive(
   entry : String,
 ) -> (@zip.Archive, String) {
   try {
-    let temporary = @fs.tmpdir(prefix="openseek-skill-download-")
+    let temporary = @fs.tmpdir(prefix="earthshine-skill-download-")
     defer @fs.remove(temporary, recursive=true)
     let download = @registry.Client(registry~).download(
       entry,

@@ -283,13 +283,13 @@ test "decode surfaces the ways a configured MCP server ends up without tools" {
   guard @transcript.decode_engine_event(
       event_fields({
         "event": "mcp_config_invalid",
-        "path": "/home/.openseek/mcp.json",
+        "path": "/home/.earthshine/mcp.json",
         "error": "configuration is missing an `mcpServers` object",
       }),
     )
     is Some(
       @transcript.McpConfigFailed(
-        path="/home/.openseek/mcp.json",
+        path="/home/.earthshine/mcp.json",
         error="configuration is missing an `mcpServers` object",
       ),
     ) else {
@@ -298,7 +298,7 @@ test "decode surfaces the ways a configured MCP server ends up without tools" {
   guard @transcript.decode_engine_event(
       event_fields({
         "event": "mcp_config_unreadable",
-        "path": "/home/.openseek/mcp.json",
+        "path": "/home/.earthshine/mcp.json",
         "error": "permission denied",
       }),
     )

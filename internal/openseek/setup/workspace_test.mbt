@@ -1,6 +1,6 @@
 ///|
 async test "--dir creates a missing final component when its parent exists" {
-  @vfs.with_tmpdir(prefix="openseek-dir-parent-", parent => {
+  @vfs.with_tmpdir(prefix="earthshine-dir-parent-", parent => {
     let child = "\{parent}/child"
     let parsed = @testkit.run_matches(
       argv=["--dir", child, "write", "MoonBit"],
@@ -14,7 +14,7 @@ async test "--dir creates a missing final component when its parent exists" {
 
 ///|
 async test "--dir creates a missing final component with trailing separator" {
-  @vfs.with_tmpdir(prefix="openseek-dir-trailing-", parent => {
+  @vfs.with_tmpdir(prefix="earthshine-dir-trailing-", parent => {
     let child = "\{parent}/child"
     let parsed = @testkit.run_matches(
       argv=["--dir", "\{child}/", "write", "MoonBit"],
@@ -28,7 +28,7 @@ async test "--dir creates a missing final component with trailing separator" {
 
 ///|
 async test "--dir rejects missing parents instead of creating recursively" {
-  @vfs.with_tmpdir(prefix="openseek-dir-missing-parent-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-dir-missing-parent-", root => {
     let child = "\{root}/missing/child"
     let parsed = @testkit.run_matches(
       argv=["--dir", child, "write", "MoonBit"],
@@ -50,7 +50,7 @@ async test "--dir rejects missing parents instead of creating recursively" {
 
 ///|
 async test "--dir rejects existing non-directories" {
-  @vfs.with_tmpdir(prefix="openseek-dir-file-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-dir-file-", root => {
     let path = "\{root}/file"
     @fs.write_text(path, "not a directory", create_mode=CreateOrTruncate)
     let parsed = @testkit.run_matches(
@@ -73,15 +73,15 @@ test "session root resolves relative to workspace root" {
     "DEEPSEEK": "test-key",
   })
   assert_eq(
-    @setup.session_root(parsed, workspace_root="/tmp/openseek-workspace"),
-    "/tmp/openseek-workspace/.openseek",
+    @setup.session_root(parsed, workspace_root="/tmp/earthshine-workspace"),
+    "/tmp/earthshine-workspace/.earthshine",
   )
   let custom = @testkit.run_matches(
     argv=["--session-root", "sessions", "write", "MoonBit"],
     env={ "DEEPSEEK": "test-key" },
   )
   assert_eq(
-    @setup.session_root(custom, workspace_root="/tmp/openseek-workspace"),
-    "/tmp/openseek-workspace/sessions",
+    @setup.session_root(custom, workspace_root="/tmp/earthshine-workspace"),
+    "/tmp/earthshine-workspace/sessions",
   )
 }

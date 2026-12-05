@@ -90,8 +90,9 @@ async fn EngineClient::start(
 ) -> Unit {
   let child_env = engine_env(self.config, @env.get_env_vars())
   if self.library_dir is Some(dir) {
-    child_env["OPENSEEK_GLOBAL_SKILLS_DIR"] = dir
+    child_env["EARTHSHINE_GLOBAL_SKILLS_DIR"] = dir
   }
+  @product.add_legacy_env_names(child_env)
   let proc = @process.spawn(
     group,
     self.config.engine,

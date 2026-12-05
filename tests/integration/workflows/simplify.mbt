@@ -175,7 +175,7 @@ fn FakeHost::simplify_child(
               "path": "/tmp/\{name}",
               "branch": self.fixture
               .get("branch:\{dir}")
-              .unwrap_or("openseek/\{name}--1a2b3c4d-sr-1"),
+              .unwrap_or("earthshine/\{name}--1a2b3c4d-sr-1"),
               "base": base,
               "allowed_paths": Json::array(paths),
               "state": state,
@@ -327,7 +327,7 @@ async fn verify_simplify(root : String, temp : String, exe : String) -> Unit {
   }
   let extra_env : Map[String, String] = {
     "PATH": bin + ":" + path,
-    "OPENSEEK_GH_FIXTURE": calls,
+    "EARTHSHINE_GH_FIXTURE": calls,
   }
   for
     mode in [

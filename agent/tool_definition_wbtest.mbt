@@ -64,7 +64,7 @@ async test "a compile error never becomes a job, whatever the grace" {
   @async.with_task_group(group => {
     let (_, bg_runtime, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-compile-job-",
+      prefix="earthshine-compile-job-",
       auto_background_after_ms=1,
     )
     let action = run_async_tool(mbtx, {
@@ -88,7 +88,7 @@ async test "a compile error reached inside the grace reports inline" {
   @async.with_task_group(group => {
     let (_, _, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-compile-inline-",
+      prefix="earthshine-compile-inline-",
       auto_background_after_ms=60_000,
     )
     let action = run_async_tool(mbtx, {
@@ -112,7 +112,7 @@ async test "a foreground run past its deadline becomes a job instead of dying" {
   @async.with_task_group(group => {
     let (_, bg_runtime, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-jobs-test-",
+      prefix="earthshine-jobs-test-",
       auto_background_after_ms=1500,
     )
     let source =
@@ -144,7 +144,7 @@ async test "a handed-off job cleans builds but keeps result files until teardown
   @async.with_task_group(group => {
     let (spill_dir, bg_runtime, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-job-result-",
+      prefix="earthshine-job-result-",
       auto_background_after_ms=1,
     )
     let source =
@@ -194,7 +194,7 @@ async test "a handoff carries build warnings and the build-ok label" {
   @async.with_task_group(group => {
     let (_, bg_runtime, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-handoff-warn-",
+      prefix="earthshine-handoff-warn-",
       auto_background_after_ms=1500,
     )
     let source =
@@ -232,7 +232,7 @@ async test "a successful wasm handed-off job does not invent a policy refusal" {
   @async.with_task_group(group => {
     let (_, bg_runtime, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-wasm-job-",
+      prefix="earthshine-wasm-job-",
       auto_background_after_ms=1,
     )
     let source =
@@ -255,7 +255,7 @@ async test "a successful wasm inline run does not invent a policy refusal" {
   @async.with_task_group(group => {
     let (_, _, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-wasm-inline-",
+      prefix="earthshine-wasm-inline-",
       auto_background_after_ms=60_000,
     )
     let action = run_async_tool(mbtx, {
@@ -277,7 +277,7 @@ async test "an automatically handed-off snippet reads EOF on stdin" {
   @async.with_task_group(group => {
     let (_, bg_runtime, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-jobs-stdin-",
+      prefix="earthshine-jobs-stdin-",
       auto_background_after_ms=1500,
     )
     let source =
@@ -325,7 +325,7 @@ async test "an escalated handed-off job does not invent a policy refusal" {
   @async.with_task_group(group => {
     let (_, bg_runtime, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-escalated-job-",
+      prefix="earthshine-escalated-job-",
       auto_background_after_ms=1,
       approval=ApprovalChannel(_ => AllowedOnce),
     )
@@ -355,7 +355,7 @@ async test "binary output does not escape the deadline" {
   @async.with_task_group(group => {
     let (_, bg_runtime, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-jobs-binary-",
+      prefix="earthshine-jobs-binary-",
       auto_background_after_ms=1500,
     )
     let source =
@@ -386,7 +386,7 @@ async test "binary output waits for the real exit instead of abandoning it" {
     // handoff threshold. Keep cold dependency builds safely inside its premise.
     let (_, _, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-binary-inline-",
+      prefix="earthshine-binary-inline-",
       auto_background_after_ms=60_000,
     )
     // Emit an invalid UTF-8 byte, then keep working briefly before exiting 3.
@@ -419,7 +419,7 @@ async test "the inline output cap gives actionable retry guidance" {
   @async.with_task_group(group => {
     let (_, _, mbtx) = mbtx_fixture(
       group,
-      prefix="openseek-inline-cap-",
+      prefix="earthshine-inline-cap-",
       auto_background_after_ms=60_000,
     )
     let action = run_async_tool(mbtx, {

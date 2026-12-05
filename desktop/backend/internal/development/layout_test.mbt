@@ -1,6 +1,6 @@
 ///|
 async test "Moon native host layout identifies checkout-local development paths" {
-  let root : @path.Path = @fs.tmpdir(prefix="openseek-development-layout-")
+  let root : @path.Path = @fs.tmpdir(prefix="earthshine-development-layout-")
   defer @fs.remove(root.to_string(), recursive=true)
   let command_dir = root.join(
     "desktop/app/_build/native/debug/build/openseek_desktop/app",

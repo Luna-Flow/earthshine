@@ -8,10 +8,10 @@ import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { precompress } from "./precompress.mjs";
 
 test("encodings decode to the original and skip files that would not shrink", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "openseek-precompress-"));
+  const dir = await mkdtemp(join(tmpdir(), "earthshine-precompress-"));
   try {
     await mkdir(join(dir, "assets/fonts"), { recursive: true });
-    const script = Buffer.from("console.log('SeekMoon');\n".repeat(400));
+    const script = Buffer.from("console.log('Earthshine');\n".repeat(400));
     await writeFile(join(dir, "assets/frontend.js"), script);
     await writeFile(join(dir, "assets/fonts/random.ttf"), randomBytes(4096));
     await writeFile(join(dir, "assets/tiny.css"), "a{}");

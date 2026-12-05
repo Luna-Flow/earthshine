@@ -1,4 +1,4 @@
-# Verified OpenSeek TUI CLI Documentation
+# Verified Earthshine TUI CLI Documentation
 
 These examples are executed by `moon cram test tests/cram`. The Moon wrapper
 builds the native executable at the module root and exposes its executable on
@@ -22,21 +22,21 @@ network calls.
 $ openseek_tui.exe --help
 Usage: openseek_tui [options]
 
-OpenSeek terminal UI.
+Earthshine terminal UI.
 
 Options:
   -h, --help                                                   Show help information.
   -V, --version                                                Show version information.
   --continue                                                   Resume the most recently active session in --session-root.
-  --api-key <api-key>                                          API key for the selected chat provider. [env: OPENSEEK_API_KEY] [default: ]
-  --model <model>                                              Chat model: deepseek-flash, deepseek-v4-pro, kimi-k2.7-code, kimi-k2.7-code-highspeed, glm-5.3, glm-5.3-flash, or any model id configured in Settings. [env: OPENSEEK_MODEL] [default: deepseek-flash]
-  --api-url <api-url>                                          OpenAI-compatible chat completions endpoint. [env: OPENSEEK_API_URL] [default: ]
-  --retry-attempts <retry-attempts>                            Total tries per model request before giving up on a retryable failure (429, 5xx, or a transport error); 1 disables retrying. Omit for the client default. [env: OPENSEEK_RETRY_ATTEMPTS]
-  --retry-backoff-ms <retry-backoff-ms>                        Delay before the first model-request retry; it doubles per attempt, capped at 60s. Omit for the client default. [env: OPENSEEK_RETRY_BACKOFF_MS]
-  --max-steps <max-steps>                                      Maximum agent steps per turn; omit to bound turns by the model's context window instead (a checkpoint summary carries each turn into the next). [env: OPENSEEK_MAX_STEPS]
-  --thinking <thinking>                                        Model thinking mode: no, high, or max; GLM maps no to low effort. [env: OPENSEEK_THINKING] [default: high]
+  --api-key <api-key>                                          API key for the selected chat provider. [env: EARTHSHINE_API_KEY] [default: ]
+  --model <model>                                              Chat model: deepseek-flash, deepseek-v4-pro, kimi-k2.7-code, kimi-k2.7-code-highspeed, glm-5.3, glm-5.3-flash, or any model id configured in Settings. [env: EARTHSHINE_MODEL] [default: deepseek-flash]
+  --api-url <api-url>                                          OpenAI-compatible chat completions endpoint. [env: EARTHSHINE_API_URL] [default: ]
+  --retry-attempts <retry-attempts>                            Total tries per model request before giving up on a retryable failure (429, 5xx, or a transport error); 1 disables retrying. Omit for the client default. [env: EARTHSHINE_RETRY_ATTEMPTS]
+  --retry-backoff-ms <retry-backoff-ms>                        Delay before the first model-request retry; it doubles per attempt, capped at 60s. Omit for the client default. [env: EARTHSHINE_RETRY_BACKOFF_MS]
+  --max-steps <max-steps>                                      Maximum agent steps per turn; omit to bound turns by the model's context window instead (a checkpoint summary carries each turn into the next). [env: EARTHSHINE_MAX_STEPS]
+  --thinking <thinking>                                        Model thinking mode: no, high, or max; GLM maps no to low effort. [env: EARTHSHINE_THINKING] [default: high]
   --session <session>                                          Create or resume this durable session id.
-  --session-root <session-root>                                Directory containing durable OpenSeek sessions. [default: .openseek]
+  --session-root <session-root>                                Directory containing durable Earthshine sessions. [default: .earthshine]
   --engine <engine>                                            Agent engine command to spawn instead of the default (moonx running the pinned moonbitlang/openseek release); it must speak the serve JSONL protocol.
   --prompt <prompt>                                            Initial prompt to send once the UI opens.
   --system-prompt-file <system-prompt-file>                    Read the system prompt of the session this launch creates from this file instead of the built-in prompt; a session that already exists keeps the prompt it stored.
@@ -67,7 +67,7 @@ supplied one; see [`cli.md`](cli.md) for which variable that is.
 $ sh <<'EOF'
 > stdout=$(mktemp)
 > stderr=$(mktemp)
-> if env -u DEEPSEEK -u KIMI -u OPENSEEK_MODEL openseek_tui.exe > "$stdout" 2> "$stderr"; then echo exit-zero; else echo exit-non-zero; fi
+> if env -u DEEPSEEK -u KIMI -u EARTHSHINE_MODEL openseek_tui.exe > "$stdout" 2> "$stderr"; then echo exit-zero; else echo exit-non-zero; fi
 > sed -n '1p' "$stderr"
 > if test -s "$stdout"; then echo stdout-not-empty; else echo stdout-empty; fi
 > rm -f "$stdout" "$stderr"

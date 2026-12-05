@@ -75,7 +75,7 @@ workspace requests.
 spacing, pinned gutter geometry, source scrolling, responsive layout and
 escaped highlighted content.
 
-OpenSeek's `desktop/frontend/review_changes` uses this function for composer
+Earthshine's `desktop/frontend/review_changes` uses this function for composer
 Changes mentions and their saved-message previews. The adapter maps recorded
 original/modified lines and discontinuities to `DiffLine`, chooses the MoonBit
 tokenizer for `.mbt`, `.mbti`, and `.mbtx`, and owns the surrounding file

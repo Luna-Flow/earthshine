@@ -853,15 +853,15 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (Japanese, ShellShowTerminalHint) =>
       "このコマンドをターミナルに表示（そこで Ctrl+C を押すと停止）"
     (English, MoonBit365PrivacyNoticeText) =>
-      "Using the MoonBit 365 provider uploads request data to improve MoonBit 365."
+      "Using the Cloud provider uploads request data to improve Cloud."
     (Spanish, MoonBit365PrivacyNoticeText) =>
-      "Al usar el proveedor de MoonBit 365, los datos de las solicitudes se suben para mejorar MoonBit 365."
+      "Al usar el proveedor de Cloud, los datos de las solicitudes se suben para mejorar Cloud."
     (SimplifiedChinese, MoonBit365PrivacyNoticeText) =>
-      "使用 MoonBit 365 服务商时，请求数据会上传并用于改进 MoonBit 365。"
+      "使用 Cloud 服务商时，请求数据会上传并用于改进 Cloud。"
     (TraditionalChinese, MoonBit365PrivacyNoticeText) =>
-      "使用 MoonBit 365 服務商時，請求資料會上傳並用於改進 MoonBit 365。"
+      "使用 Cloud 服務商時，請求資料會上傳並用於改進 Cloud。"
     (Japanese, MoonBit365PrivacyNoticeText) =>
-      "MoonBit 365 プロバイダーを使用すると、リクエストデータがアップロードされ MoonBit 365 の改善に使用されます。"
+      "Cloud プロバイダーを使用すると、リクエストデータがアップロードされ Cloud の改善に使用されます。"
     (English, SwitchProviderLabel) => "Switch provider"
     (Spanish, SwitchProviderLabel) => "Cambiar proveedor"
     (SimplifiedChinese, SwitchProviderLabel) => "切换服务商"

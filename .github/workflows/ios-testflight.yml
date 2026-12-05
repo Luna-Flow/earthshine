@@ -56,8 +56,8 @@ jobs:
           version="$INPUT_VERSION"
           if [[ -z "$version" ]]; then
             version="$(
-              xcodebuild -project ios/MoonBit365.xcodeproj \
-                -scheme MoonBit365 \
+              xcodebuild -project ios/Earthshine.xcodeproj \
+                -scheme Earthshine \
                 -configuration Release \
                 -destination 'generic/platform=iOS' \
                 -showBuildSettings |
@@ -102,13 +102,13 @@ jobs:
 
       - name: Build shared browser frontend
         env:
-          SEEKMOON_BROWSER_RELEASE: ${{ steps.config.outputs.version }} (${{ steps.config.outputs.build_number }})
+          EARTHSHINE_BROWSER_RELEASE: ${{ steps.config.outputs.version }} (${{ steps.config.outputs.build_number }})
         run: |
           set -euo pipefail
-          staging="$RUNNER_TEMP/seekmoon-browser"
+          staging="$RUNNER_TEMP/earthshine-browser"
           node desktop/package/build.mjs browser --release --staging-dir "$staging"
           test -f "$staging/browser/index.html"
-          echo "SEEKMOON_BROWSER_DIR=$staging/browser" >> "$GITHUB_ENV"
+          echo "EARTHSHINE_BROWSER_DIR=$staging/browser" >> "$GITHUB_ENV"
 
       - name: Run iOS unit tests
         run: |
@@ -133,29 +133,29 @@ jobs:
           )"
           echo "Testing on simulator $sim_id"
           xcodebuild test \
-            -project ios/MoonBit365.xcodeproj \
-            -scheme MoonBit365 \
+            -project ios/Earthshine.xcodeproj \
+            -scheme Earthshine \
             -destination "platform=iOS Simulator,id=$sim_id" \
             -derivedDataPath "$RUNNER_TEMP/derived-sim" \
             -parallel-testing-enabled NO \
             MARKETING_VERSION="${{ steps.config.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ steps.config.outputs.build_number }}" \
-            SEEKMOON_BROWSER_DIR="$SEEKMOON_BROWSER_DIR"
+            EARTHSHINE_BROWSER_DIR="$EARTHSHINE_BROWSER_DIR"
 
       - name: Archive Release build
         run: |
           set -euo pipefail
           xcodebuild archive \
-            -project ios/MoonBit365.xcodeproj \
-            -scheme MoonBit365 \
+            -project ios/Earthshine.xcodeproj \
+            -scheme Earthshine \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/MoonBit365.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Earthshine.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/derived-archive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             MARKETING_VERSION="${{ steps.config.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ steps.config.outputs.build_number }}" \
-            SEEKMOON_BROWSER_DIR="$SEEKMOON_BROWSER_DIR" \
+            EARTHSHINE_BROWSER_DIR="$EARTHSHINE_BROWSER_DIR" \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Verify archive metadata and bundle contents
@@ -164,7 +164,7 @@ jobs:
           EXPECTED_BUILD: ${{ steps.config.outputs.build_number }}
         run: |
           set -euo pipefail
-          app="$RUNNER_TEMP/MoonBit365.xcarchive/Products/Applications/MoonBit365.app"
+          app="$RUNNER_TEMP/Earthshine.xcarchive/Products/Applications/Earthshine.app"
           test -d "$app"
           test -s "$app/Console.webarchive"
           test -f "$app/PrivacyInfo.xcprivacy"
@@ -175,7 +175,7 @@ jobs:
           with open(plist_path, "rb") as f:
               info = plistlib.load(f)
           assert info["CFBundleIdentifier"] == bundle_id, info.get("CFBundleIdentifier")
-          assert info["CFBundleDisplayName"] == "MoonBit 365", info.get("CFBundleDisplayName")
+          assert info["CFBundleDisplayName"] == "Earthshine", info.get("CFBundleDisplayName")
           assert info["CFBundleShortVersionString"] == version, info.get("CFBundleShortVersionString")
           assert info["CFBundleVersion"] == build, info.get("CFBundleVersion")
           assert info.get("ITSAppUsesNonExemptEncryption") is False, info.get("ITSAppUsesNonExemptEncryption")
@@ -203,7 +203,7 @@ jobs:
 
           # Ensure macOS /usr/bin/rsync precedes Homebrew rsync when packaging the IPA.
           PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/MoonBit365.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Earthshine.xcarchive" \
             -exportOptionsPlist ios/ExportOptions.plist \
             -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
@@ -216,7 +216,7 @@ jobs:
         run: |
           {
             echo "### iOS TestFlight"
-            echo "- **App**: MoonBit 365 (\`$IOS_BUNDLE_ID\`)"
+            echo "- **App**: Earthshine (\`$IOS_BUNDLE_ID\`)"
             echo "- **Version**: \`${{ steps.config.outputs.version }}\` (\`${{ steps.config.outputs.build_number }}\`)"
             if [[ "${{ inputs.upload }}" == "true" ]]; then
               echo "- **Status**: Uploaded to App Store Connect (TestFlight processing typically takes 5–15 minutes)."

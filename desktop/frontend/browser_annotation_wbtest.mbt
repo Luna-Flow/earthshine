@@ -61,7 +61,7 @@ test "closing the panel or switching conversation drops a pending browser annota
 }
 
 ///|
-test "browser picks attach to the Codex composer without changing the OpenSeek draft" {
+test "browser picks attach to the Codex composer without changing the Earthshine draft" {
   let dispatch = test_dispatch()
   let codex = @codex.State::from_thread_snapshot({
     "thread": {

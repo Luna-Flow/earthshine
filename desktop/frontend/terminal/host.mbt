@@ -117,7 +117,7 @@ fn terminal_style() -> @js.Value {
   theme["foreground"] = resolved.foreground
   theme["cursor"] = resolved.foreground
   // xterm's default selection is translucent white, which disappears against
-  // OpenSeek's white light-theme surface. Use the app's text-selection token
+  // Earthshine's white light-theme surface. Use the app's text-selection token
   // so normal text, the editor, and the terminal stay visually consistent.
   theme["selectionBackground"] = resolved.selection
   theme["selectionInactiveBackground"] = resolved.selection

@@ -18,10 +18,10 @@
 ///|
 /// The two variables a grant travels in. The host sets them on every engine
 /// it starts, and everything that engine runs inherits them.
-pub const UrlEnv : String = "OPENSEEK_DESKTOP_TOOLS_URL"
+pub const UrlEnv : String = "EARTHSHINE_DESKTOP_TOOLS_URL"
 
 ///|
-pub const TokenEnv : String = "OPENSEEK_DESKTOP_TOOLS_TOKEN"
+pub const TokenEnv : String = "EARTHSHINE_DESKTOP_TOOLS_TOKEN"
 
 ///|
 const EndpointPath = "/mcp"

@@ -45,7 +45,7 @@ async fn tool_and_runtime(
   max_live? : Int32,
   script? : String,
 ) -> (@agent_tool.AgentToolDefinition, @bgjobs.BgJobRuntime) {
-  let root = @fs.tmpdir(prefix="openseek-subagent-tool-")
+  let root = @fs.tmpdir(prefix="earthshine-subagent-tool-")
   group.add_defer(() => @fs.remove(root, recursive=true))
   let runtime = @bgjobs.BgJobRuntime(AgentTaskScope(group))
   let launcher = @agent_subagent.Launcher(
@@ -149,7 +149,7 @@ async test "subagent says when the session's slots are full" {
 async test "subagent bounds every child's step budget by its kind's ceiling" {
   for (requested, expected) in [(None, 40), (Some(10), 10), (Some(500), 40)] {
     @async.with_task_group(group => {
-      let seen = @fs.tmpdir(prefix="openseek-subagent-request-")
+      let seen = @fs.tmpdir(prefix="earthshine-subagent-request-")
       group.add_defer(() => @fs.remove(seen, recursive=true))
       let (tool, runtime) = tool_and_runtime(
         group,
@@ -212,7 +212,7 @@ async test "only a kind that changes code takes a worktree, and it must" {
 #cfg(not(platform="windows"))
 async test "subagent_send refuses a kind that takes no instructions" {
   @async.with_task_group(group => {
-    let root = @fs.tmpdir(prefix="openseek-subagent-send-")
+    let root = @fs.tmpdir(prefix="earthshine-subagent-send-")
     group.add_defer(() => @fs.remove(root, recursive=true))
     let runtime = @bgjobs.BgJobRuntime(AgentTaskScope(group))
     let launcher = @agent_subagent.Launcher(

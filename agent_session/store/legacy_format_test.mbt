@@ -7,7 +7,7 @@ let legacy_v1_fixture = "agent_session/store/testdata/session-v1.jsonl"
 
 ///|
 async test "a frozen version-1 session file still loads" {
-  let store = @store.SessionStore(@fs.tmpdir(prefix="openseek-legacy-v1-"))
+  let store = @store.SessionStore(@fs.tmpdir(prefix="earthshine-legacy-v1-"))
   defer @fs.remove(store.root(), recursive=true)
   @fs.mkdir("\{store.root()}/sessions/legacy", recursive=true)
   @fs.write_text(
@@ -101,7 +101,7 @@ async test "a current terminal whose text matches an older encoding round-trips"
   // read "max steps exhausted". Reloading must not turn them into the
   // dedicated variants, or the store's stale-snapshot check rejects the
   // next append of the unchanged session.
-  let store = @store.SessionStore(@fs.tmpdir(prefix="openseek-verbatim-"))
+  let store = @store.SessionStore(@fs.tmpdir(prefix="earthshine-verbatim-"))
   defer @fs.remove(store.root(), recursive=true)
   let session = @agent_session.Session(SessionId("s1"), system_prompt="system")
     .append(User(UserMessage(Content([Text("echo the marker")]))))

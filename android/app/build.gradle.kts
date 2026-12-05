@@ -16,7 +16,7 @@ val versionParts = Regex("""(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?
 val appVersionCode = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2] + 1
 
 android {
-    namespace = "com.moonbit.openseek"
+    namespace = "cn.lunaflow.earthshine"
     compileSdk = 36
     defaultConfig {
         applicationId = "cn.lunaflow.earthshine"
@@ -29,12 +29,12 @@ android {
     }
     signingConfigs {
         create("release") {
-            providers.environmentVariable("OPENSEEK_ANDROID_KEYSTORE_PATH").orNull?.let {
+            providers.environmentVariable("EARTHSHINE_ANDROID_KEYSTORE_PATH").orNull?.let {
                 storeFile = file(it)
             }
-            storePassword = providers.environmentVariable("OPENSEEK_ANDROID_KEYSTORE_PASSWORD").orNull
-            keyAlias = providers.environmentVariable("OPENSEEK_ANDROID_KEY_ALIAS").orNull
-            keyPassword = providers.environmentVariable("OPENSEEK_ANDROID_KEY_PASSWORD").orNull
+            storePassword = providers.environmentVariable("EARTHSHINE_ANDROID_KEYSTORE_PASSWORD").orNull
+            keyAlias = providers.environmentVariable("EARTHSHINE_ANDROID_KEY_ALIAS").orNull
+            keyPassword = providers.environmentVariable("EARTHSHINE_ANDROID_KEY_PASSWORD").orNull
         }
     }
     buildTypes {

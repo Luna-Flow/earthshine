@@ -82,7 +82,7 @@ fn unlisted_conversation_label(
     if conv.composer_draft_present {
       shell_text(locale, NewChatLabel)
     } else {
-      "MoonBit 365"
+      "Earthshine"
     }
   } else {
     task
@@ -1125,7 +1125,7 @@ fn provider_hint(model : ApiSettingsInput, provider : ApiProvider) -> String {
 
 ///|
 /// The bring-your-own-key guide shown at the top of the API group while the
-/// configured endpoint is not usable. SeekMoon ships no hosted API: every
+/// configured endpoint is not usable. Earthshine ships no hosted API: every
 /// request goes straight from this machine to the user's own model
 /// provider, so a key (official) or an endpoint URL (custom) must be
 /// configured first. The steps follow the selected provider.
@@ -1268,7 +1268,7 @@ fn api_settings_rows(
               value="deepseek",
               label=@settings.text(model.locale, DeepseekOfficial),
             ),
-            @select_control.ViewOption(value="moonbit365", label="MoonBit 365"),
+            @select_control.ViewOption(value="moonbit365", label="Earthshine"),
             @select_control.ViewOption(
               value="glm",
               label=@settings.text(model.locale, GlmOfficial),
@@ -2128,7 +2128,7 @@ fn console_gate_view(
     attrs=@html.Attrs::build().aria_busy(checking.to_string()),
     [
       @html.div(class="portal-inner", [
-        @html.header(class="portal-header", [@html.h1("MoonBit 365")]),
+        @html.header(class="portal-header", [@html.h1("Earthshine")]),
         @html.div(class="portal-card", card),
       ]),
     ],
@@ -2283,7 +2283,7 @@ fn view(
           @html.h1(
             class="topbar-title",
             if host_gated {
-              "MoonBit 365"
+              "Earthshine"
             } else {
               model.cloud_title()
             },
@@ -2540,7 +2540,7 @@ fn view(
   }
   // The app is `sidebar | content`; `content` itself splits into the
   // conversation (left) and the editor (right) as two independent parts, so
-  // either side can be swapped out later. Files open over an OpenSeek or Codex
+  // either side can be swapped out later. Files open over an Earthshine or Codex
   // conversation with a real workspace; on the other pages the editor column
   // (and its viewer host) stays rendered so the attached viewer is never torn
   // down.
@@ -2798,7 +2798,7 @@ fn bridge_lost_overlay(
 
 ///|
 /// The modal that owns the one truly blocking state a fresh install can be
-/// in: SeekMoon is bring-your-own-key and no usable endpoint is configured.
+/// in: Earthshine is bring-your-own-key and no usable endpoint is configured.
 /// It is the API settings section lifted out of the page — provider, URL,
 /// and key are configured right here — so it opens over the chat, never
 /// over the Settings form (which already shows the same section), and

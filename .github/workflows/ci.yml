@@ -69,10 +69,10 @@ jobs:
         # deny warnings across the complete integrated workspace.
         run: moon check --target ${{ matrix.target }} --deny-warn
 
-      - name: Check standalone OpenSeek CLI against published dependencies
+      - name: Check standalone Earthshine CLI against published dependencies
         if: matrix.target == 'native'
         run: |
-          staged="$RUNNER_TEMP/openseek-standalone"
+          staged="$RUNNER_TEMP/earthshine-standalone"
           node scripts/publish.mjs root --stage-only "$staged"
           cd "$staged"
           MOON_WORK=off moon check --target native .
@@ -280,7 +280,7 @@ jobs:
       - name: Run session viewer E2E tests
         working-directory: cmd/viz_app/e2e
         env:
-          OPENSEEK_VIZ_BROWSER_BASE_URL: http://127.0.0.1:5176
+          EARTHSHINE_VIZ_BROWSER_BASE_URL: http://127.0.0.1:5176
         # The browser image has no MoonBit toolchain, so the fixture server
         # runs on the runner and tests reach it over the host network.
         run: |
@@ -288,10 +288,10 @@ jobs:
           server_pid=$!
           trap 'kill -- "-$server_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 120 --retry-connrefused --retry-delay 1 \
-            --output /dev/null "$OPENSEEK_VIZ_BROWSER_BASE_URL/web/index.html"
+            --output /dev/null "$EARTHSHINE_VIZ_BROWSER_BASE_URL/web/index.html"
           docker run --rm --init --ipc=host --network host \
             --env CI=true \
-            --env OPENSEEK_VIZ_BROWSER_BASE_URL \
+            --env EARTHSHINE_VIZ_BROWSER_BASE_URL \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
             --workdir "$GITHUB_WORKSPACE/cmd/viz_app/e2e" \
             "$PLAYWRIGHT_IMAGE" npm test
@@ -319,7 +319,7 @@ jobs:
           cat "$dir/server.log"
           grep -q 'shell from the copy built into this binary' "$dir/server.log"
           grep -q 'bundle from the copy built into this binary' "$dir/server.log"
-          curl -fsS http://127.0.0.1:18731/ | grep -q 'window.__OPENSEEK_WATCH_MS__ = 1000;'
+          curl -fsS http://127.0.0.1:18731/ | grep -q 'window.__EARTHSHINE_WATCH_MS__ = 1000;'
           curl -fsS http://127.0.0.1:18731/viz_app.js | cmp - "$bundle"
           pkill -f 'moonrun inspect.wasm' || true
 

@@ -11,11 +11,11 @@ import {
 
 ///|
 /// Run with mbtx(description="Consolidate session memories and skills", filename="@builtin/dream.mbtx").
-/// Consolidates durable knowledge from recorded OpenSeek sessions into:
-///   - `.openseek/memory/MEMORY.md` (concise pointer index, <= 150 lines / 12 KiB)
-///   - `.openseek/memory/topics/<slug>.md` (detailed topic notes read on demand)
-///   - `.openseek/memory/skills/<slug>/SKILL.md` (reusable multi-step skills)
-/// Tracks its progress in `.openseek/dream-state.json` so repeated runs
+/// Consolidates durable knowledge from recorded Earthshine sessions into:
+///   - `.earthshine/memory/MEMORY.md` (concise pointer index, <= 150 lines / 12 KiB)
+///   - `.earthshine/memory/topics/<slug>.md` (detailed topic notes read on demand)
+///   - `.earthshine/memory/skills/<slug>/SKILL.md` (reusable multi-step skills)
+/// Tracks its progress in `.earthshine/dream-state.json` so repeated runs
 /// only digest new or updated sessions unless `--force` is passed.
 const Usage : String =
   #|usage: @builtin/dream.mbtx [--session-root PATH ...] [--all-workspaces]
@@ -23,24 +23,24 @@ const Usage : String =
   #|                           [--dry-run] [--no-skills] [--no-llm]
   #|                           [--json] [--] [FOCUS...]
   #|
-  #|Consolidates high-signal lessons from OpenSeek session logs into durable
-  #|project memory (`.openseek/memory/MEMORY.md` + `topics/*.md`) and reusable
-  #|memory skills (`.openseek/memory/skills/<slug>/SKILL.md`, discovered via
+  #|Consolidates high-signal lessons from Earthshine session logs into durable
+  #|project memory (`.earthshine/memory/MEMORY.md` + `topics/*.md`) and reusable
+  #|memory skills (`.earthshine/memory/skills/<slug>/SKILL.md`, discovered via
   #|pointers in `MEMORY.md` without touching user-installed skills).
   #|
-  #|--session-root PATH (repeatable) scans PATH (a store root such as .openseek
-  #|  or ~/.openseek with workspaces.json, a sessions/ directory, a flat
-  #|  directory of JSONL logs, or a single JSONL file). Default: .openseek in
-  #|  cwd, falling back to $HOME/.openseek (and its registered workspaces.json).
-  #|--all-workspaces scans $HOME/.openseek and all workspaces registered in
-  #|  $HOME/.openseek/workspaces.json even when cwd has its own .openseek.
+  #|--session-root PATH (repeatable) scans PATH (a store root such as .earthshine
+  #|  or ~/.earthshine with workspaces.json, a sessions/ directory, a flat
+  #|  directory of JSONL logs, or a single JSONL file). Default: .earthshine in
+  #|  cwd, falling back to $HOME/.earthshine (and its registered workspaces.json).
+  #|--all-workspaces scans $HOME/.earthshine and all workspaces registered in
+  #|  $HOME/.earthshine/workspaces.json even when cwd has its own .earthshine.
   #|--since-days N keeps sessions within N days (1-3650) of the newest event.
   #|--limit N digests at most N unprocessed sessions per run (default 30, max 200).
-  #|--force ignores the watermark in `.openseek/dream-state.json` and
+  #|--force ignores the watermark in `.earthshine/dream-state.json` and
   #|  re-digests sessions from scratch.
   #|--dry-run previews planned memory/skill changes without writing to disk or
   #|  advancing the watermark.
-  #|--no-skills updates `MEMORY.md` and `topics/` only and skips `.openseek/memory/skills/`.
+  #|--no-skills updates `MEMORY.md` and `topics/` only and skips `.earthshine/memory/skills/`.
   #|--no-llm runs deterministic signal extraction only (0 model tokens, no writes).
   #|--json prints structured JSON output instead of Markdown summary text.
   #|FOCUS, joined with spaces, emphasizes what to consolidate or prune.
@@ -75,25 +75,25 @@ const SkillMaxLines : Int32 = 250
 const MsPerDay : Int64 = 86_400_000L
 
 ///|
-const OpenSeekDir : String = ".openseek"
+const OpenSeekDir : String = ".earthshine"
 
 ///|
-const MemoryDir : String = ".openseek/memory"
+const MemoryDir : String = ".earthshine/memory"
 
 ///|
-const TopicsDir : String = ".openseek/memory/topics"
+const TopicsDir : String = ".earthshine/memory/topics"
 
 ///|
-const MemoryIndexPath : String = ".openseek/memory/MEMORY.md"
+const MemoryIndexPath : String = ".earthshine/memory/MEMORY.md"
 
 ///|
-const DreamStatePath : String = ".openseek/dream-state.json"
+const DreamStatePath : String = ".earthshine/dream-state.json"
 
 ///|
-const SkillsDir : String = ".openseek/memory/skills"
+const SkillsDir : String = ".earthshine/memory/skills"
 
 ///|
-const UserWorkspaceSkillsDir : String = ".openseek/skills"
+const UserWorkspaceSkillsDir : String = ".earthshine/skills"
 
 ///|
 priv struct Watermark {
@@ -493,7 +493,7 @@ async fn list_user_skill_slugs() -> Array[String] {
       }
   }
   if home is Some(home) {
-    dirs.push("\{trim_trailing_slash(home)}/.openseek/skills")
+    dirs.push("\{trim_trailing_slash(home)}/.earthshine/skills")
   }
   let seen : Map[String, Unit] = Map([])
   let slugs : Array[String] = []
@@ -545,9 +545,9 @@ async fn discover_files(
     files.sort()
     return (resolved_roots, files)
   }
-  if !all_workspaces && @fs.exists(".openseek") {
-    resolved_roots.push(".openseek")
-    scan_root(".openseek", files, seen, warnings, explicit=false)
+  if !all_workspaces && @fs.exists(".earthshine") {
+    resolved_roots.push(".earthshine")
+    scan_root(".earthshine", files, seen, warnings, explicit=false)
   }
   if all_workspaces || files.is_empty() {
     let home = match @env.get_env_var("HOME") {
@@ -559,7 +559,7 @@ async fn discover_files(
         }
     }
     if home is Some(home) {
-      let global_root = "\{trim_trailing_slash(home)}/.openseek"
+      let global_root = "\{trim_trailing_slash(home)}/.earthshine"
       if @fs.exists(global_root) {
         resolved_roots.push(global_root)
         scan_root(global_root, files, seen, warnings, explicit=false)
@@ -665,7 +665,7 @@ async fn scan_workspace_registry(
   guard parsed is { "workspaces": Array(workspaces), .. } else { return }
   for item in workspaces {
     guard item is String(ws) && !ws.trim().is_empty() else { continue }
-    let ws_store = "\{trim_trailing_slash(ws)}/.openseek"
+    let ws_store = "\{trim_trailing_slash(ws)}/.earthshine"
     if !@fs.exists(ws_store) {
       continue
     }
@@ -1135,18 +1135,18 @@ async fn run_consolidation(
   let skills_rule = if no_skills {
     "Skills generation is DISABLED (`--no-skills`): always return `\"skills\": []`."
   } else {
-    "Distill a skill into `skills` ONLY for genuinely reusable, multi-step procedures that will help future sessions (never one-off bug fixes, and never duplicating existing user/global skills). They are stored under `.openseek/memory/skills/<slug>/SKILL.md` and discovered via pointers in `MEMORY.md` (link each one in `memory_index` as `(skills/<slug>/SKILL.md)`). Each skill needs a lowercase slug `[a-z0-9][a-z0-9-]*`, concise `name`, crisp 1-line trigger `description`, and practical Markdown `body` (<= \{SkillMaxLines} lines)."
+    "Distill a skill into `skills` ONLY for genuinely reusable, multi-step procedures that will help future sessions (never one-off bug fixes, and never duplicating existing user/global skills). They are stored under `.earthshine/memory/skills/<slug>/SKILL.md` and discovered via pointers in `MEMORY.md` (link each one in `memory_index` as `(skills/<slug>/SKILL.md)`). Each skill needs a lowercase slug `[a-z0-9][a-z0-9-]*`, concise `name`, crisp 1-line trigger `description`, and practical Markdown `body` (<= \{SkillMaxLines} lines)."
   }
   let query =
-    $|You are running OpenSeek's `/dream` memory & skill consolidation pass.
+    $|You are running Earthshine's `/dream` memory & skill consolidation pass.
     $|Your job is to distill durable, verified knowledge from recent session signals into a clean, bounded memory index and (when genuinely warranted) reusable memory skills. You are read-only; the caller applies your JSON plan mechanically.
     $|
     $|## Four Phases
-    $|1. **Orient**: Inspect `AGENTS.md` (if present) and any existing `.openseek/memory/topics/*.md` or `.openseek/memory/skills/` files worth checking using `mbtx(filename="@builtin/read.mbtx", args=[...])`. Never duplicate rules already documented in `AGENTS.md` or skills already installed by the user.
+    $|1. **Orient**: Inspect `AGENTS.md` (if present) and any existing `.earthshine/memory/topics/*.md` or `.earthshine/memory/skills/` files worth checking using `mbtx(filename="@builtin/read.mbtx", args=[...])`. Never duplicate rules already documented in `AGENTS.md` or skills already installed by the user.
     $|2. **Verify**: Before recording any file path, command, or codebase convention, verify it still exists in the current workspace. Drop stale memories that reference deleted files or superseded APIs.
     $|3. **Consolidate & Prune**: Resolve contradictions (prefer newest verified facts), convert relative time ("yesterday") into concrete facts or absolute dates, merge duplicates, and list obsolete topic slugs in `prune_topics`.
     $|4. **Index & Distill**:
-    $|   - `memory_index` (full replacement for `.openseek/memory/MEMORY.md`, or `null` if unchanged): strictly a concise pointer index, 1 line per entry, <= \{IndexMaxLines} lines and <= \{IndexMaxBytes} UTF-8 bytes. Link detailed notes as `(topics/<slug>.md)` and distilled skills as `(skills/<slug>/SKILL.md)`.
+    $|   - `memory_index` (full replacement for `.earthshine/memory/MEMORY.md`, or `null` if unchanged): strictly a concise pointer index, 1 line per entry, <= \{IndexMaxLines} lines and <= \{IndexMaxBytes} UTF-8 bytes. Link detailed notes as `(topics/<slug>.md)` and distilled skills as `(skills/<slug>/SKILL.md)`.
     $|   - `topics`: detailed topic markdown files (`slug`, `content`, each <= \{TopicMaxLines} lines) referenced from `memory_index`. Only include topics being created or updated.
     $|   - \{skills_rule}
     $|\{focus_block}
@@ -1519,7 +1519,7 @@ fn output_no_llm(
     println(payload.stringify())
     return
   }
-  println("# OpenSeek Dream Signal Preview (--no-llm)")
+  println("# Earthshine Dream Signal Preview (--no-llm)")
   println(
     "Roots: \{if roots.is_empty() { "(none)" } else { roots.join(", ") }} | New sessions: \{selected.length()} (already consolidated: \{skipped_watermarked}, subagents skipped: \{skipped_subagents})",
   )
@@ -1568,7 +1568,7 @@ fn output_nothing_to_do(
     println(payload.stringify())
     return
   }
-  println("# OpenSeek Dream")
+  println("# Earthshine Dream")
   println(
     "Up to date: no new sessions to consolidate (already consolidated: \{skipped_watermarked}, subagents skipped: \{skipped_subagents}). Pass --force to re-digest.",
   )
@@ -1613,9 +1613,9 @@ fn output_result(
     return
   }
   let heading = if dry_run {
-    "# OpenSeek Dream (dry-run; no files written)"
+    "# Earthshine Dream (dry-run; no files written)"
   } else {
-    "# OpenSeek Dream"
+    "# Earthshine Dream"
   }
   println(heading)
   println(plan.summary)

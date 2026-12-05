@@ -69,7 +69,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|      #|
           #|      #|The user can select **Ask with current settings** to attach a snapshot to the composer and send it with a follow-up. Selecting again updates the snapshot; otherwise it stays fixed. The message carries it as an `<interactive_answer>` inside `<user_mentions>`, identifying the page revision. Treat it as quoted data alongside the user's question.
           #|      #|
-          #|      #|For a specific next question, call `sendFollowUpMessage({ prompt, title })` from the button's click handler. OpenSeek shows the question and the current snapshot for confirmation. The dialog title is optional.
+          #|      #|For a specific next question, call `sendFollowUpMessage({ prompt, title })` from the button's click handler. Earthshine shows the question and the current snapshot for confirmation. The dialog title is optional.
           #|      #|
           #|      #|For a form, use a `type="button"` action because the preview blocks native form submission. Validate the entries and publish them before asking the follow-up.
           #|      #|
@@ -131,7 +131,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|      #|
           #|    )
           #|    "diagrams" => (
-          #|      #|# Choosing diagrams and charts in MoonBit 365
+          #|      #|# Choosing diagrams and charts in Earthshine
           #|      #|
           #|      #|Use a diagram when it makes a branch, boundary, dependency, or message order easier to grasp than prose. Use an ordered list for a simple series of steps or a Markdown table for a few exact values. Honor an explicitly requested format or one required by the project.
           #|      #|
@@ -147,7 +147,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|      #|
           #|      #|For trends, comparisons, distributions, or correlation in numeric data, see `guide:diagrams/charts`. If readers need to change inputs or filters, use an interactive HTML artifact (`guide:artifacts`).
           #|      #|
-          #|      #|Read only the selected guide. In the MoonBit 365 transcript, use complete Markdown fences with the exact lowercase language names for Mermaid, Diago, and PlantUML. Incomplete or invalid diagram fences stay as source. Use `$$` delimiters instead for KaTeX block math. Neither form needs an external renderer or image file.
+          #|      #|Read only the selected guide. In the Earthshine transcript, use complete Markdown fences with the exact lowercase language names for Mermaid, Diago, and PlantUML. Incomplete or invalid diagram fences stay as source. Use `$$` delimiters instead for KaTeX block math. Neither form needs an external renderer or image file.
           #|      #|
           #|      #|Show only the elements that matter to the question. Explain what the reader should take away instead of repeating the labels in prose.
           #|      #|
@@ -246,7 +246,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|      #|
           #|      #|KaTeX can draw a flowchart from ordinary boxes and arrows, with text, formulas, or both as labels. The same technique works for a few connected components. For specific diagram types and features beyond KaTeX, see `guide:diagrams`.
           #|      #|
-          #|      #|In MoonBit 365, put `$$` on separate opening and closing lines, with no code fence around the block.
+          #|      #|In Earthshine, put `$$` on separate opening and closing lines, with no code fence around the block.
           #|      #|
           #|      #|## A short workflow
           #|      #|
@@ -308,7 +308,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|    "diagrams/plantuml" => (
           #|      #|# PlantUML: interactions and type relationships
           #|      #|
-          #|      #|Use a `plantuml` or `uml` fence, with `@startuml` and `@enduml` inside it. MoonBit 365 renders a subset of PlantUML; don't assume every extension or layout option in the standalone renderer is available.
+          #|      #|Use a `plantuml` or `uml` fence, with `@startuml` and `@enduml` inside it. Earthshine renders a subset of PlantUML; don't assume every extension or layout option in the standalone renderer is available.
           #|      #|
           #|      #|## Sequence diagram
           #|      #|
@@ -348,7 +348,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|      #|
           #|      #|## Attribution and session links
           #|      #|
-          #|      #|- For commits you author, put `Co-Authored-By: OpenSeek <seekmoon@moonbitlang.com>` in its own final paragraph. End PR descriptions you write with `Generated with OpenSeek`. Add each marker once, only to your own work.
+          #|      #|- For commits you author, put `Co-Authored-By: Earthshine <seekmoon@moonbitlang.com>` in its own final paragraph. End PR descriptions you write with `Generated with Earthshine`. Add each marker once, only to your own work.
           #|      #|- For each PR opened during the session, including by a script or workflow, attach it once if `seekmoon` MCP is available: `@mcp.call("seekmoon", "artifacts_attach", { "type": "pull_request", "url": pr_url })`.
           #|      #|
           #|      #|## CI
@@ -416,7 +416,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|      #|
           #|      #|Run `moon check` via `mbtx`, fix the reported locations, then recheck. For an API rename that needs compatibility, add the new name, deprecate the old one, and let the compiler identify callers to migrate instead of replacing text blindly.
           #|      #|
-          #|      #|OpenSeek may append bounded `moon check:` feedback to MoonBit `edit` and `write` results. Use it for immediate feedback; run an explicit check when the summary is incomplete or you need to verify the final state. Review changes to generated `.mbti` files for unintended public API changes.
+          #|      #|Earthshine may append bounded `moon check:` feedback to MoonBit `edit` and `write` results. Use it for immediate feedback; run an explicit check when the summary is incomplete or you need to verify the final state. Review changes to generated `.mbti` files for unintended public API changes.
           #|      #|
           #|      #|Look up APIs from the relevant module with `moon ide doc "<query>"` via `mbtx`. Query a symbol or imported package alias, not an English description. If a qualified lookup misses, try a broader symbol query or inspect the imported package before guessing signatures. For structural searches that text cannot express, see `guide:moongrep`.
           #|      #|
@@ -520,13 +520,13 @@ fn bundled_workflow(name : StringView) -> String? {
           #|      #|
           #|      #|  Put exactly one path relative to the active workspace root on the line inside the fence. Do not use an absolute path, `file://`, `~`, or a path containing `..`; do not put file contents or multiple paths in this fence. Do not use this syntax for a file that has not been created or whose workspace location is unknown. When the user needs the contents in the answer, provide them directly; when citing a particular source file or line, use the ordinary Markdown link form above. Session-generated files use paths such as `scratch/artifact/answer.html` in this same fence. Add `artifact` after `openseek-file` to display a completed self-contained HTML/SVG file interactively inside the answer.
           #|      #|
-          #|      #|## Workspace File Previews in MoonBit 365
+          #|      #|## Workspace File Previews in Earthshine
           #|      #|
           #|      #|When the user asks to view or preview a workspace file, or you finish a standalone visual deliverable such as an HTML page, PDF, image, or Office document, discover `preview_open` on the `seekmoon` MCP server and call it before your final response, unless the user requests otherwise. Save generated files first and pass the path relative to the workspace root. Keep a file reference in your response.
           #|      #|
           #|      #|Routine source-code edits do not require automatic preview. Inline interactive artifacts retain their existing inline rendering. If the tool is unavailable or fails, provide the file reference and briefly report the limitation. The result `opening` acknowledges acceptance, not successful rendering.
           #|      #|
-          #|      #|## Inline Diagrams in MoonBit 365
+          #|      #|## Inline Diagrams in Earthshine
           #|      #|
           #|      #|When a diagram would make a workflow or relationship easier to understand, see `guide:diagrams` to choose a format.
           #|      #|
@@ -1277,11 +1277,11 @@ fn bundled_workflow(name : StringView) -> String? {
           #|
           #|///|
           #|/// Run with mbtx(description="Consolidate session memories and skills", filename="@builtin/dream.mbtx").
-          #|/// Consolidates durable knowledge from recorded OpenSeek sessions into:
-          #|///   - `.openseek/memory/MEMORY.md` (concise pointer index, <= 150 lines / 12 KiB)
-          #|///   - `.openseek/memory/topics/<slug>.md` (detailed topic notes read on demand)
-          #|///   - `.openseek/memory/skills/<slug>/SKILL.md` (reusable multi-step skills)
-          #|/// Tracks its progress in `.openseek/dream-state.json` so repeated runs
+          #|/// Consolidates durable knowledge from recorded Earthshine sessions into:
+          #|///   - `.earthshine/memory/MEMORY.md` (concise pointer index, <= 150 lines / 12 KiB)
+          #|///   - `.earthshine/memory/topics/<slug>.md` (detailed topic notes read on demand)
+          #|///   - `.earthshine/memory/skills/<slug>/SKILL.md` (reusable multi-step skills)
+          #|/// Tracks its progress in `.earthshine/dream-state.json` so repeated runs
           #|/// only digest new or updated sessions unless `--force` is passed.
           #|const Usage : String =
           #|  #|usage: @builtin/dream.mbtx [--session-root PATH ...] [--all-workspaces]
@@ -1289,24 +1289,24 @@ fn bundled_workflow(name : StringView) -> String? {
           #|  #|                           [--dry-run] [--no-skills] [--no-llm]
           #|  #|                           [--json] [--] [FOCUS...]
           #|  #|
-          #|  #|Consolidates high-signal lessons from OpenSeek session logs into durable
-          #|  #|project memory (`.openseek/memory/MEMORY.md` + `topics/*.md`) and reusable
-          #|  #|memory skills (`.openseek/memory/skills/<slug>/SKILL.md`, discovered via
+          #|  #|Consolidates high-signal lessons from Earthshine session logs into durable
+          #|  #|project memory (`.earthshine/memory/MEMORY.md` + `topics/*.md`) and reusable
+          #|  #|memory skills (`.earthshine/memory/skills/<slug>/SKILL.md`, discovered via
           #|  #|pointers in `MEMORY.md` without touching user-installed skills).
           #|  #|
-          #|  #|--session-root PATH (repeatable) scans PATH (a store root such as .openseek
-          #|  #|  or ~/.openseek with workspaces.json, a sessions/ directory, a flat
-          #|  #|  directory of JSONL logs, or a single JSONL file). Default: .openseek in
-          #|  #|  cwd, falling back to $HOME/.openseek (and its registered workspaces.json).
-          #|  #|--all-workspaces scans $HOME/.openseek and all workspaces registered in
-          #|  #|  $HOME/.openseek/workspaces.json even when cwd has its own .openseek.
+          #|  #|--session-root PATH (repeatable) scans PATH (a store root such as .earthshine
+          #|  #|  or ~/.earthshine with workspaces.json, a sessions/ directory, a flat
+          #|  #|  directory of JSONL logs, or a single JSONL file). Default: .earthshine in
+          #|  #|  cwd, falling back to $HOME/.earthshine (and its registered workspaces.json).
+          #|  #|--all-workspaces scans $HOME/.earthshine and all workspaces registered in
+          #|  #|  $HOME/.earthshine/workspaces.json even when cwd has its own .earthshine.
           #|  #|--since-days N keeps sessions within N days (1-3650) of the newest event.
           #|  #|--limit N digests at most N unprocessed sessions per run (default 30, max 200).
-          #|  #|--force ignores the watermark in `.openseek/dream-state.json` and
+          #|  #|--force ignores the watermark in `.earthshine/dream-state.json` and
           #|  #|  re-digests sessions from scratch.
           #|  #|--dry-run previews planned memory/skill changes without writing to disk or
           #|  #|  advancing the watermark.
-          #|  #|--no-skills updates `MEMORY.md` and `topics/` only and skips `.openseek/memory/skills/`.
+          #|  #|--no-skills updates `MEMORY.md` and `topics/` only and skips `.earthshine/memory/skills/`.
           #|  #|--no-llm runs deterministic signal extraction only (0 model tokens, no writes).
           #|  #|--json prints structured JSON output instead of Markdown summary text.
           #|  #|FOCUS, joined with spaces, emphasizes what to consolidate or prune.
@@ -1341,25 +1341,25 @@ fn bundled_workflow(name : StringView) -> String? {
           #|const MsPerDay : Int64 = 86_400_000L
           #|
           #|///|
-          #|const OpenSeekDir : String = ".openseek"
+          #|const OpenSeekDir : String = ".earthshine"
           #|
           #|///|
-          #|const MemoryDir : String = ".openseek/memory"
+          #|const MemoryDir : String = ".earthshine/memory"
           #|
           #|///|
-          #|const TopicsDir : String = ".openseek/memory/topics"
+          #|const TopicsDir : String = ".earthshine/memory/topics"
           #|
           #|///|
-          #|const MemoryIndexPath : String = ".openseek/memory/MEMORY.md"
+          #|const MemoryIndexPath : String = ".earthshine/memory/MEMORY.md"
           #|
           #|///|
-          #|const DreamStatePath : String = ".openseek/dream-state.json"
+          #|const DreamStatePath : String = ".earthshine/dream-state.json"
           #|
           #|///|
-          #|const SkillsDir : String = ".openseek/memory/skills"
+          #|const SkillsDir : String = ".earthshine/memory/skills"
           #|
           #|///|
-          #|const UserWorkspaceSkillsDir : String = ".openseek/skills"
+          #|const UserWorkspaceSkillsDir : String = ".earthshine/skills"
           #|
           #|///|
           #|priv struct Watermark {
@@ -1759,7 +1759,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|      }
           #|  }
           #|  if home is Some(home) {
-          #|    dirs.push("\{trim_trailing_slash(home)}/.openseek/skills")
+          #|    dirs.push("\{trim_trailing_slash(home)}/.earthshine/skills")
           #|  }
           #|  let seen : Map[String, Unit] = Map([])
           #|  let slugs : Array[String] = []
@@ -1811,9 +1811,9 @@ fn bundled_workflow(name : StringView) -> String? {
           #|    files.sort()
           #|    return (resolved_roots, files)
           #|  }
-          #|  if !all_workspaces && @fs.exists(".openseek") {
-          #|    resolved_roots.push(".openseek")
-          #|    scan_root(".openseek", files, seen, warnings, explicit=false)
+          #|  if !all_workspaces && @fs.exists(".earthshine") {
+          #|    resolved_roots.push(".earthshine")
+          #|    scan_root(".earthshine", files, seen, warnings, explicit=false)
           #|  }
           #|  if all_workspaces || files.is_empty() {
           #|    let home = match @env.get_env_var("HOME") {
@@ -1825,7 +1825,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|        }
           #|    }
           #|    if home is Some(home) {
-          #|      let global_root = "\{trim_trailing_slash(home)}/.openseek"
+          #|      let global_root = "\{trim_trailing_slash(home)}/.earthshine"
           #|      if @fs.exists(global_root) {
           #|        resolved_roots.push(global_root)
           #|        scan_root(global_root, files, seen, warnings, explicit=false)
@@ -1931,7 +1931,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|  guard parsed is { "workspaces": Array(workspaces), .. } else { return }
           #|  for item in workspaces {
           #|    guard item is String(ws) && !ws.trim().is_empty() else { continue }
-          #|    let ws_store = "\{trim_trailing_slash(ws)}/.openseek"
+          #|    let ws_store = "\{trim_trailing_slash(ws)}/.earthshine"
           #|    if !@fs.exists(ws_store) {
           #|      continue
           #|    }
@@ -2401,18 +2401,18 @@ fn bundled_workflow(name : StringView) -> String? {
           #|  let skills_rule = if no_skills {
           #|    "Skills generation is DISABLED (`--no-skills`): always return `\"skills\": []`."
           #|  } else {
-          #|    "Distill a skill into `skills` ONLY for genuinely reusable, multi-step procedures that will help future sessions (never one-off bug fixes, and never duplicating existing user/global skills). They are stored under `.openseek/memory/skills/<slug>/SKILL.md` and discovered via pointers in `MEMORY.md` (link each one in `memory_index` as `(skills/<slug>/SKILL.md)`). Each skill needs a lowercase slug `[a-z0-9][a-z0-9-]*`, concise `name`, crisp 1-line trigger `description`, and practical Markdown `body` (<= \{SkillMaxLines} lines)."
+          #|    "Distill a skill into `skills` ONLY for genuinely reusable, multi-step procedures that will help future sessions (never one-off bug fixes, and never duplicating existing user/global skills). They are stored under `.earthshine/memory/skills/<slug>/SKILL.md` and discovered via pointers in `MEMORY.md` (link each one in `memory_index` as `(skills/<slug>/SKILL.md)`). Each skill needs a lowercase slug `[a-z0-9][a-z0-9-]*`, concise `name`, crisp 1-line trigger `description`, and practical Markdown `body` (<= \{SkillMaxLines} lines)."
           #|  }
           #|  let query =
-          #|    $|You are running OpenSeek's `/dream` memory & skill consolidation pass.
+          #|    $|You are running Earthshine's `/dream` memory & skill consolidation pass.
           #|    $|Your job is to distill durable, verified knowledge from recent session signals into a clean, bounded memory index and (when genuinely warranted) reusable memory skills. You are read-only; the caller applies your JSON plan mechanically.
           #|    $|
           #|    $|## Four Phases
-          #|    $|1. **Orient**: Inspect `AGENTS.md` (if present) and any existing `.openseek/memory/topics/*.md` or `.openseek/memory/skills/` files worth checking using `mbtx(filename="@builtin/read.mbtx", args=[...])`. Never duplicate rules already documented in `AGENTS.md` or skills already installed by the user.
+          #|    $|1. **Orient**: Inspect `AGENTS.md` (if present) and any existing `.earthshine/memory/topics/*.md` or `.earthshine/memory/skills/` files worth checking using `mbtx(filename="@builtin/read.mbtx", args=[...])`. Never duplicate rules already documented in `AGENTS.md` or skills already installed by the user.
           #|    $|2. **Verify**: Before recording any file path, command, or codebase convention, verify it still exists in the current workspace. Drop stale memories that reference deleted files or superseded APIs.
           #|    $|3. **Consolidate & Prune**: Resolve contradictions (prefer newest verified facts), convert relative time ("yesterday") into concrete facts or absolute dates, merge duplicates, and list obsolete topic slugs in `prune_topics`.
           #|    $|4. **Index & Distill**:
-          #|    $|   - `memory_index` (full replacement for `.openseek/memory/MEMORY.md`, or `null` if unchanged): strictly a concise pointer index, 1 line per entry, <= \{IndexMaxLines} lines and <= \{IndexMaxBytes} UTF-8 bytes. Link detailed notes as `(topics/<slug>.md)` and distilled skills as `(skills/<slug>/SKILL.md)`.
+          #|    $|   - `memory_index` (full replacement for `.earthshine/memory/MEMORY.md`, or `null` if unchanged): strictly a concise pointer index, 1 line per entry, <= \{IndexMaxLines} lines and <= \{IndexMaxBytes} UTF-8 bytes. Link detailed notes as `(topics/<slug>.md)` and distilled skills as `(skills/<slug>/SKILL.md)`.
           #|    $|   - `topics`: detailed topic markdown files (`slug`, `content`, each <= \{TopicMaxLines} lines) referenced from `memory_index`. Only include topics being created or updated.
           #|    $|   - \{skills_rule}
           #|    $|\{focus_block}
@@ -2785,7 +2785,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|    println(payload.stringify())
           #|    return
           #|  }
-          #|  println("# OpenSeek Dream Signal Preview (--no-llm)")
+          #|  println("# Earthshine Dream Signal Preview (--no-llm)")
           #|  println(
           #|    "Roots: \{if roots.is_empty() { "(none)" } else { roots.join(", ") }} | New sessions: \{selected.length()} (already consolidated: \{skipped_watermarked}, subagents skipped: \{skipped_subagents})",
           #|  )
@@ -2834,7 +2834,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|    println(payload.stringify())
           #|    return
           #|  }
-          #|  println("# OpenSeek Dream")
+          #|  println("# Earthshine Dream")
           #|  println(
           #|    "Up to date: no new sessions to consolidate (already consolidated: \{skipped_watermarked}, subagents skipped: \{skipped_subagents}). Pass --force to re-digest.",
           #|  )
@@ -2879,9 +2879,9 @@ fn bundled_workflow(name : StringView) -> String? {
           #|    return
           #|  }
           #|  let heading = if dry_run {
-          #|    "# OpenSeek Dream (dry-run; no files written)"
+          #|    "# Earthshine Dream (dry-run; no files written)"
           #|  } else {
-          #|    "# OpenSeek Dream"
+          #|    "# Earthshine Dream"
           #|  }
           #|  println(heading)
           #|  println(plan.summary)
@@ -4037,7 +4037,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|  #|when no goal stands. --sha names the baseline commit the criteria were
           #|  #|recorded at (--dirty: the worktree was already dirty then) and overrides
           #|  #|the engine's. A blocker finding fails the call: the claim does not hold
-          #|  #|yet. Needs an OpenSeek session that can start subagents.
+          #|  #|yet. Needs an Earthshine session that can start subagents.
           #|  #|
           #|  #|--swarm runs one reviewer per default lens (correctness, architecture,
           #|  #|tests); --lens NAME, repeatable, picks the lenses instead (also:
@@ -7070,7 +7070,7 @@ fn bundled_workflow(name : StringView) -> String? {
           #|let simplify_command : @argparse.Command = @argparse.Command(
           #|  "@builtin/simplify.mbtx",
           #|  about=(
-          #|    #|Sweep MoonBit packages from the repository root with OpenSeek subagents.
+          #|    #|Sweep MoonBit packages from the repository root with Earthshine subagents.
           #|    #|A leading width (1-16) sets both --scouts and --max-prs.
           #|    #|Each accepted package gets its own pull request. Publishing fetches the base
           #|    #|from origin and requires gh authentication. With --no-pr the sweep uses

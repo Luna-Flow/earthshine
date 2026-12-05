@@ -46,8 +46,8 @@ test "trial environment configures model and isolated skills" {
   )
   assert_true(glm_env.get("GLM") == Some("key"))
   assert_true(glm_env.get("DEEPSEEK") is None)
-  guard env.get("OPENSEEK_GLOBAL_SKILLS_DIR") is Some(skills_dir) else {
-    fail("expected OPENSEEK_GLOBAL_SKILLS_DIR")
+  guard env.get("EARTHSHINE_GLOBAL_SKILLS_DIR") is Some(skills_dir) else {
+    fail("expected EARTHSHINE_GLOBAL_SKILLS_DIR")
   }
   assert_eq(skills_dir, "/tmp/workspace/.no-global-skills")
 }

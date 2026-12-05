@@ -5,18 +5,21 @@ fn shell_quote(value : String) -> String {
 
 ///|
 /// A bootstrap script, not an RPC transport. Only progress and the eventual
-/// endpoint use stdout; installer output belongs to stderr.
+/// endpoint use stdout; installer output belongs to stderr. The distribution
+/// it installs is the hosted CLI release (`CliRelease`), so the archive name,
+/// its `bin/openseek` binaries and the `OPENSEEK_ENGINE` variable its
+/// app-server reads keep that release's names.
 fn prepare_command(release_url : String, protocols : String) -> String {
   let script =
     #|set -eu
-    #|export PATH="$HOME/.moon/bin:$HOME/.openseek/bin:$PATH"
+    #|export PATH="$HOME/.moon/bin:$HOME/.earthshine/bin:$PATH"
     #|case "$(uname -s):$(uname -m)" in
     #|  Linux:x86_64) platform=linux-x64 ;;
     #|  Linux:aarch64|Linux:arm64) platform=linux-arm64 ;;
     #|  Darwin:arm64|Darwin:aarch64) platform=macos-arm64 ;;
     #|  *) echo 'Automatic SSH setup supports Linux x64/arm64 and macOS arm64.' >&2; exit 1 ;;
     #|esac
-    #|base="$HOME/.openseek/ssh"
+    #|base="$HOME/.earthshine/ssh"
     #|mkdir -p "$base"
     #|stage=
     #|endpoint=
@@ -36,7 +39,7 @@ fn prepare_command(release_url : String, protocols : String) -> String {
     #|    actual=$(shasum -a 256 "$stage/$archive" | awk '{print $1}')
     #|  fi
     #|  if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
-    #|    echo 'OpenSeek CLI archive checksum mismatch.' >&2; exit 1
+    #|    echo 'CLI archive checksum mismatch.' >&2; exit 1
     #|  fi
     #|  tar -xzf "$stage/$archive" -C "$stage"
     #|  distribution="$stage/openseek-$platform"
@@ -79,7 +82,7 @@ fn prepare_command(release_url : String, protocols : String) -> String {
     shell_quote(release_url) +
     "\nprotocols=" +
     shell_quote(protocols) +
-    "\nroot=\"$HOME/.openseek/ssh/v" +
+    "\nroot=\"$HOME/.earthshine/ssh/v" +
     CliRelease +
     "\"\n"
   "exec sh -c " + shell_quote(prelude + script)

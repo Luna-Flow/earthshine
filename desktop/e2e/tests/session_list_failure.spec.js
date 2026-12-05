@@ -19,7 +19,7 @@ test('a failed project listing reports its cause and keeps previously loaded con
 
   let failed = true;
   app.onRpc('session.list', (_request, next) => failed
-    ? { groups: [{ workspace: '/workspace', name: 'workspace', session_root: '/workspace/.openseek', sessions: [], error: 'failed to run engine: file not found' }] }
+    ? { groups: [{ workspace: '/workspace', name: 'workspace', session_root: '/workspace/.earthshine', sessions: [], error: 'failed to run engine: file not found' }] }
     : next());
   app.notify('session.changed', { change: 'created', session: 'session-1', workspace: '/workspace' });
   await expect(page.getByText('Session list unavailable: /workspace: failed to run engine: file not found', { exact: true }).first()).toBeVisible();

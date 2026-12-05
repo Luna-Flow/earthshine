@@ -17,7 +17,7 @@ fixture is not an ordinary Windows filename, and OS error text can differ.
 The page has been verified locally on macOS; the cram CI job runs on Linux,
 with no Windows cram job currently configured.
 
-In OpenSeek, the equivalent of the first example below is:
+In Earthshine, the equivalent of the first example below is:
 
 ```json
 {"filename":"@builtin/read.mbtx","args":["sample.mbt"]}

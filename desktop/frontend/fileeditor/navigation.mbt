@@ -372,7 +372,7 @@ fn navigation_text_model_resolver() -> @navigation_api.TextModelResolverHandle {
 }
 
 ///|
-/// Resolve a cross-file Peek model through OpenSeek's existing file read.
+/// Resolve a cross-file Peek model through Earthshine's existing file read.
 /// Each request owns one fresh readonly model; the returned
 /// reference disposes it when Viewer's last use of that request ends. No LSP
 /// document cache or development-shell protocol is involved.

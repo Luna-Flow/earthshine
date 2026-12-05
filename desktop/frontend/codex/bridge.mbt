@@ -135,7 +135,7 @@ fn State::refresh(
 ) -> (@cmd.Cmd, State) {
   // The global sidebar is the conversation switcher for both products, so it
   // shows the Codex account's interactive history instead of silently hiding
-  // threads outside OpenSeek's currently selected workspace. New threads
+  // threads outside Earthshine's currently selected workspace. New threads
   // still receive that workspace as their cwd in `start_thread` below.
   let (catalog, next) = self.refresh_catalog(dispatch, channel)
   (
@@ -370,7 +370,7 @@ fn State::open_thread(
 ///|
 /// Re-read the selected checkout's current branch and pull request. App-server
 /// `gitInfo` is creation-time metadata; this host operation is the same GitHub
-/// lookup used by OpenSeek's composer and therefore follows branch changes
+/// lookup used by Earthshine's composer and therefore follows branch changes
 /// made during a Codex turn.
 pub fn State::refresh_git(
   self : State,
@@ -584,7 +584,7 @@ fn State::turn_inputs(self : State) -> Array[Json] {
 
 ///|
 /// The shared first-send placement flow's Codex adapter: invoke the same
-/// owner-aware `worktree.create` used by OpenSeek, then differ only at the
+/// owner-aware `worktree.create` used by Earthshine, then differ only at the
 /// final backend call by starting an app-server turn with that exact cwd.
 /// The whole chain occupies this thread's ordered lane so a repeated Send
 /// cannot overtake the create or start it just requested.
@@ -988,7 +988,7 @@ fn State::login(
     {
       kind_: "chatgpt",
       // The hosted success page is chatgpt.com's "open the Codex app"
-      // bounce; SeekMoon is the app the user should return to, so keep the
+      // bounce; Earthshine is the app the user should return to, so keep the
       // local loopback page, which ends with "you can close this tab" and
       // navigates nowhere.
       use_hosted_login_success_page: false,

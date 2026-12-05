@@ -11,9 +11,9 @@ async test "worktree creation reads settings using a resource path" {
       let result = @processx.collect_output_no_stdin(
         "powershell.exe",
         [
-          "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference = 'Stop'; $fixture = [IO.Path]::GetFullPath($env:OPENSEEK_WORKTREE_TEST_ROOT); $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()); if (!$fixture.StartsWith($temp, [StringComparison]::OrdinalIgnoreCase) -or !([IO.Path]::GetFileName($fixture)).StartsWith('openseek-worktree-windows-')) { throw 'Unexpected fixture path' }; Remove-Item -LiteralPath $fixture -Recurse -Force",
+          "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference = 'Stop'; $fixture = [IO.Path]::GetFullPath($env:EARTHSHINE_WORKTREE_TEST_ROOT); $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()); if (!$fixture.StartsWith($temp, [StringComparison]::OrdinalIgnoreCase) -or !([IO.Path]::GetFileName($fixture)).StartsWith('earthshine-worktree-windows-')) { throw 'Unexpected fixture path' }; Remove-Item -LiteralPath $fixture -Recurse -Force",
         ],
-        extra_env={ "OPENSEEK_WORKTREE_TEST_ROOT": root.to_string() },
+        extra_env={ "EARTHSHINE_WORKTREE_TEST_ROOT": root.to_string() },
       )
       let code = result.exit_code
       assert_eq(code, 0, msg=result.stderr_text())

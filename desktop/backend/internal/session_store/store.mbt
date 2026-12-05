@@ -1,5 +1,5 @@
 // Where a conversation's durable record lives. Every store the desktop can
-// reach — the global Scratch root and one `.openseek` per attached workspace —
+// reach — the global Scratch root and one `.earthshine` per attached workspace —
 // has the engine CLI's own layout: live records under `sessions/<id>`, archived
 // ones under `archived/sessions/<id>`, and records condemned by a committed
 // deletion under `archived/deleting/<id>`.
@@ -88,7 +88,7 @@ async fn record_present(record : @pathx.Absolute) -> Bool {
 
 ///|
 /// The registered workspace owning `session`, found by where the session's
-/// durable record lives (`<workspace>/.openseek/sessions/<id>`). The record's
+/// durable record lives (`<workspace>/.earthshine/sessions/<id>`). The record's
 /// location is the mapping — there is no separate index to fall out of date.
 /// `None` when no attached workspace holds the record; raises when a store
 /// could not be inspected, since the stores after it cannot settle whether

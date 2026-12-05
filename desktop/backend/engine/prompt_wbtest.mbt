@@ -1,6 +1,6 @@
 ///|
 async test "creation prompts survive retries and cannot be overwritten on resume" {
-  let dir = @fs.realpath(@fs.tmpdir(prefix="openseek-prompt-capture-"))
+  let dir = @fs.realpath(@fs.tmpdir(prefix="earthshine-prompt-capture-"))
   defer @fs.remove(dir, recursive=true)
   let root = @pathx.Path(dir).resolve()
   let store = @store.SessionStore(dir)

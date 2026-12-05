@@ -5,11 +5,11 @@
 
 ///|
 /// The lock must not be redirectable: an attached repository can ship
-/// `.openseek/worktrees.json.lock` as a link, and following it would both
+/// `.earthshine/worktrees.json.lock` as a link, and following it would both
 /// create a file wherever it points and lock the wrong inode.
 #cfg(not(platform="windows"))
 async test "a lock refuses a sidecar that is not a regular file" {
-  let root : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-fsx-locklink-"))
+  let root : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-fsx-locklink-"))
   defer @fs.remove(root.to_string(), recursive=true)
   let victim = root.join("victim.txt")
   let file = root.join("registry.json")
@@ -28,7 +28,7 @@ async test "a lock refuses a sidecar that is not a regular file" {
 
 ///|
 async test "an exclusive lock makes the next holder wait for the release" {
-  let root : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-fsx-exclusive-"))
+  let root : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-fsx-exclusive-"))
   defer @fs.remove(root.to_string(), recursive=true)
   let file = root.join("registry.json")
   let log : Array[String] = []
@@ -52,7 +52,7 @@ async test "an exclusive lock makes the next holder wait for the release" {
 /// — the failure this catches is `release` closing the descriptor without
 /// unlocking, which only shows up on the second acquire.
 async test "a lock can be retaken after release" {
-  let root : @pathx.Path = Path(@fs.tmpdir(prefix="openseek-fsx-retake-"))
+  let root : @pathx.Path = Path(@fs.tmpdir(prefix="earthshine-fsx-retake-"))
   defer @fs.remove(root.to_string(), recursive=true)
   let file = root.join("registry.json")
   for _ in 0..<3 {

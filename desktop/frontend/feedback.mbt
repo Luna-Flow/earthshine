@@ -1,6 +1,6 @@
 ///|
 extern "js" fn browser_build_version() -> String =
-  #| () => globalThis.__SEEKMOON_BROWSER_RELEASE__ ?? "unknown"
+  #| () => globalThis.__EARTHSHINE_BROWSER_RELEASE__ ?? "unknown"
 
 ///|
 fn Model::submit_feedback(

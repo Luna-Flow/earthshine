@@ -482,7 +482,7 @@ test('PDF element hover and a slightly moving click attach text, page and screen
   };
   app.sessionEvents.push(event);
   app.notify('session.event', {
-    session: 'session-1', session_root: '/workspace/.openseek', sequence: event.sequence, event,
+    session: 'session-1', session_root: '/workspace/.earthshine', sequence: event.sequence, event,
   });
   const sent = page.locator('.msg.user').last();
   await expect(sent.locator('.mention-chip')).toContainText('report.pdf · p. 1');

@@ -192,9 +192,9 @@ async fn token_seed(salt : String) -> Bytes {
 ///|
 /// The randomised name `mkdtemp` picks for a probe directory (removed at
 /// once), or "" when none can be made: the fallback entropy where there is no
-/// `/dev/urandom`. The same source `openseek run` salts its session ids with.
+/// `/dev/urandom`. The same source `earthshine run` salts its session ids with.
 async fn tmpdir_entropy() -> String {
-  let dir = @fs.tmpdir(prefix="openseek-inspect-") catch { _ => return "" }
+  let dir = @fs.tmpdir(prefix="earthshine-inspect-") catch { _ => return "" }
   @fs.remove(dir) catch {
     _ => ()
   }

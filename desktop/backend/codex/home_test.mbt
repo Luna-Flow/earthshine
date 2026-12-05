@@ -1,12 +1,12 @@
 ///|
 test "codex home is a codex subdirectory of the runtime dir" {
-  let home = @codex.home_dir(Path("/tmp/openseek-state"))
+  let home = @codex.home_dir(Path("/tmp/earthshine-state"))
   assert_eq(
     home.to_string(),
     if @async.platform is Windows {
       "\\tmp\\openseek-state\\codex"
     } else {
-      "/tmp/openseek-state/codex"
+      "/tmp/earthshine-state/codex"
     },
   )
 }
@@ -14,7 +14,7 @@ test "codex home is a codex subdirectory of the runtime dir" {
 ///|
 #cfg(not(platform="windows"))
 async test "Codex home failure prevents spawning and can recover on a later request" {
-  let root = @fs.tmpdir(prefix="openseek-codex-isolation-")
+  let root = @fs.tmpdir(prefix="earthshine-codex-isolation-")
   defer @fs.remove(root, recursive=true)
   let home = root + "/codex"
   let marker = root + "/spawned"

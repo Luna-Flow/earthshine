@@ -34,7 +34,7 @@ fn suite_config_json() -> Json {
 
 ///|
 async test "suite config parses relative task paths and flattens jobs" {
-  @vfs.with_tmpdir(prefix="openseek-prompt-suite-config", root => {
+  @vfs.with_tmpdir(prefix="earthshine-prompt-suite-config", root => {
     @fs.mkdir(root + "/suite", recursive=true)
     let suite_file = root + "/suite/suite.json"
     @fs.write_text(
@@ -68,7 +68,7 @@ async test "suite config parses relative task paths and flattens jobs" {
 
 ///|
 async test "suite manifest round trips combos" {
-  @vfs.with_tmpdir(prefix="openseek-prompt-suite-manifest", root => {
+  @vfs.with_tmpdir(prefix="earthshine-prompt-suite-manifest", root => {
     let manifest = SuiteManifest(
       name="mini-suite",
       out_dir=root,
@@ -176,7 +176,7 @@ fn eval_result_for_suite_test(index : Int32, success : Bool) -> EvalResult {
     session_id: "trial-" + @runner.padded_index(index),
     events_path: "out/workspaces/" +
     @runner.padded_index(index) +
-    "/.openseek/sessions/trial-" +
+    "/.earthshine/sessions/trial-" +
     @runner.padded_index(index) +
     "/openseek_session-trial-" +
     @runner.padded_index(index) +

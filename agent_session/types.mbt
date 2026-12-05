@@ -13,13 +13,13 @@ pub const ContextYieldAnswerPrefix : String = "[context ceiling]"
 pub const MaxStepsExhaustedMessage : String = "max steps exhausted"
 
 ///|
-/// Stable identifier for one OpenSeek conversation.
+/// Stable identifier for one Earthshine conversation.
 ///
 /// `SessionId` is stored in every `Session` and is also used by
 /// `agent_session/store` as the directory name under `root/sessions/<id>/`.
 /// This type deliberately stores the raw string without normalizing or
 /// validating it; store APIs validate filesystem safety before constructing
-/// paths. Use `generated` for ids created by OpenSeek itself.
+/// paths. Use `generated` for ids created by Earthshine itself.
 #derive(Eq, Debug)
 struct SessionId {
   value : String
@@ -521,7 +521,7 @@ pub fn SessionEvent::is_agent_step(self : SessionEvent) -> Bool {
 }
 
 ///|
-/// Immutable model of one OpenSeek conversation.
+/// Immutable model of one Earthshine conversation.
 ///
 /// A `Session` owns the stable id, fixed system prompt, append-only event log,
 /// and cached `last_sequence`. Operations that add events return a new

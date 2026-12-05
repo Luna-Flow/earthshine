@@ -2619,7 +2619,7 @@ extern "js" fn embedded_artifact(
   path : String,
 ) -> @js.Nullable[String] =
   #|(session, path) => {
-  #|  const entry = globalThis.__OPENSEEK_DATA__?.["/api/artifacts/" + session];
+  #|  const entry = globalThis.__EARTHSHINE_DATA__?.["/api/artifacts/" + session];
   #|  if (typeof entry !== "string") return null;
   #|  const files = JSON.parse(entry);
   #|  return typeof files[path] === "string" ? files[path] : null;
@@ -2627,7 +2627,7 @@ extern "js" fn embedded_artifact(
 
 ///|
 extern "js" fn standalone_export() -> Bool =
-  #|() => typeof globalThis.__OPENSEEK_DATA__ === "object"
+  #|() => typeof globalThis.__EARTHSHINE_DATA__ === "object"
 
 ///|
 /// A standalone export has no desktop host to open a path through. Keep this

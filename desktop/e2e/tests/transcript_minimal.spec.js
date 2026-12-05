@@ -53,7 +53,7 @@ class MinimalTranscriptHarness extends DesktopBrowserHarness {
     const event = { sequence, ts, item: { kind, payload } };
     this.sessionEvents.push(event);
     this.notify('session.event', {
-      session: 'session-1', session_root: '/workspace/.openseek', sequence, event,
+      session: 'session-1', session_root: '/workspace/.earthshine', sequence, event,
     });
   }
 }

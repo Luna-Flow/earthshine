@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "OpenSeek"
+rootProject.name = "Earthshine"
 include(":app")

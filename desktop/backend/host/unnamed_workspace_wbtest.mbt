@@ -5,13 +5,13 @@ test "unnamed workspace storage uses stable app data rather than development run
   }
   assert_eq(
     unnamed_workspaces_dir(),
-    data.join("SeekMoon").join("workspaces").resolve().normalize(),
+    data.join("Earthshine").join("workspaces").resolve().normalize(),
   )
 }
 
 ///|
 async test "chat root metadata reports broken storage without raising into registry operations" {
-  let dir = @fs.tmpdir(prefix="openseek-chat-root-error-")
+  let dir = @fs.tmpdir(prefix="earthshine-chat-root-error-")
   defer @fs.remove(dir, recursive=true)
   let parent = @pathx.Path(dir).resolve().join("file")
   @fs.write_text(parent.to_string(), "keep", create_mode=CreateOrTruncate)

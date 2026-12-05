@@ -1195,7 +1195,7 @@ test "Git task-diff parser keeps scored rename sources and untracked rows" {
 ///|
 test "Git history parser keeps parents subjects authors and ISO dates" {
   let commits = parse_git_history_z(
-    "1111111111111111111111111111111111111111\u{0}0000000000000000000000000000000000000000 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u{0}Merge topic\u{0}OpenSeek Test\u{0}2026-08-19T10:00:00+08:00\u{0}\u{0}",
+    "1111111111111111111111111111111111111111\u{0}0000000000000000000000000000000000000000 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u{0}Merge topic\u{0}Earthshine Test\u{0}2026-08-19T10:00:00+08:00\u{0}\u{0}",
   )
   assert_true(
     commits
@@ -1207,7 +1207,7 @@ test "Git history parser keeps parents subjects authors and ISO dates" {
           "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         ],
         subject: "Merge topic",
-        author: "OpenSeek Test",
+        author: "Earthshine Test",
         authored_at: "2026-08-19T10:00:00+08:00",
       },
     ],

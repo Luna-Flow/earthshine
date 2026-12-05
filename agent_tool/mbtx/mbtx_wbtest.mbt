@@ -362,8 +362,8 @@ test "the mbtx description for the main agent" {
       #|keeps them on local branches), `@builtin/shrink.mbtx` (shrinks the public
       #|API in rounds until `moon ide analyze` finds nothing left; one stacked pull
       #|request per round) and `@builtin/dream.mbtx` (consolidates
-      #|high-signal lessons from session logs into `.openseek/memory/MEMORY.md`,
-      #|`topics/*.md`, and reusable `.openseek/memory/skills/`; supports `--dry-run`
+      #|high-signal lessons from session logs into `.earthshine/memory/MEMORY.md`,
+      #|`topics/*.md`, and reusable `.earthshine/memory/skills/`; supports `--dry-run`
       #|and `--no-llm`).
       #|
       #|For an independent worktree review, run `@builtin/review.mbtx`, e.g. with args

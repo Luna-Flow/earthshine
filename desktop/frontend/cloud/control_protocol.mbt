@@ -315,7 +315,7 @@ pub enum ControlStreamEvent {
 
 ///|
 /// Native events can arrive between tasks. Their payload is decoded by the
-/// same OpenSeek parser as Local; the envelope owns only Cloud routing.
+/// same Earthshine parser as Local; the envelope owns only Cloud routing.
 #derive(Eq)
 pub struct EngineFrame {
   session_id : String

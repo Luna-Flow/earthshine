@@ -102,7 +102,7 @@ test('received messages and delivery results render tagged context live and afte
   await expect(page.locator('#stream')).not.toContainText('user approved');
   const next = event(2, result);
   app.sessionEvents.push(next);
-  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.openseek', sequence: 2, event: next });
+  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.earthshine', sequence: 2, event: next });
   await expect(page.locator('.session-message-source').last()).toHaveText('Message sent');
   await page.reload();
   await page.getByRole('button', { name: 'Rabbita browser fixture', exact: true }).click();

@@ -30,7 +30,7 @@ data model, and the life of one agent turn — see
 `openseek-app-server` serves the working-host API at `ws://127.0.0.1:<port>/host`, intended for SSH forwarding.
 Stdout announces the port, instance ID and protocol version as one JSON line;
 stdin EOF ends the service. The server uses the `openseek` executable beside it;
-`OPENSEEK_ENGINE` can select an engine for source builds. Clients initialize
+`EARTHSHINE_ENGINE` can select an engine for source builds. Clients initialize
 with that instance ID and protocol version before calling the host API. Browser-origin requests are
 rejected. Keep the listener and SSH forward bound to loopback.
 
@@ -132,10 +132,10 @@ git submodule update --init editor/vscode     # opt-in performance suite
 | `moonbitlang/openseek/jsonrpc` | Duplex JSON-RPC 2.0 client (concurrent requests, notifications, out-of-order replies). | — |
 | `moonbitlang/openseek/mcp` (+ `wire`, `config`, `oauth`, `stdio`, `streamhttp`, `tools`, `host`) | MCP client: `mcp.json` decoding, OAuth, stdio and Streamable HTTP transports, lazy server lifecycle, and the loopback MCP host serving tools to `.mbtx` scripts. | `mcp/README.md` |
 | `moonbitlang/openseek/prompt` | Built-in system prompt text (generated from Markdown) and prompt-selection policy. | `prompt/README.mbt.md` |
-| `moonbitlang/openseek_protocol` | Typed engine event stream (own module): the `openseek serve` stdout wire contract (`openseek run` renders it as minimal text), decodable on every backend. | `protocol/README.mbt.md` |
+| `moonbitlang/openseek_protocol` | Typed engine event stream (own module): the `earthshine serve` stdout wire contract (`earthshine run` renders it as minimal text), decodable on every backend. | `protocol/README.mbt.md` |
 | `moonbitlang/openseek_protocol/emit` | Writer for that stream (native or wasm): owns each event's log level. | `protocol/emit/README.mbt.md` |
 | `moonbitlang/openseek/agent` | OpenSeek agent loop (native or wasm) and local tool dispatch. | `agent/README.mbt.md` |
-| `moonbitlang/openseek/agent_review` | Read-only, compiler-grounded code-review engine behind the `review` kind (`openseek run --kind review`). | `agent_review/README.mbt.md` |
+| `moonbitlang/openseek/agent_review` | Read-only, compiler-grounded code-review engine behind the `review` kind (`earthshine run --kind review`). | `agent_review/README.mbt.md` |
 | `moonbitlang/openseek/cmd/openseek` | Deprecated CLI compatibility entry point; use the root package. | `cmd/openseek/README.md` |
 | `moonbitlang/openseek/internal/openseek` | The CLI's dispatcher and implementation: `options` (argparse tree), `setup` (workspace, prompt, session), `execution` (event sink, approvals, tools, review gate), `run`, `serve`, and `commands`. | `internal/openseek/README.md` |
 | `moonbitlang/openseek/cli` | Shared command-main helpers: the agent options (`--api-key`, `--model`, …) and failure-text sanitizer used by `openseek` and `openseek_tui`. | — |
@@ -195,7 +195,7 @@ filesystem, and process APIs.
 The root package is the headless automation entry point — a subcommand
 tree (`run`/`serve`/`mcp`/`sessions`). The interactive terminal
 UI is the separate `openseek_tui` binary, its own module in
-[`openseek_tui/`](openseek_tui/README.md). `openseek run` parses arguments and
+[`openseek_tui/`](openseek_tui/README.md). `earthshine run` parses arguments and
 runs the agent package. The agent sends DeepSeek native function tools and
 supports eleven local tools: `mbtx` — both the scripting surface and the
 command runner, spawning processes through the shell-free
@@ -225,7 +225,7 @@ the run starts (or reuses) the session viewer for its session root
 prints a link on stderr:
 
 ```text
-session cli-20260930-065544-387-647458c4 (.openseek)
+session cli-20260930-065544-387-647458c4 (.earthshine)
 watch live: http://127.0.0.1:41474/?t=…#s=cli-20260930-065544-387-647458c4
 ```
 
@@ -261,8 +261,8 @@ export GLM=...
 moon run . -- --model glm-5.3 run "inspect this project"
 ```
 
-`OPENSEEK_MODEL` is optional and defaults to `deepseek-flash`.
-`OPENSEEK_MAX_STEPS` is optional; when omitted, turns are bounded by the
+`EARTHSHINE_MODEL` is optional and defaults to `deepseek-flash`.
+`EARTHSHINE_MAX_STEPS` is optional; when omitted, turns are bounded by the
 model's context window (a checkpoint summary carries each turn into the
 next) rather than a step count. Pass `--max-steps` to cap steps for one run.
 `--thinking no|high|max` controls thinking mode and effort (default: high); GLM
@@ -275,7 +275,7 @@ logs `workspace_created`.
 ## MCP Servers
 
 OpenSeek can use tools from [MCP](https://modelcontextprotocol.io) servers.
-Point `--mcp-config` (or `OPENSEEK_MCP_CONFIG`) at a JSON file in the de-facto
+Point `--mcp-config` (or `EARTHSHINE_MCP_CONFIG`) at a JSON file in the de-facto
 standard shape for stdio and static HTTP entries:
 
 ```json
@@ -309,8 +309,8 @@ Repeat the option to load multiple files, for example
 `--mcp-config host.json --mcp-config user.json`. Files merge in argument order;
 a later server with the same name replaces the entire earlier entry before
 any connections are opened. Explicit options replace the single-file
-`OPENSEEK_MCP_CONFIG` fallback. Empty values are ignored; `--mcp-config=` alone
-loads no file, even when `OPENSEEK_MCP_CONFIG` is set (skills may still bring
+`EARTHSHINE_MCP_CONFIG` fallback. Empty values are ignored; `--mcp-config=` alone
+loads no file, even when `EARTHSHINE_MCP_CONFIG` is set (skills may still bring
 servers; see Skills). During `run` and `serve`, an unreadable or invalid file is reported
 and skipped while other files still load. The `mcp` validation command exits
 nonzero if any file cannot be loaded.
@@ -320,7 +320,7 @@ inheriting the environment plus any `env` overrides); a `url` entry speaks the
 Streamable HTTP transport. The servers' tools form a catalog that the agent's
 mbtx scripts search and call through the tools SDK's `mcp` package
 (`@mcp.search`, `@mcp.call(server, tool, arguments)`), for `run`, `serve`, and
-the TUI (which forwards `OPENSEEK_MCP_CONFIG` to its engine). They are not in
+the TUI (which forwards `EARTHSHINE_MCP_CONFIG` to its engine). They are not in
 the model's function list, so the request stays the same size however many
 servers are configured. A server that fails to start, handshake, or list its
 tools is logged and reported as unavailable — MCP never breaks a session. Tool
@@ -368,8 +368,8 @@ tool. This keeps the surface small; revisit if a concrete need appears.
 Reusable markdown playbooks the agent loads on demand. A skill is a
 `<name>.md` file or a `<name>/SKILL.md` directory layout with optional
 `name:`/`description:` frontmatter. Libraries are merged in order: any
-`--skills-dir` given, the global one (`~/.openseek/skills`, or
-`--global-skills-dir`), and the workspace one (`.openseek/skills`), each
+`--skills-dir` given, the global one (`~/.earthshine/skills`, or
+`--global-skills-dir`), and the workspace one (`.earthshine/skills`), each
 shadowing same-named skills of the ones before it. The system prompt lists each
 skill's name, description, and file path; the agent reads the file before
 applying it. See `agent_skill/README.mbt.md`.
@@ -378,14 +378,14 @@ A `<name>/SKILL.md` skill can bring MCP servers in an `mcp.json` beside it, in
 the shape `--mcp-config` reads. Skill configurations have these rules:
 
 - Its entries expand variables from the engine's environment, with
-  `${OPENSEEK_SKILL_DIR}` set to the skill's own directory. Expansion is
+  `${EARTHSHINE_SKILL_DIR}` set to the skill's own directory. Expansion is
   single-pass, and missing variables make the file invalid.
 - Stdio servers run their configured command and arguments, with their `env`
-  values and `OPENSEEK_SKILL_DIR` added to the inherited process environment.
+  values and `EARTHSHINE_SKILL_DIR` added to the inherited process environment.
   The engine does not inject a sandbox policy or restrict the command.
   Approval and permissions for skill servers are deferred to future work.
 - HTTP servers may run a `headersHelper` to obtain request headers at connection
-  time. Use `${OPENSEEK_SKILL_DIR}` in its arguments to reference bundled scripts.
+  time. Use `${EARTHSHINE_SKILL_DIR}` in its arguments to reference bundled scripts.
   Helpers inherit the engine environment and run without an engine-injected sandbox.
 
 The agent learns of a skill's server from the skill, and reaches it like any

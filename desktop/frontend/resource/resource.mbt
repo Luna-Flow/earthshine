@@ -3,7 +3,7 @@
 // one to its channel and keeps every frontend path operation in URI space.
 
 ///|
-/// The URI scheme for files owned by an OpenSeek engine channel. It is not a
+/// The URI scheme for files owned by an Earthshine engine channel. It is not a
 /// `file` URI: the browser must never interpret a remote device's path using
 /// the browser machine's filesystem rules.
 pub const Scheme : String = "openseek"

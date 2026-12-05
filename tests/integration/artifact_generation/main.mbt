@@ -20,7 +20,7 @@ fn main {
   let resuming = rest is [_]
   let root = match rest {
     [directory] => @fs.realpath(directory)
-    _ => @fs.realpath(@fs.tmpdir(prefix="openseek-live-artifact-"))
+    _ => @fs.realpath(@fs.tmpdir(prefix="earthshine-live-artifact-"))
   }
   let workspace = root + "/workspace"
   let scratch = root + "/scratch"

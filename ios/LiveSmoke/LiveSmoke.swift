@@ -87,7 +87,7 @@ final class LiveSmoke: XCTestCase {
 
     @MainActor func testRemoteWorkspaceBrowser() throws {
         continueAfterFailure = false
-        let app = XCUIApplication(bundleIdentifier: "com.moonbit.seekmoon.ios.prototype")
+        let app = XCUIApplication(bundleIdentifier: "cn.lunaflow.earthshine")
         app.launch()
         let navigation = app.buttons["navigation.open"]
         let login = app.buttons["welcome.github"]
@@ -262,7 +262,7 @@ final class LiveSmoke: XCTestCase {
         XCTAssertTrue(account.isHittable && general.isHittable)
         XCTAssertTrue(account.label.contains(name))
         XCTAssertLessThan(account.frame.midY, general.frame.midY)
-        let improve = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Help improve MoonBit 365", "帮助改进 MoonBit 365"])).firstMatch
+        let improve = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Help improve", "帮助改进")).firstMatch
         XCTAssertTrue(improve.waitForExistence(timeout: 8))
         keepScreenshot(app, name: "Unified settings")
 

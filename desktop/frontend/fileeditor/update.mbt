@@ -83,7 +83,7 @@ fn Doc::shows_diff(self : Doc) -> Bool {
 
 ///|
 /// VS Code enables workspace-search model decorations only while its Search
-/// view is active. OpenSeek uses the Explorer inventory selection as the same
+/// view is active. Earthshine uses the Explorer inventory selection as the same
 /// logical boundary; narrow drill-down deliberately retains Search mode so the
 /// editor preview keeps its matches while the inventory is temporarily hidden.
 fn State::editor_search_highlights(

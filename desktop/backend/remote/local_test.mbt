@@ -1,6 +1,6 @@
 ///|
 async test "local console access does not require credentials" {
-  let root = @fs.tmpdir(prefix="openseek-console-direct-")
+  let root = @fs.tmpdir(prefix="earthshine-console-direct-")
   defer @fs.remove(root, recursive=true)
   let console = @remote.LocalConsole::bind(port=0)
   let state = @api.ApiState(engine="unused-test-engine", runtime_dir=Path(root))
@@ -62,7 +62,7 @@ async test "local console access does not require credentials" {
 
 ///|
 async test "local console rejects unrelated web origins and hostnames" {
-  let root = @fs.tmpdir(prefix="openseek-console-origin-")
+  let root = @fs.tmpdir(prefix="earthshine-console-origin-")
   defer @fs.remove(root, recursive=true)
   @fs.write_text("\{root}/index.html", "<h1>Local console</h1>")
   let console = @remote.LocalConsole::bind(port=0)
@@ -108,7 +108,7 @@ async test "local console rejects unrelated web origins and hostnames" {
 
 ///|
 async test "local login returns canonical shared routes for this device only" {
-  let root = @fs.tmpdir(prefix="openseek-console-login-")
+  let root = @fs.tmpdir(prefix="earthshine-console-login-")
   defer @fs.remove(root, recursive=true)
   let console = @remote.LocalConsole::bind(port=0)
   let state = @api.ApiState(engine="unused-test-engine", runtime_dir=Path(root))
@@ -161,7 +161,7 @@ async test "local login returns canonical shared routes for this device only" {
 
 ///|
 async test "local browser sign-in and logout are independent of Desktop and keep local access" {
-  let root = @fs.tmpdir(prefix="openseek-console-account-")
+  let root = @fs.tmpdir(prefix="earthshine-console-account-")
   defer @fs.remove(root, recursive=true)
   @fs.write_text(root + "/index.html", "<html><head></head></html>")
   let desktop_account : @protocol.AccountSession = {
@@ -275,7 +275,7 @@ async test "local browser sign-in and logout are independent of Desktop and keep
 
 ///|
 async test "local console documents identify their server without exposing account credentials" {
-  let root = @fs.tmpdir(prefix="openseek-console-marker-")
+  let root = @fs.tmpdir(prefix="earthshine-console-marker-")
   defer @fs.remove(root, recursive=true)
   @fs.write_text(
     root + "/index.html",

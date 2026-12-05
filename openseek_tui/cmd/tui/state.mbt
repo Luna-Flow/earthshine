@@ -6,7 +6,7 @@ priv struct AppConfig {
   cwd : String
   max_steps : Int32?
   // Model-request retry overrides, forwarded to the engine. `None` leaves the
-  // engine's own default (or an inherited `OPENSEEK_RETRY_*` value) in place.
+  // engine's own default (or an inherited `EARTHSHINE_RETRY_*` value) in place.
   retry_attempts : Int32?
   retry_backoff_ms : Int32?
   thinking : @deepseek.ThinkingMode

@@ -68,7 +68,7 @@ test('minimal Fork uses the terminal boundary and opens an idle copy', async ({ 
   await expect(page.getByRole('button', { name: 'Fork from here', exact: true })).toHaveCount(1);
   await expect(page.locator('#transcript')).not.toContainText('Second answer.');
   await expect(page.locator('#transcript')).not.toContainText('Still working.');
-  await expect(page.getByRole('textbox', { name: 'Ask MoonBit 365 to inspect, edit, or explain this workspace.', exact: true })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Ask Earthshine to inspect, edit, or explain this workspace.', exact: true })).toBeFocused();
   expect(app.requests.filter(r => r.method === 'session.fork').map(r => r.params.through)).toEqual([3]);
   expect(app.requests.find(r => r.method === 'session.fork').params.source_title).toBe('Rabbita browser fixture');
   await expect(page.getByRole('button', { name: 'Rabbita browser fixture', exact: true })).toHaveCount(2);
@@ -212,7 +212,7 @@ test('expanding an older message keeps the reader in place while later answers s
   await expect.poll(async () => Math.abs((await editor.boundingBox()).y - before.y)).toBeLessThan(4);
   const streamed = event(45, 'terminal', { kind: 'finished', message: 'New answer while editing' });
   app.sessionEvents = [...events, streamed];
-  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.openseek', sequence: 45, event: streamed });
+  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.earthshine', sequence: 45, event: streamed });
   await expect(transcript).toContainText('New answer while editing');
   await expect(editor.locator('textarea')).toBeFocused();
   await expect.poll(async () => Math.abs((await editor.boundingBox()).y - before.y)).toBeLessThan(4);
@@ -336,7 +336,7 @@ test('typing and an external run in the same render keep the draft and disable i
   const probes = app.requests.filter(request => request.method === 'git.branch').length;
   await page.evaluate(() => { window.__holdEditFrame = true; });
   await editor.locator('textarea').fill('Keep my simultaneous edit');
-  app.notify('agent.started', { session: 'session-1', run_id: 'same-frame-edit', session_root: '/workspace/.openseek', model: 'deepseek-flash', max_steps: 1000 });
+  app.notify('agent.started', { session: 'session-1', run_id: 'same-frame-edit', session_root: '/workspace/.earthshine', model: 'deepseek-flash', max_steps: 1000 });
   // Started emits a branch probe after installing its running state.
   await expect.poll(() => app.requests.filter(request => request.method === 'git.branch').length).toBeGreaterThan(probes);
   await page.evaluate(() => window.__releaseEditFrame());

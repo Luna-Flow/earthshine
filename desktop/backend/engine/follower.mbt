@@ -694,7 +694,7 @@ async fn install_test_follower(
 ///|
 #cfg(not(platform="windows"))
 async test "a follower barrier broadcasts the durable tail before returning" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-barrier-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-barrier-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let session = "s-barrier"
@@ -726,7 +726,7 @@ async test "a follower barrier broadcasts the durable tail before returning" {
 /// case and baselines at 0.
 #cfg(not(platform="windows"))
 async test "an unreadable existing record refuses the spawn baseline" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-baseline-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-baseline-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let root : @pathx.Absolute = @pathx.Path(dir + "/root").resolve()
@@ -761,7 +761,7 @@ async test "an unreadable existing record refuses the spawn baseline" {
 ///|
 #cfg(not(platform="windows"))
 async test "failed final scan keeps the follower active and propagates" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-stop-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-stop-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let root : @pathx.Absolute = @pathx.Path(dir + "/root").resolve()
@@ -801,7 +801,7 @@ async test "failed final scan keeps the follower active and propagates" {
 /// forever.
 #cfg(not(platform="windows"))
 async test "an absent record retires as an empty drain" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-durable-absent-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-durable-absent-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let session = "s-durable-absent"
@@ -824,7 +824,7 @@ async test "an absent record retires as an empty drain" {
 ///|
 #cfg(not(platform="windows"))
 async test "the drain that finally succeeds broadcasts what it could not read" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-durable-tail-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-durable-tail-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let session = "s-durable-tail"
@@ -866,7 +866,7 @@ async test "the drain that finally succeeds broadcasts what it could not read" {
 /// lifecycle, and the host only knows what it was told.
 #cfg(not(platform="windows"))
 async test "a committed terminal does not settle a run the stream never ended" {
-  let dir = @fs.tmpdir(prefix="openseek-eof-durable-close-")
+  let dir = @fs.tmpdir(prefix="earthshine-eof-durable-close-")
   defer @fs.remove(dir, recursive=true)
   let session = "s-eof-close"
   let root : @pathx.Absolute = @pathx.Path(dir + "/root").resolve()
@@ -939,7 +939,7 @@ async test "a committed terminal does not settle a run the stream never ended" {
 ///|
 #cfg(not(platform="windows"))
 async test "abrupt EOF leaves a failed drain for a later caller to retry" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-abrupt-eof-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-abrupt-eof-")
   defer @fs.remove(dir, recursive=true)
   let engine_path = dir + "/engine.sh"
   let session = "s-abrupt-eof"
@@ -1013,7 +1013,7 @@ async test "workspace detach drains an orphaned pending follower before commit" 
   ambient_env_test_lock.acquire()
   defer ambient_env_test_lock.release()
   let previous = @sys.get_env_var("HOME")
-  let dir = @fs.tmpdir(prefix="openseek-detach-orphan-follower-")
+  let dir = @fs.tmpdir(prefix="earthshine-detach-orphan-follower-")
   defer @fs.remove(dir, recursive=true)
   let global_root : @pathx.Absolute = @pathx.Path(dir + "/global").resolve()
   let workspace : @pathx.Absolute = @pathx.Path(dir + "/workspace").resolve()
@@ -1062,7 +1062,7 @@ async test "workspace detach drains an orphaned pending follower before commit" 
 ///|
 #cfg(not(platform="windows"))
 async test "workspace detach refuses an idle engine whose follower cannot drain" {
-  let dir = @fs.tmpdir(prefix="openseek-detach-follower-stop-")
+  let dir = @fs.tmpdir(prefix="earthshine-detach-follower-stop-")
   defer @fs.remove(dir, recursive=true)
   let workspace : @pathx.Absolute = @pathx.Path(dir + "/workspace").resolve()
   let root = @workspaces.store_root(workspace)
@@ -1127,7 +1127,7 @@ async test "workspace detach refuses an idle engine whose follower cannot drain"
 ///|
 #cfg(not(platform="windows"))
 async test "record stat failure is not mistaken for an empty final drain" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-stat-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-stat-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let root : @pathx.Absolute = @pathx.Path(dir + "/root").resolve()
@@ -1176,7 +1176,7 @@ async test "record stat failure is not mistaken for an empty final drain" {
 ///|
 #cfg(not(platform="windows"))
 async test "root change retires the old follower before installing another" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-root-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-root-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let manager = new_engine_manager(engine)
@@ -1205,7 +1205,7 @@ async test "root change retires the old follower before installing another" {
 ///|
 #cfg(not(platform="windows"))
 async test "one Load control message answers a bounded request batch" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-load-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-load-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let root : @pathx.Absolute = @pathx.Path(dir + "/root").resolve()
@@ -1321,7 +1321,7 @@ async test "identity-scoped stop never retires a successor" {
 ///|
 #cfg(not(platform="windows"))
 async test "cancelling follower baseline removes its startup identity" {
-  let dir = @fs.tmpdir(prefix="openseek-follower-cancel-")
+  let dir = @fs.tmpdir(prefix="earthshine-follower-cancel-")
   defer @fs.remove(dir, recursive=true)
   let engine = dir + "/engine.sh"
   let root : @pathx.Absolute = @pathx.Path(dir + "/root").resolve()

@@ -191,7 +191,7 @@ test('XML question responses render answers and skips live and after reload at 3
   await expect(responses).toHaveCount(1);
   const next = event(2, skipped);
   app.sessionEvents.push(next);
-  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.openseek', sequence: 2, event: next });
+  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.earthshine', sequence: 2, event: next });
   for (const reload of [false, true]) {
     if (reload) {
       await page.setViewportSize({ width: 1440, height: 900 });

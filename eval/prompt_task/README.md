@@ -1,6 +1,6 @@
 # Prompt Task Eval
 
-This harness runs a MoonBit prompt task through the real OpenSeek agent with
+This harness runs a MoonBit prompt task through the real Earthshine agent with
 isolated workspaces, per-trial raw logs, durable `openseek_session-<id>.jsonl` session files,
 and bounded parallelism. Reporting is a separate analyzer pass, so reports can
 be regenerated without rerunning model/API trials.
@@ -8,7 +8,7 @@ be regenerated without rerunning model/API trials.
 The default task is `eval/prompt_tasks/toml_parser_cli.md`. The runner replaces
 `{{WORKSPACE}}` in the task template with each trial workspace path and starts
 the agent with `openseek --dir <trial-workspace>` and an explicit per-trial
-session id. Each session log stays under the trial workspace's `.openseek`
+session id. Each session log stays under the trial workspace's `.earthshine`
 directory. The analyzer loads the run manifest, recursively resolves the
 workspace-local session logs, evaluates each loaded agent session independently,
 then combines those eval results into a run-level report. Workspace validation
@@ -75,7 +75,7 @@ moon run --target native eval/prompt_task/cmd/main -- \
 ```
 
 The runner writes `run_manifest.json`, `workspaces/`, and `logs/`. Agent
-session logs remain in each workspace at `.openseek/sessions/<session>/`.
+session logs remain in each workspace at `.earthshine/sessions/<session>/`.
 The analyzer writes aggregate `report.md`, `report.json`, and `report.html`
 files under the run output directory. It also writes one independently
 renderable eval result under `eval_results/<trial>/` with its own markdown,

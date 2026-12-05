@@ -2,14 +2,14 @@
 // values into JSON; request and notification code carries closed types.
 //
 // Every field described as an absolute filesystem path carries only the
-// slash-rooted path component of an OpenSeek resource URI: `/home/u/work` on
+// slash-rooted path component of an Earthshine resource URI: `/home/u/work` on
 // POSIX and `/C:/work` for a Windows drive. The owning device is already the
 // request channel, so scheme and authority never appear in these strings.
 // UNC paths are outside this contract. Workspace-relative fields remain
 // slash-separated relative strings.
 
 ///|
-/// OpenSeek's closed reasoning setting. Keeping the wire values typed in the
+/// Earthshine's closed reasoning setting. Keeping the wire values typed in the
 /// protocol package makes every Desktop command reject schema drift before an
 /// engine's current phase can affect how the request is handled.
 #derive(Debug, Eq)
@@ -30,7 +30,7 @@ pub fn Thinking::wire(self : Thinking) -> String {
 
 ///|
 /// Parse the same wire spelling from non-JSON configuration such as the
-/// inherited OPENSEEK_THINKING environment variable.
+/// inherited EARTHSHINE_THINKING environment variable.
 pub fn Thinking::parse(value : String) -> Thinking? {
   match value {
     "no" => Some(ThinkingOff)
@@ -41,7 +41,7 @@ pub fn Thinking::parse(value : String) -> Thinking? {
 }
 
 ///|
-/// Who answers an OpenSeek engine's permission questions (sandbox escalation,
+/// Who answers an Earthshine engine's permission questions (sandbox escalation,
 /// deletion, writes outside the allowed scope). The host passes it to the
 /// engine as `--approval`; an absent request field means `ApprovalAsk`, the
 /// behavior every host had before the field existed.
@@ -393,7 +393,7 @@ pub impl FromJson for WorktreeCreatePayload with fn from_json(json, path) {
   let session = object.optional_string("session")
   let codex_thread = object.optional_string("codex_thread")
   // Unknown fields remain forward-compatible, but ownership is deliberately
-  // closed: a worktree is created for one OpenSeek session or one Codex
+  // closed: a worktree is created for one Earthshine session or one Codex
   // thread.
   if (session is Some(_)) == (codex_thread is Some(_)) {
     raise JsonDecodeError(

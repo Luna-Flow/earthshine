@@ -86,7 +86,7 @@ fn viz_config_from_matches(matches : @argparse.Matches) -> VizConfig raise {
   let ensure = matches.flags.get("ensure") is Some(true)
   let host = host.trim()
   guard !host.is_empty() else {
-    fail("--host or OPENSEEK_VIZ_HOST must not be empty")
+    fail("--host or EARTHSHINE_VIZ_HOST must not be empty")
   }
   let session_root = session_root.trim()
   guard !session_root.is_empty() else {
@@ -95,7 +95,7 @@ fn viz_config_from_matches(matches : @argparse.Matches) -> VizConfig raise {
   let session_root_name = session_root_name.trim()
   guard !session_root_name.is_empty() else {
     fail(
-      "--session-root-name or OPENSEEK_VIZ_SESSION_ROOT_NAME must not be empty",
+      "--session-root-name or EARTHSHINE_VIZ_SESSION_ROOT_NAME must not be empty",
     )
   }
   {
@@ -149,7 +149,7 @@ fn main {
   )
   // `--ensure` keys everything on the session root's real path and keeps its
   // record there, so the root must exist before either is computed; a missing
-  // relative `.openseek` would otherwise hash the same in every project.
+  // relative `.earthshine` would otherwise hash the same in every project.
   if config.ensure {
     @fs.mkdir(config.session_root, recursive=true, allow_existing=true)
   }
@@ -660,7 +660,7 @@ async fn session_list_reply(catalog : SessionCatalog) -> Reply {
 /// Assemble a single self-contained HTML file: the viewer shell with the
 /// compiled frontend bundle inlined and every API response the server would
 /// serve — the `/api/sessions` listing plus one envelope per session — baked
-/// into a `window.__OPENSEEK_DATA__` map, keyed by request path. The frontend's
+/// into a `window.__EARTHSHINE_DATA__` map, keyed by request path. The frontend's
 /// transport checks that map before hitting the network, so the exported file
 /// renders every session offline, with no server and no dependence on the
 /// current parser: the bundle that understands these logs ships alongside them.
@@ -755,7 +755,7 @@ priv struct SessionRoot {
   label : String
   recursive : Bool
   // Whether this root is a discovered marker store (its directory is named like
-  // the root marker, e.g. `.openseek`) rather than a direct directory/file of
+  // the root marker, e.g. `.earthshine`) rather than a direct directory/file of
   // copied JSONL logs. The sidebar uses this to decide whether the path's last
   // segment is a marker to strip when grouping by directory.
   is_marker : Bool
@@ -922,7 +922,7 @@ async fn is_regular_file(path : String) -> Bool {
 
 ///|
 /// Whether `path` is itself a session store (servable directly) rather than a
-/// container to scan: it is named like the root marker (e.g. `.openseek`), or it
+/// container to scan: it is named like the root marker (e.g. `.earthshine`), or it
 /// already holds a `sessions/` directory.
 async fn is_session_store(path : String, session_root_name : String) -> Bool {
   path_tail(path) == session_root_name ||
@@ -1208,7 +1208,7 @@ fn join_path(parent : String, child : String) -> String {
 }
 
 ///|
-/// The OpenSeek checkout root derived from this executable's own path, or
+/// The Earthshine checkout root derived from this executable's own path, or
 /// `None` for a binary living outside a moon build tree.
 ///
 /// `moon run` keeps the invoking shell's working directory — which is how a
@@ -1347,18 +1347,18 @@ fn strip_query(path : String) -> String {
 fn cli_command() -> @argparse.Command {
   Command(
     "openseek-viz",
-    about="Read-only web server for the OpenSeek session visualizer.",
+    about="Read-only web server for the Earthshine session visualizer.",
     flags=[
       FlagArg(
         "watch",
         long="watch",
-        env="OPENSEEK_VIZ_WATCH",
+        env="EARTHSHINE_VIZ_WATCH",
         about="Keep the browser live: the open session and the session list refresh as their logs grow.",
       ),
       FlagArg(
         "ensure",
         long="ensure",
-        env="OPENSEEK_VIZ_ENSURE",
+        env="EARTHSHINE_VIZ_ENSURE",
         about="Find or start the one server for these sessions: reuse a running one, otherwise serve on loopback at a port derived from --session-root, behind a token, exiting after --idle-exit minutes. Prints `openseek viz: open <url>` either way.",
       ),
     ],
@@ -1366,27 +1366,27 @@ fn cli_command() -> @argparse.Command {
       OptionArg(
         "port",
         long="port",
-        env="OPENSEEK_VIZ_PORT",
+        env="EARTHSHINE_VIZ_PORT",
         default_values=["8080"],
         about="TCP port to listen on.",
       ),
       OptionArg(
         "host",
         long="host",
-        env="OPENSEEK_VIZ_HOST",
+        env="EARTHSHINE_VIZ_HOST",
         default_values=["0.0.0.0"],
         about="Interface address to bind. 0.0.0.0 (default) listens on all interfaces and is reachable from other machines; 127.0.0.1 restricts to this machine.",
       ),
       OptionArg(
         "session-root",
         long="session-root",
-        default_values=[".openseek"],
+        default_values=[".earthshine"],
         about="Compatibility session root to serve in addition to discovered roots.",
       ),
       OptionArg(
         "search-dir",
         long="search-dir",
-        env="OPENSEEK_VIZ_SEARCH_DIR",
+        env="EARTHSHINE_VIZ_SEARCH_DIR",
         action=Append,
         default_values=["."],
         about="Directory to scan recursively for session roots; repeat to scan several trees. The default '.' scan is skipped when --session-root is given explicitly.",
@@ -1394,42 +1394,42 @@ fn cli_command() -> @argparse.Command {
       OptionArg(
         "session-root-name",
         long="session-root-name",
-        env="OPENSEEK_VIZ_SESSION_ROOT_NAME",
-        default_values=[".openseek"],
-        about="Directory name treated as an OpenSeek session root during recursive scan.",
+        env="EARTHSHINE_VIZ_SESSION_ROOT_NAME",
+        default_values=[".earthshine"],
+        about="Directory name treated as an Earthshine session root during recursive scan.",
       ),
       OptionArg(
         "web-dir",
         long="web-dir",
-        env="OPENSEEK_VIZ_WEB_DIR",
+        env="EARTHSHINE_VIZ_WEB_DIR",
         default_values=["web"],
         about="Directory holding the index.html shell.",
       ),
       OptionArg(
         "bundle",
         long="bundle",
-        env="OPENSEEK_VIZ_BUNDLE",
+        env="EARTHSHINE_VIZ_BUNDLE",
         default_values=[""],
         about="Path to the compiled viz_app.js; defaults to auto-locating the moon build output.",
       ),
       OptionArg(
         "idle-exit",
         long="idle-exit",
-        env="OPENSEEK_VIZ_IDLE_EXIT",
+        env="EARTHSHINE_VIZ_IDLE_EXIT",
         default_values=[""],
         about="Exit after this many minutes without a request; 0 never exits. Defaults to 60 with --ensure, otherwise never.",
       ),
       OptionArg(
         "export",
         long="export",
-        env="OPENSEEK_VIZ_EXPORT",
+        env="EARTHSHINE_VIZ_EXPORT",
         default_values=[""],
         about="Write a self-contained standalone HTML (all discovered sessions embedded, no server needed) to this path and exit, instead of serving.",
       ),
       OptionArg(
         "export-session",
         long="export-session",
-        env="OPENSEEK_VIZ_EXPORT_SESSION",
+        env="EARTHSHINE_VIZ_EXPORT_SESSION",
         default_values=[""],
         about="Scope --export to this session id plus its subagent children (<id>-sr-N) instead of every discovered session.",
       ),
@@ -1489,13 +1489,13 @@ fn effective_search_dirs(matches : @argparse.Matches) -> Array[String] {
 ///|
 fn parse_port(text : String) -> Int32 raise {
   @string.parse_int(text) catch {
-    _ => fail("--port or OPENSEEK_VIZ_PORT must be an integer, got: \{text}")
+    _ => fail("--port or EARTHSHINE_VIZ_PORT must be an integer, got: \{text}")
   }
 }
 
 ///|
 async test "locate_bundle prefers the freshest artifact; explicit wins" {
-  let root = @fs.tmpdir(prefix="openseek-viz-bundle-")
+  let root = @fs.tmpdir(prefix="earthshine-viz-bundle-")
   let old_path = "\{root}/old.js"
   let new_path = "\{root}/new.js"
   @fs.write_text(old_path, "old", create_mode=CreateOrTruncate)

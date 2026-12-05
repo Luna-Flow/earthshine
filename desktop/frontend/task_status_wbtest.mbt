@@ -21,7 +21,7 @@ fn maximized_terminal_for_task_status() -> @terminal.State {
 }
 
 ///|
-test "OpenSeek completion behind a maximized terminal stays unread until revealed" {
+test "Earthshine completion behind a maximized terminal stays unread until revealed" {
   let dispatch = test_dispatch()
   let model = {
     ..running_model(),
@@ -202,7 +202,7 @@ test "Codex outcomes are read when the transcript remains visible beside the edi
 }
 
 ///|
-test "OpenSeek outcomes remain unread while the editor covers the transcript" {
+test "Earthshine outcomes remain unread while the editor covers the transcript" {
   let dispatch = test_dispatch()
   for (narrow, expanded) in [(false, true), (true, false), (true, true)] {
     let model = {

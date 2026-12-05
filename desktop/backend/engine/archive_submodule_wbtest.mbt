@@ -97,7 +97,7 @@ async test "archive deletes a submodule checkout that git worktree remove refuse
   assert_eq(first.branch, None)
   assert_eq(second.branch, None)
   let refs = @gitx.run(repo, [
-    "for-each-ref", "--format=%(refname)", "refs/openseek/worktrees/",
+    "for-each-ref", "--format=%(refname)", "refs/earthshine/worktrees/",
   ])
   assert_eq(refs.split("\n").count(), 2)
   assert_false(

@@ -2,7 +2,7 @@
 
 The `explore` sub-run kind: a read-only scout that answers one self-contained
 question about the workspace or the MoonBit APIs it can use, and submits a
-bounded, cited answer. The scout runs as an `openseek run --kind explore`
+bounded, cited answer. The scout runs as an `earthshine run --kind explore`
 child process; this package is the child half (`run_child` decodes the
 request's input and runs the kind in-process on `@agent_kind.execute_kind`).
 Who launches it:
@@ -10,7 +10,7 @@ Who launches it:
 - the engine's subagent launcher (`agent_subagent`), for the model's
   `subagent` tool or a script's `@tools.call("subagent", ...)`: input
   `{"query": ..., "hints"?: "..."}`;
-- anything else that launches `openseek run --kind explore` with the same
+- anything else that launches `earthshine run --kind explore` with the same
   input.
 
 Why it exists: long autonomous runs burn their context on fan-out reading,

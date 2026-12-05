@@ -15,7 +15,7 @@ pub let default_review_max_steps : Int32 = 120
 /// kernel profile at all. `scratch_dir` names the one place a snippet may
 /// write; without it there is no lab, but the profile still applies.
 ///
-/// `openseek run --kind review` calls this for a `base` input; a `goal` input
+/// `earthshine run --kind review` calls this for a `base` input; a `goal` input
 /// (the goal-met gate's child, the hosted review workflow) calls
 /// `run_goal_audit` instead.
 pub async fn run_review(

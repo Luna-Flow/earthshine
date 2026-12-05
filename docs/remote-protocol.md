@@ -1,6 +1,6 @@
-# OpenSeek Remote Protocol (v2)
+# Earthshine Remote Protocol (v2)
 
-The wire protocol between a browser client and an OpenSeek **host process**
+The wire protocol between a browser client and an Earthshine **host process**
 — the desktop app's native process, which owns the engine and the host ops.
 The host runs no server: at startup it dials out to a **relay** and
 registers; browsers reach it through the relay, which serves the frontend
@@ -134,7 +134,7 @@ this trimming is specific to remote WebSocket delivery.
 ### Filesystem path encoding
 
 Every field below described as an **absolute path** carries the slash-rooted
-path component of an OpenSeek resource URI, not a host-native spelling and not
+path component of an Earthshine resource URI, not a host-native spelling and not
 the complete URI. A POSIX path is unchanged (`/home/u/work`); a Windows drive
 path gains the URI root slash and uses forward slashes (`C:\work` becomes
 `/C:/work`). The WebSocket or in-process channel already identifies the owning
@@ -192,7 +192,7 @@ not secrets — the barrier is ownership:
   preserves the account (`DELETE /v2/devices/<id>`). Device lists use
   `GET /v2/devices`. Desktop logout also retires its account session;
   browser logout never disables the computer it was viewing.
-  `OPENSEEK_DEVICE_TOKEN` plus `OPENSEEK_RELAY_URL` retain their explicit
+  `EARTHSHINE_DEVICE_TOKEN` plus `EARTHSHINE_RELAY_URL` retain their explicit
   debug override: this connection is environment-managed, has no ordinary
   switch, and survives account logout. It never authenticates Cloud or shares.
 - **Development console** (`.dev` builds only): the host also serves its
@@ -255,7 +255,7 @@ re-reading state:
    to a client whose revision matches: re-read your state. Any other field is
    ignored, so every host's `agent.connected` decodes.
    Every conversation belongs to a registered workspace, so a broadcast store
-   root names its own project (`<project>/.openseek`) and needs no anchor
+   root names its own project (`<project>/.earthshine`) and needs no anchor
    value here. The host then starts forwarding the remote delivery stream.
 2. Resync: `session.list` + `agent.runs` (and reload whatever conversation
    is open via `session.load`). The client gives `agent.runs` the exact owners
@@ -347,11 +347,11 @@ This is lifecycle correlation only; durable transcript items still come from
 | `agent.start` | `{task, session, submission_id?, model?, thinking?, approval?, max_steps?, workspace?}` — `session` is a required non-blank durable conversation id. `thinking`, when present, is `no`, `high`, or `max`; `approval`, when present, is `ask`, `review`, or `always`. No credentials or store path are accepted: the host resolves settings and durable placement; `workspace` is honored only when registered. A session bound to one of the workspace's worktrees (`worktree.create` binds at creation) runs in that checkout — the start never names or mutates worktrees | `{run_id, status, …}` — `accepted` after the complete prompt command is written; a post-`started` write failure returns `failed`, while pre-`started` failures use the error response. Every reply that returns names the run it opened; the host does not deduplicate a resent `submission_id` |
 | `agent.cancel` | `{run_id?}` (absent = the latest run) | `{run_id?}` — the run the cancellation reached, absent when no turn was open. Absence is an answer, not a failure: a Stop racing a turn that just ended wanted the run over, and it is. The call fails only when the cancellation could not be delivered, which means the turn is still running and nobody asked it to stop. Delivery is not the end of the turn — the run ends through its own `agent.finished` |
 | `agent.steer` | `{text, run_id?, submission_id?}` | steer outcome |
-| `agent.command` | `{session, command, run_id?, model?, thinking?, approval?, max_steps?, workspace?}` — `command` uses native OpenSeek JSON. Settings restore an idle session when needed. Run-bound commands require an exact run ID belonging to this session; autonomous goal continuation remains unsupported | `{accepted}` acknowledges host admission only. Native events and durable session records confirm the command result; acceptance does not finish a turn or confirm persistence |
+| `agent.command` | `{session, command, run_id?, model?, thinking?, approval?, max_steps?, workspace?}` — `command` uses native Earthshine JSON. Settings restore an idle session when needed. Run-bound commands require an exact run ID belonging to this session; autonomous goal continuation remains unsupported | `{accepted}` acknowledges host admission only. Native events and durable session records confirm the command result; acceptance does not finish a turn or confirm persistence |
 | `agent.runs` | `{known?: [{session, run_id?, submission_id?}]}` — each selector must carry a run or submission id; `{}` remains valid | `{runs: […], settled: […]}` — every in-flight run's `agent.started` params plus selector-matched `{run_id, session, submission_id?, status, exit_code?}` lifecycle settlements. Every settlement a selector names is replayed, whatever its status: how much the run committed is a question the transcript read answers. Active and settled state are captured atomically |
 
 All three engine-spawning requests use the same `thinking` setting. A present
-value overrides `OPENSEEK_THINKING`; an older client that omits it inherits
+value overrides `EARTHSHINE_THINKING`; an older client that omits it inherits
 that environment value and then the `max` default. The setting is part of the
 host's process identity, so changing it replaces an idle process rather than
 silently continuing with the previous reasoning mode.
@@ -382,7 +382,7 @@ Notifications:
 | `session.load` | `{session, workspace?}` — a non-blank workspace must still be registered; omitted/blank locates the session across registered stores, then the global store | `{session: <the durable session JSON>, watermark?}` — current hosts include `watermark`, the highest event `sequence` the snapshot contains (0 for an empty record); older hosts may omit it, in which case clients derive it from the stored events' own sequences. |
 | `session.load_archived` | `{session, workspace?}` — the same store selection rules as `session.load`, but reads only from that store's archived twin | `{session: <the durable session JSON>, watermark?}` without restoring or otherwise changing the archived record |
 | `session.list_archived` | `{}` | the archived index |
-| `session.artifacts_list` | `{session}` | `{artifacts: [{type, url}]}` — the saved PR and remote branch associations for the live OpenSeek session; no metadata lookup. An absent sidecar or a session with no live durable record returns an empty list; read/parse failures are errors |
+| `session.artifacts_list` | `{session}` | `{artifacts: [{type, url}]}` — the saved PR and remote branch associations for the live Earthshine session; no metadata lookup. An absent sidecar or a session with no live durable record returns an empty list; read/parse failures are errors |
 | `session.artifacts_remove` | `{session, artifact: {type, url}}` | `{artifacts: [{type, url}]}` — removes this exact type and URL from the latest saved list and returns the remainder. Requires a live durable record; does not close the PR, delete the branch, or change the checkout |
 | `session.rename` | `{session, workspace, title}` — all fields are required; `workspace` must name the registered store that owns the live record, and `title` must be non-blank | `{}` — atomically writes display metadata beside the append-only transcript, so a running conversation can be renamed without rewriting its history |
 | `session.edit` | `{session, workspace, through?, model, source_title, source_sequence, task, images, attachment_paths, thinking?, approval?, max_steps?}` | `{session, title}` — edits in a fork/new conversation, submits the message, then deletes the unchanged source after the message is saved |
@@ -509,12 +509,12 @@ its next start.
 `provider` is the chat endpoint selection: `deepseek` (the official
 endpoint with the user's key), `glm` (the official Z.AI GLM endpoint
 with its own key), or `custom` (any OpenAI-compatible
-chat-completions URL; key optional). SeekMoon runs are
+chat-completions URL; key optional). Earthshine runs are
 bring-your-own-key only — the hosted proxy is retired, and the retired
 names `openseek` / `openseek-staging` are accepted aliases that resolve
 to `deepseek`. The update channel is always `production` and remote
-access always targets the SeekMoon relay origin: both live on the
-SeekMoon origin independently of the chat provider. A settings commit
+access always targets the Cloud relay origin: both live on the
+Cloud origin independently of the chat provider. A settings commit
 still signs out a session whose issuer no longer matches the origin.
 
 | method | params | result |
@@ -556,7 +556,7 @@ Notification:
 | `workspace.list` | `{}` | `{workspaces: […]}` |
 | `workspace.add` | `{path}` | the updated list |
 | `workspace.remove` | `{path}` | the updated list — refused while any conversation operation is still being prepared, or while a run/compaction in that workspace is active; idle engines and their final follower scan are drained before the registry entry is committed |
-| `workspace.settings_get` | `{workspace}` | `{workspace, worktree_mode}` — the workspace's desktop-owned settings (`<workspace>/.openseek/settings.json`); `worktree_mode` says whether a NEW conversation starts in a fresh bound git worktree instead of the workspace root, and a missing file or field reads as the Local default (`false`). Only a registered workspace may be read |
+| `workspace.settings_get` | `{workspace}` | `{workspace, worktree_mode}` — the workspace's desktop-owned settings (`<workspace>/.earthshine/settings.json`); `worktree_mode` says whether a NEW conversation starts in a fresh bound git worktree instead of the workspace root, and a missing file or field reads as the Local default (`false`). Only a registered workspace may be read |
 | `workspace.settings_set` | `{workspace, worktree_mode}` | the committed `{workspace, worktree_mode}` — the write and its broadcast are one serialized commit; unknown fields a newer build stored in the file survive the rewrite |
 
 Notifications:
@@ -589,7 +589,7 @@ same checkout. Durable history stays in the workspace's own store.
 
 | method | params | result |
 |---|---|---|
-| `worktree.list` | `{workspace}` | `{worktrees: [{name, branch?, base, sessions, codex_thread?, path, present}]}` — read-only; `sessions` lists every bound OpenSeek conversation (always present, empty for a worktree owned by a Codex thread, which names `codex_thread` instead); a checkout deleted outside the app reports `present: false` |
+| `worktree.list` | `{workspace}` | `{worktrees: [{name, branch?, base, sessions, codex_thread?, path, present}]}` — read-only; `sessions` lists every bound Earthshine conversation (always present, empty for a worktree owned by a Codex thread, which names `codex_thread` instead); a checkout deleted outside the app reports `present: false` |
 | `worktree.create` | `{workspace, session}` | `{name, worktrees: […]}` — creation IS the binding: the worktree belongs to `session` from birth, and the session doubles as the idempotency key, so retrying a lost reply returns the existing binding instead of a second checkout. The session must be genuinely NEW — durable history in any store, a binding in any workspace's registry, or an in-flight first turn all refuse. The workspace must be the repository's toplevel — a repository-subdirectory workspace refuses worktrees. The host generates the name (`wt-N`, the smallest free across the registry, the `.worktrees` directory, and `openseek/*` branches); clients never name worktrees. Serialized with workspace detachment |
 | `worktree.remove` | `{workspace, name, force?}` | the updated list — refused while any bound conversation's operation or run is active, and on uncommitted changes unless `force`; the branch always survives. A registry entry whose checkout is already gone is pruned. The bundled UI never calls this — archiving the conversation is how a worktree ends — but the op remains for protocol clients and orphan cleanup |
 
@@ -734,7 +734,7 @@ All three methods accept the owning `session`, an absolute editor `root`, and a
 source `path` relative to that root. Definition and References additionally
 accept positive, one-based `line` and `column` numbers. The root is the actual
 main checkout, linked worktree, or Codex cwd displayed by the editor; it need
-not be an attached OpenSeek workspace. The host runs the bundled `moon` from
+not be an attached Earthshine workspace. The host runs the bundled `moon` from
 that root (`moon` on `PATH` only for a bare development host without a packaged
 toolchain seed). Result paths are canonicalized for physical containment, then
 mapped back under the supplied root's lexical spelling so they match existing
@@ -857,11 +857,11 @@ The status shape, also the params of every `auth.changed` notification:
 {
   "server_url": "https://moonbit365.com",
                                  // signed in: the token's issuer; signed out: the
-                                 // SeekMoon relay origin — always present now that
+                                 // Cloud relay origin — always present now that
                                  // the relay no longer depends on the chat provider
                                  // (absent only in a supervisor push)
   "connected": false,            // control WS currently registered
-  "managed_by_env": true,        // present only under the OPENSEEK_RELAY_URL override
+  "managed_by_env": true,        // present only under the EARTHSHINE_RELAY_URL override
   "user":   {"login": "…", "avatar_url": "…"},   // absent when signed out
   "device": {"id": "d_…", "name": "…", "url": "…/device/d_…/chat"}  // absent when ordinary remote access is disabled
 }
@@ -990,7 +990,7 @@ changed and why:
   `/v1`, and the browser WS left the page namespace
   (`/d/<device>/api/v1/ws` → `/v1/devices/<device>/ws`).
 
-### OpenSeek approval recovery
+### Earthshine approval recovery
 
 `agent.runs` carries `approvals` and `approval_generation` from one synchronous
 host snapshot. Every row includes `answered`: true means the host accepted an

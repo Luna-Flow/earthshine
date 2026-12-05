@@ -117,9 +117,9 @@ test('new automatic folder resolves placement and tails without refresh', async 
   await app.goto();
   await selectAccountMenuItem(page, 'Scheduled');
   await expect(page.getByText('No schedules yet.', { exact: false })).toBeVisible();
-  const workspace = '/Users/test/OpenSeek/Scheduled/new-task';
+  const workspace = '/Users/test/Earthshine/Scheduled/new-task';
   app.workspaces.push(workspace);
-  app.sessionGroups = (sessions) => ({ groups: [{ workspace, name: 'Automatic task', session_root: workspace + '/.openseek', sessions: sessions === app.archivedSessions ? [] : [{ id: 'session-1', title: 'Community watch', updated_at_ms: Date.now() }], error: '' }] });
+  app.sessionGroups = (sessions) => ({ groups: [{ workspace, name: 'Automatic task', session_root: workspace + '/.earthshine', sessions: sessions === app.archivedSessions ? [] : [{ id: 'session-1', title: 'Community watch', updated_at_ms: Date.now() }], error: '' }] });
   app.schedules.runs.push({ id: 'live-run', schedule_id: 'live-plan', name: 'Community watch', workspace, session: 'session-1', started_at: Date.now(), status: { kind: 'running' }, log_path: '/run.log' });
   app.notify('session.changed', { change: 'created', session: 'session-1', workspace });
   await expect(page.getByRole('button', { name: 'Open session', exact: true })).toBeVisible();
@@ -139,7 +139,7 @@ test('new automatic folder resolves placement and tails without refresh', async 
   let sequence = Math.max(...app.sessionEvents.map(e => e.sequence));
   for (const content of ['Automatic live update one', 'Automatic live update two']) {
     sequence += 1;
-    app.notify('session.event', { session: 'session-1', session_root: workspace + '/.openseek', sequence, event: { sequence, item: { kind: 'assistant', payload: { content } } } });
+    app.notify('session.event', { session: 'session-1', session_root: workspace + '/.earthshine', sequence, event: { sequence, item: { kind: 'assistant', payload: { content } } } });
     await expect(page.locator('#transcript')).toContainText(content);
   }
   expect(app.requests.filter(r => r.method === 'session.load').length).toBe(readsBefore);

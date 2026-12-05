@@ -1,7 +1,7 @@
 import { test, expect } from './support/test.js';
 import { CloudHarness, cloudOrigin } from './support/cloud_harness.js';
 
-const label = 'Help improve MoonBit 365';
+const label = 'Help improve Cloud';
 const endpoint = `${cloudOrigin}/v1/me/preferences`;
 const toggle = page => page.getByRole('switch', { name: label, exact: true });
 async function openSettings(page) {

@@ -68,7 +68,7 @@ test "OpenRouter reports remaining cap or None when uncapped" {
 }
 
 ///|
-test "MoonBit 365 quota reports configured limits, uncapped usage, disabled accounts, and proxy config errors" {
+test "Cloud quota reports configured limits, uncapped usage, disabled accounts, and proxy config errors" {
   let capped = parse_moonbit365_quota({
     "enabled": true,
     "configured": true,
@@ -132,17 +132,17 @@ test "MoonBit 365 quota reports configured limits, uncapped usage, disabled acco
     "enabled": true,
     "configured": false,
   })
-  assert_eq(unconfigured, BalanceFailed("MoonBit 365 proxy is not configured"))
+  assert_eq(unconfigured, BalanceFailed("Cloud proxy is not configured"))
   let unreadable = parse_moonbit365_quota({
     "enabled": true,
     "configured": false,
     "config_error": "key_unreadable",
   })
-  assert_eq(unreadable, BalanceFailed("MoonBit 365 proxy is unavailable"))
+  assert_eq(unreadable, BalanceFailed("Cloud proxy is unavailable"))
 }
 
 ///|
-async test "api_balance queries /v1/deepseek/status with the signed-in MoonBit 365 account bearer token" {
+async test "api_balance queries /v1/deepseek/status with the signed-in Cloud account bearer token" {
   with_settings_dir((dir, _unused) => {
     let seen_path : Ref[String] = Ref("")
     let seen_auth : Ref[String] = Ref("")
@@ -200,7 +200,7 @@ async test "api_balance queries /v1/deepseek/status with the signed-in MoonBit 3
 }
 
 ///|
-test "MoonBit 365 quota parses credit balance, expiry, and pre-cutover mode" {
+test "Cloud quota parses credit balance, expiry, and pre-cutover mode" {
   // Credit grants enabled with no spending caps: keep the uncapped Monthly window
   // on the wire for revision-19 frontends that ignore `credits`.
   let credits_only = parse_moonbit365_quota({

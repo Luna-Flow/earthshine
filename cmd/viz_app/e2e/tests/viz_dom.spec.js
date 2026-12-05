@@ -264,7 +264,7 @@ test('a subrun link opens the child session', async ({ page }) => {
   viewer.extraSessionRows = [{
     key: childId,
     id: childId,
-    root_label: '/workspace/.openseek',
+    root_label: '/workspace/.earthshine',
     is_marker: true,
     last_active: 1,
     first_prompt: 'Child investigation',
@@ -682,7 +682,7 @@ test('a served viewer without --watch never polls', async ({ page }) => {
 });
 
 test('--watch opens a linked session once it starts', async ({ page }) => {
-  // `openseek run --inspect` prints its link before the run records anything,
+  // `earthshine run --inspect` prints its link before the run records anything,
   // so the page can load before the session is listed.
   const viewer = new VizBrowserHarness(page);
   await viewer.install({ watchMs: 200 });
@@ -692,7 +692,7 @@ test('--watch opens a linked session once it starts', async ({ page }) => {
   viewer.extraSessionRows.push({
     key: 'run-late',
     id: 'run-late',
-    root_label: '/workspace/.openseek',
+    root_label: '/workspace/.earthshine',
     is_marker: true,
     last_active: 2,
     first_prompt: 'A run that started after its link',

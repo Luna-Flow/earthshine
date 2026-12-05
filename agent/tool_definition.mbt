@@ -90,7 +90,7 @@ pub async fn build_tools(
   let file_state = @agent_tool.FileStateMap()
   // Scratch files follow the scope. Adopted job logs use separate storage so
   // removing compiler/snippet scratch space cannot remove a user's log.
-  let scratch = @fs.tmpdir(prefix="openseek-jobs-") catch {
+  let scratch = @fs.tmpdir(prefix="earthshine-jobs-") catch {
     error =>
       fail(
         "cannot create background-job scratch directory; check temporary-directory space and permissions: \{error}",

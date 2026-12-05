@@ -1,5 +1,5 @@
 ///|
-/// A fake OpenSeek host for the bundled subagent workflows: it speaks the PTC
+/// A fake Earthshine host for the bundled subagent workflows: it speaks the PTC
 /// wire protocol (`OPENSEEK_PTC`) and answers `subagent`, `job_wait`,
 /// `job_output` and `audit_context` from a script, the way the engine would,
 /// recording every subagent start for the assertions. Reports are served in

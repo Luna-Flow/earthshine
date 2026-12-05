@@ -31,7 +31,7 @@ def host_build_env():
         "LANG",
         "DEVELOPER_DIR",
         "MOON_HOME",
-        "SEEKMOON_BROWSER_RELEASE",
+        "EARTHSHINE_BROWSER_RELEASE",
         "HTTP_PROXY",
         "HTTPS_PROXY",
         "ALL_PROXY",
@@ -58,18 +58,18 @@ def host_build_env():
         if entry and ".xctoolchain/" not in entry and "/Contents/Developer/" not in entry
     ]
     env["PATH"] = os.pathsep.join(clean_entries)
-    env.setdefault("SEEKMOON_BROWSER_RELEASE", bundle_version())
+    env.setdefault("EARTHSHINE_BROWSER_RELEASE", bundle_version())
     return env
 
 
-prebuilt = os.environ.get("SEEKMOON_BROWSER_DIR")
+prebuilt = os.environ.get("EARTHSHINE_BROWSER_DIR")
 if prebuilt:
     browser = Path(prebuilt)
     if not (browser / "index.html").is_file():
-        raise FileNotFoundError(f"SEEKMOON_BROWSER_DIR does not contain index.html: {browser}")
+        raise FileNotFoundError(f"EARTHSHINE_BROWSER_DIR does not contain index.html: {browser}")
 else:
     # Xcode gives each target, platform and configuration its own intermediates.
-    staging = Path(os.environ["TARGET_TEMP_DIR"]) / "seekmoon-browser"
+    staging = Path(os.environ["TARGET_TEMP_DIR"]) / "earthshine-browser"
     browser = staging / "browser"
     subprocess.run(
         ["node", "desktop/package/build.mjs", "browser", "--release", "--staging-dir", str(staging)],
@@ -87,7 +87,7 @@ def resource(path, url):
         entry = b'<script type="module" src="/assets/frontend.js"></script>'
         if data.count(entry) != 1:
             raise ValueError("Cannot identify the packaged console entry module")
-        data = data.replace(entry, b'<link id="seekmoon-entry" rel="modulepreload" href="/assets/frontend.js">')
+        data = data.replace(entry, b'<link id="earthshine-entry" rel="modulepreload" href="/assets/frontend.js">')
     return {
         "WebResourceURL": url,
         "WebResourceMIMEType": mime,

@@ -33,7 +33,7 @@ inspect *args:
     moon build cmd/viz_app --target js
     moon run inspect -- {{ args }}
 
-# Run workspace MoonBit tests plus the offline OpenSeek CLI documentation tests.
+# Run workspace MoonBit tests plus the offline Earthshine CLI documentation tests.
 test: test-moon
     moon cram test tests/cram
     just test-turn-finish
@@ -107,7 +107,7 @@ Surveying architecture and one extension point with two read-only scouts…
 - `agent_session` owns durable typed conversation state; `store`/`log`/`compact` are subpackages (README.md:78-81).
 - `agent_tool` is the tool registry/executor boundary returning `ToolAction` (README.md:82, 125-128); `agent_runtime` owns the loop event queue (README.md:77, 130-131).
 - `agent` is the agent loop, depending on `deepseek/client`, filesystem, process APIs (README.md:89, 140-142).
-- `protocol` is a **separate module**: the typed engine event stream that `openseek run`/`serve` writes to stdout (README.md:87).
+- `protocol` is a **separate module**: the typed engine event stream that `earthshine run`/`serve` writes to stdout (README.md:87).
 - Executables sit at the top: `cmd/openseek` (headless CLI, subcommand tree `run`/`serve`/`review`/…, README.md:91, 146), `inspect` (own module), `cmd/viz_app` (JS bundle), `desktop` (CEF shell). `cli` holds shared command-main helpers (README.md:92). `viz` is the JS browser viewer (README.md:93); `inspect` serves it over recorded sessions (README.md:94).
 
 ## Verified entry point
@@ -140,7 +140,7 @@ Not verified: cmd/openseek's own entry point and the subpackages named in README
 ## extension-points
 ## Extension point chosen: the agent skill library (`agent_skill`)
 
-Named in the README at `README.md:83` ("markdown playbooks discovered from skill libraries and listed in the system prompt") and spelled out in the **Skills** section (`README.md:222-230`): a skill is `<name>.md` or `<name>/SKILL.md` with optional `name:`/`description:` frontmatter; global (`~/.openseek/skills`) and workspace (`.openseek/skills`) libraries are merged, workspace shadowing globals.
+Named in the README at `README.md:83` ("markdown playbooks discovered from skill libraries and listed in the system prompt") and spelled out in the **Skills** section (`README.md:222-230`): a skill is `<name>.md` or `<name>/SKILL.md` with optional `name:`/`description:` frontmatter; global (`~/.earthshine/skills`) and workspace (`.earthshine/skills`) libraries are merged, workspace shadowing globals.
 
 **Definition** — `agent_skill/skill.mbt`:
 - `Skill {name, description, path}` (`skill.mbt:7-11`)
@@ -150,7 +150,7 @@ Named in the README at `README.md:83` ("markdown playbooks discovered from skill
 
 **Test** — `agent_skill/skill_test.mbt` covers discovery of flat files and `SKILL.md` dirs with an exact snapshot (`skill_test.mbt:7-56`), malformed-frontmatter resilience (`:59-74`), workspace shadowing on merge (`:77-113`), missing-dir → empty library (`:116-120`), and the prompt section (`:123-149`).
 
-**Small example change**: add a workspace playbook `.openseek/skills/release.md` with `name:`/`description:` frontmatter. No code change needed — `discover_skills` already lists it, `merge_skills` lets the workspace copy beat a same-named global, and the system prompt gains a `- release — … (file: …)` line. Owning code file to touch if the contract changes (e.g. new frontmatter keys in the `match key` at `skill.mbt:37-41`): `agent_skill/skill.mbt`; owning markdown artifact: the skill file itself (runtime data, created under the workspace's `.openseek/skills`). **Test to update**: extend the discovery test at `skill_test.mbt:7` — add a `write_skill` for the new flat file (mirroring `zeta.md` at `:9-18`), bump the `skills.length()` assert at `:38` from 4 to 5, and extend the `inspect` snapshot at `:43-54`. Run it per `AGENTS.md:54` (`moon test`, package-scoped). After a code-side change, follow `AGENTS.md:50`: `moon info && moon fmt`, then review the `agent_skill/pkg.generated.mbti` diff.
+**Small example change**: add a workspace playbook `.earthshine/skills/release.md` with `name:`/`description:` frontmatter. No code change needed — `discover_skills` already lists it, `merge_skills` lets the workspace copy beat a same-named global, and the system prompt gains a `- release — … (file: …)` line. Owning code file to touch if the contract changes (e.g. new frontmatter keys in the `match key` at `skill.mbt:37-41`): `agent_skill/skill.mbt`; owning markdown artifact: the skill file itself (runtime data, created under the workspace's `.earthshine/skills`). **Test to update**: extend the discovery test at `skill_test.mbt:7` — add a `write_skill` for the new flat file (mirroring `zeta.md` at `:9-18`), bump the `skills.length()` assert at `:38` from 4 to 5, and extend the `inspect` snapshot at `:43-54`. Run it per `AGENTS.md:54` (`moon test`, package-scoped). After a code-side change, follow `AGENTS.md:50`: `moon info && moon fmt`, then review the `agent_skill/pkg.generated.mbti` diff.
 
 **Suggested reading order**: `README.md:222-230` (contract) → `agent_skill/skill.mbt` (definition) → `agent_skill/skill_test.mbt` (behavior) → `agent_skill/README.mbt.md` (package notes).
 

@@ -17,7 +17,7 @@
 pub let plan_reminder_after_steps : Int32 = 50
 
 ///|
-/// Run a one-shot OpenSeek task and discard the returned session.
+/// Run a one-shot Earthshine task and discard the returned session.
 ///
 /// This is the highest-level convenience entry point. It creates a fresh
 /// in-memory session with id `"one-shot"`, appends `task` as the first user

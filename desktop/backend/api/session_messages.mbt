@@ -54,7 +54,7 @@ fn ApiState::session_tools(self : ApiState) -> Array[@mcp.Tool] {
   [
     {
       name: "session_list",
-      description: "List OpenSeek chats on this host. Returns flat sessions (id, title, workspace) and next_offset; follow next_offset until null to see every chat. offset defaults to 0; limit defaults to 20 (maximum 50). No title search is supported: if the intended chat is absent after all pages, ask the user to select or create it. Read-only.",
+      description: "List Earthshine chats on this host. Returns flat sessions (id, title, workspace) and next_offset; follow next_offset until null to see every chat. offset defaults to 0; limit defaults to 20 (maximum 50). No title search is supported: if the intended chat is absent after all pages, ask the user to select or create it. Read-only.",
       input_schema: {
         "type": "object",
         "properties": {
@@ -71,7 +71,7 @@ fn ApiState::session_tools(self : ApiState) -> Array[@mcp.Tool] {
     },
     {
       name: "session_read",
-      description: "Read the saved history of one OpenSeek chat on this host, by a session id from session_list. Read-only.",
+      description: "Read the saved history of one Earthshine chat on this host, by a session id from session_list. Read-only.",
       input_schema: {
         "type": "object",
         "properties": { "session": { "type": "string" } },
@@ -91,7 +91,7 @@ fn ApiState::session_tools(self : ApiState) -> Array[@mcp.Tool] {
     },
     {
       name: "session_send",
-      description: "Send a message to another OpenSeek chat on this host after the user approves it. The user reviews the exact target and text. Give a unique request_id; reuse it only to retry the identical message. Waits up to 30 seconds for approval; timely approval waits up to 30 more seconds for confirmed delivery, otherwise returns delivering. Unanswered approval returns pending_approval with an id. Pending requests continue in the host after the call returns or times out, and the final result is delivered to this chat. Only sent confirms delivery. Requests last for this host process, not past app shutdown.",
+      description: "Send a message to another Earthshine chat on this host after the user approves it. The user reviews the exact target and text. Give a unique request_id; reuse it only to retry the identical message. Waits up to 30 seconds for approval; timely approval waits up to 30 more seconds for confirmed delivery, otherwise returns delivering. Unanswered approval returns pending_approval with an id. Pending requests continue in the host after the call returns or times out, and the final result is delivered to this chat. Only sent confirms delivery. Requests last for this host process, not past app shutdown.",
       input_schema: {
         "type": "object",
         "properties": {

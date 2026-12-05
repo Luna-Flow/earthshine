@@ -136,7 +136,7 @@ environments where it genuinely cannot pass (nested sandboxes), re-probing
 on every command would cost two spawns each and never succeed.
 
 CI runs the sandbox package and a reviewer read smoke test on macOS. That job
-sets `OPENSEEK_REQUIRE_SANDBOX_TESTS=1`, turning unavailable enforcement into a
+sets `EARTHSHINE_REQUIRE_SANDBOX_TESTS=1`, turning unavailable enforcement into a
 failure instead of silently skipping the kernel tests. Portable tests also pin
 the file-based argument vector and the worktree scan exclusions on Linux.
 

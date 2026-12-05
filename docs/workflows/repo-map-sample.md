@@ -31,7 +31,7 @@ inspect *args:
     moon build cmd/viz_app --target js
     moon run inspect -- {{ args }}
 
-# Run workspace MoonBit tests plus the offline OpenSeek CLI documentation tests.
+# Run workspace MoonBit tests plus the offline Earthshine CLI documentation tests.
 test: test-moon
     moon cram test tests/cram
     just test-turn-finish
@@ -110,7 +110,7 @@ README packages the split as: pure chat data (`deepseek`), HTTP transport (`deep
 
 ## One traced operation: MCP config → agent tools
 
-`openseek mcp` / session startup path, two source files:
+`earthshine mcp` / session startup path, two source files:
 1. cmd/openseek/mcp.mbt:23 `resolve_mcp_tools` reads the `--mcp-config` path (`mcp_config_path`, :12) via `@fs.read_file` (:32); failures emit `McpConfigUnreadable` and return `[]` (:35).
 2. It calls `@mcpconfig.decode(@json.parse(text))` (cmd/openseek/mcp.mbt:39), which lands at mcp/config/config.mbt:46 `pub fn decode`, a pure layer that requires an `mcpServers` object and dispatches per entry to `decode_server` (:58, stdio vs `url` HTTP variant). The returned servers feed `@mcptools.build` (cmd/openseek/mcp.mbt:46).
 

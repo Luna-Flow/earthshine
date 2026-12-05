@@ -4,7 +4,7 @@ Var OpenSeekLegacy
 !macro OpenSeekPrepareInstall
   ; Manual reinstalls and updater handoffs share the same migration and swap.
   ; Keep this handle until setup exits, including when a section aborts.
-  System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\OpenSeek.Desktop.Setup") p .r0 ?e'
+  System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\Earthshine.Desktop.Setup") p .r0 ?e'
   Pop $1
   ${If} $0 == 0
   ${OrIf} $1 == 183

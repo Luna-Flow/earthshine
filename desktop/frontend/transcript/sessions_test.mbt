@@ -14,7 +14,7 @@ test "session list projection preserves grouping and skips empty ids" {
         {
           workspace: "/home/user/first",
           name: "first",
-          session_root: "/home/user/first/.openseek",
+          session_root: "/home/user/first/.earthshine",
           error: "",
           sessions: [
             {
@@ -36,7 +36,7 @@ test "session list projection preserves grouping and skips empty ids" {
         {
           workspace: "/home/user/proj",
           name: "proj",
-          session_root: "/home/user/proj/.openseek",
+          session_root: "/home/user/proj/.earthshine",
           error: "",
           sessions: [
             {
@@ -73,7 +73,7 @@ test "a group naming no readable workspace contributes no rows" {
         {
           workspace: "",
           name: "",
-          session_root: "/home/user/.openseek",
+          session_root: "/home/user/.earthshine",
           error: "",
           sessions: [
             {

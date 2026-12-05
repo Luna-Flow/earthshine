@@ -1,7 +1,7 @@
 // The unified model chip: one composer control whose grouped menu spans both
 // agents. Picking an option decides an (agent, model) pair — the state is two
 // facts even though the control is one select. A conversation's agent is
-// fixed by its first turn; only a composing conversation (an OpenSeek chat
+// fixed by its first turn; only a composing conversation (an Earthshine chat
 // with nothing sent, or a Codex draft with no app-server thread) may still be
 // handed to the other agent, so only those chips offer both groups.
 
@@ -34,7 +34,7 @@ fn AgentChoice::parse(value : String) -> AgentChoice? {
 ///|
 /// One pick in the unified model chip, encoded into the native select's
 /// option value. Codex ids live in their own namespace so one can never be
-/// mistaken for an OpenSeek model, even when both services use the same name.
+/// mistaken for an Earthshine model, even when both services use the same name.
 priv enum ModelChoice {
   OpenSeekModel(@deepseek.Model)
   CodexModel(String)
@@ -122,7 +122,7 @@ test "agent choices round-trip their wire names" {
 }
 
 ///|
-/// The OpenSeek group offers the models the configured provider serves: the
+/// The Earthshine group offers the models the configured provider serves: the
 /// DeepSeek service tiers, the GLM models, or — for a custom endpoint — only the
 /// entries saved for it, because that endpoint's models and their windows are
 /// named in the section above and nothing else is known to be served by it. A
@@ -170,7 +170,7 @@ fn openseek_model_group(
       },
     })
   }
-  { label: "OpenSeek", options, }
+  { label: "Earthshine", options, }
 }
 
 ///|
@@ -194,10 +194,10 @@ fn Model::codex_model_group(self : Model) -> @composer.ModelGroup {
 }
 
 ///|
-/// The unified model chip on an OpenSeek conversation. A conversation that
+/// The unified model chip on an Earthshine conversation. A conversation that
 /// has not begun may still be handed to Codex, so its chip offers both
 /// groups; once the transcript exists the agent is fixed and the menu
-/// narrows to OpenSeek's tiers.
+/// narrows to Earthshine's tiers.
 fn Model::openseek_model_chip(
   self : Model,
   conv : Conversation,
@@ -249,7 +249,7 @@ fn Model::selected_model_name(self : Model, model : @deepseek.Model) -> String {
 }
 
 ///|
-/// OpenSeek's reasoning chip shares the same control as Codex but offers only
+/// Earthshine's reasoning chip shares the same control as Codex but offers only
 /// the values its request format defines. An unknown model may be a
 /// provider such as Kimi, so hiding the chip there is safer than sending a
 /// setting that provider deliberately ignores. GLM 5.3 cannot disable
@@ -312,7 +312,7 @@ fn openseek_reasoning_control(
 
 ///|
 /// The unified model chip on the Codex page. A composing draft may still be
-/// handed back to OpenSeek; a stored thread's transcript is Codex's alone,
+/// handed back to Earthshine; a stored thread's transcript is Codex's alone,
 /// so its menu narrows to Codex models.
 fn Model::codex_model_chip(self : Model) -> @composer.ModelSelect {
   let groups : Array[@composer.ModelGroup] = []

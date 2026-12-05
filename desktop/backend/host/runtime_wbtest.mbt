@@ -19,7 +19,7 @@ async test "platform_app_data_dir uses %LOCALAPPDATA% on Windows, falls back to 
   }
   runtime_env_test_lock.acquire()
   defer runtime_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-runtime-test-")
+  let dir = @fs.tmpdir(prefix="earthshine-runtime-test-")
   defer @fs.remove(dir, recursive=true)
   let previous_local = @sys.get_env_var("LOCALAPPDATA")
   @sys.set_env_var("LOCALAPPDATA", dir + "\\AppData\\Local")
@@ -48,7 +48,7 @@ async test "platform_app_data_dir uses XDG_DATA_HOME on Linux, falls back to ~/.
   }
   runtime_env_test_lock.acquire()
   defer runtime_env_test_lock.release()
-  let dir = @fs.tmpdir(prefix="openseek-runtime-test-")
+  let dir = @fs.tmpdir(prefix="earthshine-runtime-test-")
   defer @fs.remove(dir, recursive=true)
   let previous_xdg = @sys.get_env_var("XDG_DATA_HOME")
   @sys.set_env_var("XDG_DATA_HOME", dir + "/xdg-data")
@@ -74,7 +74,7 @@ test "Windows installed and portable applications keep the same data root after 
       "C:/Users/me/AppData/Local/SeekMoon/seekmoon.exe", "C:/Users/me/AppData/Local/Programs/MoonBit365/moonbit365.exe",
       "D:/Portable/MoonBit365/moonbit365.exe",
     ] {
-    assert_eq(state_dir_name(executable), "SeekMoon")
+    assert_eq(state_dir_names(executable), ("Earthshine", "SeekMoon"))
   }
 }
 
@@ -85,42 +85,52 @@ test "a development bundle keeps its own state directory" {
   // not share one `engine-settings.json`: a newer schema written by one makes
   // the other refuse to save.
   assert_eq(
-    state_dir_name("/Applications/MoonBit365-dev.app/Contents/MacOS/moonbit365"),
-    "SeekMoon-dev",
+    state_dir_names(
+      "/Applications/MoonBit365-dev.app/Contents/MacOS/moonbit365",
+    ),
+    ("Earthshine-dev", "SeekMoon-dev"),
   )
   assert_eq(
-    state_dir_name("/Users/x/dist/MoonBit365Dev.app/Contents/MacOS/moonbit365"),
-    "SeekMoon-dev",
+    state_dir_names("/Users/x/dist/MoonBit365Dev.app/Contents/MacOS/moonbit365"),
+    ("Earthshine-dev", "SeekMoon-dev"),
   )
   assert_eq(
-    state_dir_name("/Users/x/MoonBit365 Dev.app/Contents/MacOS/moonbit365"),
-    "SeekMoon-dev",
+    state_dir_names("/Users/x/MoonBit365 Dev.app/Contents/MacOS/moonbit365"),
+    ("Earthshine-dev", "SeekMoon-dev"),
   )
   assert_eq(
-    state_dir_name("/Applications/MoonBit365.app/Contents/MacOS/moonbit365"),
-    "SeekMoon",
+    state_dir_names("/Applications/MoonBit365.app/Contents/MacOS/moonbit365"),
+    ("Earthshine", "SeekMoon"),
   )
   assert_eq(
-    state_dir_name("/Applications/SeekMoon-dev.app/Contents/MacOS/seekmoon"),
-    "SeekMoon-dev",
+    state_dir_names("/Applications/SeekMoon-dev.app/Contents/MacOS/seekmoon"),
+    ("Earthshine-dev", "SeekMoon-dev"),
+  )
+  assert_eq(
+    state_dir_names("/Users/x/dist/EarthshineDev.app/Contents/MacOS/earthshine"),
+    ("Earthshine-dev", "SeekMoon-dev"),
+  )
+  assert_eq(
+    state_dir_names("/Applications/Earthshine.app/Contents/MacOS/earthshine"),
+    ("Earthshine", "SeekMoon"),
   )
   // The debug package the build produces is named without a separator.
   assert_eq(
-    state_dir_name("/Users/x/dist/SeekMoonDev.app/Contents/MacOS/seekmoon"),
-    "SeekMoon-dev",
+    state_dir_names("/Users/x/dist/SeekMoonDev.app/Contents/MacOS/seekmoon"),
+    ("Earthshine-dev", "SeekMoon-dev"),
   )
   assert_eq(
-    state_dir_name("/Users/x/SeekMoon Dev.app/Contents/MacOS/seekmoon"),
-    "SeekMoon-dev",
+    state_dir_names("/Users/x/SeekMoon Dev.app/Contents/MacOS/seekmoon"),
+    ("Earthshine-dev", "SeekMoon-dev"),
   )
   // A mounted image of the release is the same app, not a second profile.
   assert_eq(
-    state_dir_name("/Applications/SeekMoon.app/Contents/MacOS/seekmoon"),
-    "SeekMoon",
+    state_dir_names("/Applications/SeekMoon.app/Contents/MacOS/seekmoon"),
+    ("Earthshine", "SeekMoon"),
   )
   assert_eq(
-    state_dir_name("/Volumes/SeekMoon/SeekMoon.app/Contents/MacOS/seekmoon"),
-    "SeekMoon",
+    state_dir_names("/Volumes/SeekMoon/SeekMoon.app/Contents/MacOS/seekmoon"),
+    ("Earthshine", "SeekMoon"),
   )
 }
 
@@ -128,18 +138,63 @@ test "a development bundle keeps its own state directory" {
 async test "an explicit state directory wins over the bundle's name" {
   runtime_env_test_lock.acquire()
   defer runtime_env_test_lock.release()
-  let previous = @sys.get_env_var("SEEKMOON_STATE_DIR")
-  @sys.set_env_var("SEEKMOON_STATE_DIR", "/tmp/seekmoon-profile")
-  defer restore_env("SEEKMOON_STATE_DIR", previous)
-  let executable = "/Applications/SeekMoon.app/Contents/MacOS/seekmoon"
-  guard app_runtime_dir(executable) is Some(dir) else {
+  let previous = @sys.get_env_var("EARTHSHINE_STATE_DIR")
+  @sys.set_env_var("EARTHSHINE_STATE_DIR", "/tmp/earthshine-profile")
+  defer restore_env("EARTHSHINE_STATE_DIR", previous)
+  let executable = "/Applications/Earthshine.app/Contents/MacOS/earthshine"
+  guard app_runtime_dir(executable) is Some(Fixed(dir)) else {
     fail("an explicit state directory must be honoured")
   }
-  assert_eq(dir.to_string(), "/tmp/seekmoon-profile")
+  assert_eq(dir.to_string(), "/tmp/earthshine-profile")
   // A blank value is not a directory: the bundle's own profile still applies.
-  @sys.set_env_var("SEEKMOON_STATE_DIR", "   ")
-  guard app_runtime_dir(executable) is Some(dir) else {
+  @sys.set_env_var("EARTHSHINE_STATE_DIR", "   ")
+  guard app_runtime_dir(executable) is Some(AppData(current~, legacy~)) else {
     fail("the bundle profile must still resolve")
   }
-  assert_true(dir.to_string().has_suffix("SeekMoon"))
+  assert_true(current.to_string().has_suffix("Earthshine"))
+  assert_true(legacy.to_string().has_suffix("SeekMoon"))
+}
+
+///|
+/// Points the platform's app-data directory into `dir` for one test.
+fn redirect_app_data(dir : String) -> Array[(String, String?)] {
+  let saved = [
+    "HOME", "USERPROFILE", "LOCALAPPDATA", "XDG_DATA_HOME", "EARTHSHINE_STATE_DIR",
+  ].map(name => (name, @sys.get_env_var(name)))
+  @sys.set_env_var("HOME", dir)
+  @sys.set_env_var("USERPROFILE", dir)
+  @sys.set_env_var("LOCALAPPDATA", dir + "/app-data")
+  @sys.set_env_var("XDG_DATA_HOME", dir + "/app-data")
+  @sys.unset_env_var("EARTHSHINE_STATE_DIR")
+  saved
+}
+
+///|
+async test "the first start moves the SeekMoon app-data directory to Earthshine" {
+  runtime_env_test_lock.acquire()
+  defer runtime_env_test_lock.release()
+  let dir = @fs.tmpdir(prefix="earthshine-runtime-migration-")
+  defer @fs.remove(dir, recursive=true)
+  let saved = redirect_app_data(dir)
+  defer saved.each(entry => restore_env(entry.0, entry.1))
+  guard platform_app_data_dir() is Some(app_data) else {
+    fail("platform_app_data_dir returned None")
+  }
+  let legacy = app_data.join("SeekMoon").to_string()
+  @fs.mkdir(legacy, recursive=true)
+  @fs.write_text(legacy + "/engine-settings.json", "{}")
+  let executable = "/Applications/Earthshine.app/Contents/MacOS/earthshine"
+  guard prepared_runtime_dir(executable) is Some(runtime) else {
+    fail("the runtime directory must resolve")
+  }
+  assert_eq(runtime.to_string(), app_data.join("Earthshine").to_string())
+  assert_eq(
+    @fs.read_text(runtime.join("engine-settings.json").to_string()),
+    "{}",
+  )
+  // A later start keeps the migrated directory.
+  guard prepared_runtime_dir(executable) is Some(again) else {
+    fail("the runtime directory must resolve again")
+  }
+  assert_eq(again.to_string(), runtime.to_string())
 }

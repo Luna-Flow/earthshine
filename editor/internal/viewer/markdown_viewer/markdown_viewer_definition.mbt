@@ -12,7 +12,7 @@ fn MarkdownViewerWidgetDefinitionTarget::same(
 }
 
 ///|
-/// OpenSeek Markdown IDE bridge. DOM/projection work remains surface-owned;
+/// Earthshine Markdown IDE bridge. DOM/projection work remains surface-owned;
 /// provider policy and Peek lifecycle are delegated to the shared navigation
 /// action and one attachment-local ReferencesController.
 priv struct MarkdownViewerWidgetDefinitionBridge {

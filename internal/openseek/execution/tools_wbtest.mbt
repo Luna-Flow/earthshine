@@ -33,7 +33,7 @@ test "web_search_target gates official and proxied search credentials" {
     )
     is None,
   )
-  // MoonBit 365 proxy supplies an explicit search URL alongside the chat proxy URL.
+  // Cloud proxy supplies an explicit search URL alongside the chat proxy URL.
   assert_true(
     web_search_target(
       model=Deepseek(V4Flash),

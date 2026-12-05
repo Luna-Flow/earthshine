@@ -1,6 +1,6 @@
 ///|
 /// Mock-endpoint harness for `run_review`, which runs the review in this
-/// process exactly as `openseek run --kind review` with a `base` does.
+/// process exactly as `earthshine run --kind review` with a `base` does.
 async fn review_test_server(
   group : @async.TaskGroup,
   handle : (Json) -> String raise,

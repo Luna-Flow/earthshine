@@ -1,6 +1,6 @@
-# OpenSeek session visualizer
+# Earthshine session visualizer
 
-A browser viewer for OpenSeek's durable session logs. It renders the
+A browser viewer for Earthshine's durable session logs. It renders the
 `openseek_session-<id>.jsonl` file of a session (a header line plus append-only event lines) two ways, side by side behind a
 toggle:
 
@@ -89,8 +89,8 @@ moon run inspect -- --search-dir . --port 8080
 # 3. Open http://127.0.0.1:8080
 ```
 
-By default the server scans `.` recursively for `.openseek` directories and
-also includes the compatibility `--session-root` (default `.openseek`). Session
+By default the server scans `.` recursively for `.earthshine` directories and
+also includes the compatibility `--session-root` (default `.earthshine`). Session
 rows are discovered from `openseek_session-*.jsonl` files under each root's
 `sessions/` tree, so stray files like `.DS_Store` and husk directories are not
 listed. A directory or single file of copied `openseek_session-*.jsonl` logs can
@@ -100,8 +100,8 @@ several trees, and use `--session-root-name` when a different marker such as
 `.openroot` should be treated as the session root.
 
 `--search-dir`, `--session-root-name`, `--port`, `--web-dir`, and `--bundle`
-have env-var fallbacks (`OPENSEEK_VIZ_SEARCH_DIR`,
-`OPENSEEK_VIZ_SESSION_ROOT_NAME`, `OPENSEEK_VIZ_PORT`, …). Pass
+have env-var fallbacks (`EARTHSHINE_VIZ_SEARCH_DIR`,
+`EARTHSHINE_VIZ_SESSION_ROOT_NAME`, `EARTHSHINE_VIZ_PORT`, …). Pass
 `--session-root` explicitly when selecting a compatibility root; run with
 `--help` for the full list.
 

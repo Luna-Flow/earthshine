@@ -1,5 +1,5 @@
 // Per-workspace desktop settings, mirrored from the workspace's own
-// `.openseek/settings.json` on its host. It controls where a NEW conversation
+// `.earthshine/settings.json` on its host. It controls where a NEW conversation
 // starts and how worktree creation populates submodules. The mirror
 // refreshes with the project list and is replaced wholesale by the
 // `workspace.settings_changed` broadcast; the settings dialog edits it through

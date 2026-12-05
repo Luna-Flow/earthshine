@@ -20,7 +20,7 @@ const dataset = {
   '/api/sessions/session-1': JSON.stringify({ found: true, events: childRecords, events_bytes: Buffer.byteLength(childRecords) }),
 };
 const snapshot = { json: JSON.stringify(dataset) };
-snapshot.html = `<!doctype html><html><body><script>window.__OPENSEEK_DATA__ = ${snapshot.json.replaceAll('<', '\\u003c')};</script></body></html>`;
+snapshot.html = `<!doctype html><html><body><script>window.__EARTHSHINE_DATA__ = ${snapshot.json.replaceAll('<', '\\u003c')};</script></body></html>`;
 
 async function setup(page, { desktop = false } = {}) {
   const cloud = new CloudHarness(page, { desktop });
@@ -62,7 +62,7 @@ test('Cloud downloads the original server snapshot and shares without a host exp
   expect(downloaded.suggestedFilename()).toBe('conversation.html');
   const html = await readFile(await downloaded.path(), 'utf8');
   expect(html).toBe(snapshot.html);
-  const embedded = JSON.parse(html.match(/window\.__OPENSEEK_DATA__ = (.*);<\/script>/)[1]);
+  const embedded = JSON.parse(html.match(/window\.__EARTHSHINE_DATA__ = (.*);<\/script>/)[1]);
   expect(embedded).toEqual(dataset);
   expect(JSON.parse(embedded['/api/sessions/session-0']).events).toBe(rawRecords);
   expect(JSON.parse(embedded['/api/sessions/session-1']).events).toBe(childRecords);

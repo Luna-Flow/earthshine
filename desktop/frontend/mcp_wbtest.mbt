@@ -34,7 +34,7 @@ test "an MCP failure stamped with a run this page has not opened yet still lands
     Engine(
       Some("r-not-started-here"),
       @wire.McpConfigInvalid(
-        path="/home/.openseek/mcp.json",
+        path="/home/.earthshine/mcp.json",
         error="configuration is missing an `mcpServers` object",
       ),
       session="desktop-test",
@@ -44,7 +44,7 @@ test "an MCP failure stamped with a run this page has not opened yet still lands
   guard reported.notifications.last() is Some({ message: Raw(message), .. }) else {
     fail("the failure should be reported")
   }
-  assert_true(message.contains("/home/.openseek/mcp.json"))
+  assert_true(message.contains("/home/.earthshine/mcp.json"))
 }
 
 ///|

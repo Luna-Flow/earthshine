@@ -36,7 +36,8 @@ eval/ptc_prompt/_build/
 /agent_tool/mbtx/agent-guide.mbtx
 
 # Local session state from dogfooding the CLI in-repo.
-.openseek/
+.earthshine/
+.openseek
 .claude/
 
 # Proton runtime manifest written by `proton_cli setup`. It runs at the

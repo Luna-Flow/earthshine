@@ -12,8 +12,8 @@ const { values } = parseArgs({ options: {
 } });
 if (values.release) {
   for (const name of ['KEYSTORE_PATH', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD']) {
-    if (!process.env[`OPENSEEK_ANDROID_${name}`]) {
-      throw new Error(`Set OPENSEEK_ANDROID_${name} for a signed release APK`);
+    if (!process.env[`EARTHSHINE_ANDROID_${name}`]) {
+      throw new Error(`Set EARTHSHINE_ANDROID_${name} for a signed release APK`);
     }
   }
 }
@@ -41,7 +41,7 @@ run(join(root, 'android', process.platform === 'win32' ? 'gradlew.bat' : 'gradle
   ['-p', 'android', `assemble${variant}`, `lint${variant}`, `test${variant}UnitTest`]);
 const apk = join(root, `android/app/build/outputs/apk/${variant.toLowerCase()}/app-${variant.toLowerCase()}.apk`);
 if (values.release) {
-  const published = join(root, 'desktop/dist/MoonBit365-android.apk');
+  const published = join(root, 'desktop/dist/Earthshine-android.apk');
   cpSync(apk, published);
   console.log(`APK: ${published}`);
 } else {

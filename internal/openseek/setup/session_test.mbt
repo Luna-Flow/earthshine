@@ -1,12 +1,12 @@
 ///|
-test "session_root defaults to .openseek beside the workspace" {
+test "session_root defaults to .earthshine beside the workspace" {
   let parsed = @testkit.run_matches(argv=["write", "MoonBit"], env=Map([]))
-  assert_eq(@setup.session_root(parsed), ".openseek")
+  assert_eq(@setup.session_root(parsed), ".earthshine")
 }
 
 ///|
 async test "complete system prompts load verbatim and saved sessions keep their prompt" {
-  @vfs.with_tmpdir(prefix="openseek-prompt-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-prompt-", root => {
     let store = @store.SessionStore("\{root}/store")
     @fs.write_text(
       "\{root}/AGENTS.md",
@@ -134,7 +134,7 @@ async test "--session with --no-session is a contradiction" {
 
 ///|
 async test "load_or_new_session defers first durable write until append" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-", root => {
     let store = @store.SessionStore(root)
     let id : @agent_session.SessionId = SessionId("cli-test")
     let prompt_path = "\{root}/prompt.md"
@@ -147,7 +147,7 @@ async test "load_or_new_session defers first durable write until append" {
       // Pinned so the exact-prompt assertions stay machine-independent.
       env={
         "DEEPSEEK": "test-key",
-        "OPENSEEK_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
+        "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
       },
     )
     let created = @setup.load_or_new_session(store, id, parsed, Deepseek(V4Pro))
@@ -177,12 +177,12 @@ async test "load_or_new_session defers first durable write until append" {
 
 ///|
 async test "new durable session header persists project layout" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-layout-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-layout-", root => {
     let workspace = "\{root}/workspace"
     @vfs.FileSystem::from_pairs([
       ("cmd/tool/main.mbt", "x"),
       ("toml/parser.mbt", "x"),
-      (".openseek/ignored", "x"),
+      (".earthshine/ignored", "x"),
       ("_build/out/x", "x"),
     ]).write_to(workspace)
     @fs.write_text(
@@ -191,14 +191,14 @@ async test "new durable session header persists project layout" {
       create_mode=CreateOrTruncate,
     )
     let real_workspace = @fs.realpath(workspace)
-    let store = @store.SessionStore("\{real_workspace}/.openseek")
+    let store = @store.SessionStore("\{real_workspace}/.earthshine")
     let id : @agent_session.SessionId = SessionId("cli-test")
     let parsed = @testkit.run_matches(
       argv=[
         "--dir",
         workspace,
         "--session-root",
-        ".openseek",
+        ".earthshine",
         "--session",
         id.value(),
         "--system-prompt-file",
@@ -208,7 +208,7 @@ async test "new durable session header persists project layout" {
       ],
       env={
         "DEEPSEEK": "test-key",
-        "OPENSEEK_GLOBAL_SKILLS_DIR": "\{workspace}/no-global-skills",
+        "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{workspace}/no-global-skills",
       },
     )
     let created = @setup.load_or_new_session(
@@ -224,14 +224,14 @@ async test "new durable session header persists project layout" {
     assert_true(prompt.contains("Working directory: \{real_workspace}"))
     assert_true(prompt.contains("Project layout"))
     assert_true(prompt.contains("cmd/\n  tool/\ntoml/"))
-    assert_false(prompt.contains(".openseek/ignored"))
+    assert_false(prompt.contains(".earthshine/ignored"))
     assert_false(prompt.contains("_build/"))
   })
 }
 
 ///|
 async test "new durable session stores AGENTS.md instructions" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-agents-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-agents-", root => {
     let workspace = "\{root}/workspace"
     @fs.mkdir(workspace, recursive=true)
     @fs.write_text(
@@ -245,14 +245,14 @@ async test "new durable session stores AGENTS.md instructions" {
       create_mode=CreateOrTruncate,
     )
     let real_workspace = @fs.realpath(workspace)
-    let store = @store.SessionStore("\{real_workspace}/.openseek")
+    let store = @store.SessionStore("\{real_workspace}/.earthshine")
     let id : @agent_session.SessionId = SessionId("cli-test")
     let parsed = @testkit.run_matches(
       argv=[
         "--dir",
         workspace,
         "--session-root",
-        ".openseek",
+        ".earthshine",
         "--session",
         id.value(),
         "--system-prompt-file",
@@ -262,7 +262,7 @@ async test "new durable session stores AGENTS.md instructions" {
       ],
       env={
         "DEEPSEEK": "test-key",
-        "OPENSEEK_GLOBAL_SKILLS_DIR": "\{workspace}/no-global-skills",
+        "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{workspace}/no-global-skills",
       },
     )
     let created = @setup.load_or_new_session(
@@ -289,7 +289,7 @@ async test "new durable session stores AGENTS.md instructions" {
 
 ///|
 async test "load_or_new_session recovers empty interrupted session directory" {
-  @vfs.with_tmpdir(prefix="openseek-cli-session-empty-dir-", root => {
+  @vfs.with_tmpdir(prefix="earthshine-cli-session-empty-dir-", root => {
     let id : @agent_session.SessionId = SessionId("cli-test")
     @fs.mkdir("\{root}/sessions/\{id.value()}", recursive=true)
     let prompt_path = "\{root}/prompt.md"
@@ -308,7 +308,7 @@ async test "load_or_new_session recovers empty interrupted session directory" {
       // Pinned so the exact-prompt assertion stays machine-independent.
       env={
         "DEEPSEEK": "test-key",
-        "OPENSEEK_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
+        "EARTHSHINE_GLOBAL_SKILLS_DIR": "\{root}/no-global-skills",
       },
     )
     let store = @store.SessionStore(root)

@@ -302,6 +302,7 @@ button.archived-chat-open:hover .archived-chat-title {
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--color-accent-soft);
   color: var(--color-accent);
   font-size: var(--font-size-sm);

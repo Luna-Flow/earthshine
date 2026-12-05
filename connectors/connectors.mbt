@@ -160,7 +160,7 @@ async fn Service::entries(self : Service) -> Array[Entry] {
         continue
       }
       let env = @env.get_env_vars()
-      env["OPENSEEK_SKILL_DIR"] = dir
+      env["EARTHSHINE_SKILL_DIR"] = dir
       let parsed = @config.decode(
         { "mcpServers": Json::object(Map([(name, server)])) },
         env~,

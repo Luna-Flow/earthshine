@@ -3,7 +3,7 @@
 
 ///|
 /// Exact session-to-directory bindings learned from a host-owned source such
-/// as Codex app-server. Unlike the persisted OpenSeek workspace registry,
+/// as Codex app-server. Unlike the persisted Earthshine workspace registry,
 /// these grants live only for this process and authorize only one session id;
 /// a web client cannot turn an arbitrary workspace hint into filesystem access.
 priv struct HostWorkspaceAuthorizations {
@@ -75,7 +75,7 @@ async fn HostWorkspaceAuthorizations::resolve(
 ///|
 /// Record an exact workspace binding obtained by the native host from an
 /// authoritative subsystem. This is intentionally not a client-facing op and
-/// does not add the directory to OpenSeek's persisted workspace sidebar.
+/// does not add the directory to Earthshine's persisted workspace sidebar.
 pub async fn authorize_host_workspace(
   session : String,
   workspace : String,
@@ -93,7 +93,7 @@ pub async fn revoke_host_workspace(session : String) -> Unit {
 ///|
 /// Read only the exact process-local grant established by an authoritative
 /// native subsystem. Unlike `resolve_in_workspace`, this does not let a safe
-/// session id select any registered OpenSeek project; draft and turn mutation
+/// session id select any registered Earthshine project; draft and turn mutation
 /// endpoints use it to verify the cwd they previously authorized themselves.
 /// `workspace` is a frontend resource URI path, decoded on its owning host.
 pub async fn resolve_host_workspace_authorization(
@@ -276,7 +276,7 @@ fn contained_path(
 /// absolute path — is rejected. This is the security boundary for browsing a
 /// conversation's workspace from the webview, so pin it directly.
 test "contained_path keeps in-tree relatives and rejects escapes" {
-  guard @pathx.Path("/home/u/OpenSeek/sess").to_absolute() is Some(root) else {
+  guard @pathx.Path("/home/u/Earthshine/sess").to_absolute() is Some(root) else {
     fail("expected an absolute workspace fixture")
   }
   guard contained_path(root, @pathx.Relative::root()) is Some(root_path) &&
@@ -284,9 +284,9 @@ test "contained_path keeps in-tree relatives and rejects escapes" {
     contained_path(root, Relative("./a/../b")) is Some(normalized) else {
     fail("expected contained fixture paths")
   }
-  assert_eq(root_path.0, "/home/u/OpenSeek/sess")
-  assert_eq(file_path.0, "/home/u/OpenSeek/sess/src/main.mbt")
-  assert_eq(normalized.0, "/home/u/OpenSeek/sess/b")
+  assert_eq(root_path.0, "/home/u/Earthshine/sess")
+  assert_eq(file_path.0, "/home/u/Earthshine/sess/src/main.mbt")
+  assert_eq(normalized.0, "/home/u/Earthshine/sess/b")
   assert_true(contained_path(root, Relative("..")) is None)
   assert_true(contained_path(root, Relative("../sibling")) is None)
   assert_true(contained_path(root, Relative("../../etc/passwd")) is None)
@@ -300,8 +300,8 @@ test "contained_path keeps in-tree relatives and rejects escapes" {
 /// `real_contains` follows the link and rejects it. A real in-tree file passes,
 /// and a path that does not exist has no link to follow so it is trusted.
 async test "real_contains rejects a symlink escaping the boundary" {
-  let root = @fs.tmpdir(prefix="openseek-boundary-")
-  let outside = @fs.tmpdir(prefix="openseek-outside-")
+  let root = @fs.tmpdir(prefix="earthshine-boundary-")
+  let outside = @fs.tmpdir(prefix="earthshine-outside-")
   // A real file inside the boundary, and a symlink inside the boundary that
   // points at a file outside it (the escape the lexical check misses).
   let inside = "\{root}/inside.txt"

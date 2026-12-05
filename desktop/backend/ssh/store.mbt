@@ -1,12 +1,12 @@
 ///|
 fn profile_path() -> String raise {
-  if @env.get_env_var("SEEKMOON_SSH_PROFILES") is Some(path) {
+  if @env.get_env_var("EARTHSHINE_SSH_PROFILES") is Some(path) {
     return path
   }
   guard @home.dir() is Some(home) else {
     raise SshError("Home directory unavailable")
   }
-  home.join(".openseek").join("ssh-profiles.json").to_string()
+  home.join(@product.user_dir_name()).join("ssh-profiles.json").to_string()
 }
 
 ///|

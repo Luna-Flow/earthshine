@@ -175,12 +175,12 @@ fn all_events() -> Array[@protocol.Event] {
     ),
     SessionStarted(
       session="cli-1",
-      session_root=".openseek",
+      session_root=".earthshine",
       workspace_root=Some("/w"),
     ),
     SessionStarted(
       session="cli-1",
-      session_root=".openseek",
+      session_root=".earthshine",
       workspace_root=None,
     ),
     SessionError(error="failed to append user"),
@@ -280,12 +280,12 @@ test "session_started still writes workspace_root as a bare string" {
     wire(
       SessionStarted(
         session="cli-1",
-        session_root=".openseek",
+        session_root=".earthshine",
         workspace_root=Some("/w"),
       ),
     ),
     content=(
-      #|{"event":"session_started","session":"cli-1","session_root":".openseek","workspace_root":"/w"}
+      #|{"event":"session_started","session":"cli-1","session_root":".earthshine","workspace_root":"/w"}
     ),
   )
 }
