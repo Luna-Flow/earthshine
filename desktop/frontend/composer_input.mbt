@@ -103,7 +103,14 @@ fn Model::composer_input(self : Model) -> @composer.Input {
     // progress is live run status that no durable event describes, and the
     // scroller shows only what the record can place. The plan is the mirror
     // image: it is durable, so it stays in the transcript.
-    @composer.SubrunDock(lanes=conv.visible_subruns()),
+    // A lane's step count is a run detail, shown only with the setting on.
+    @composer.SubrunDock(
+      lanes=if self.display.show_run_details {
+        conv.visible_subruns()
+      } else {
+        conv.visible_subruns().map(lane => { ..lane, steps: 0, })
+      },
+    ),
   ]
   // The BYOK reminder: readiness is otherwise folded silently into Send's
   // availability, and the top-bar status is owned by the run state — without

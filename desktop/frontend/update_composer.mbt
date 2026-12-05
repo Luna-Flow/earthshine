@@ -1171,6 +1171,7 @@ fn start_new_turn(
     composer_draft_present: false,
     run: Starting(submission_id~),
     turn: RunState::for_run(conv.durable_frontier()),
+    run_started_ms: Some(@interop.now_ms()),
     reasoning: Some(model.conversation_reasoning(conv)),
   }
   let payload = start_payload(

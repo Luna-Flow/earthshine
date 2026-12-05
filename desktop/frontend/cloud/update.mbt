@@ -1534,7 +1534,12 @@ pub fn update(
           ..conversation.clear_streams(),
           reasoning_frontier: conversation.durable_frontier(),
           notification_answer: None,
-          heartbeat: Some({ stage: @transcript.Working, }),
+          heartbeat: Some({
+            stage: @transcript.Working,
+            step: None,
+            started_ms: None,
+            tokens: 0,
+          }),
           retrying: None,
         }
       } else if event.kind == "task_finished" {

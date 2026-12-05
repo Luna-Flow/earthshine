@@ -247,6 +247,7 @@ fn Model::transcript_input(self : Model) -> @transcript_component.Input {
       project_query="",
       root=None,
       items=@transcript_component.VisibleRow::history(items),
+      show_run_details=self.display.show_run_details,
       run?=conversation.bind(conversation => cloud_transcript_run(conversation)),
       streaming_response=None,
       streaming_identity="idle",
@@ -276,6 +277,7 @@ fn Model::transcript_input(self : Model) -> @transcript_component.Input {
       items=@transcript_component.VisibleRow::history(items),
       older_history=conversation.can_load_older_history(),
       loading_older_history=conversation.history_older_request is Some(_),
+      show_run_details=self.display.show_run_details,
       run?=if self.cloud_archived() {
         None
       } else {
@@ -349,6 +351,7 @@ fn Model::transcript_input(self : Model) -> @transcript_component.Input {
         }
       })
     }),
+    show_run_details=self.display.show_run_details,
     run?=if content.source is Codex {
       self.codex.run_heartbeat()
     } else {
@@ -393,7 +396,11 @@ fn cloud_transcript_run(
   awaiting_answer~ : Bool = false,
 ) -> @transcript.RunHeartbeat? {
   let run = if conversation.sending || conversation.generating {
-    Some(conversation.run_heartbeat().unwrap_or({ stage: Working, }))
+    Some(
+      conversation
+      .run_heartbeat()
+      .unwrap_or({ stage: Working, step: None, started_ms: None, tokens: 0, }),
+    )
   } else {
     None
   }

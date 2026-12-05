@@ -200,11 +200,18 @@ fn settings_section_component(
         },
       )
     SystemSettings =>
-      locale.view3(
+      locale.view5(
         state.map(m => m.app_version),
+        state.map(m => m.developer_mode),
+        state.map(m => m.fps_overlay_enabled),
         state.map(m => m.self_update),
-        (locale, app_version, self_update) => {
-          settings_updates_group(dispatch, locale, app_version, self_update)
+        (locale, app_version, developer_mode, fps_overlay_enabled, self_update) => {
+          @html.fragment([
+            settings_updates_group(dispatch, locale, app_version, self_update),
+            settings_developer_groups(
+              dispatch, locale, developer_mode, fps_overlay_enabled,
+            ),
+          ])
         },
       )
     Connectors =>

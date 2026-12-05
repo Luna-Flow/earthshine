@@ -17,3 +17,8 @@ pub fn icon_plug() -> @html.Html {
 pub fn icon_settings_sliders() -> @html.Html {
   font_glyph("settings")
 }
+
+///|
+pub fn icon_pulse() -> @html.Html {
+  font_glyph("pulse")
+}

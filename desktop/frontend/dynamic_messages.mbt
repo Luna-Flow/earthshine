@@ -1,5 +1,6 @@
 ///|
 priv enum DynamicMessage {
+  DTokens(String)
   DWorktreeArchiveHint(String, String)
   DStorageUnavailable(String)
   DSessionWorkspace(String, String)
@@ -14,6 +15,11 @@ priv enum DynamicMessage {
 ///|
 fn dynamic_text(locale : @i18n.Locale, message : DynamicMessage) -> String {
   match (locale, message) {
+    (English, DTokens(p0)) => "\{p0} tokens"
+    (Spanish, DTokens(p0)) => "\{p0} tokens"
+    (SimplifiedChinese, DTokens(p0)) => "\{p0} 个词元"
+    (TraditionalChinese, DTokens(p0)) => "\{p0} 個詞元"
+    (Japanese, DTokens(p0)) => "\{p0} トークン"
     (English, DWorktreeArchiveHint(p0, p1)) =>
       "\{p0}\nRuns in worktree \{p1}; archiving removes its checkout but keeps committed work for Repair"
     (Spanish, DWorktreeArchiveHint(p0, p1)) =>
