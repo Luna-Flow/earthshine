@@ -1166,3 +1166,43 @@ test "find_quote_normalized_match returns None for no match" {
   assert_eq(@matching.find_quote_normalized_match("abc", "xyz"), None)
   assert_eq(@matching.find_quote_normalized_match("", "x"), None)
 }
+
+///|
+async test "edit keeps CRLF line endings in a CRLF file" {
+  @vfs.with_tmpdir(dir => {
+    let path = "\{dir}/notes.txt"
+    @fs.write_text(path, "a\r\nb\r\nc\r\n", create_mode=CreateOrTruncate)
+    let replaced = run_edit({
+      "path": path,
+      "old_string": "a\nb",
+      "new_string": "x\ny",
+      "start_line": 1,
+    })
+    assert_false(replaced.is_error, msg=replaced.content)
+    assert_eq(@fs.read_text(path), "x\r\ny\r\nc\r\n")
+    let inserted = run_edit({
+      "path": path,
+      "old_string": "",
+      "new_string": "i\nj\n",
+      "start_line": 3,
+    })
+    assert_false(inserted.is_error, msg=inserted.content)
+    assert_eq(@fs.read_text(path), "x\r\ny\r\ni\r\nj\r\nc\r\n")
+  })
+}
+
+///|
+async test "edit leaves LF line endings alone in an LF file" {
+  @vfs.with_tmpdir(dir => {
+    let path = "\{dir}/notes.txt"
+    @fs.write_text(path, "a\nb\n", create_mode=CreateOrTruncate)
+    let replaced = run_edit({
+      "path": path,
+      "old_string": "a\nb",
+      "new_string": "x\ny",
+      "start_line": 1,
+    })
+    assert_false(replaced.is_error, msg=replaced.content)
+    assert_eq(@fs.read_text(path), "x\ny\n")
+  })
+}

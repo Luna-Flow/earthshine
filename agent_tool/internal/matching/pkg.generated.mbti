@@ -2,6 +2,8 @@
 package "moonbitlang/openseek/agent_tool/internal/matching"
 
 // Values
+pub fn adapt_line_endings(String, String) -> String
+
 pub fn find_quote_normalized_match(String, String) -> Int32?
 
 pub fn normalize_content_for_matching(String) -> (String, Array[Int32])

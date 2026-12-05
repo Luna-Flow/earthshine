@@ -30,7 +30,8 @@ pub fn definition(
       #|instead of a large context block; each edit replaces the first matching span in
       #|its range. Matching normalizes CRLF (`\r\n`) to LF and curly/smart quotes to
       #|straight quotes, so old_string with LF matches `\r\n` in the file and straight
-      #|quotes match curly quotes. Make old_string uniquely identify the flagged code — include the
+      #|quotes match curly quotes; in a CRLF file, new_string's line breaks are written
+      #|as `\r\n`. Make old_string uniquely identify the flagged code — include the
       #|receiver, e.g. `args.length()` — so a rename cannot stray onto a same-named call
       #|elsewhere on the line. List all edits for a given file contiguously. To INSERT
       #|instead of replace, set old_string to the empty string: new_string is inserted at
@@ -1332,7 +1333,7 @@ fn validate_edit(
       index,
       start: at,
       end: at,
-      new_string: item.new_string,
+      new_string: @matching.adapt_line_endings(content, item.new_string),
       range,
     })
   }
@@ -1400,7 +1401,7 @@ fn validate_edit(
     index,
     start: orig_start,
     end: orig_end,
-    new_string: item.new_string,
+    new_string: @matching.adapt_line_endings(content, item.new_string),
     range,
   })
 }

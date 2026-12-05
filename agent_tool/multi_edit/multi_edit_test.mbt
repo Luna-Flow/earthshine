@@ -919,3 +919,24 @@ async test "multi_edit caps file context blocks when many edits fail in one batc
     )
   })
 }
+
+///|
+async test "multi_edit keeps CRLF line endings in a CRLF file" {
+  @vfs.with_tmpdir(dir => {
+    let path = "\{dir}/notes.txt"
+    @fs.write_text(path, "a\r\nb\r\nc\r\n", create_mode=CreateOrTruncate)
+    let output = run_multi_edit({
+      "edits": [
+        {
+          "file": path,
+          "old_string": "a\nb",
+          "new_string": "x\ny",
+          "start_line": 1,
+        },
+        { "file": path, "old_string": "", "new_string": "i\n", "start_line": 3 },
+      ],
+    })
+    assert_false(output.is_error, msg=output.content)
+    assert_eq(@fs.read_text(path), "x\r\ny\r\ni\r\nc\r\n")
+  })
+}
