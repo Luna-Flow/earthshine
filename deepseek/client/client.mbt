@@ -216,10 +216,15 @@ pub fn Client::context_window(self : Client) -> Int32 {
 /// `reason` describes the failure. Pre-stream retries (429, 5xx, connect
 /// errors) report through it too, so a consumer can show that the request is
 /// being retried rather than silently waiting.
+///
+/// `on_slot_wait` runs when the request waits for a slot on its endpoint
+/// (see `install_request_slots`), and again whenever why it waits changes.
+/// Waiting is not a retry and spends none of the budget.
 struct StreamHandler {
   on_content_delta : async (String) -> Unit
   on_reasoning_delta : async (String) -> Unit
   on_retry : ((Int32, Int32, String) -> Unit)?
+  on_slot_wait : ((SlotWait) -> Unit)?
 }
 
 ///|
@@ -228,8 +233,9 @@ pub fn StreamHandler::StreamHandler(
   on_content_delta~ : async (String) -> Unit,
   on_reasoning_delta~ : async (String) -> Unit = _ => (),
   on_retry? : (Int32, Int32, String) -> Unit,
+  on_slot_wait? : (SlotWait) -> Unit,
 ) -> StreamHandler {
-  { on_content_delta, on_reasoning_delta, on_retry, }
+  { on_content_delta, on_reasoning_delta, on_retry, on_slot_wait, }
 }
 
 ///|
@@ -408,13 +414,23 @@ pub async fn Client::chat(
   }
   try {
     match stream {
-      None => self.with_retries(() => self.chat_attempt(body), _ => false)
+      None =>
+        self.with_retries(
+          () => self.with_slot(() => self.chat_attempt(body), _ => ()),
+          _ => false,
+        )
       Some(stream) => {
         let progress = RequestProgress()
+        let on_slot_wait = stream.on_slot_wait.unwrap_or(_ => ())
         self.with_retries(
           () => {
-            progress.begin_attempt()
-            self.chat_stream_attempt(body, progress, stream)
+            self.with_slot(
+              () => {
+                progress.begin_attempt()
+                self.chat_stream_attempt(body, progress, stream)
+              },
+              on_slot_wait,
+            )
           },
           error => {
             progress.streamed() &&
