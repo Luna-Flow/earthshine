@@ -363,6 +363,9 @@ async fn run_preset(
   workspace_root~ : String,
 ) -> KindOutcome {
   let (model, thinking, api_url) = @setup.session_agent_settings(matches, None)
+  // What the kind's model is told of its step limit; a wrap-up request from
+  // its launcher lowers the limit through it.
+  let step_budget = @agent.StepBudget()
   let (session_id, append_item, instructions, extra_tools) : (
     String,
     async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
@@ -405,7 +408,7 @@ async fn run_preset(
       // A preset's session is new, so it records the model it runs on with
       // its first append; `echo` appends nothing and records nothing.
       let writer = @setup.SessionWriter(store, id, { model, thinking, }, None)
-      let inbox = if kind.takes_instructions() {
+      let inbox = if kind.reads_inbox() {
         Some(store.inbox_path(id))
       } else {
         None
@@ -416,7 +419,7 @@ async fn run_preset(
       // beside the transcript like the inbox.
       let current : Ref[@agent_session.Session?] = { val: None, }
       let luna = match inbox {
-        Some(_) =>
+        Some(_) if kind.takes_instructions() =>
           Some(
             @luna_tool.Luna::load(
               store.luna_journal_path(id),
@@ -424,7 +427,7 @@ async fn run_preset(
               clock=() => @env.now().reinterpret_as_int64(),
             ),
           )
-        None => None
+        _ => None
       }
       // Receipts of the launcher's messages handed to the turn, with the
       // text the sender wrote: the format summary describes that text, not
@@ -479,6 +482,11 @@ async fn run_preset(
           let launcher = launcher_of(id.value())
           () => {
             let messages = reader.take()
+            if wrap_up_requested(messages, launcher) {
+              ignore(step_budget.wrap_up(grace=@inbox.WrapUpSteps))
+            }
+            // A kind that takes no instructions drops them unread.
+            guard kind.takes_instructions() else { return [] }
             for message in messages {
               posted.set(message.receipt(), message.text)
             }
@@ -503,6 +511,7 @@ async fn run_preset(
     append_item,
     instructions,
     extra_tools,
+    step_budget,
   })
 }
 
@@ -579,9 +588,24 @@ fn launcher_instructions(
   launcher : String?,
 ) -> Array[@agent_runtime.SteerInput] {
   [
-    for message in messages if Some(message.from) == launcher &&
+    for message in messages if message.kind is Instruction &&
+    Some(message.from) == launcher &&
     !message.text.is_blank() => launcher_instruction(message)
   ]
+}
+
+///|
+/// Whether `messages` include a request from `launcher` to wrap up. One
+/// from any other sender is not honoured: only the launcher's task is the
+/// run's to cut short.
+fn wrap_up_requested(
+  messages : Array[@inbox.Message],
+  launcher : String?,
+) -> Bool {
+  launcher is Some(_) &&
+  messages.any(message => {
+    message.kind is WrapUp && Some(message.from) == launcher
+  })
 }
 
 ///|

@@ -78,6 +78,17 @@ async test "subagent starts a child and answers with its job at once" {
   @async.with_task_group(group => {
     let (tool, runtime) = tool_and_runtime(group)
     assert_true(tool.is_concurrent_safe())
+    // The description states each kind's step limit, so a task can be sized.
+    assert_true(
+      tool.description.contains("Step limits by kind") &&
+      tool.description.contains("explore 40, change 40"),
+      msg=tool.description,
+    )
+    // And what happens past the provider's limit, which it cannot know.
+    assert_true(
+      tool.description.contains("retries for up to 10 minutes"),
+      msg=tool.description,
+    )
     let output = call(tool, {
       "kind": "explore",
       "input": { "query": "where is X" },
@@ -160,9 +171,27 @@ async test "subagent bounds every child's step budget by its kind's ceiling" {
           { "kind": "explore", "input": { "query": "q" }, "max_steps": steps }
         None => { "kind": "explore", "input": { "query": "q" } }
       }
-      guard call(tool, arguments).data is Some({ "job_id": String(job_id), .. }) else {
+      let started = call(tool, arguments)
+      guard started.data
+        is Some(
+          { "job_id": String(job_id), "max_steps": Number(limit, ..), .. },
+        ) else {
         fail("expected the child to start")
       }
+      // The caller sees the limit it got, to size the task against.
+      assert_eq(limit, expected.to_double())
+      assert_true(
+        started.content.contains("Step limit: \{expected} steps."),
+        msg=started.content,
+      )
+      assert_true(started.content.contains("of at most 16"))
+      assert_eq(
+        runtime
+        .snapshot(job_id)
+        .bind(job => job.subagent)
+        .bind(info => info.max_steps),
+        Some(expected),
+      )
       for _ in 0..<400 {
         if runtime.snapshot(job_id)
           is Some({ subagent: Some({ outcome: Some(_), .. }), .. }) {
@@ -242,6 +271,26 @@ async test "subagent_send refuses a kind that takes no instructions" {
     assert_true(refused.is_error)
     assert_true(refused.content.contains("takes no instructions"))
     assert_false(refused.content.contains("retry"))
+    // It still takes a request to wrap up, once it has opened its inbox.
+    guard started.data is Some({ "session": String(session), .. }) else {
+      fail("expected the child session")
+    }
+    let early = call(send, { "job_id": job_id, "wrap_up": true })
+    assert_true(early.is_error && early.content.contains("still starting"))
+    let inbox = "\{root}/sessions/\{session}/inbox.jsonl"
+    @inbox.open(inbox)
+    let both = call(send, {
+      "job_id": job_id,
+      "wrap_up": true,
+      "message": "and narrow it",
+    })
+    assert_true(both.is_error && both.content.contains("not both"))
+    let asked = call(send, { "job_id": job_id, "wrap_up": true })
+    assert_false(asked.is_error, msg=asked.content)
+    assert_true(asked.content.contains("at most 3 steps left"))
+    assert_true(
+      @inbox.Reader(inbox).take() is [{ kind: WrapUp, from: "p", .. }],
+    )
     assert_true(runtime.stop(job_id))
   })
 }

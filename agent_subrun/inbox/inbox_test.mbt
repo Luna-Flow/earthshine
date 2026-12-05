@@ -78,14 +78,36 @@ async test "two senders' messages with one id stay two messages" {
   defer @fs.remove(dir, recursive=true)
   let path = "\{dir}/inbox.jsonl"
   @inbox.open(path)
-  let ours : @inbox.Message = { id: "m1", from: "p", text: "from the parent", }
+  let ours : @inbox.Message = {
+    id: "m1",
+    from: "p",
+    kind: Instruction,
+    text: "from the parent",
+  }
   let theirs : @inbox.Message = {
     id: "m1",
     from: "q",
+    kind: Instruction,
     text: "from a stranger",
   }
   assert_true(ours.receipt() != theirs.receipt())
   assert_true(@inbox.post(path, ours))
   assert_true(@inbox.post(path, theirs))
   assert_eq(@inbox.Reader(path).take(), [ours, theirs])
+}
+
+///|
+async test "a wrap-up request keeps its kind through the file" {
+  let dir = @fs.tmpdir(prefix="earthshine-inbox-")
+  defer @fs.remove(dir, recursive=true)
+  let path = "\{dir}/inbox.jsonl"
+  @inbox.open(path)
+  let instruction = @inbox.Message(from="p", text="only src/")
+  let wrap_up = @inbox.Message(from="p", text="", kind=WrapUp)
+  assert_true(@inbox.post(path, instruction))
+  assert_true(@inbox.post(path, wrap_up))
+  let taken = @inbox.Reader(path).take()
+  assert_eq(taken, [instruction, wrap_up])
+  assert_true(taken[0].kind is Instruction && taken[1].kind is WrapUp)
+  assert_true(@fs.read_text(path).contains("\"kind\":\"wrap_up\""))
 }

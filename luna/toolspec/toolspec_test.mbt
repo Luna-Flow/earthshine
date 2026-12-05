@@ -26,7 +26,7 @@ test "the catalogue lints clean" {
 test "the catalogue holds the architecture table" {
   let names = @toolspec.catalogue().map(fn(t) { t.name })
   let expected = [
-    "leave", "rejoin", "send_final_message", "set_schedule", "read_message", "send",
+    "leave", "end_turn", "rejoin", "send_final_message", "set_schedule", "read_message", "send",
     "mute", "unmute", "list_muted", "ask", "log", "search_memory", "read_memory",
     "compact", "write_memory", "set_reminder", "confirm", "hide", "limits", "run",
     "save_evidence", "propose", "report", "decline", "rescope",
@@ -35,13 +35,13 @@ test "the catalogue holds the architecture table" {
 }
 
 ///|
-test "guaranteed tools are marked, and only leave is a control tool" {
+test "guaranteed tools are marked, and only leave and end_turn end the turn" {
   for name in @toolspec.guaranteed_tools {
     assert_true(named(name).guaranteed)
   }
   for t in @toolspec.catalogue() {
     assert_eq(t.guaranteed, @toolspec.guaranteed_tools.contains(t.name))
-    assert_eq(t.control, t.name == "leave")
+    assert_eq(t.control, t.name is ("leave" | "end_turn"))
   }
 }
 

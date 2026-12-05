@@ -1,4 +1,13 @@
 ///|
+/// How long a child the engine launched keeps waiting when its provider
+/// refuses its requests with HTTP 429 (a rate or concurrency limit) before
+/// it fails: its client starts fresh retry budgets after random pauses until
+/// this much time has passed. The provider's own limit is not known to the
+/// engine, so children launched beyond it wait for the requests ahead of
+/// them instead of failing at once.
+pub const ChildRateLimitWaitMs : Int32 = 600_000
+
+///|
 /// How a sub-run ended. External cancellation of the CALLER is deliberately
 /// not a terminal: it re-raises out of `run_subrun` (tearing the child down
 /// on the way) so structured concurrency sees it, per the engine-wide rule

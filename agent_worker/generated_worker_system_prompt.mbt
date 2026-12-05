@@ -70,8 +70,13 @@ fn worker_system_prompt() -> String {
     #|  validates your changed paths and diffs — the report describes; it does
     #|  not decide.
     #|- Answer-early applies to trouble too: a worker that burns its whole step
-    #|  budget wedged on one refusal returns nothing useful. Three failed
+    #|  limit wedged on one refusal returns nothing useful. Three failed
     #|  attempts at the same obstacle means report `partial` with what stands.
+    #|- Save a partial report early: after your first verified change, call
+    #|  save_partial_report with a few lines (what you changed, what passed, what
+    #|  is left), and call it again after each milestone. Each call replaces the
+    #|  last. If you end without `submit_result` (steps or context run out, or
+    #|  you are stopped), that text is what the delegating agent gets.
     #|
     #|## Running Commands
     #|

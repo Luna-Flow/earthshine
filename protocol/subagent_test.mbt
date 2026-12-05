@@ -5,6 +5,7 @@ fn ended_subagent() -> @openseek_protocol.SubagentInfo {
     label: "scout: callers",
     session: "parent-sr-3",
     launch: Script(program="p-1", call=4),
+    max_steps: Some(300),
     outcome: Some(Captured),
     usage: Some(
       Known(
@@ -17,6 +18,7 @@ fn ended_subagent() -> @openseek_protocol.SubagentInfo {
       ),
     ),
     report: Some(Stored),
+    partial: None,
     workspace: InPlace,
   }
 }
@@ -181,4 +183,52 @@ test "a worker's directory roundtrips" {
       ..
     },
   )
+}
+
+///|
+test "a subagent's partial account roundtrips, and needs some text" {
+  let partials : Array[@openseek_protocol.SubagentPartial] = [
+    {
+      saved: Some("found the caller in a.mbt:3"),
+      last_message: None,
+      truncated: false,
+    },
+    { saved: None, last_message: Some("still reading b.mbt"), truncated: true, },
+    {
+      saved: Some("draft"),
+      last_message: Some("last words"),
+      truncated: false,
+    },
+  ]
+  for partial in partials {
+    let info = {
+      ..ended_subagent(),
+      outcome: Some(MaxSteps),
+      report: None,
+      partial: Some(partial),
+    }
+    let decoded : @openseek_protocol.SubagentInfo = @json.from_json(
+      info.to_json(),
+    )
+    assert_eq(decoded, info)
+  }
+  // A record without one, as an older engine wrote it, still reads.
+  assert_true(ended_subagent().to_json() is { "partial"? : None, .. })
+  let empty : @openseek_protocol.SubagentPartial? = Some(
+    @json.from_json({ "truncated": false }),
+  ) catch {
+    _ => None
+  }
+  assert_true(empty is None)
+}
+
+///|
+test "a subagent's step limit is optional on the wire" {
+  assert_true(ended_subagent().to_json() is { "max_steps": 300, .. })
+  let older = { ..ended_subagent(), max_steps: None, }
+  assert_true(older.to_json() is { "max_steps"? : None, .. })
+  let decoded : @openseek_protocol.SubagentInfo = @json.from_json(
+    older.to_json(),
+  )
+  assert_eq(decoded, older)
 }

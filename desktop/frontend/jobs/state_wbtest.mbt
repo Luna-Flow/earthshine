@@ -501,9 +501,11 @@ fn subagent_job(
       label: "find the parser",
       session: "parent-sr-3",
       launch: Direct,
+      max_steps: None,
       outcome,
       usage,
       report: None,
+      partial: None,
       workspace: InPlace,
     }),
   }

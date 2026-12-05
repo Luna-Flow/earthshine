@@ -87,6 +87,7 @@ test "an instruction is framed as the launcher's and tagged with its receipt" {
   let message : @inbox.Message = {
     id: "m1",
     from: "desktop-7",
+    kind: Instruction,
     text: "Only production callers.",
   }
   guard launcher_instruction(message)
@@ -104,10 +105,15 @@ test "an instruction is framed as the launcher's and tagged with its receipt" {
 /// arriving while a scout submits discards its report.
 test "only the launcher's messages with something to say are presented" {
   let messages : Array[@inbox.Message] = [
-    { id: "m1", from: "p", text: "Skip the tests.", },
-    { id: "m2", from: "p", text: "  \n ", },
-    { id: "m3", from: "q", text: "From another conversation.", },
-    { id: "m4", from: "p-sr-2", text: "From a sibling.", },
+    { id: "m1", from: "p", kind: Instruction, text: "Skip the tests.", },
+    { id: "m2", from: "p", kind: Instruction, text: "  \n ", },
+    {
+      id: "m3",
+      from: "q",
+      kind: Instruction,
+      text: "From another conversation.",
+    },
+    { id: "m4", from: "p-sr-2", kind: Instruction, text: "From a sibling.", },
   ]
   guard launcher_instructions(messages, Some("p"))
     is [Prompt(_, submission_id=Some("m1@p"))] else {
@@ -115,4 +121,40 @@ test "only the launcher's messages with something to say are presented" {
   }
   // A run that is nobody's child presents nothing at all.
   assert_true(launcher_instructions(messages, None) is [])
+}
+
+///|
+/// Every kind the `subagent` tool starts reads its inbox, for a wrap-up
+/// request at least; only a scout takes instructions from it.
+test "the kinds a launcher starts read a wrap-up request" {
+  for kind in [Kind::Explore, Review, Worker] {
+    assert_true(kind.reads_inbox())
+  }
+  for kind in [Kind::Approval, PatternRepair, Echo] {
+    assert_false(kind.reads_inbox())
+  }
+}
+
+///|
+test "only the launcher's wrap-up request is honoured, and it is no instruction" {
+  let messages : Array[@inbox.Message] = [
+    { id: "m1", from: "q", kind: WrapUp, text: "", },
+    { id: "m2", from: "p", kind: Instruction, text: "Skip the tests.", },
+  ]
+  assert_false(wrap_up_requested(messages, Some("p")))
+  let asked = [..messages, { id: "m3", from: "p", kind: WrapUp, text: "", }]
+  assert_true(wrap_up_requested(asked, Some("p")))
+  assert_false(wrap_up_requested(asked, None))
+  // A wrap-up is not presented as an instruction.
+  guard launcher_instructions(asked, Some("p"))
+    is [Prompt(_, submission_id=Some("m2@p"))] else {
+    fail("only the instruction is presented")
+  }
+}
+
+///|
+test "only a launched child waits out its provider's rate limits" {
+  assert_eq(rate_limit_wait(Managed), Some(@agent_subrun.ChildRateLimitWaitMs))
+  assert_eq(rate_limit_wait(Text), None)
+  assert_eq(rate_limit_wait(Batch), None)
 }

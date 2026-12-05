@@ -364,3 +364,90 @@ async test "chat does not retry an unparseable endpoint URL" {
   assert_eq(retries.val, 0)
   assert_true(message.contains("cannot be retried automatically"))
 }
+
+///|
+/// A client told it may wait out a rate or concurrency limit starts fresh
+/// retry budgets after a pause instead of failing at the end of the first.
+async test "chat waits out HTTP 429 past its retry budget when allowed" {
+  @async.with_task_group() <| group => {
+    guard flaky_server(group, failures=5, status=429) is Some((url, hits)) else {
+      return
+    }
+    let client = @client.Client(
+      api_key="test-key",
+      api_url=url,
+      retry_attempts=2,
+      retry_backoff_ms=1,
+      rate_limit_wait_ms=60_000,
+    )
+    let response = client.chat([ChatMessage(User, content=[Text("hello")])])
+    assert_eq(response.content, "ok")
+    assert_eq(hits.val, 6)
+  }
+}
+
+///|
+/// Patience covers only 429: other failures end with the budget, as before,
+/// and a client with no patience gives up on 429 at its budget too.
+async test "chat waits out only 429, and only when allowed" {
+  @async.with_task_group() <| group => {
+    guard flaky_server(group, failures=99, status=503) is Some((url, hits)) else {
+      return
+    }
+    let client = @client.Client(
+      api_key="test-key",
+      api_url=url,
+      retry_attempts=2,
+      retry_backoff_ms=1,
+      rate_limit_wait_ms=60_000,
+    )
+    let failed = try {
+      ignore(client.chat([ChatMessage(User, content=[Text("hello")])]))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(failed)
+    assert_eq(hits.val, 2)
+  }
+  @async.with_task_group() <| group => {
+    guard flaky_server(group, failures=99, status=429) is Some((url, hits)) else {
+      return
+    }
+    let client = retry_client(url, attempts=2)
+    let failed = try {
+      ignore(client.chat([ChatMessage(User, content=[Text("hello")])]))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(failed)
+    assert_eq(hits.val, 2)
+  }
+}
+
+///|
+/// Once the wait has run out, the budget then running is the last.
+async test "chat gives up on 429 once its wait has run out" {
+  @async.with_task_group() <| group => {
+    guard flaky_server(group, failures=99, status=429) is Some((url, hits)) else {
+      return
+    }
+    let client = @client.Client(
+      api_key="test-key",
+      api_url=url,
+      retry_attempts=2,
+      retry_backoff_ms=1,
+      rate_limit_wait_ms=1,
+    )
+    let failed = try {
+      ignore(client.chat([ChatMessage(User, content=[Text("hello")])]))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(failed)
+    // One budget, then one more started inside the wait, then no more.
+    assert_true(hits.val >= 2 && hits.val <= 4, msg="\{hits.val}")
+  }
+}

@@ -7,6 +7,7 @@ import {
   "moonbitlang/async/io",
   "moonbitlang/async/os_error",
   "moonbitlang/core/env",
+  "moonbitlang/core/random",
   "moonbitlang/core/json",
   "moonbitlang/core/debug",
 }

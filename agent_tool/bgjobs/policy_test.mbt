@@ -22,9 +22,11 @@ fn subagent_info(
     label: "scout",
     session: "p-sr-1",
     launch: Direct,
+    max_steps: None,
     outcome,
     usage: None,
     report: None,
+    partial: None,
     workspace: InPlace,
   }
 }

@@ -19,15 +19,24 @@ pub let plan_reminder_after_steps : Int32
 
 pub async fn run(api_key~ : String, model~ : @deepseek.Model, task~ : String, system_prompt_text~ : String, max_steps? : Int32, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, workspace_root? : String) -> Unit
 
-pub async fn run_turn_in_scope(runtime~ : @agent_runtime.AgentRuntime, scope~ : @agent_runtime.AgentTaskScope, api_key~ : String, model~ : @deepseek.Model, session~ : @agent_session.Session, content~ : @openseek_protocol.Content, submission_id? : String, append_item~ : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session, max_steps? : Int32, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, tools? : @agent_tool.Tools, question_inputs? : @set.Set[String], on_goal_met? : async (String, @agent_session.GoalBaseline?) -> String?) -> @agent_session.Session
+pub async fn run_turn_in_scope(runtime~ : @agent_runtime.AgentRuntime, scope~ : @agent_runtime.AgentTaskScope, api_key~ : String, model~ : @deepseek.Model, session~ : @agent_session.Session, content~ : @openseek_protocol.Content, submission_id? : String, append_item~ : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session, max_steps? : Int32, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, tools? : @agent_tool.Tools, question_inputs? : @set.Set[String], on_goal_met? : async (String, @agent_session.GoalBaseline?) -> String?, step_budget? : StepBudget, rate_limit_wait_ms? : Int32) -> @agent_session.Session
 
 pub async fn run_turn_with_append(api_key~ : String, model~ : @deepseek.Model, session~ : @agent_session.Session, task~ : String, append_item~ : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session, max_steps? : Int32, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, workspace_root? : String, approval? : @agent_runtime.ApprovalChannel) -> @agent_session.Session
+
+pub fn step_notice(Int32, Int32) -> String?
 
 pub let unbounded_max_steps : Int32
 
 // Errors
 
 // Types and methods
+pub struct StepBudget {
+  // private fields
+}
+pub fn StepBudget::StepBudget() -> Self
+pub fn StepBudget::limit(Self, Int32) -> Int32
+pub fn StepBudget::reached(Self) -> Int32
+pub fn StepBudget::wrap_up(Self, grace~ : Int32) -> Int32
 
 // Type aliases
 

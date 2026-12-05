@@ -77,6 +77,7 @@ pub(all) enum LunaEvent {
   Unmuted(at~ : Double)
   MutedListed(at~ : Double, ids~ : Array[String])
   Logged(at~ : Double, text~ : String)
+  EndedTurn(at~ : Double)
   Suspended(at~ : Double, reason~ : @vocab.SuspendReason)
   Resumed(at~ : Double)
   ModelUsed(at~ : Double, endpoint~ : String, model~ : String)

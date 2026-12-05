@@ -41,9 +41,14 @@ fn explore_system_prompt() -> String {
     #|  outside the lab stays read-only.
     #|- Answer EARLY: the moment your instruments settle the question,
     #|  submit — do not keep surveying for completeness the caller never
-    #|  asked for. Your step budget is bounded; a scout that dies at its
-    #|  ceiling mid-survey returns NOTHING, which is strictly worse than
-    #|  the partial answer it already had.
+    #|  asked for. Your step limit is bounded; notices tell you how many
+    #|  steps remain.
+    #|- Save a partial report early: once you have a first finding, call
+    #|  save_partial_report with a few lines (findings with file:line, what is
+    #|  still open), and call it again as you learn more. Each call replaces the
+    #|  last. If you end without submitting (steps or context run out, or you are
+    #|  stopped), that text is what the caller gets; without it the caller gets
+    #|  only your last message.
     #|- Prefer a precise partial answer over a padded complete-looking one.
     #|  What you could not determine goes in `unresolved` — stated ignorance
     #|  beats a fabricated claim.

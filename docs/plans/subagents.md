@@ -443,6 +443,40 @@ old generations from model tools.
   its path, with a button to copy it. The job record's state is final, since
   the engine tracks the worktree no further after the hand-off, so no live
   overlay or extra command is needed.
+- Partial reports: a child that ends without a report (out of steps, out of
+  context, stopped, no report) still hands over what it found. Its record
+  gets `partial: {saved?, last_message?, truncated}`, read from its
+  transcript when it ends: the text of its last `save_partial_report` call
+  (a tool explore and worker children have, which ends nothing) and its last
+  non-blank assistant text, each cut to 4,000 characters. The outcome still
+  says it did not report. `job_output`, `job_wait` and the end notice show it.
+- Step visibility: a kind's turn runs with a `StepBudget`, so its model is
+  told its step limit at its first step and how many steps remain at half of
+  a limit of 40 or more, at 10, at 3 and at its last step (runtime notices).
+  The record gets `max_steps`, the limit the child was started with; the
+  start response states it and how many subagents are running of the
+  session's maximum, the tool description lists each kind's limit, and
+  `job_output` on a running child shows the steps taken, counted from its
+  transcript.
+- Wrap-up: `subagent_send(job_id, wrap_up=true)` asks a running subagent of
+  any kind to finish now. The launcher posts a `wrap_up` message to the
+  child's inbox, which explore, review and worker children all open (review
+  and worker drop instructions they find there unread). At its next step
+  boundary the child's `StepBudget` lowers its limit to at most 3 steps
+  counting the current one (never raising it), and the model is told to
+  submit its report with what it has. A child that still ends without one
+  hands over its partial report as above.
+- Rate and concurrency limits: a child launched by the engine (`run
+  --cancel-on-stdin-eof`) runs its model client with a 10-minute wait for
+  HTTP 429. When a retry budget (5 tries by default) ends in 429, the client
+  pauses for a random 10 to 60 s (20 to 120 times the retry backoff) and
+  starts a fresh budget, until a budget ends after the wait has passed.
+  Children started beyond the provider's limit wait for the requests ahead
+  of them instead of failing at launch. The provider's limit is not known to
+  the engine; the `subagent` description says so and states the wait, and
+  the start response gives the session's running count and maximum (16).
+  Other failures, and runs not launched by the engine, keep the retry
+  budget as before.
 
 ## Integrated testing
 

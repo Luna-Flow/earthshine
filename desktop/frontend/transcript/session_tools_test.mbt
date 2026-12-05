@@ -23,8 +23,8 @@ test "a stored session hides the hidden message tools and keeps the rest" {
 test "the live stream drops results of the hidden message tools" {
   for
     name in [
-      "read_message", "mute", "unmute", "list_muted", "write_memory", "search_memory",
-      "read_memory", "set_reminder", "set_schedule",
+      "read_message", "mute", "unmute", "list_muted", "end_turn", "write_memory",
+      "search_memory", "read_memory", "set_reminder", "set_schedule",
       // Names stored before the glossary rename.
        "open", "block", "unblock", "announce_held", "remember", "recall", "remind_me",
     ] {
@@ -183,4 +183,19 @@ test "leave and come_back calls stored before the rename keep their notices" {
     presence_call("come_back", "{}", back).presence_notice(),
     Some(@transcript.SessionRejoined),
   )
+}
+
+///|
+test "a turn ended with end_turn leaves only the person's message" {
+  let events =
+    #|{"sequence":1,"item":{"kind":"user","payload":{"content":"just listening"}}},
+    #|{"sequence":2,"item":{"kind":"assistant","payload":{"content":"","tool_calls":[{"id":"e","name":"end_turn","arguments":"{}"}]}}},
+    #|{"sequence":3,"item":{"kind":"tool_result","payload":{"tool_call_id":"e","tool_name":"end_turn","content":"finished: ","is_error":false}}},
+    #|{"sequence":4,"item":{"kind":"terminal","payload":{"kind":"finished","message":""}}}
+  let items = transcript_from_session(session_reply(events))
+  // Only the person's message and the turn's boundary remain: no reply, no
+  // tool row, no error.
+  inspect(items.length(), content="2")
+  assert_true(items[0].kind is @transcript.User(..))
+  assert_true(items[1].kind is @transcript.TurnEnd)
 }

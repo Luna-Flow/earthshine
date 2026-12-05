@@ -52,11 +52,21 @@ async fn AgentLoop::wait_for_jobs(
       match jobs.snapshot(id) {
         // An ended subagent says what it achieved: its process can exit 0
         // without a report.
-        Some({ subagent: Some({ outcome: Some(outcome), workspace, .. }), .. }) => {
+        Some(
+          {
+            subagent: Some({ outcome: Some(outcome), workspace, partial, .. }),
+            ..
+          },
+        ) => {
           let change = @agent_subagent.brief_workspace(workspace).map_or("", change => {
             "; \{change}"
           })
-          "\{id} \{@agent_subagent.describe_outcome(outcome)}\{change}"
+          let partial = if partial is Some(_) {
+            "; it left what it found so far"
+          } else {
+            ""
+          }
+          "\{id} \{@agent_subagent.describe_outcome(outcome)}\{partial}\{change}"
         }
         Some(job) => {
           let status = match job.status {

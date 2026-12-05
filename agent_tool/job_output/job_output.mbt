@@ -6,9 +6,13 @@
 /// `subagent_report` reads the report a subagent job captured, by its child
 /// session; a subagent job is answered with its outcome and report rather
 /// than its log.
+///
+/// `subagent_steps` counts the steps a running subagent has taken, by its
+/// child session, so its output can say how far into its step limit it is.
 pub fn definition(
   bg_runtime : @bgjobs.BgJobRuntime,
   subagent_report? : (String) -> Json?,
+  subagent_steps? : async (String) -> Int32?,
 ) -> @agent_tool.AgentToolDefinition {
   AgentToolDefinition(
     name="job_output",
@@ -41,7 +45,9 @@ pub fn definition(
       },
       "required": ["job_id"],
     }),
-    execute=Async(arguments => execute(bg_runtime, arguments, subagent_report~)),
+    execute=Async(arguments => {
+      execute(bg_runtime, arguments, subagent_report~, subagent_steps~)
+    }),
   )
 }
 
@@ -50,6 +56,7 @@ async fn execute(
   bg_runtime : @bgjobs.BgJobRuntime,
   arguments : Json,
   subagent_report~ : ((String) -> Json?)?,
+  subagent_steps~ : (async (String) -> Int32?)?,
 ) -> @agent_tool.ToolAction {
   let input = @decode.decode(arguments) catch {
     error => {
@@ -59,7 +66,17 @@ async fn execute(
   }
   let job_id = input.job_id
   if bg_runtime.snapshot(job_id) is Some({ subagent: Some(info), status, .. }) {
-    return subagent_output(job_id, info, status is Running, subagent_report)
+    let taken = match (info.outcome, subagent_steps) {
+      (None, Some(count)) => count(info.session)
+      _ => None
+    }
+    return subagent_output(
+      job_id,
+      info,
+      status is Running,
+      subagent_report,
+      steps_taken?=taken,
+    )
   }
   guard bg_runtime.snapshot(job_id) is Some(initial) else {
     return @agent_tool.respond(
@@ -279,6 +296,7 @@ fn subagent_output(
   info : @protocol.SubagentInfo,
   running : Bool,
   subagent_report : ((String) -> Json?)?,
+  steps_taken? : Int32,
 ) -> @agent_tool.ToolAction {
   let content = StringBuilder()
   content.write_string(
@@ -290,11 +308,21 @@ fn subagent_output(
       content.write_string(
         "\{state}: wait with job_wait (job_ids=[\"\{job_id}\"]), or stop it with job_stop.\n",
       )
+      match (steps_taken, info.max_steps) {
+        (Some(taken), Some(limit)) =>
+          content.write_string("steps: \{taken} of its limit of \{limit}\n")
+        (Some(taken), None) => content.write_string("steps: \{taken}\n")
+        (None, Some(limit)) => content.write_string("step limit: \{limit}\n")
+        (None, None) => ()
+      }
     }
     Some(outcome) =>
       content.write_string(
         "ended: \{@agent_subagent.describe_outcome(outcome)}\n",
       )
+  }
+  if info.partial is Some(partial) {
+    content.write_string(@agent_subagent.describe_partial(partial))
   }
   match info.usage {
     Some(Known(steps~, prompt_tokens~, completion_tokens~, ..)) => {
