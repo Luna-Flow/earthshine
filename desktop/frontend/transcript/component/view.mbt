@@ -122,6 +122,8 @@ fn assistant_view(
         class="activity-work",
         tool_run_views(
           locale~,
+          on_open~,
+          assistant_name~,
           calls,
           sequence?,
           subrun?,
@@ -207,6 +209,8 @@ fn notice_view(
 /// keeps its request beside its own result instead of implying concurrency.
 fn tool_run_views(
   locale~ : @i18n.Locale = English,
+  on_open~ : (String) -> @cmd.Cmd,
+  assistant_name~ : String,
   calls : Array[@transcript.ToolCall],
   sequence? : Int32,
   subrun? : SubrunLink,
@@ -224,10 +228,20 @@ fn tool_run_views(
     }
   }
   let burst = calls.length() > 1 && calls.all(call => call.arguments is Some(_))
+  // A message the session sent reads as its message, in place of its call.
+  let sent = (call : @transcript.ToolCall) => {
+    call
+    .sent_message()
+    .map(text => sent_message_view(locale~, text, on_open, assistant_name))
+  }
   if burst {
     for index, call in calls {
       if card(call) is Some(html) {
         rows[tool_run_row_key(call, index, "request-card")] = html
+        continue
+      }
+      if sent(call) is Some(html) {
+        rows[tool_run_row_key(call, index, "sent")] = html
         continue
       }
       if call.presence_notice() is Some(notice) {
@@ -249,6 +263,7 @@ fn tool_run_views(
     for index, call in calls {
       if call.presence_notice() is None &&
         card(call) is None &&
+        call.sent_message() is None &&
         tool_result_row_is_visible(call) {
         rows[tool_run_row_key(call, index, "result")] = tool_result_view(
           locale~,
@@ -262,6 +277,10 @@ fn tool_run_views(
     for index, call in calls {
       if card(call) is Some(html) {
         rows[tool_run_row_key(call, index, "request-card")] = html
+        continue
+      }
+      if sent(call) is Some(html) {
+        rows[tool_run_row_key(call, index, "sent")] = html
         continue
       }
       if call.presence_notice() is Some(notice) {
@@ -292,6 +311,32 @@ fn tool_run_views(
     }
   }
   rows
+}
+
+///|
+/// A message the session sent with `send`: a message bubble from the
+/// session, as its replies are, under a line saying it was sent as a message,
+/// so it reads the same inside a scheduled turn, whose words are otherwise no
+/// reply.
+fn sent_message_view(
+  locale~ : @i18n.Locale = English,
+  text : String,
+  on_open : (String) -> @cmd.Cmd,
+  assistant_name : String,
+) -> @html.Html {
+  @html.div(class="sent-message", [
+    @html.div(class="activity-heading", [
+      @html.span(class="sent-message-label", ui(locale, SentMessageLabel)),
+    ]),
+    assistant_message_view(
+      locale~,
+      text,
+      on_open,
+      assistant_name,
+      is_danger=false,
+      show_actions=true,
+    ),
+  ])
 }
 
 ///|

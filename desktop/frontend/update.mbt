@@ -3708,6 +3708,12 @@ fn update_msg(
       } else {
         model.conversation_by_run(Local, run_id)
       }
+      // A sent message's notification carries its session id instead.
+      let conv = if conv is Some(conv) {
+        Some(conv)
+      } else {
+        model.find_conversation(Local, run_id)
+      }
       if conv is Some(conv) {
         update_msg(dispatch, OpenSession(conv.device, conv.session_id), {
           ..model,
@@ -6732,15 +6738,33 @@ fn update_device_msg(
               // carried it. Re-broadcasts are safe by construction.
               (@cmd.none, model)
             } else if sequence == conv.watermark + 1 {
-              let (changed, next) = conv.apply_commit(sequence, item, ts?)
-              (
-                if changed {
-                  @cmd.none
-                } else {
-                  @cmd.none
-                },
-                model.replace_conversation({ ..next, watermark: sequence, }),
-              )
+              let (_, next) = conv.apply_commit(sequence, item, ts?)
+              let next = { ..next, watermark: sequence, }
+              // A message the session sent its person is news as a finished
+              // turn is: unread until its transcript is seen, and a system
+              // notification on the embedded desktop page. In a scheduled
+              // turn it is the only news there is, since no run reaches the
+              // wire. Each commit is applied once here, so none notifies twice.
+              match sent_message_commit(next.messages, item) {
+                Some(text) => {
+                  let next = if model.conversation_is_visible(channel, session) {
+                    next
+                  } else {
+                    { ..next, unseen_finish: true, }
+                  }
+                  (
+                    if channel is Local {
+                      SentMessageSystemNotification::{ payload: session, text, }.command(
+                        locale=model.locale,
+                      )
+                    } else {
+                      @cmd.none
+                    },
+                    model.replace_conversation(next),
+                  )
+                }
+                None => (@cmd.none, model.replace_conversation(next))
+              }
             } else {
               // A gap: this client missed a broadcast (kicked as a slow
               // subscriber, a host restart, an external writer). The record
@@ -9634,6 +9658,64 @@ test "a background finish marks its conversation until it is opened" {
     fail("conversation missing after activate")
   }
   inspect(seen.unseen_finish, content="false")
+}
+
+///|
+test "a message a background session sent marks it unread and its notice opens it" {
+  let dispatch = test_dispatch()
+  fn commit(sequence : Int32, item : @protocol.SessionItem) -> DeviceMsg {
+    SessionCommitted(
+      session="desktop-bg",
+      sequence~,
+      ts=None,
+      item~,
+      session_root=@interop.ChannelId::Local.test_store_root(),
+    )
+  }
+  let call = @protocol.SessionItem::Assistant(@protocol.SessionAssistantMessage::{
+    content: "",
+    tool_calls: Some([
+      @protocol.SessionToolCall::{
+        id: "s1",
+        name: "send",
+        arguments: "{\"text\":\"The nightly job failed.\"}",
+      },
+    ]),
+    reasoning_content: None,
+    is_replay: None,
+  })
+  let result = (is_error : Bool) => {
+    @protocol.SessionItem::ToolResult(@protocol.SessionToolResult::{
+      tool_call_id: "s1",
+      tool_name: "send",
+      content: Content([
+        Text("Sent to the person you work with.\nThe nightly job failed."),
+      ]),
+      is_error,
+      brief: Some("sent"),
+      data: None,
+    })
+  }
+  let (_, called) = update_dev(dispatch, commit(1, call), test_model())
+  // A refused send sent nothing, and is no news.
+  let (_, refused) = update_dev(dispatch, commit(2, result(true)), called)
+  guard refused.find_conversation(Local, "desktop-bg") is Some(conv) else {
+    fail("commit did not materialize its conversation")
+  }
+  inspect(conv.unseen_finish, content="false")
+  let (_, sent) = update_dev(dispatch, commit(2, result(false)), called)
+  guard sent.find_conversation(Local, "desktop-bg") is Some(conv) else {
+    fail("conversation missing")
+  }
+  inspect(conv.unseen_finish, content="true")
+  inspect(sent.notification_badge_count(), content="1")
+  // The system notification carries the session id; a click opens it.
+  let (_, opened) = update(
+    dispatch,
+    NotificationClicked(run_id="desktop-bg"),
+    sent,
+  )
+  assert_eq(opened.active_session, "desktop-bg")
 }
 
 ///|

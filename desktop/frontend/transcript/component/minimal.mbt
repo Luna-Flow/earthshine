@@ -161,6 +161,8 @@ priv enum MinimalContent {
   )
   Activity(Array[MinimalActivity], live_run~ : @transcript.RunHeartbeat?)
   Note(text~ : String, error~ : Bool)
+  /// A message the session sent with `send`, as its message.
+  Sent(text~ : String, assistant~ : String)
   /// A request the session raised, as its card.
   Request(RequestView)
   ContextSummary(String)
@@ -196,6 +198,9 @@ priv enum MinimalSection {
   // A context checkpoint is independently expandable, regardless of whether
   // its producer records it before or after the turn's terminal guidance.
   Checkpoint(MinimalPart)
+  // A message the session sent reached the person: it stays when the final
+  // answer retires the process around it.
+  Sent(MinimalPart)
 }
 
 ///|
@@ -283,7 +288,7 @@ fn MinimalStream::finish(
   let last_section = self.sections.length() - 1
   for section_index, section in self.sections {
     match section {
-      Checkpoint(part) => self.push_block(part)
+      Checkpoint(part) | Sent(part) => self.push_block(part)
       User(row~, anchor~, edit~) =>
         self.blocks.push({
           stream: self.stream,
@@ -340,6 +345,17 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
   let mut scheduled_turn = false
   for index, row in self.items {
     if scheduled_turn {
+      // What it sent the person is a message, and shows as one.
+      if row.item.kind is Assistant(calls~, ..) {
+        for call_index, call in calls {
+          if call.sent_message() is Some(text) {
+            builder.push_terminal(
+              "sent\u{0}\{row.identity}\u{0}\{call_index}",
+              Sent(text~, assistant~),
+            )
+          }
+        }
+      }
       match row.item.kind {
         User(..) => scheduled_turn = false
         // A final answer marks its response finished in place.
@@ -419,6 +435,21 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
               "request\u{0}\{identity}\u{0}\{call_index}",
               Request(view),
             )
+            continue
+          }
+          // A message the session sent reads as its message, and stays
+          // when the turn's answer retires the process around it.
+          if call.sent_message() is Some(text) {
+            if !activity.is_empty() {
+              builder.push_activity(activity)
+              activity = []
+            }
+            builder.flush_parts()
+            let sent_id = "sent\u{0}\{identity}\u{0}\{call_index}"
+            builder.sections.push(
+              Sent({ identity: sent_id, content: Sent(text~, assistant~), }),
+            )
+            builder.activity_boundary = Some(sent_id)
             continue
           }
           // A session leaving or coming back is a notice in the work log's
@@ -766,6 +797,8 @@ fn MinimalContent::render(
         fork?=fork.map(value => value.render(locale~, actions.fork)),
         streaming=live,
       )
+    Sent(text~, assistant~) =>
+      sent_message_view(locale~, text, path => (actions.open)(path), assistant)
     Request(view) =>
       request_card_view(locale~, view, (id, answer) => {
         (actions.answer_request)((id, answer))

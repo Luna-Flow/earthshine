@@ -52,6 +52,7 @@ priv enum UiMessage {
   SessionRejoined
   ScheduledTurnLabel
   ScheduledTurnTaken
+  SentMessageLabel
 }
 
 ///|
@@ -334,6 +335,11 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
       "工作階段有過一個屬於自己時間的定時回合，可在詳細視圖中查看。"
     (Japanese, ScheduledTurnTaken) =>
       "セッションは自分の時間の定期ターンを過ごしました。詳細ビューで確認できます。"
+    (English, SentMessageLabel) => "Sent as a message"
+    (Spanish, SentMessageLabel) => "Enviado como mensaje"
+    (SimplifiedChinese, SentMessageLabel) => "以消息发送"
+    (TraditionalChinese, SentMessageLabel) => "以訊息傳送"
+    (Japanese, SentMessageLabel) => "メッセージとして送信"
     (English, ShellTruncated) => "Output truncated"
     (Spanish, ShellTruncated) => "Salida truncada"
     (SimplifiedChinese, ShellTruncated) => "输出已截断"
