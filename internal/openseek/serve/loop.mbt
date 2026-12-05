@@ -590,10 +590,13 @@ async fn run_serve(
           @emit.emit(AgentAborted(reason="interrupted"))
           ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
         }
-        // Nobody can wake a session that left with its door closed: the
-        // message is stored as an envelope with its plain description, and
-        // the turn ends without asking the model anything.
-        if luna is Some(luna) && luna.view().presence() is Left(Closed) {
+        // Nobody can wake a session that left with its door closed, or one
+        // that blocks its counterpart: the message is stored as an envelope
+        // (held while blocking), and the turn ends without asking the model
+        // anything. Asking would send a history that ends on its own last
+        // answer, since a held envelope projects to nothing.
+        if luna is Some(luna) &&
+          (luna.view().presence() is Left(Closed) || luna.view().blocked()) {
           let _ = append_session_item(
             User(UserMessage(content, submission_id?)),
           )

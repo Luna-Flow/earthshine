@@ -43,16 +43,16 @@ fn Luna::now(self : Luna) -> Double {
 ///|
 /// How a counterpart's message is delivered when it is appended as event
 /// `sequence`. A message sent with "send now" stops the turn and is read at
-/// once, unless the session has left: then it is an envelope like any other.
-/// Every other message arrives as an envelope, held while the session blocks
-/// its counterpart.
+/// once, unless the session has left or blocks its counterpart: then it is an
+/// envelope like any other. Every other message arrives as an envelope, held
+/// while the session blocks its counterpart.
 pub fn Luna::delivery(
   self : Luna,
   content : @agent_session.Content,
   sequence~ : Int32,
   urgent~ : Bool,
 ) -> @agent_session.Delivery {
-  if urgent && self.view.presence is Present {
+  if urgent && self.view.presence is Present && !self.view.blocked {
     Interrupt
   } else {
     Envelope(

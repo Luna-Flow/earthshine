@@ -121,6 +121,23 @@ pub(all) suberror JournalUnreadable {
 
 ///|
 /// Append one entry. The journal has one writer, the session's engine.
+///
+/// A write cut off by a crash leaves a torn last line, which `read_journal`
+/// skips only while it is last. Before appending, the file is cut back to its
+/// last complete line, so the torn bytes never run into the next entry and
+/// make the whole journal unreadable.
 pub async fn append_journal(path : String, event : LifeEvent) -> Unit {
-  @fs.write_text(path, ToJson::to_json(event).stringify() + "\n", append=true)
+  let line = ToJson::to_json(event).stringify() + "\n"
+  if @fs.exists(path) {
+    let text = @fs.read_text(path)
+    if !text.is_empty() && !text.has_suffix("\n") {
+      let kept = match text.rev_find("\n") {
+        Some(index) => text[:index + 1].to_owned()
+        None => ""
+      }
+      @fs.write_text(path, kept + line)
+      return
+    }
+  }
+  @fs.write_text(path, line, append=true)
 }

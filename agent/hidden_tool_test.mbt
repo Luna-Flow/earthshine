@@ -15,6 +15,10 @@ async test "a step that only calls a hidden tool emits no reasoning message" {
             conn.text.write(
               "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"hidden-step-proof\"}}]}\n\n",
             )
+            // Blank prose beside the hidden call still counts as none.
+            conn.text.write(
+              "data: {\"choices\":[{\"delta\":{\"content\":\"\\n\"}}]}\n\n",
+            )
             conn.text.write(
               "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"peek\",\"arguments\":\"{}\"}}]}}]}\n\n",
             )

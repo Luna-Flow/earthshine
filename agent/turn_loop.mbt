@@ -554,7 +554,7 @@ async fn AgentLoop::chat(self : Self, step : Int32) -> @deepseek.ChatResponse {
     ),
   )
   self.unrecorded_usage = Some(response.usage)
-  let hidden_only = response.content == "" &&
+  let hidden_only = response.content.is_blank() &&
     !response.tool_calls.is_empty() &&
     response.tool_calls
     .iter()

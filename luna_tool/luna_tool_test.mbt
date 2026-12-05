@@ -164,3 +164,33 @@ test "an envelope describes images without their content" {
   ])
   assert_eq(@luna_tool.describe(image), "1 sentence, 1 image")
 }
+
+///|
+async test "send now does not get past a block" {
+  let fixture = Fixture::new()
+  defer @fs.remove(fixture.dir, recursive=true)
+  let luna = fixture.luna()
+  let _ = call(luna, "block", {})
+  assert_true(
+    fixture.send(luna, "stop", urgent=true) is Envelope(held=true, id="m1", ..),
+  )
+}
+
+///|
+async test "an entry written after a torn line keeps the journal readable" {
+  let fixture = Fixture::new()
+  defer @fs.remove(fixture.dir, recursive=true)
+  let luna = fixture.luna()
+  let _ = call(luna, "note", { "text": "first" })
+  let path = fixture.dir + "/luna.jsonl"
+  @fs.write_text(path, "{\"Blo", append=true)
+  let _ = call(luna, "note", { "text": "second" })
+  assert_eq(@luna_tool.read_journal(path), [
+    Noted(at=1000.0, text="first"),
+    Noted(at=1000.0, text="second"),
+  ])
+  // A journal that is only a torn line is cut back to nothing.
+  @fs.write_text(path, "{\"Unbl")
+  let _ = call(luna, "note", { "text": "alone" })
+  assert_eq(@luna_tool.read_journal(path), [Noted(at=1000.0, text="alone")])
+}
