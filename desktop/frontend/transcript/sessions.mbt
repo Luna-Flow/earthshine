@@ -358,10 +358,8 @@ pub fn apply_session_item(
       // A session's private mail tools are left out entirely; their results
       // then find no pending call and change nothing.
       let calls : Array[ToolCall] = []
-      let mut private_calls = false
       for call in payload.tool_calls.unwrap_or([]) {
         if is_private_session_tool(call.name) {
-          private_calls = true
           continue
         }
         calls.push({
@@ -377,13 +375,11 @@ pub fn apply_session_item(
         })
       }
       // A response that did nothing visible but use those tools keeps its
-      // reasoning out too: the thinking behind opening an envelope says
-      // that it was opened.
-      let reasoning = if private_calls && prose is None && calls.is_empty() {
-        None
-      } else {
-        reasoning
-      }
+      // reasoning, as a step with nothing else in it. Only the detailed view
+      // renders reasoning, so it is there for whoever is debugging the
+      // session and stays out of the minimal view. The engine still keeps it
+      // off the live wire (`reasoning_message`), which the TUI shows as is.
+      // TODO(luna): drop it here too once the envelope work has settled.
       if reasoning is Some(_) || prose is Some(_) || !calls.is_empty() {
         items.push({
           kind: Assistant(

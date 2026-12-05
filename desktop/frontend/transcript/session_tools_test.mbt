@@ -127,16 +127,22 @@ test "come_back maps to its notice only when the session had left" {
 }
 
 ///|
-test "reasoning behind a response that only opened an envelope stays hidden" {
+test "reasoning behind a response that only opened an envelope stays, without the call" {
   let events =
     #|{"sequence":1,"item":{"kind":"assistant","payload":{"content":"","reasoning_content":"I will open the envelope.","tool_calls":[{"id":"o","name":"open","arguments":"{}"}]}}},
     #|{"sequence":2,"item":{"kind":"tool_result","payload":{"tool_call_id":"o","tool_name":"open","content":"the letter","is_error":false}}},
     #|{"sequence":3,"item":{"kind":"assistant","payload":{"content":"","reasoning_content":"Open it and note it.","tool_calls":[{"id":"o2","name":"open","arguments":"{}"},{"id":"n","name":"note","arguments":"{\"text\":\"x\"}"}]}}}
   let items = transcript_from_session(session_reply(events))
-  // The second response has a visible call, so its reasoning stays with it.
-  inspect(items.length(), content="1")
-  guard items[0].kind is @transcript.Assistant(reasoning~, calls=[note], ..) else {
-    fail("expected the note response only")
+  // The first response keeps only its reasoning, for the detailed view; the
+  // second has a visible call, so its reasoning stays with it.
+  inspect(items.length(), content="2")
+  guard items[0].kind
+    is @transcript.Assistant(reasoning=Some(thought), calls=[], prose=None, ..) else {
+    fail("expected the reasoning-only step")
+  }
+  assert_eq(thought, "I will open the envelope.")
+  guard items[1].kind is @transcript.Assistant(reasoning~, calls=[note], ..) else {
+    fail("expected the note response")
   }
   assert_eq(note.name, "note")
   assert_eq(reasoning, Some("Open it and note it."))
