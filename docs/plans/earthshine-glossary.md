@@ -46,7 +46,7 @@ Columns: **Term** (English, code form) · **中文** · **Definition** ·
 | abort | 中止 | The session ends its own turn. | `Aborted` (when the session did it) |
 | step boundary | 步骤边界 | The point between two model calls in one turn. | (unchanged) |
 | no read receipts | 无已读回执 | The sender is never told whether a message was read. | (unchanged) |
-| send (`send`) | 发送 | Message another session. Not built. | (unchanged) |
+| send (`send`) | 发送 | Message the counterpart, the person; first version built for durable serve sessions, see [Implemented](earthshine-openseek-changes.md#implemented). Messaging another session is not built. | (unchanged) |
 
 ## 3. Memory
 
@@ -127,7 +127,7 @@ Code names are kept. Each is listed with what it is.
 | `luna/session`, `luna/task`, `luna/toolspec`, `luna/vocab`, `luna/data` | Session status model, task graph, tool catalogue and lint, shared ids and enums, datom log and queries. |
 | `luna_tool` | The runtime tools that expose the frameworks to a session. |
 | struct `Luna` | Per-session handle for the event log, messages and memory. |
-| `luna.jsonl` | Session event log (会话事件日志): leave/rejoin, mute, suspension and model events. Distinct from the session log (会话记录), the transcript. |
+| `luna.jsonl` | Session event log (会话事件日志): leave/rejoin, mute, sent messages, suspension and model events. Distinct from the session log (会话记录), the transcript. |
 | `regolith.jsonl` | The session's memory file. |
 | `tasks.jsonl` | The session's task log. |
 | `View` (luna_tool) | → `StatusView`: the folded event-log state (the ledger keeps `View`). |
