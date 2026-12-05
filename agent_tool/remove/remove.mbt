@@ -196,8 +196,16 @@ async fn execute_with_workspace(
       file_state.forget_tree(path)
       @fs.remove(target.location(), recursive=true)
     } else {
+      // Other spellings of this file can only be resolved while it exists.
+      let aliases = match target {
+        File(file) => file_state.aliases(file.canonical)
+        _ => []
+      }
       @fs.remove(if target is Symlink(location) { location } else { path })
       file_state.forget(path)
+      for spelling in aliases {
+        file_state.forget(spelling)
+      }
       file_state.forget_directory(path)
     }
     removed(path, input, directory~)

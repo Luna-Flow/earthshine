@@ -62,6 +62,7 @@ pub enum FileState {
 
 type FileStateMap
 pub fn FileStateMap::FileStateMap() -> Self
+pub async fn FileStateMap::aliases(Self, String) -> Array[String]
 pub async fn FileStateMap::create_parent_directories(Self, String) -> Unit
 pub fn FileStateMap::created_and_unchanged(Self, String, String) -> Bool
 pub fn FileStateMap::created_directory(Self, String) -> Bool

@@ -215,6 +215,25 @@ pub fn FileStateMap::forget(self : FileStateMap, path : String) -> Unit {
 }
 
 ///|
+/// The recorded paths that currently resolve to `location`, a realpath: the
+/// other spellings (`./x`, a symlink) under which a file's provenance may be
+/// kept. `remove` forgets them all before the file goes, so no spelling keeps
+/// a record that could authorize deleting a later file at the same place.
+pub async fn FileStateMap::aliases(
+  self : FileStateMap,
+  location : String,
+) -> Array[String] {
+  let keys = [ for key, _ in self.entries => key ]
+  let found = []
+  for key in keys {
+    if (@fs.realpath(key) catch { _ => continue }) == location {
+      found.push(key)
+    }
+  }
+  found
+}
+
+///|
 /// Drop provenance for one recursively removed directory and its descendants.
 pub fn FileStateMap::forget_tree(self : FileStateMap, path : String) -> Unit {
   fn spelling(path : String) -> String {
