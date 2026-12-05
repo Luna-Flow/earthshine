@@ -13,7 +13,8 @@ import {
 ///|
 /// The real CLI starts an explore subagent and redirects it while it runs:
 /// `subagent_send` posts an instruction, the child takes it at its next step
-/// (its next model request carries it), and answers from it. One local
+/// as an envelope (its text is not in that request), opens it, and answers
+/// from it. One local
 /// server scripts the parent and the real child process.
 fn tool_call(index : Int, id : String, name : String, args : Json) -> Json {
   {
@@ -50,6 +51,13 @@ fn job_of(messages : String) -> String? {
 }
 
 ///|
+/// The id of the envelope a request announces.
+fn envelope_of(messages : String) -> String? {
+  guard messages.split("[envelope ").nth(1) is Some(tail) else { return None }
+  tail.split("]").next().map(id => id.to_owned())
+}
+
+///|
 fn main {
   guard @env.args() is [_, executable] else {
     fail("Usage: moon run tests/integration/subagent_send.mbtx EXE")
@@ -64,6 +72,8 @@ fn main {
   let mut sent = false
   let mut child_steps = 0
   let mut instructed = false
+  let mut opened = false
+  let mut text_hidden = false
   @async.with_timeout(120000, () => {
     @async.with_task_group(group => {
       let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
@@ -96,6 +106,21 @@ fn main {
                   @async.sleep(25)
                 }
                 calls([tool_call(0, "early", "submit_answer", { "answer": "" })])
+              } else if !opened {
+                // The instruction arrives as an envelope: its text is not in
+                // the request until the child opens it.
+                match envelope_of(messages) {
+                  Some(id) => {
+                    text_hidden = !messages.contains("MARK-SEND") &&
+                      tool_names(request).contains("open")
+                    opened = true
+                    calls([tool_call(0, "open", "open", { "envelope": id })])
+                  }
+                  None =>
+                    calls([
+                      tool_call(0, "early2", "submit_answer", { "answer": "" }),
+                    ])
+                }
               } else {
                 instructed = messages.contains("MARK-SEND report the version")
                 calls([
@@ -185,10 +210,17 @@ fn main {
     })
   })
   assert_true(sent)
-  assert_true(instructed, msg="the child's next step did not carry the instruction")
+  assert_true(text_hidden, msg="the envelope showed the instruction's text")
+  assert_true(instructed, msg="opening the envelope did not show the instruction")
   let inbox = @fs.read_file(store_root + "/sessions/parent-sr-1/inbox.jsonl").text()
   assert_true(inbox.contains("MARK-SEND"))
+  // The child's transcript keeps the instruction whole, marked as an envelope.
+  let log = @fs.read_file(
+    store_root + "/sessions/parent-sr-1/openseek_session-parent-sr-1.jsonl",
+  ).text()
+  assert_true(log.contains("MARK-SEND"))
+  assert_true(log.contains("[\"Envelope\""), msg="no envelope delivery in: \{log}")
   println(
-    "PASS: subagent_send redirects a running subagent, which takes the instruction at its next step",
+    "PASS: subagent_send redirects a running subagent, which receives the instruction as an envelope and opens it",
   )
 }

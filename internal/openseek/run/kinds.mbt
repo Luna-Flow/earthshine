@@ -138,6 +138,9 @@ priv struct KindLaunch {
   /// input, when the kind takes instructions and the run has a session to
   /// keep an inbox in.
   instructions : (async () -> Array[@agent_runtime.SteerInput])?
+  /// Tools offered beside the kind's own: the mail tools for the envelopes
+  /// its launcher's messages arrive in.
+  extra_tools : Array[@agent_tool.AgentToolDefinition]
 }
 
 ///|
@@ -201,6 +204,7 @@ async fn Kind::run(
         append_item=launch.append_item,
         scratch_dir~,
         instructions?=launch.instructions,
+        extra_tools=launch.extra_tools,
       )
       Ran(report=report.map(report => Json(report)))
     }
