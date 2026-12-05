@@ -190,6 +190,7 @@ async fn execute_with_workspace(
         path, "target changed while awaiting approval; reconsider and request approval again",
       )
     }
+    let checked = if directory { moonbit_entry(path) } else { Some(path) }
     if directory {
       // Recursive removal can partially succeed. Drop stale creation records
       // even if a later filesystem operation fails.
@@ -208,7 +209,7 @@ async fn execute_with_workspace(
       }
       file_state.forget_directory(path)
     }
-    removed(path, input, directory~)
+    removed(path, input, directory~, checked~)
   }) catch {
     error => removal_error(path, @tool_error.failure_message("\{error}"))
   }
@@ -309,6 +310,7 @@ async fn delete_directory(
   file_state : @agent_tool.FileStateMap,
   write_scope? : @write_scope.WriteScope,
 ) -> @agent_tool.ToolAction {
+  let checked = moonbit_entry(path)
   // Delete only the reviewed entries. Never use recursive rmdir, which could
   // silently include new files added by an external writer after the recheck.
   for (entry, expected) in version.entries {
@@ -326,10 +328,53 @@ async fn delete_directory(
       }
     }
   }
+  let summary = "ok: recursively removed \{path} (reason: \{input.reason})"
   @agent_tool.respond(
-    "ok: recursively removed \{path} (reason: \{input.reason})",
+    match checked {
+      Some(checked) => @auto_check.append_summary(checked, summary)
+      None => summary
+    },
     brief=@agent_tool.brief_line("removed \{input.path}"),
   )
+}
+
+///|
+/// A MoonBit source or manifest inside the directory at `path`, found before
+/// it is deleted, so the removal can report `moon check` for the project that
+/// lost it, as removing that one file would. Links are not followed, and the
+/// walk gives up after a bounded number of entries.
+async fn moonbit_entry(path : String) -> String? {
+  let mut budget = 10000
+  async fn visit(dir : String) -> String? {
+    let names = @fs.readdir(dir, include_hidden=true, sort=true) catch {
+      _ => return None
+    }
+    let subdirs = []
+    for name in names {
+      budget -= 1
+      if budget < 0 {
+        return None
+      }
+      let child = @workspace_path.join_child(dir, name)
+      match (@fs.kind(child, follow_symlink=false) catch { _ => continue }) {
+        Regular =>
+          if name.has_suffix(".mbt") ||
+            name.has_suffix(".mbt.md") ||
+            name is ("moon.pkg" | "moon.mod") {
+            return Some(child)
+          }
+        Directory => subdirs.push(child)
+        _ => ()
+      }
+    }
+    for subdir in subdirs {
+      if visit(subdir) is Some(found) {
+        return Some(found)
+      }
+    }
+    None
+  }
+  visit(path)
 }
 
 ///|
@@ -337,14 +382,16 @@ async fn removed(
   path : String,
   input : @decode.RemoveInput,
   directory~ : Bool,
+  checked~ : String?,
 ) -> @agent_tool.ToolAction {
   let summary = if directory {
     "ok: recursively removed \{path} (reason: \{input.reason})"
   } else {
-    @auto_check.append_summary(
-      path,
-      "ok: removed \{path} (reason: \{input.reason})",
-    )
+    "ok: removed \{path} (reason: \{input.reason})"
+  }
+  let summary = match checked {
+    Some(checked) => @auto_check.append_summary(checked, summary)
+    None => summary
   }
   @agent_tool.respond(
     summary,
