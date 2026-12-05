@@ -4,19 +4,22 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * The contract for running the frontend openseek-api serves at /cloud rather
- * than only the APK's own. `current.json` names the selected Browser release,
- * a Desktop release (`0.2.52`) or a console-only one (`browser-3.1`); the two
- * kinds share no order, so the shell follows whichever the server selects,
- * rollbacks included. Pure, so unit tests cover it without a device.
+ * The contract for running the latest published frontend rather than only
+ * the APK's own. `current.json`, an asset of the `update-channel` GitHub
+ * release, names the selected Browser release, a Desktop release (`0.2.52`)
+ * or a console-only one (`browser-3.1`); the two kinds share no order, so the
+ * shell follows whichever the channel selects, rollbacks included. Pure, so
+ * unit tests cover it without a device.
  */
 internal object FrontendUpdate {
-    const val CURRENT_URL = "${ConsoleOrigin.ORIGIN}/browser/releases/current.json"
+    private const val RELEASES = "https://github.com/Luna-Flow/earthshine/releases"
+
+    const val CURRENT_URL = "$RELEASES/download/update-channel/current.json"
 
     /** The bundle's declaration of the oldest APK release whose shell it works with. */
     const val REQUIREMENT = "android.json"
 
-    /** One path segment, as openseek-api names release directories. */
+    /** One tag segment, as the release workflows name Browser releases. */
     private val releasePattern = Regex("[A-Za-z0-9][A-Za-z0-9._-]*")
 
     private val sha256Pattern = Regex("[0-9a-f]{64}")
@@ -25,9 +28,8 @@ internal object FrontendUpdate {
     class MalformedRelease(message: String) : Exception(message)
 
     /**
-     * The selected release and its archive's SHA-256. Pointers published
-     * before openseek-api recorded the digest have none, and their archives
-     * are never downloaded: nothing else authenticates them.
+     * The selected release and its archive's SHA-256. A pointer without a
+     * digest is never followed to its archive: nothing else authenticates it.
      */
     data class Current(val release: String, val sha256: String?)
 
@@ -48,9 +50,9 @@ internal object FrontendUpdate {
         return Current(release, sha256)
     }
 
-    /** Where openseek-api keeps each Browser release's uploaded archive. */
+    /** The archive attached to the GitHub release tagged `v<release>`. */
     fun archiveUrl(release: String): String =
-        "${ConsoleOrigin.ORIGIN}/desktop/releases/v$release/SeekMoon.browser.tar.gz"
+        "$RELEASES/download/v$release/Earthshine.browser.tar.gz"
 
     /**
      * Whether a bundle declaring [requirement] runs on the shell of APK

@@ -54,7 +54,7 @@ class FrontendUpdateTest {
             assertThrows(FrontendUpdate.MalformedRelease::class.java) { FrontendUpdate.currentRelease(bad) }
         }
         assertEquals(
-            "https://moonbit365.com/desktop/releases/vbrowser-3.1/SeekMoon.browser.tar.gz",
+            "https://github.com/Luna-Flow/earthshine/releases/download/vbrowser-3.1/Earthshine.browser.tar.gz",
             FrontendUpdate.archiveUrl("browser-3.1"),
         )
     }

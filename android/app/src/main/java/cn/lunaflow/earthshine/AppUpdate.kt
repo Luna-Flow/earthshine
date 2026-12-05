@@ -7,14 +7,14 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * The release manifest contract shared with Desktop. The release workflow
- * publishes one `latest.json` per release; its `platforms.android` entry names
- * the signed APK and its SHA-256. Pure, so unit tests cover the contract
- * without a device or a server.
+ * The release manifest contract shared with Desktop. Each Desktop release
+ * replaces the `latest.json` asset of the `update-channel` GitHub release; its
+ * `platforms.android` entry names the signed APK and its SHA-256. Pure, so
+ * unit tests cover the contract without a device or a server.
  */
 internal object AppUpdate {
     /** The same manifest Desktop checks (`desktop/backend/update/update.mbt`). */
-    const val MANIFEST_URL = "https://moonbit365.com/desktop/releases/latest.json"
+    const val MANIFEST_URL = "https://github.com/Luna-Flow/earthshine/releases/download/update-channel/latest.json"
     const val PLATFORM = "android"
 
     data class Release(val version: String, val url: String, val sha256: String)
