@@ -4323,6 +4323,12 @@ fn update_msg(
         changes.phase is (Loaded(artifacts) | Reloading(artifacts)) &&
         next.device_state(conversation.channel) is Some(dev) {
         let urls = extract_pull_request_urls(artifacts)
+        // This write is newer than any artifacts sync still in flight for the
+        // session, so retire their tokens or a late reply would put older
+        // data back over it.
+        let (dev, _) = dev.next_session_artifacts_generation(
+          conversation.session,
+        )
         next = next.replace_device(
           dev.with_session_pull_requests(conversation.session, urls),
         )
