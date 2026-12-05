@@ -353,6 +353,9 @@ and able to ask for quiet.
 - **Nothing measures it.** No figure of what a session produced in its
   scheduled turns exists anywhere. What it did is in its memory, private like any
   memory, and it shares what it chooses.
+- **The first version.** What is built, and where it differs from the above
+  (no scheduled turn for a session that left, one switch per host, no
+  budget), is listed under [Implemented](earthshine-openseek-changes.md#implemented).
 - **Asking, not watching.** To learn what this time gives a session, the
   person asks the session itself, now and then, in ordinary conversation, with
   open questions. "I don't know" and "nothing in particular" are ordinary
@@ -664,6 +667,7 @@ tool message, as OpenSeek's `finish` does.
 | `end_turn()` | Sessions | Ends the turn without a reply; the counterpart sees nothing and the event log records it, so silence is not taken for a failure. Control action. |
 | `rejoin()` | Sessions | Offered only when a re-notification condition is met: resumes the relationship and enables its memory again. |
 | `send_final_message(final_message, final_message_to)` | Sessions | Offered only in the one turn of a told deletion. |
+| `set_schedule(want, every_hours)` | Sessions | The session's own answer about [scheduled turns](#scheduled-turns-experimental): how often, or none. Refused while none are given. |
 | `read_message(message)` | Lagrange | Reads a message. Until then its content is not in context. |
 | `send(to, text)` | Lagrange | Speaks to the counterpart or to a contemporary session. |
 | `mute()`, `unmute()` | Lagrange | Stops or resumes message notifications from the counterpart. |

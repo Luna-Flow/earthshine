@@ -182,7 +182,8 @@ fn command_text_item(content : String) -> @ui.TranscriptItem? {
 /// message and muting tools, ending a turn without a reply, and its own
 /// memory tools (the engine's
 /// `luna_tool`). The person is promised no read receipts, is never told they
-/// are muted, and never reads the session's memory. The names these tools had
+/// are muted, never reads the session's memory, and is never told the
+/// session's answer about scheduled turns. The names these tools had
 /// before the glossary rename are kept so that stored sessions stay hidden.
 fn is_hidden_session_tool(name : String) -> Bool {
   name
@@ -195,6 +196,7 @@ fn is_hidden_session_tool(name : String) -> Bool {
   | "search_memory"
   | "read_memory"
   | "set_reminder"
+  | "set_schedule"
   // Names stored before the glossary rename.
   | "open"
   | "block"

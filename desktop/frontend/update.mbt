@@ -2228,6 +2228,7 @@ fn update_msg(
         prompt_source: source,
         custom_prompt: text,
         models: None,
+        scheduled_turns: None,
       }
       (
         push_host_settings(
@@ -2298,6 +2299,28 @@ fn update_msg(
           }),
           select_menu: None,
         },
+      )
+    }
+    ScheduledTurnsChanged(enabled) => {
+      // A host setting only; the switch is disabled until settings load and
+      // while a write is in flight.
+      guard model.host_settings() is Some(_) && !model.host_settings_saving() else {
+        return (@cmd.none, model)
+      }
+      (
+        push_host_settings(
+          dispatch,
+          model.focused,
+          scheduled_turns_patch(enabled),
+          model.focused_connection_generation(),
+        ),
+        model.map_host_settings(model.focused, mirror => {
+          ..mirror.write_sent(),
+          current: mirror.current.map(current => {
+            ..current,
+            scheduled_turns: enabled,
+          }),
+        }),
       )
     }
     CustomApiUrlChanged(value) => {
@@ -8388,6 +8411,22 @@ test "Cloud preferences are local while device settings retain their owner" {
 }
 
 ///|
+test "the scheduled turns switch is a host setting, shown at once and written once" {
+  let emit = test_dispatch()
+  let host = test_model()
+  assert_true(host.host_settings() is Some({ scheduled_turns: false, .. }))
+  let (_, on) = update_msg(emit, ScheduledTurnsChanged(true), host)
+  assert_true(on.host_settings() is Some({ scheduled_turns: true, .. }))
+  assert_eq(on.host_settings_mirror().saves, 1)
+  // While that write is in flight, or before settings load, nothing changes.
+  let (_, again) = update_msg(emit, ScheduledTurnsChanged(false), on)
+  assert_true(again == on)
+  let loading = host.with_host_settings(_ => HostSettingsMirror::loading())
+  let (_, unloaded) = update_msg(emit, ScheduledTurnsChanged(true), loading)
+  assert_true(unloaded == loading)
+}
+
+///|
 test "device-less sidebar mode stays Chat for loaded and selected Work preferences" {
   let dispatch = test_dispatch()
   let base = test_model()
@@ -14431,6 +14470,7 @@ fn host_settings(
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
     models,
+    scheduled_turns: false,
   })
 }
 
@@ -14821,6 +14861,7 @@ test "deleting and re-adding custom models aligns fresh chats without rewriting 
     followup_behavior: "steer",
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
+    scheduled_turns: false,
   }
   let (_, after_delete) = update_dev(
     dispatch,

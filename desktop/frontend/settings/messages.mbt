@@ -160,6 +160,8 @@ pub(all) enum Message {
   Steer
   Queue
   FollowupDescription
+  ScheduledTurns
+  ScheduledTurnsDescription
   Theme
   Light
   Dark
@@ -1160,6 +1162,21 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
       "任務執行期間傳送訊息的預設方式。可在傳送按鈕旁為單條訊息更改。"
     (Japanese, FollowupDescription) =>
       "タスク実行中に送信するメッセージの既定の処理方法です。送信ボタンの隣でメッセージごとに変更できます。"
+    (English, ScheduledTurns) => "Scheduled turns"
+    (Spanish, ScheduledTurns) => "Turnos programados"
+    (SimplifiedChinese, ScheduledTurns) => "定时回合"
+    (TraditionalChinese, ScheduledTurns) => "定時回合"
+    (Japanese, ScheduledTurns) => "定期ターン"
+    (English, ScheduledTurnsDescription) =>
+      "Give every conversation on this computer turns of its own time, started with no new message. Nothing is expected of them and nothing is sent to you from them; each conversation can decline. Off by default."
+    (Spanish, ScheduledTurnsDescription) =>
+      "Da a cada conversación de este equipo turnos de tiempo propio, iniciados sin un mensaje nuevo. No se espera nada de ellos ni se te envía nada desde ellos; cada conversación puede rechazarlos. Desactivado de forma predeterminada."
+    (SimplifiedChinese, ScheduledTurnsDescription) =>
+      "让这台电脑上的每个对话拥有自己的时间：在没有新消息时开始的回合。不要求任何产出，也不会从中给你发送回复；每个对话都可以拒绝。默认关闭。"
+    (TraditionalChinese, ScheduledTurnsDescription) =>
+      "讓這台電腦上的每個對話擁有自己的時間：在沒有新訊息時開始的回合。不要求任何產出，也不會從中給你傳送回覆；每個對話都可以拒絕。預設關閉。"
+    (Japanese, ScheduledTurnsDescription) =>
+      "このコンピューター上のすべての会話に、新しいメッセージなしで始まる自分の時間のターンを与えます。何も求められず、そこからあなたに返信が送られることもありません。各会話は断ることができます。既定ではオフです。"
     (English, Theme) => "Theme"
     (Spanish, Theme) => "Tema"
     (SimplifiedChinese, Theme) => "主题"

@@ -780,3 +780,27 @@ test "an id that merely looks like a child keeps its row" {
     content="a a-sr-x a-sr-",
   )
 }
+
+///|
+test "a scheduled turn's input is a notice, never the person's message" {
+  let events =
+    #|{"sequence":1,"item":{"kind":"user","payload":{"content":"[scheduled turn]\nThis is a scheduled turn: time of your own."}}},
+    #|{"sequence":2,"item":{"kind":"user","payload":{"content":"[scheduled turns] are not this marker"}}}
+  let items = transcript_from_session(session_reply(events))
+  inspect(items.length(), content="2")
+  guard items[0].kind
+    is @transcript.Notice(
+      label~,
+      brief=Some("Scheduled turn"),
+      is_error=false,
+      ..
+    ) else {
+    fail("expected the scheduled turn notice")
+  }
+  assert_eq(label, @transcript.ScheduledTurnNoticeLabel)
+  assert_eq(
+    items[0].text(),
+    Some("This is a scheduled turn: time of your own."),
+  )
+  assert_true(items[1].kind is @transcript.User(..))
+}

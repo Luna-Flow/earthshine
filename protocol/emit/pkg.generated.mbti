@@ -18,6 +18,8 @@ pub fn open() -> Unit
 
 pub fn poll_line() -> String?
 
+pub fn set_filter(((@openseek_protocol.Event) -> Bool)?) -> Unit
+
 // Errors
 
 // Types and methods

@@ -2737,6 +2737,7 @@ pub(all) struct SettingsSetPayload {
   prompt_source : String?
   custom_prompt : String?
   models : Array[CustomModel]?
+  scheduled_turns : Bool?
 }
 pub fn SettingsSetPayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SettingsSetPayload
@@ -2751,6 +2752,7 @@ pub(all) struct SettingsStatusPayload {
   prompt_source : String
   custom_prompt : String
   models : Array[CustomModel]
+  scheduled_turns : Bool
 }
 pub fn SettingsStatusPayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SettingsStatusPayload

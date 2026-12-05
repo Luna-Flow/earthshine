@@ -677,3 +677,97 @@ test "minimal mode shows a session leaving as a notice, not a tool call" {
   assert_eq(notes, [ui(English, SessionLeftNotResumable)])
   assert_eq(calls, ["log"])
 }
+
+///|
+test "minimal mode shows a scheduled turn as one note and none of its words" {
+  fn prose(text : String, sequence : Int32) -> VisibleRow {
+    {
+      identity: "row\{sequence}",
+      item: {
+        kind: Assistant(
+          reasoning=None,
+          prose=Some(text),
+          calls=[],
+          replay=false,
+          finished=true,
+          end_sequence=None,
+        ),
+        ts: None,
+        sequence: Some(sequence),
+      },
+      turn: None,
+      streaming: false,
+    }
+  }
+  fn row(kind : @transcript.ItemKind, sequence : Int32) -> VisibleRow {
+    {
+      identity: "row\{sequence}",
+      item: { kind, ts: None, sequence: Some(sequence), },
+      turn: None,
+      streaming: false,
+    }
+  }
+  let input = minimal_test_input([
+    row(User(content=Content([Text("Good morning")])), 1),
+    prose("Hello.", 2),
+    row(
+      Notice(
+        label=@transcript.ScheduledTurnNoticeLabel,
+        brief=Some("Scheduled turn"),
+        is_error=false,
+        body=Some("This is a scheduled turn"),
+      ),
+      3,
+    ),
+    {
+      identity: "row4",
+      item: {
+        kind: Assistant(
+          reasoning=None,
+          prose=None,
+          calls=[
+            {
+              call_id: "m",
+              children: [],
+              name: "mbtx",
+              arguments: Some("{}"),
+              outcome: Done(content=Content([]), is_error=false, brief=None),
+            },
+          ],
+          replay=false,
+          finished=false,
+          end_sequence=None,
+        ),
+        ts: None,
+        sequence: Some(4),
+      },
+      turn: None,
+      streaming: false,
+    },
+    prose("A quiet thought.", 5),
+    row(User(content=Content([Text("Are you there?")])), 6),
+    prose("Yes.", 7),
+  ])
+  let notes : Array[String] = []
+  let texts : Array[String] = []
+  let calls : Array[String] = []
+  for block in input.minimal_blocks().to_array() {
+    guard block.content is Minimal(Messages(parts)) else { continue }
+    for part in parts {
+      match part.content {
+        Note(text~, ..) => notes.push(text)
+        Prose(text~, ..) => texts.push(text)
+        Activity(entries, ..) =>
+          for entry in entries {
+            if entry is Call(call) {
+              calls.push(call.tool_name)
+            }
+          }
+        _ => ()
+      }
+    }
+  }
+  assert_eq(notes, [ui(English, ScheduledTurnTaken)])
+  assert_eq(texts, ["Hello.", "Yes."])
+  assert_eq(calls, [])
+}

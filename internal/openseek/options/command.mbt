@@ -160,6 +160,7 @@ pub fn root_command() -> @argparse.Command {
             about="Run ephemerally: do not record this server's conversation to a durable session.",
           ),
           review_gate_flag(),
+          scheduled_turns_flag(),
         ],
       ),
       Command(

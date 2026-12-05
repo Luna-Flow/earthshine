@@ -48,6 +48,9 @@ priv struct RunConfig {
   // The user's MCP server configuration as the host found it; None when
   // there is no file.
   mcp_config : McpConfig?
+  // Whether the session is given scheduled turns: the engine's
+  // `--scheduled-turns`, from the host's settings.
+  scheduled_turns : Bool
 }
 
 ///|
@@ -338,6 +341,7 @@ async fn serve_config(
     session,
     session_root: Some(@workspaces.store_root(dir)),
     mcp_config,
+    scheduled_turns: settings.scheduled_turns,
   }
 }
 
@@ -367,6 +371,8 @@ fn engine_fingerprint(config : RunConfig) -> String {
     // MCP servers are connected once, when the engine starts, so an edited
     // configuration takes a new process to apply.
     mcp_config_fingerprint(config.mcp_config),
+    // The engine reads `--scheduled-turns` once, when it starts.
+    config.scheduled_turns.to_string(),
   ].join("\u{0}")
 }
 
@@ -390,6 +396,7 @@ test "a different endpoint cannot reuse a live engine process" {
     session: "s-fingerprint",
     session_root: None,
     mcp_config: None,
+    scheduled_turns: false,
   }
   let custom = {
     ..base,
@@ -412,6 +419,11 @@ test "a different endpoint cannot reuse a live engine process" {
   assert_true(
     engine_fingerprint(base) !=
     engine_fingerprint({ ..base, approval: ApprovalReview, }),
+  )
+  // Giving or taking back scheduled turns takes a new process.
+  assert_true(
+    engine_fingerprint(base) !=
+    engine_fingerprint({ ..base, scheduled_turns: true, }),
   )
   // An edited MCP configuration needs a new process, and so does one that
   // appears, disappears, or stops being readable.

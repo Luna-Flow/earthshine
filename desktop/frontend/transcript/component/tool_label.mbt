@@ -7,6 +7,9 @@ fn tool_display_label(
   name : String,
   label : String,
 ) -> String {
+  if name == @transcript.ScheduledTurnNoticeLabel {
+    return ui(locale, ScheduledTurnLabel)
+  }
   if name == "goal" {
     for
       (en, zh, tw, ja, es) in [

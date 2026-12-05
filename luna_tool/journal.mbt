@@ -28,13 +28,27 @@ pub(all) enum LunaEvent {
   /// A turn started on `model` at `endpoint`, which differs from the last
   /// model recorded (or none was).
   ModelUsed(at~ : Double, endpoint~ : String, model~ : String)
+  /// The person gave the session scheduled turns (see `scheduled_turn.mbt`).
+  ScheduledTurnsOffered(at~ : Double)
+  /// The person took them back.
+  ScheduledTurnsWithdrawn(at~ : Double)
+  /// The session answered: a scheduled turn about every `every_ms`
+  /// milliseconds, or none when `every_ms` is `null`.
+  ScheduleSet(at~ : Double, every_ms~ : Double?)
+  /// A scheduled turn started; `offer` marks the one offer turn of an offer.
+  ScheduledTurnStarted(at~ : Double, offer~ : Bool)
+  /// It ended. `interrupted` when a person's message, or the engine
+  /// stopping, cut it short rather than the session ending it.
+  ScheduledTurnEnded(at~ : Double, interrupted~ : Bool)
 }
 
 ///|
 /// The event log folded: whether the session left and if so whether it is
 /// resumable, whether it muted its counterpart, which muted messages it
 /// listed, how many work log entries it wrote, since when and why it is
-/// suspended, and the model its last turn ran on (`(endpoint, model)`).
+/// suspended, the model its last turn ran on (`(endpoint, model)`), and its
+/// scheduled turns: whether they are given and answered, when they started,
+/// and whether one is running.
 #derive(Debug)
 pub struct StatusView {
   /// `Some(resumable)` once the session left, `None` while it takes turns.
@@ -44,6 +58,9 @@ pub struct StatusView {
   log_entries : Int32
   suspended : (Double, @vocab.SuspendReason)?
   model : (String, String)?
+  scheduled_turns : @session.ScheduledTurns
+  scheduled_starts : Array[Double]
+  scheduled_running : Bool
 }
 
 ///|
@@ -56,6 +73,9 @@ pub fn StatusView::new() -> StatusView {
     log_entries: 0,
     suspended: None,
     model: None,
+    scheduled_turns: Off(asked_before=false),
+    scheduled_starts: [],
+    scheduled_running: false,
   }
 }
 
@@ -75,6 +95,52 @@ pub fn StatusView::apply(self : StatusView, event : LunaEvent) -> StatusView {
     Resumed(_) => { ..self, suspended: None, }
     ModelUsed(endpoint~, model~, ..) =>
       { ..self, model: Some((endpoint, model)), }
+    // An entry the record would refuse changes nothing: the event log is
+    // read, never rejected.
+    ScheduledTurnsOffered(_) =>
+      {
+        ..self,
+        scheduled_turns: self.scheduled_turns
+        .give()
+        .unwrap_or(self.scheduled_turns),
+      }
+    ScheduledTurnsWithdrawn(_) =>
+      {
+        ..self,
+        scheduled_turns: self.scheduled_turns
+        .withdraw()
+        .unwrap_or(self.scheduled_turns),
+      }
+    ScheduleSet(every_ms~, ..) => {
+      let schedule : @session.Schedule = match every_ms {
+        Some(ms) => Every({ ms: ms.to_int64(), })
+        None => Declined
+      }
+      {
+        ..self,
+        scheduled_turns: self.scheduled_turns
+        .answer(schedule)
+        .unwrap_or(self.scheduled_turns),
+      }
+    }
+    ScheduledTurnStarted(at~, ..) =>
+      {
+        ..self,
+        scheduled_turns: self.scheduled_turns
+        .start({ ms: at.to_int64(), })
+        .unwrap_or(self.scheduled_turns),
+        scheduled_starts: [..self.scheduled_starts, at],
+        scheduled_running: true,
+      }
+    ScheduledTurnEnded(at~, interrupted~) =>
+      {
+        ..self,
+        scheduled_turns: self.scheduled_turns.end_turn(
+          { ms: at.to_int64(), },
+          interrupted~,
+        ),
+        scheduled_running: false,
+      }
   }
 }
 

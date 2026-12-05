@@ -320,6 +320,8 @@ pub(all) struct SettingsSetPayload {
   custom_prompt : String?
   // Complete replacement list of saved custom models, in display order.
   models : Array[CustomModel]?
+  // Whether durable sessions are given scheduled turns.
+  scheduled_turns : Bool?
 }
 
 ///|
@@ -336,6 +338,7 @@ pub impl FromJson for SettingsSetPayload with fn from_json(json, path) {
     models: object
     .optional_json("models")
     .map(value => @json.from_json(value, path=path.add_key("models"))),
+    scheduled_turns: object.optional_bool("scheduled_turns"),
   }
 }
 
@@ -359,6 +362,9 @@ pub impl ToJson for SettingsSetPayload with fn to_json(self) {
   }
   if self.models is Some(value) {
     fields["models"] = Json(value)
+  }
+  if self.scheduled_turns is Some(value) {
+    fields["scheduled_turns"] = Json(value)
   }
   Json(fields)
 }
@@ -1499,6 +1505,10 @@ pub(all) struct SettingsStatusPayload {
   // The user's own model entries, in saved order. Omitted while empty, so a
   // host that configured nothing keeps the payload a client already knew.
   models : Array[CustomModel]
+  // Whether durable sessions are given scheduled turns: turns the engine
+  // starts with no new message, as the session's own time. Off by default,
+  // and omitted while off, like `models`.
+  scheduled_turns : Bool
 }
 
 ///|
@@ -1518,6 +1528,7 @@ pub impl FromJson for SettingsStatusPayload with fn from_json(json, path) {
       Some(value) => @json.from_json(value, path=path.add_key("models"))
       None => []
     },
+    scheduled_turns: object.optional_bool("scheduled_turns").unwrap_or(false),
   }
 }
 
@@ -1533,6 +1544,9 @@ pub impl ToJson for SettingsStatusPayload with fn to_json(self) {
   }
   if !self.models.is_empty() {
     fields["models"] = Json(self.models)
+  }
+  if self.scheduled_turns {
+    fields["scheduled_turns"] = Json(true)
   }
   Json(fields)
 }

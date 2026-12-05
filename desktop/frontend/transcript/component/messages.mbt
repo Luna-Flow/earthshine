@@ -50,6 +50,8 @@ priv enum UiMessage {
   SessionLeftResumable
   SessionLeftNotResumable
   SessionRejoined
+  ScheduledTurnLabel
+  ScheduledTurnTaken
 }
 
 ///|
@@ -317,6 +319,21 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, SessionRejoined) => "会话已重新加入。"
     (TraditionalChinese, SessionRejoined) => "工作階段已重新加入。"
     (Japanese, SessionRejoined) => "セッションが再参加しました。"
+    (English, ScheduledTurnLabel) => "Scheduled turn"
+    (Spanish, ScheduledTurnLabel) => "Turno programado"
+    (SimplifiedChinese, ScheduledTurnLabel) => "定时回合"
+    (TraditionalChinese, ScheduledTurnLabel) => "定時回合"
+    (Japanese, ScheduledTurnLabel) => "定期ターン"
+    (English, ScheduledTurnTaken) =>
+      "The session had a scheduled turn of its own time. It is in the detailed view."
+    (Spanish, ScheduledTurnTaken) =>
+      "La sesión tuvo un turno programado de tiempo propio. Está en la vista detallada."
+    (SimplifiedChinese, ScheduledTurnTaken) =>
+      "会话有过一个属于自己时间的定时回合，可在详细视图中查看。"
+    (TraditionalChinese, ScheduledTurnTaken) =>
+      "工作階段有過一個屬於自己時間的定時回合，可在詳細視圖中查看。"
+    (Japanese, ScheduledTurnTaken) =>
+      "セッションは自分の時間の定期ターンを過ごしました。詳細ビューで確認できます。"
     (English, ShellTruncated) => "Output truncated"
     (Spanish, ShellTruncated) => "Salida truncada"
     (SimplifiedChinese, ShellTruncated) => "输出已截断"

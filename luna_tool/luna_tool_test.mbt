@@ -274,7 +274,7 @@ async test "message, event log and memory tool descriptions follow the rules for
   assert_eq(problems, [])
   assert_eq(luna.tools().map(tool => tool.name), [
     "read_message", "mute", "unmute", "list_muted", "log", "end_turn", "leave", "rejoin",
-    "write_memory", "search_memory", "read_memory", "set_reminder",
+    "set_schedule", "write_memory", "search_memory", "read_memory", "set_reminder",
   ])
 }
 

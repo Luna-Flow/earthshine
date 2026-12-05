@@ -9,6 +9,8 @@ import {
 // Values
 pub fn apply(SessionRecord, Event, @vocab.Actor) -> SessionRecord raise SessionError
 
+pub fn decide_scheduled_turn(ScheduledTurnFacts, now~ : @vocab.Instant, limits~ : ScheduledTurnLimits) -> ScheduledTurnDecision
+
 pub fn fold(Array[(Event, @vocab.Actor)]) -> SessionRecord raise SessionError
 
 pub fn format_instant(@vocab.Instant) -> String
@@ -23,9 +25,13 @@ pub fn on_starter_gone(SessionRecord, CounterpartChange) -> Event
 
 pub fn render_resume(ResumeNotice) -> String
 
+pub fn render_wake(WakeInput) -> String
+
 pub fn resume_notice(@vocab.SuspendReason, @vocab.Instant, @vocab.Instant, SuspensionLog, step_limit? : Int32) -> ResumeNotice
 
 pub fn scheduled_turn_notice(SessionRecord) -> String?
+
+pub fn scheduled_turns_withdrawn_notice() -> String
 
 // Errors
 pub suberror SessionError {
@@ -95,6 +101,31 @@ pub(all) enum FinalMessageTo {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum MemoryAtHand {
+  Recalled
+  NothingRecalled
+  Unreadable(reason~ : String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NoScheduledTurn {
+  NotGiven
+  Declined
+  OfferRunning
+  Left
+  Suspended
+  TooSoon(until~ : @vocab.Instant)
+  DailyCapReached(until~ : @vocab.Instant)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Perception[T] {
+  Perceived(T)
+  Silent(span~ : @vocab.Span)
+  Blind(reason~ : String)
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum RenotifyCondition {
   After(@vocab.Span)
   OnMessage
@@ -124,11 +155,42 @@ pub(all) enum Schedule {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum ScheduledTurnDecision {
+  Start(offer~ : Bool)
+  Wait(NoScheduledTurn)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduledTurnFacts {
+  scheduled_turns : ScheduledTurns
+  left : Bool
+  suspended : Bool
+  last_activity : @vocab.Instant?
+  starts : Array[@vocab.Instant]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduledTurnLimits {
+  default_every : @vocab.Span
+  min_every : @vocab.Span
+  daily_cap : Int32
+  step_limit : Int32
+}
+pub fn ScheduledTurnLimits::default() -> Self
+pub fn ScheduledTurnLimits::every(Self, @vocab.Span?) -> @vocab.Span
+pub fn ScheduledTurnLimits::on_clock(Int64) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) enum ScheduledTurns {
   Off(asked_before~ : Bool)
   Unanswered(asked_before~ : Bool, offer_turn~ : Bool)
   Answered(schedule~ : Schedule, last~ : @vocab.Instant?)
 }
+pub fn ScheduledTurns::answer(Self, Schedule) -> Self?
+pub fn ScheduledTurns::end_turn(Self, @vocab.Instant, interrupted? : Bool) -> Self
+pub fn ScheduledTurns::give(Self) -> Self?
+pub fn ScheduledTurns::start(Self, @vocab.Instant) -> Self?
+pub fn ScheduledTurns::withdraw(Self) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SessionRecord {
@@ -184,6 +246,26 @@ pub(all) enum TurnResult {
   Suspend(@vocab.SuspendReason)
   Stopped(reason~ : String?)
   Fault(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WaitingMessage {
+  id : String
+  summary : String
+  muted : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WakeInput {
+  offer : Bool
+  asked_before : Bool
+  since_last_turn : @vocab.Span?
+  messages : Perception[Array[WaitingMessage]]
+  open_tasks : Array[String]
+  memory : MemoryAtHand
+  every : @vocab.Span
+  daily_cap : Int32
+  step_limit : Int32
 }
 
 // Type aliases

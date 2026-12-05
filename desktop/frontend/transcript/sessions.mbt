@@ -305,6 +305,10 @@ pub fn session_from_reply(
 }
 
 ///|
+/// The label of the notice that stands for a scheduled turn's input.
+pub const ScheduledTurnNoticeLabel : String = "scheduled turn"
+
+///|
 /// Project one durable session item — a `session.event` commit's
 /// `{kind, payload}` — onto the transcript. Every event appends at most one
 /// item, kept in the event's own shape; a tool result instead fills its call
@@ -326,6 +330,21 @@ pub fn apply_session_item(
   let before = items.length()
   let mut updated_existing = false
   match item {
+    // The input of a turn the engine started with no new message: the
+    // session's own time. It is shown as a notice, never as the person's
+    // message.
+    @desktop_protocol.User(payload) if payload.content.0 is [Text(text)] &&
+      @protocol.scheduled_turn_body(text) is Some(body) =>
+      items.push({
+        kind: Notice(
+          label=ScheduledTurnNoticeLabel,
+          brief=Some("Scheduled turn"),
+          is_error=false,
+          body=Some(body),
+        ),
+        ts,
+        sequence,
+      })
     @desktop_protocol.User(payload) => {
       let content = match payload.content.0 {
         [Text(text)] => @deepseek.Content([Text(text.trim().to_owned())])

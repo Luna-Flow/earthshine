@@ -119,6 +119,9 @@ priv struct EngineSettings {
   // The user's own model entries; this build's built-in catalog is not stored.
   models : Array[@protocol.CustomModel]
   followup_behavior : String
+  // Whether durable sessions are given scheduled turns; off unless the
+  // person turned them on.
+  scheduled_turns : Bool
 }
 
 ///|
@@ -184,6 +187,7 @@ fn decode_settings(raw : Map[String, Json]) -> EngineSettings {
       Some("queue") => "queue"
       _ => "steer"
     },
+    scheduled_turns: raw.get("scheduled_turns") is Some(True),
   }
 }
 
@@ -235,6 +239,7 @@ fn settings_status_payload(
       _ => "builtin_moonbit_guide"
     },
     custom_prompt,
+    scheduled_turns: settings.scheduled_turns,
   }
 }
 
@@ -305,6 +310,7 @@ pub async fn update_settings(
   manager : EngineManager,
   patch : SettingsPatch,
   followup_behavior? : String,
+  scheduled_turns? : Bool,
   prompt_source? : String,
   custom_prompt? : String,
   // Complete replacement list of saved custom models, in display order.
@@ -326,6 +332,7 @@ pub async fn update_settings(
     patch.providers is Some(_) ||
     models is Some(_) ||
     followup_behavior is Some(_) ||
+    scheduled_turns is Some(_) ||
     prompt_source is Some(_)
   guard !(custom_prompt is Some(_) && edits_json) else {
     raise EngineError("save custom prompt text separately from other settings")
@@ -397,6 +404,14 @@ pub async fn update_settings(
       raise EngineError("unknown follow-up behavior '\{value}'")
     }
     raw["followup_behavior"] = Json(value)
+  }
+  if scheduled_turns is Some(value) {
+    // Off is the default, so it is stored as absence.
+    if value {
+      raw["scheduled_turns"] = Json(true)
+    } else {
+      raw.remove("scheduled_turns")
+    }
   }
   // Version 2 retired the WSL engine mode. A settings write also removes the
   // old group so the durable file no longer advertises an ignored capability.
@@ -866,6 +881,30 @@ async test "a save removes the retired WSL settings group" {
 }
 
 ///|
+async test "scheduled turns are off by default and stored only while on" {
+  with_settings_dir((dir, manager) => {
+    let empty : SettingsPatch = { provider: None, providers: None, }
+    assert_false(settings_status(manager).scheduled_turns)
+    let on = update_settings(manager, empty, scheduled_turns=true)
+    assert_true(on.scheduled_turns)
+    assert_true(manager.settings_snapshot().scheduled_turns)
+    guard @json.parse(@fsx.read_text(settings_file(dir))) is Object(fields) else {
+      fail("settings file is not valid JSON")
+    }
+    assert_true(fields.get("scheduled_turns") is Some(True))
+    // Another setting's save keeps it.
+    let kept = update_settings(manager, empty, followup_behavior="queue")
+    assert_true(kept.scheduled_turns)
+    let off = update_settings(manager, empty, scheduled_turns=false)
+    assert_false(off.scheduled_turns)
+    guard @json.parse(@fsx.read_text(settings_file(dir))) is Object(fields) else {
+      fail("settings file is not valid JSON")
+    }
+    assert_true(fields.get("scheduled_turns") is None)
+  })
+}
+
+///|
 async test "concurrent disjoint settings patches merge and publish in revision order" {
   with_settings_dir((dir, manager) => {
     let committed : Array[Int32] = []
@@ -1046,6 +1085,27 @@ async test "run config resolves the endpoint from the stored provider" {
     assert_true(config.api_url is None)
     assert_eq(config.api_key, "sk-stored")
     assert_eq(config.key_env, "DEEPSEEK")
+    // Scheduled turns are off until the person turns them on; the run then
+    // carries them to the engine.
+    assert_false(config.scheduled_turns)
+    let _ = update_settings(
+      manager,
+      { provider: None, providers: None, },
+      scheduled_turns=true,
+    )
+    let given = run_config(manager, {
+      system_prompt: None,
+      images: [],
+      task: "hello",
+      submission_id: None,
+      model: None,
+      thinking: None,
+      approval: None,
+      max_steps: None,
+      session: "s-settings-default",
+      workspace: Some(workspace),
+    })
+    assert_true(given.scheduled_turns)
     // The GLM provider resolves its own stored key into the GLM variable and
     // defaults the run to a GLM model, still on the engine's built-in
     // endpoint for it.

@@ -1773,6 +1773,8 @@ priv struct HostSettings {
   // with the host's saved custom text either way.
   prompt_source : String
   custom_prompt : String
+  // Whether the host gives durable sessions scheduled turns.
+  scheduled_turns : Bool
 }
 
 ///|
@@ -1883,6 +1885,8 @@ priv enum Msg {
   SetupApiKeyChanged(String)
   ProviderChanged(String)
   FollowupBehaviorChanged(String)
+  // The Settings switch giving the host's sessions scheduled turns.
+  ScheduledTurnsChanged(Bool)
   CustomApiUrlChanged(String)
   // The Settings choice of which window corner error toasts pop up in.
   NotificationCornerChanged(String)

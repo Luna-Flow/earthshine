@@ -54,14 +54,19 @@ pub struct Luna {
   session : () -> @agent_session.Session
   clock : () -> Int64
   memory : PersonalMemory
+  mut scheduled_limits : @session.ScheduledTurnLimits
 }
+pub async fn Luna::begin_scheduled_turn(Self, offer~ : Bool, open_tasks~ : Array[String]) -> ScheduledTurnStart
 pub async fn Luna::begin_turn(Self, model~ : String, endpoint~ : String, step_limit? : Int32) -> Array[String]
 pub fn Luna::delivery(Self, @openseek_protocol.Content, sequence~ : Int32, interrupt~ : Bool) -> @agent_session.Delivery
+pub async fn Luna::end_scheduled_turn(Self, interrupted~ : Bool) -> Unit
 pub async fn Luna::load(String, session~ : () -> @agent_session.Session, clock~ : () -> Int64) -> Self
 pub fn Luna::message_tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub async fn Luna::recall_automatically(Self, @agent_session.SessionItem, opening~ : Bool) -> String?
+pub fn Luna::scheduled_turn_decision(Self) -> @session.ScheduledTurnDecision
+pub async fn Luna::sync_scheduled_turns(Self, Bool, limits? : @session.ScheduledTurnLimits) -> String?
 pub fn Luna::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
-pub async fn Luna::turn_ended(Self, error~ : Error?) -> @vocab.SuspendReason?
+pub async fn Luna::turn_ended(Self, error~ : Error?, scheduled? : Bool) -> @vocab.SuspendReason?
 pub fn Luna::view(Self) -> StatusView
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -76,6 +81,11 @@ pub(all) enum LunaEvent {
   Suspended(at~ : Double, reason~ : @vocab.SuspendReason)
   Resumed(at~ : Double)
   ModelUsed(at~ : Double, endpoint~ : String, model~ : String)
+  ScheduledTurnsOffered(at~ : Double)
+  ScheduledTurnsWithdrawn(at~ : Double)
+  ScheduleSet(at~ : Double, every_ms~ : Double?)
+  ScheduledTurnStarted(at~ : Double, offer~ : Bool)
+  ScheduledTurnEnded(at~ : Double, interrupted~ : Bool)
 }
 
 pub struct PersonalMemory {
@@ -85,6 +95,7 @@ pub async fn PersonalMemory::disable_all(Self) -> Unit
 pub async fn PersonalMemory::enable_all(Self) -> Unit
 pub async fn PersonalMemory::load(String, owner~ : String, clock~ : () -> Int64) -> Self
 pub async fn PersonalMemory::recall_automatically(Self, RecallTrigger) -> String?
+pub async fn PersonalMemory::recall_for_scheduled_turn(Self, String?) -> String?
 pub async fn PersonalMemory::search(Self, String) -> String
 pub fn PersonalMemory::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub async fn PersonalMemory::write(Self, String, keywords? : Array[String], error? : String, assessment? : String) -> String
@@ -100,6 +111,11 @@ pub(all) enum RequestKind {
   Ask
   Decline
   Rescope
+}
+
+pub(all) struct ScheduledTurnStart {
+  input : String
+  memory : String?
 }
 
 #derive(Eq, @debug.Debug)
@@ -118,6 +134,9 @@ pub struct StatusView {
   log_entries : Int32
   suspended : (Double, @vocab.SuspendReason)?
   model : (String, String)?
+  scheduled_turns : @session.ScheduledTurns
+  scheduled_starts : Array[Double]
+  scheduled_running : Bool
 }
 pub fn StatusView::apply(Self, LunaEvent) -> Self
 pub fn StatusView::has_left(Self) -> Bool
@@ -145,6 +164,7 @@ pub async fn Tasks::answer(Self, String, @openseek_protocol.RequestAnswer, text~
 pub fn Tasks::graph(Self) -> @task.TaskGraph
 pub fn Tasks::listing(Self) -> String
 pub async fn Tasks::load(String, session~ : String, clock~ : () -> Int64) -> Self
+pub fn Tasks::open_lines(Self) -> Array[String]
 pub fn Tasks::request_kind(Self, String) -> RequestKind?
 pub fn Tasks::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 

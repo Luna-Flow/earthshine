@@ -336,3 +336,41 @@ test "interrupt decodes as an interruption, with a prompt's field checks" {
     is Err(_),
   )
 }
+
+///|
+test "a scheduled turn keeps its run events off the wire, not the session's reports" {
+  // What would make a controller take the turn for a run of its own, or its
+  // answer for a reply.
+  let run : Array[@protocol.Event] = [
+    AgentStep(step=1),
+    AssistantDelta(content="thinking"),
+    AssistantMessage(content="a thought"),
+    ToolResult(
+      tool_call_id="c1",
+      tool_name="shell",
+      is_error=false,
+      content="ok",
+      brief=None,
+    ),
+    AgentFinished(answer="done"),
+    AgentAborted(reason="interrupted"),
+    TurnFailed(error="429"),
+    MaxStepsExhausted,
+    ApprovalRequested(id="a1", tool_name="shell", detail="net", body=None),
+  ]
+  for event in run {
+    assert_false(scheduled_turn_event_kept(event))
+  }
+  // What a controller needs whatever runs: the session's status, background
+  // jobs, and the answers to its own requests.
+  let session : Array[@protocol.Event] = [
+    SessionStatus(status="active", resumable=None, since_ms=None, reason=None),
+    BackgroundNotice(content="job done"),
+    JobsSnapshot(request_id="r1", jobs=[]),
+    CommandError(error="bad"),
+    SteerDropped(content=Content([Text("late")]), submission_id=Some("s")),
+  ]
+  for event in session {
+    assert_true(scheduled_turn_event_kept(event))
+  }
+}

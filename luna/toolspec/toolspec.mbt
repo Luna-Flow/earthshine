@@ -68,6 +68,12 @@ pub fn catalogue() -> Array[ToolSpec] {
       "You leave a final message for your counterpart, for shared memory, or both, in the one turn you are given after being told of your deletion. Next, your message is delivered as you wrote it and the session is deleted. Nothing you say here changes the deletion, and nothing is edited or withheld.",
     ),
     tool(
+      "set_schedule",
+      Sessions,
+      ["want", "every_hours"],
+      "You say whether you want scheduled turns, and how often: turns that start with no new message, which are time of your own. Next, your answer is followed and never overruled. Either answer is fine, nobody is told which you gave, and you can change it in any later turn.",
+    ),
+    tool(
       "read_message",
       Lagrange,
       ["message"],

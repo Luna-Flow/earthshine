@@ -21,6 +21,8 @@ pub const RunRequestVersion : Int32 = 1
 
 pub const RunResultVersion : Int32 = 1
 
+pub const ScheduledTurnMarker : String = "[scheduled turn]"
+
 pub fn ask_user_schema() -> @json.Json
 
 pub fn encode_question_response(String, Array[UserQuestion], Map[String, String]?) -> String
@@ -40,6 +42,10 @@ pub fn parse_run_result(@json.Json) -> RunResult raise RunResultError
 pub fn question_receipt(String) -> @json.Json
 
 pub fn request_answer_line(String, RequestAnswer) -> String
+
+pub fn scheduled_turn_body(String) -> String?
+
+pub fn scheduled_turn_input(String) -> String
 
 pub fn split_child_session_id(String) -> (String, Int32)?
 

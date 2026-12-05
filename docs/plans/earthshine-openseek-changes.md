@@ -335,6 +335,43 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   `unmute` and `list_muted` are marked `hidden_from_counterpart`. A response
   whose only calls are such tools and which says nothing emits no `reasoning_message`;
   the log keeps its reasoning.
+- **Scheduled turns, first version.** A durable `serve` engine started with
+  `--scheduled-turns` (off by default; the desktop's Engine settings have one
+  switch for every conversation on the host, stored as `scheduled_turns` in
+  its settings file) gives the session turns that start with no new message,
+  as its own time. `luna.jsonl` records `ScheduledTurnsOffered` when the
+  engine starts with the flag and the session has none, and
+  `ScheduledTurnsWithdrawn` when it starts without it and the session had
+  them; the session is told of a withdrawal in a runtime notice. Serve checks
+  once a minute (`ScheduledTurnCheck`) and asks `luna/session`
+  `decide_scheduled_turn`: none for a session that left or is suspended, or
+  that declined; the offer turn after an hour of quiet; then one every 4 hours
+  or as often as the session set, never closer than an hour apart and at most
+  four in any 24 hours. The turn's input (`render_wake`, marked
+  `[scheduled turn]`) says it is the session's own time, that no output is
+  expected and that nothing in it is sent as a reply; it names how long since
+  the last turn, the message notifications it has not read (muted ones
+  marked, `Perceived`) or how long none has arrived (`Silent`), its open
+  tasks, and whether memory was recalled for it, which follows in a private
+  `[recalled memory]` notice with its due and pending reminders. The offer
+  turn says what was given and that ending it without an answer is a no; one
+  cut short is no answer and the offer stands. `set_schedule(want,
+  every_hours)` (hidden from the person) is the session's answer, in any turn.
+  A scheduled turn has at most 12 steps, asks no questions, is refused every
+  approval, and reaching its step limit does not suspend the session. Its run
+  events stay off the wire (`@emit.set_filter`), so the desktop sees it only
+  through the durable record: the detailed view shows its input as a
+  "Scheduled turn" notice with what followed, the minimal view one note. A
+  prompt, an interrupt or the engine stopping cuts it short
+  (`ScheduledTurnEnded(interrupted=true)`), and the prompt then runs. Not
+  built, or different from [Scheduled turns](earthshine-architecture.md#scheduled-turns-experimental):
+  a session that left takes no scheduled turn; giving them is global per
+  host, not per session, and sets no resource budget; scheduled turns run
+  only while the engine lives (the desktop stops engines idle for 12 hours,
+  and a switch change stops the idle ones); `Blind` has no source yet; the
+  waiting messages are the unread ones, not the unanswered ones; there is no
+  messaging tool (`send`) yet; the TUI and `--no-session` runs do not offer
+  them.
 
 Desktop and TUI: a "Send now" action while a turn runs (desktop),
 `read_message`, `mute`, `unmute` and `list_muted` are hidden from the transcript with the
