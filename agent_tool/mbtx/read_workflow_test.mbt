@@ -13,7 +13,8 @@ async test "read workflow batches whole files inclusive ranges empty files and E
       "filename": filename,
       "cwd": "nested",
       "args": [
-        "source.mbt:2:3", "empty", "newline", "source.mbt:99", "space name", "source.mbt:3", "crlf",
+        "source.mbt:2:3", "empty", "newline", "source.mbt:99", "space name", "source.mbt:3",
+        "crlf",
       ],
     })
     assert_false(out.is_error, msg=out.content)
