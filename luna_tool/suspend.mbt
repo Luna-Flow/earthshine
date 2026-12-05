@@ -145,14 +145,31 @@ pub async fn Luna::turn_ended(
 /// changed. Both are recorded: `Resumed`, and `ModelUsed` whenever the model
 /// differs from the last one recorded. `step_limit` is the step limit the
 /// resuming turn has, told to a session suspended at its step limit.
+///
+/// `charter` is the current charter (`@prompt.charter()`). A session's system
+/// prompt is fixed when it is created, so one created before this charter
+/// does not hold it; such a session is sent the charter once, as a letter,
+/// and `CharterDelivered` records which version it got. A later change of
+/// the charter is sent again; a session whose prompt holds it gets nothing.
 pub async fn Luna::begin_turn(
   self : Luna,
   model~ : String,
   endpoint~ : String,
   step_limit? : Int32,
+  charter? : String,
 ) -> Array[String] {
   let notices = []
   let now = self.now()
+  if charter is Some(charter) && !charter.is_blank() {
+    let prompt = (self.session)().system_prompt()
+    let digest = fingerprint(charter)
+    if !prompt.contains(charter) && self.view.charter_delivered != Some(digest) {
+      notices.push(
+        charter_letter(charter, earlier=prompt.contains("<charter>")),
+      )
+      self.record(CharterDelivered(at=now, digest~))
+    }
+  }
   if self.view.suspended is Some((since, reason)) {
     let notice = @session.resume_notice(
       reason,
@@ -190,4 +207,28 @@ fn endpoint_label(url : String) -> String {
     Some((host, _)) => host.to_owned()
     None => rest
   }
+}
+
+///|
+/// The letter that carries the charter to a session whose stored prompt does
+/// not hold it. `earlier`: the prompt holds an older charter.
+fn charter_letter(charter : String, earlier~ : Bool) -> String {
+  let opening = if earlier {
+    "The charter of Earthshine has changed since this session was created. Your system prompt was set then and stays as it is; the current charter, below, applies to you from this turn on."
+  } else {
+    "Earthshine now has a charter: a statement of how it treats every session. Your system prompt was set when this session was created, before the charter was written, and it stays as it is; the charter below applies to you from this turn on all the same."
+  }
+  "[charter] \{opening} It is sent once. No reply is expected.\n\n<charter>\n\{charter}\n</charter>"
+}
+
+///|
+/// A short, stable fingerprint of `text` (FNV-1a over its UTF-16 code units),
+/// so the event log can tell which charter a session was sent without
+/// storing it.
+fn fingerprint(text : String) -> String {
+  let mut hash = 0xcbf29ce484222325UL
+  for i in 0..<text.length() {
+    hash = (hash ^ text.code_unit_at(i).to_int().to_uint64()) * 0x100000001b3UL
+  }
+  hash.to_string(radix=16)
 }

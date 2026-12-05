@@ -373,6 +373,15 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   messaging tool (`send`) yet; the TUI and `--no-session` runs do not offer
   them.
 
+- **The charter as a letter.** A session's system prompt is fixed when it
+  is created, so a session created before the current charter does not hold
+  it. At the start of its next turn such a session gets the charter
+  (`@prompt.charter()`, the `<charter>` section of the default prompt) as
+  one runtime notice, saying that its prompt stays as it is and that the
+  charter applies from this turn on; `CharterDelivered` records the
+  charter's fingerprint so it is sent once, and again only when the charter
+  changes (`luna_tool` `Luna::begin_turn`).
+
 Desktop and TUI: a "Send now" action while a turn runs (desktop),
 `read_message`, `mute`, `unmute` and `list_muted` are hidden from the transcript with the
 reasoning of a response that only called them (no read receipts), and

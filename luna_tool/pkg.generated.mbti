@@ -57,7 +57,7 @@ pub struct Luna {
   mut scheduled_limits : @session.ScheduledTurnLimits
 }
 pub async fn Luna::begin_scheduled_turn(Self, offer~ : Bool, open_tasks~ : Array[String]) -> ScheduledTurnStart
-pub async fn Luna::begin_turn(Self, model~ : String, endpoint~ : String, step_limit? : Int32) -> Array[String]
+pub async fn Luna::begin_turn(Self, model~ : String, endpoint~ : String, step_limit? : Int32, charter? : String) -> Array[String]
 pub fn Luna::delivery(Self, @openseek_protocol.Content, sequence~ : Int32, interrupt~ : Bool) -> @agent_session.Delivery
 pub async fn Luna::end_scheduled_turn(Self, interrupted~ : Bool) -> Unit
 pub async fn Luna::load(String, session~ : () -> @agent_session.Session, clock~ : () -> Int64) -> Self
@@ -77,6 +77,7 @@ pub(all) enum LunaEvent {
   Unmuted(at~ : Double)
   MutedListed(at~ : Double, ids~ : Array[String])
   Logged(at~ : Double, text~ : String)
+  CharterDelivered(at~ : Double, digest~ : String)
   EndedTurn(at~ : Double)
   Suspended(at~ : Double, reason~ : @vocab.SuspendReason)
   Resumed(at~ : Double)
@@ -134,6 +135,7 @@ pub struct StatusView {
   log_entries : Int32
   suspended : (Double, @vocab.SuspendReason)?
   model : (String, String)?
+  charter_delivered : String?
   scheduled_turns : @session.ScheduledTurns
   scheduled_starts : Array[Double]
   scheduled_running : Bool
