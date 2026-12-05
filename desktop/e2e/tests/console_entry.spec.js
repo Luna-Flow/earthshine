@@ -14,6 +14,13 @@ async function assertFits(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
+// The downloads list reads the update channel's release record from the
+// GitHub API, whose notes carry the desktop manifest as a `json` block.
+const channelRelease = 'https://api.github.com/repos/Luna-Flow/earthshine/releases/tags/update-channel';
+function channelNotes(manifest) {
+  return { tag_name: 'update-channel', body: `Update channel.\n\n\`\`\`json\n${JSON.stringify(manifest, null, 2)}\n\`\`\`\n` };
+}
+
 test.use({ viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true });
 
 test('a signed-out device page offers login and preserves the page return path', async ({ page }) => {
@@ -50,16 +57,16 @@ test('device management lists connection states, refreshes the roster, and expla
   ];
   await page.route('**/v2/devices', route => route.fulfill({ json: { devices } }));
   let manifestRequests = 0;
-  await page.route('**/desktop/releases/latest.json', route => {
+  await page.route(channelRelease, route => {
     manifestRequests += 1;
-    return route.fulfill({ json: {
+    return route.fulfill({ json: channelNotes({
       version: '0.3.1',
       url: 'https://example.com/releases/0.3.1',
       platforms: {
         'macos-arm64-dmg': { url: 'https://example.com/mac.dmg' },
-        android: { url: 'https://example.com/seekmoon.apk' },
+        android: { url: 'https://example.com/earthshine.apk' },
       },
-    } });
+    }) });
   });
   const removed = [];
   let failRemoval = true;
@@ -129,9 +136,9 @@ test('a signed-out visitor lands on Chat despite saved Work preference and finds
   await page.addInitScript(() => localStorage.setItem('openseek.sidebar_mode', 'work'));
   await page.route('**/v2/auth/me', route => route.fulfill({ status: 401 }));
   let manifestRequests = 0;
-  await page.route('**/desktop/releases/latest.json', route => {
+  await page.route(channelRelease, route => {
     manifestRequests += 1;
-    return route.fulfill({ json: {
+    return route.fulfill({ json: channelNotes({
       version: '0.3.1',
       url: 'https://example.com/releases/0.3.1',
       platforms: {
@@ -140,7 +147,7 @@ test('a signed-out visitor lands on Chat despite saved Work preference and finds
         'windows-x64': { url: 'https://example.com/win-setup.exe' },
         browser: { url: 'https://example.com/console.tar.gz' },
       },
-    } });
+    }) });
   });
   await page.goto('/index.html');
   await expect(page).toHaveURL(/\/cloud$/);

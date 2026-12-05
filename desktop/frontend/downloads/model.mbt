@@ -1,11 +1,12 @@
-// The relay console's app downloads, read from the relay's published
-// desktop manifest. The sign-in page lists them inline; the sidebar opens
+// The console's app downloads, read from the desktop manifest published on
+// the Earthshine update channel. The sign-in page lists them inline; the sidebar opens
 // the same list in a dialog, and the device menu opens the steps that add a
 // computer as a device, starting from its installer.
 
 ///|
-/// `Unavailable` covers a deployment without a manifest as well as a failed
-/// or malformed fetch: either way the list points at the GitHub releases.
+/// `Unavailable` covers a channel without a manifest (nothing released yet)
+/// as well as a failed or malformed fetch: either way the list points at the
+/// GitHub releases.
 #derive(Eq)
 pub enum Model {
   // No fetch has been started.
@@ -45,14 +46,19 @@ pub struct Target {
 
 ///|
 /// The reply to the `fetch` command the caller passes to `load` and `open`:
-/// a GET of `ManifestPath`.
+/// a GET of `ChannelReleaseUrl`.
 pub(all) enum Msg {
   Fetched(status~ : Int32, body~ : String)
   FetchFailed
 }
 
 ///|
-pub const ManifestPath : String = "/desktop/releases/latest.json"
+/// The GitHub REST API's record of the `update-channel` release, whose
+/// `latest.json` asset the apps check for updates. A page cannot read that
+/// asset itself: GitHub's download redirect carries no CORS header, while the
+/// API does. So every publish also writes the manifest into the release notes
+/// as their first `json` fenced block, and the page reads it from there.
+pub const ChannelReleaseUrl : String = "https://api.github.com/repos/Luna-Flow/earthshine/releases/tags/update-channel"
 
 ///|
 const DialogId : String = "download-dialog"
@@ -62,7 +68,7 @@ const AddDeviceDialogId : String = "add-device-dialog"
 
 ///|
 /// The public release page is available to both installed and browser clients.
-pub const ReleasesUrl : String = "https://github.com/moonbitlang/openseek/releases/latest"
+pub const ReleasesUrl : String = "https://github.com/Luna-Flow/earthshine/releases"
 
 ///|
 pub fn Model::Model() -> Model {
@@ -104,7 +110,7 @@ fn Model::open_dialog(
 ///|
 pub fn Model::update(msg : Msg) -> Model {
   match msg {
-    Fetched(status=200, body~) => parse_manifest(body)
+    Fetched(status=200, body~) => parse_channel_release(body)
     Fetched(..) | FetchFailed => Unavailable
   }
 }
@@ -135,6 +141,21 @@ fn manifest_target(entry : Json?, os : Os, label : String) -> Target? {
     None
   }
   Some({ os, label, url, size, })
+}
+
+///|
+/// The manifest carried by the channel release's notes, or `Unavailable`
+/// when the reply is not a release or its notes hold no `json` block.
+fn parse_channel_release(body : String) -> Model {
+  guard (@json.parse(body) catch { _ => return Unavailable })
+    is { "body": String(notes), .. } else {
+    return Unavailable
+  }
+  guard notes.split_once("```json") is Some((_, rest)) &&
+    rest.split_once("```") is Some((manifest, _)) else {
+    return Unavailable
+  }
+  parse_manifest(manifest.to_owned())
 }
 
 ///|

@@ -1,4 +1,15 @@
 ///|
+/// The GitHub API's record of the channel release, carrying `manifest` in its
+/// notes the way the release script writes it.
+fn channel_release(manifest : String) -> String {
+  let release : Json = {
+    "tag_name": "update-channel",
+    "body": "Update channel.\r\n\r\n```json\n\{manifest}\n```\n",
+  }
+  release.stringify()
+}
+
+///|
 test "a manifest lists installers in platform order and keeps its release page" {
   let body =
     #|{"version":"0.3.1","url":"https://example.com/r/0.3.1","platforms":{
@@ -9,7 +20,9 @@ test "a manifest lists installers in platform order and keeps its release page" 
     #|  "macos-arm64-dmg":{"url":"https://example.com/mac.dmg"},
     #|  "windows-x64":{"signature":"only"}
     #|}}
-  guard @downloads.Model::update(Fetched(status=200, body~))
+  guard @downloads.Model::update(
+      Fetched(status=200, body=channel_release(body)),
+    )
     is Ready(version~, page_url~, targets~) else {
     fail("expected a ready release")
   }
@@ -29,6 +42,20 @@ test "a missing or malformed manifest falls back to the GitHub releases" {
   assert_true(
     @downloads.Model::update(Fetched(status=200, body="{}")) is Unavailable,
   )
+  // A release whose notes hold no manifest, and a manifest without one.
+  assert_true(
+    @downloads.Model::update(
+      Fetched(
+        status=200,
+        body=({ "body": "Update channel." } : Json).stringify(),
+      ),
+    )
+    is Unavailable,
+  )
+  assert_true(
+    @downloads.Model::update(Fetched(status=200, body=channel_release("{}")))
+    is Unavailable,
+  )
   assert_true(@downloads.Model::update(FetchFailed) is Unavailable)
 }
 
@@ -36,7 +63,9 @@ test "a missing or malformed manifest falls back to the GitHub releases" {
 test "the dialog reuses a loaded list and retries an unreadable one" {
   let body =
     #|{"version":"0.3.1","url":"https://example.com/r","platforms":{}}
-  let ready = @downloads.Model::update(Fetched(status=200, body~))
+  let ready = @downloads.Model::update(
+    Fetched(status=200, body=channel_release(body)),
+  )
   let (_, reopened) = ready.open(@cmd.none)
   assert_true(reopened == ready)
   let (_, retried) = @downloads.Model::update(FetchFailed).open(@cmd.none)
