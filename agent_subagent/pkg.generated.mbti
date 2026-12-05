@@ -42,6 +42,7 @@ pub fn Launcher::reported(Self, Array[String]) -> Unit
 pub async fn Launcher::send(Self, String, String) -> SendResult
 pub async fn Launcher::start(Self, kind~ : String, input~ : @json.Json, label~ : String, max_steps? : Int32, launch~ : @openseek_protocol.SubagentLaunch, validate~ : (@json.Json) -> Result[@json.Json, String], workplace? : Workplace, worktree_base? : String) -> StartResult
 pub fn Launcher::started_by(Self, String) -> Int32
+pub async fn Launcher::steps_taken(Self, String) -> Int32?
 pub fn Launcher::subagent(Self, String) -> @openseek_protocol.SubagentInfo?
 
 pub(all) enum SendResult {

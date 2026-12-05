@@ -409,6 +409,7 @@ pub(all) struct SubagentInfo {
   label : String
   session : String
   launch : SubagentLaunch
+  max_steps : Int32?
   outcome : SubagentOutcome?
   usage : SubagentUsage?
   report : SubagentReport?

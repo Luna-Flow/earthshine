@@ -143,6 +143,7 @@ priv struct Child {
   label : String
   session : String
   launch : @protocol.SubagentLaunch
+  max_steps : Int32?
   mut outcome : @protocol.SubagentOutcome?
   mut usage : @protocol.SubagentUsage?
   mut report : @protocol.SubagentReport?
@@ -159,6 +160,7 @@ fn Child::info(self : Child) -> @protocol.SubagentInfo {
     label: self.label,
     session: self.session,
     launch: self.launch,
+    max_steps: self.max_steps,
     outcome: self.outcome,
     usage: self.usage,
     report: self.report,
@@ -346,6 +348,7 @@ pub async fn Launcher::start(
     label,
     session,
     launch,
+    max_steps,
     outcome: None,
     usage: None,
     report: None,

@@ -38,6 +38,7 @@ pub async fn[T] execute_kind(
   workspace_root~ : String = ".",
   append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
   instructions? : async () -> Array[@agent_runtime.SteerInput],
+  step_budget? : @agent.StepBudget,
 ) -> T? {
   let captured : Ref[T?] = { val: None, }
   let tools = tools(captured)
@@ -76,6 +77,9 @@ pub async fn[T] execute_kind(
       retry_attempts?,
       retry_backoff_ms?,
       tools~,
+      // A kind's model is always told its step limit as it nears it; a
+      // runner that may lower the limit passes the budget it lowers.
+      step_budget=step_budget.unwrap_or(StepBudget()),
     )
   }
   captured.val

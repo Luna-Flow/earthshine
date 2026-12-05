@@ -496,6 +496,8 @@ async test "a child out of steps hands over its saved partial report and last me
     let h = harness(group, waits_then("\"status\":\"max_steps_exhausted\""))
     let (job_id, session) = h.start()
     h.reading()
+    // Nothing recorded yet: no count to show.
+    assert_eq(h.launcher.steps_taken(session), None)
     h.record_then_end(session, [
       User(UserMessage(Content([Text("q")]))),
       Assistant(
@@ -510,6 +512,8 @@ async test "a child out of steps hands over its saved partial report and last me
       Assistant(AssistantMessage("checking b.mbt next")),
     ])
     let info = h.settled(job_id)
+    // Each response it recorded is a step taken.
+    assert_eq(h.launcher.steps_taken(session), Some(2))
     // Still not reported: the partial account rides beside the outcome.
     assert_true(info.outcome is Some(MaxSteps))
     assert_true(info.report is None)

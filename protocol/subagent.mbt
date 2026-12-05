@@ -16,6 +16,9 @@ pub(all) struct SubagentInfo {
   session : String
   /// Who started the child, which is also who owns it.
   launch : SubagentLaunch
+  /// The step limit it was started with; `None` in a record that does not
+  /// say.
+  max_steps : Int32?
   /// How the child ended; `None` while it is live.
   outcome : SubagentOutcome?
   /// What the child spent; `None` while it is live.
@@ -424,6 +427,9 @@ pub impl ToJson for SubagentInfo with fn to_json(self) {
     "launch": self.launch.to_json(),
     "workspace": self.workspace.to_json(),
   }
+  if self.max_steps is Some(max_steps) {
+    fields["max_steps"] = Json(max_steps)
+  }
   if self.outcome is Some(outcome) {
     fields["outcome"] = outcome.to_json()
   }
@@ -479,6 +485,10 @@ pub impl FromJson for SubagentInfo with fn from_json(json, path) {
     label: job_required(fields, "label", path),
     session,
     launch: job_required(fields, "launch", path),
+    max_steps: match fields.get("max_steps") {
+      None | Some(Null) => None
+      Some(_) => Some(subagent_count(fields, "max_steps", path))
+    },
     outcome: job_optional(fields, "outcome", path),
     usage: job_optional(fields, "usage", path),
     report: job_optional(fields, "report", path),

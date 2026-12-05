@@ -29,6 +29,8 @@ priv struct AgentLoop {
   /// first non-replay `Assistant` item — so every `usage` event lands in the
   /// log exactly once, whichever path records the response.
   mut unrecorded_usage : @deepseek.Usage?
+  /// What the model is told of its step limit, and how its runner lowers it.
+  step_budget : StepBudget?
 }
 
 ///|
@@ -40,8 +42,10 @@ fn AgentLoop::AgentLoop(
   append_item~ : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
   session~ : @agent_session.Session,
   on_goal_met? : async (String, @agent_session.GoalBaseline?) -> String?,
+  step_budget? : StepBudget,
 ) -> AgentLoop {
   {
+    step_budget,
     runtime,
     client,
     summary_client,
@@ -160,7 +164,11 @@ async fn AgentLoop::run(
   errdefer self.seal_unwinding_turn(failure)
   let outcome = try {
     for step in 0..<max_steps; session = session {
+      if self.step_budget is Some(budget) {
+        budget.enter(step)
+      }
       let session = self.prepare_step(session)
+      let session = self.announce_steps(session, step, max_steps)
       let response = self.chat(step)
       // Usage only exists per response, so ceiling pressure is detected at
       // each exit point below by consulting this response's usage — no
@@ -320,6 +328,21 @@ async fn AgentLoop::run(
       raise error
     }
   }
+}
+
+///|
+/// Tell the model how many steps it has left, when this step calls for it.
+async fn AgentLoop::announce_steps(
+  self : Self,
+  session : @agent_session.Session,
+  step : Int32,
+  max_steps : Int32,
+) -> @agent_session.Session {
+  guard self.step_budget is Some(budget) &&
+    budget.take_notice(step, max_steps) is Some(notice) else {
+    return session
+  }
+  self.append_runtime_notice(session, notice)
 }
 
 ///|

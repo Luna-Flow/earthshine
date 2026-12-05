@@ -301,6 +301,9 @@ pub async fn build_tools(
         subagent_report?=launcher.map(launcher => {
           session => launcher.report(session)
         }),
+        subagent_steps?=launcher.map(launcher => {
+          async fn(session) { launcher.steps_taken(session) }
+        }),
       ),
       @job_stop.definition(bg_runtime),
       @job_wait.definition(),

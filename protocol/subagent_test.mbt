@@ -5,6 +5,7 @@ fn ended_subagent() -> @openseek_protocol.SubagentInfo {
     label: "scout: callers",
     session: "parent-sr-3",
     launch: Script(program="p-1", call=4),
+    max_steps: Some(300),
     outcome: Some(Captured),
     usage: Some(
       Known(
@@ -219,4 +220,15 @@ test "a subagent's partial account roundtrips, and needs some text" {
     _ => None
   }
   assert_true(empty is None)
+}
+
+///|
+test "a subagent's step limit is optional on the wire" {
+  assert_true(ended_subagent().to_json() is { "max_steps": 300, .. })
+  let older = { ..ended_subagent(), max_steps: None, }
+  assert_true(older.to_json() is { "max_steps"? : None, .. })
+  let decoded : @openseek_protocol.SubagentInfo = @json.from_json(
+    older.to_json(),
+  )
+  assert_eq(decoded, older)
 }

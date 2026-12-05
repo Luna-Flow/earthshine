@@ -206,6 +206,7 @@ fn earlier_job(
       label: "upgrade a",
       session: "p-sr-1",
       launch: Direct,
+      max_steps: None,
       outcome,
       usage: None,
       report: None,

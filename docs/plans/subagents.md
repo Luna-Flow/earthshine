@@ -450,6 +450,14 @@ old generations from model tools.
   (a tool explore and worker children have, which ends nothing) and its last
   non-blank assistant text, each cut to 4,000 characters. The outcome still
   says it did not report. `job_output`, `job_wait` and the end notice show it.
+- Step visibility: a kind's turn runs with a `StepBudget`, so its model is
+  told its step limit at its first step and how many steps remain at half of
+  a limit of 40 or more, at 10, at 3 and at its last step (runtime notices).
+  The record gets `max_steps`, the limit the child was started with; the
+  start response states it and how many subagents are running of the
+  session's maximum, the tool description lists each kind's limit, and
+  `job_output` on a running child shows the steps taken, counted from its
+  transcript.
 
 ## Integrated testing
 

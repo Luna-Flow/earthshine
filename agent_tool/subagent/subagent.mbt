@@ -12,24 +12,26 @@ pub fn definition(
   AgentToolDefinition(
     name="subagent",
     description=(
-      #|Start a child agent in the background on a self-contained task and get its
-      #|job_id at once; it runs in its own context and session while you keep working.
-      #|kind "explore": answers a question about the code with citations; input
-      #|{"query": "...", "hints"?: "..."}. kind "review": an advisory audit, input
-      #|{"goal": "..."} (the worktree against a goal) or {"base": "<ref>"} (the
-      #|base...HEAD diff). kind "worker": makes a change, input {"task": "...",
-      #|"context"?: "..."}, plus where, one of: worktree {"name": "<slug>",
-      #|"allowed_paths": [...], "base"?: "<commit>"}: it works in a new git worktree
-      #|forked from base (default HEAD) and may change only allowed_paths, disjoint from other live
-      #|workers'; or directory "<path>": it works in place in that directory below this
-      #|checkout (one repository, or one module), which no other live worker's may
-      #|overlap, and leaves its change there uncommitted, for you to review and commit.
-      #|Separate repositories or modules need no worktree. You get a notice when it ends;
-      #|job_wait waits for it, job_output reads its outcome and report (for a worker:
-      #|where its change is, and the git that takes it), job_stop stops it. Up to 16
-      #|run at once, including workers. Give each a complete brief: it does not see
-      #|this conversation.
-    ),
+        #|Start a child agent in the background on a self-contained task and get its
+        #|job_id at once; it runs in its own context and session while you keep working.
+        #|kind "explore": answers a question about the code with citations; input
+        #|{"query": "...", "hints"?: "..."}. kind "review": an advisory audit, input
+        #|{"goal": "..."} (the worktree against a goal) or {"base": "<ref>"} (the
+        #|base...HEAD diff). kind "worker": makes a change, input {"task": "...",
+        #|"context"?: "..."}, plus where, one of: worktree {"name": "<slug>",
+        #|"allowed_paths": [...], "base"?: "<commit>"}: it works in a new git worktree
+        #|forked from base (default HEAD) and may change only allowed_paths, disjoint from other live
+        #|workers'; or directory "<path>": it works in place in that directory below this
+        #|checkout (one repository, or one module), which no other live worker's may
+        #|overlap, and leaves its change there uncommitted, for you to review and commit.
+        #|Separate repositories or modules need no worktree. You get a notice when it ends;
+        #|job_wait waits for it, job_output reads its outcome and report (for a worker:
+        #|where its change is, and the git that takes it), job_stop stops it. Up to 16
+        #|run at once, including workers. Give each a complete brief: it does not see
+        #|this conversation.
+      ) +
+      "\n" +
+      step_limits_line(kinds),
     schema=JsonSchema({
       "type": "object",
       "properties": {
@@ -47,7 +49,7 @@ pub fn definition(
         },
         "max_steps": {
           "type": "integer",
-          "description": "Optional step budget, capped at the kind's own.",
+          "description": "Optional step limit, capped at the kind's own (the default). One step is one model response of the child's.",
         },
         "worktree": worktree_schema,
         "directory": directory_schema,
@@ -57,6 +59,14 @@ pub fn definition(
     execute=Async(arguments => start(launcher, kinds, arguments, launch=Direct)),
     concurrent_safe=true,
   )
+}
+
+///|
+/// The kinds' step limits, as the tool description states them, so the model
+/// can size a task before it starts one.
+fn step_limits_line(kinds : Array[Kind]) -> String {
+  let limits = kinds.map(kind => "\{kind.name} \{kind.ceiling}").join(", ")
+  "Step limits by kind (the default, and the most max_steps can ask for): \{limits}. The child is told how many of its steps remain; job_output shows how many it has taken."
 }
 
 ///|
@@ -197,12 +207,14 @@ async fn start(
           "job_id": job_id,
           "session": session,
           "recovered": recovered_data,
+          "max_steps": max_steps,
         },
       )
     Started(job_id~, session~) =>
       @agent_tool.respond(
         (
           $|\{left}Started subagent job \{job_id} (\{name}: \{label}), recording to session \{session}.
+          $|Step limit: \{max_steps} steps. Subagents running in this session: \{launcher.live()} of at most \{launcher.max_live()}.
           $|It runs in the background; you will get a notice when it ends.
           $|Wait for it: job_wait (job_ids=["\{job_id}"])
           $|Read its outcome and report: job_output (job_id="\{job_id}")
@@ -213,6 +225,9 @@ async fn start(
           "job_id": job_id,
           "session": session,
           "recovered": recovered_data,
+          "max_steps": max_steps,
+          "running": launcher.live(),
+          "max_running": launcher.max_live(),
         },
       )
     Busy =>

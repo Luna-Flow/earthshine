@@ -38,6 +38,7 @@ fn job(
         label: agent.1,
         session: agent.0,
         launch: Direct,
+        max_steps: None,
         outcome: None,
         usage: None,
         report: None,

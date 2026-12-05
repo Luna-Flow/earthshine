@@ -7,6 +7,7 @@ test "a worker's output says where its change is and how to take it" {
     label: "add b",
     session: "parent-sr-1",
     launch: Direct,
+    max_steps: None,
     outcome: Some(Captured),
     usage: None,
     report: None,
@@ -41,6 +42,7 @@ test "an unreported subagent's output shows its partial account" {
     label: "callers",
     session: "parent-sr-2",
     launch: Direct,
+    max_steps: None,
     outcome: Some(MaxSteps),
     usage: None,
     report: None,
@@ -63,4 +65,35 @@ test "an unreported subagent's output shows its partial account" {
     msg=content,
   )
   assert_true(content.contains("its last message:\nchecking b.mbt next"))
+}
+
+///|
+/// A running subagent says how far into its step limit it is, so the caller
+/// can judge whether its task fits.
+test "a running subagent's output shows its steps against its limit" {
+  let info : @protocol.SubagentInfo = {
+    kind: "explore",
+    label: "callers",
+    session: "parent-sr-3",
+    launch: Direct,
+    max_steps: Some(300),
+    outcome: None,
+    usage: None,
+    report: None,
+    partial: None,
+    workspace: InPlace,
+  }
+  guard subagent_output("job-3", info, true, None, steps_taken=42)
+    is Respond(output) else {
+    fail("expected a response")
+  }
+  assert_true(output.content.contains("running: wait with job_wait"))
+  assert_true(
+    output.content.contains("steps: 42 of its limit of 300"),
+    msg=output.content,
+  )
+  guard subagent_output("job-3", info, true, None) is Respond(unread) else {
+    fail("expected a response")
+  }
+  assert_true(unread.content.contains("step limit: 300"), msg=unread.content)
 }

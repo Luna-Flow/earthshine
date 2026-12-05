@@ -75,3 +75,15 @@ pub fn describe_partial(partial : @protocol.SubagentPartial) -> String {
   }
   text.to_string()
 }
+
+///|
+/// How many steps child `session` has taken so far, counted from its
+/// transcript; `None` when it has none yet or it cannot be read.
+pub async fn Launcher::steps_taken(self : Launcher, session : String) -> Int32? {
+  let transcript = self.store.load(SessionId(session)) catch {
+    _ => return None
+  }
+  Some(
+    transcript.events().iter().filter(event => event.is_agent_step()).count(),
+  )
+}

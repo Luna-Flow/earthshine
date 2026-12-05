@@ -510,3 +510,30 @@ async test "blank input does not discard a captured report" {
     assert_true(answer is Some("kept"))
   }
 }
+
+///|
+/// A kind's model is told its step limit at its first request and how many
+/// steps remain near the end, each notice once.
+async test "a kind's model sees its step limit and its last step" {
+  @async.with_task_group() <| group => {
+    let requests : Array[Json] = []
+    let handle : (Json) -> MockReply raise = request => {
+      requests.push(request)
+      Sse(
+        sse_tool_calls([("call_\{requests.length()}", "probe", "{}")], 100_000),
+      )
+    }
+    guard child_test_server(group, handle) is Some(url) else { return }
+    assert_true(run_answer_kind(url, "step-notices", max_steps=4) is None)
+    assert_eq(requests.length(), 4)
+    let limit = "Step limit: you have 4 steps for this task."
+    assert_eq(copies(requests[0], limit), 1)
+    assert_eq(copies(requests[3], limit), 1)
+    let three = "3 of your 4 steps remain."
+    assert_eq(copies(requests[0], three), 0)
+    assert_eq(copies(requests[1], three), 1)
+    let last = "This is your last step."
+    assert_eq(copies(requests[2], last), 0)
+    assert_eq(copies(requests[3], last), 1)
+  }
+}
