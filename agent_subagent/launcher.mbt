@@ -635,7 +635,32 @@ pub async fn Launcher::send(
   guard text.char_length() <= @inbox.MaxTextChars else {
     return Invalid("the message is over \{@inbox.MaxTextChars} characters")
   }
-  let message = @inbox.Message(from=self.children.parent(), text~)
+  self.post(info, Message(from=self.children.parent(), text~))
+}
+
+///|
+/// Ask the running subagent `job_id` to finish now: at its next step it is
+/// told to submit its report with what it has, and its step limit drops to
+/// at most `@inbox.WrapUpSteps` steps from there. Every kind the `subagent`
+/// tool starts takes this, including those that take no instructions. If it
+/// still ends without a report, what it saved or last wrote is handed over
+/// as usual.
+pub async fn Launcher::wrap_up(self : Launcher, job_id : String) -> SendResult {
+  guard self.runtime.snapshot(job_id)
+    is Some({ subagent: Some(info), status, .. }) else {
+    return Unknown
+  }
+  guard info.outcome is None && status is Running else { return Ended }
+  self.post(info, Message(from=self.children.parent(), text="", kind=WrapUp))
+}
+
+///|
+/// Post `message` to the inbox of the child `info` describes.
+async fn Launcher::post(
+  self : Launcher,
+  info : @protocol.SubagentInfo,
+  message : @inbox.Message,
+) -> SendResult {
   let path = self.store.inbox_path(SessionId(info.session)) catch {
     error => return Invalid("\{error}")
   }

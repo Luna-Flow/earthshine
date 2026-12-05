@@ -82,10 +82,14 @@ pub async fn run_goal_audit(
   session_id~ : String = "goal-audit",
   append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
   scratch_dir? : String,
+  wrap_up? : async () -> Unit,
+  step_budget? : @agent.StepBudget,
 ) -> ReviewReport? {
   @agent_kind.execute_kind(
     session_id~,
     append_item?,
+    instructions?=wrap_up.map(no_steering),
+    step_budget?,
     system_prompt=audit_system_prompt(),
     task=audit_task(goal, baseline, scratch_dir),
     tools=captured => {

@@ -162,6 +162,8 @@ pub async fn run_child(
   retry_backoff_ms? : Int32,
   session_id~ : String = "worker",
   append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
+  wrap_up? : async () -> Unit,
+  step_budget? : @agent.StepBudget,
 ) -> Result[WorkerReport?, String] {
   let input = match WorkerInput::parse(input) {
     Ok(input) => input
@@ -187,6 +189,15 @@ pub async fn run_child(
   let report = @agent_kind.execute_kind(
     session_id~,
     append_item?,
+    // A worker takes no instructions; its runner may still read requests to
+    // wrap up at each step, which lower its step limit and add no input.
+    instructions?=wrap_up.map(wrap_up => {
+      async fn() -> Array[@agent_runtime.SteerInput] {
+        wrap_up()
+        []
+      }
+    }),
+    step_budget?,
     system_prompt=worker_system_prompt(),
     task=worker_task(input),
     tools=captured => {

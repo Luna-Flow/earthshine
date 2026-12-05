@@ -135,7 +135,7 @@ let ceiling_skip_note : String = "skipped: the turn is yielding at the context c
 ///     │   ├─ salvaged ── (done │ continue │ yield)
 ///     │   └─ close the batch with skip notes ── yield
 ///     └─ tool batch ── handle_tool_calls ── (continue │ done │ budget yield)
-///   nobreak ── Terminal(MaxStepsExhausted)
+///   nobreak, or a limit its runner lowered ── Terminal(MaxStepsExhausted)
 ///   errdefer ── Terminal(Interrupted │ Failed) ── propagate exit
 ///
 /// "seal │ continue": finishing consults the checkpoint policy — a turn that
@@ -164,8 +164,12 @@ async fn AgentLoop::run(
   errdefer self.seal_unwinding_turn(failure)
   let outcome = try {
     for step in 0..<max_steps; session = session {
+      // Its runner may have lowered the limit since the last step.
+      if step >= self.step_limit(max_steps) {
+        return self.exhaust_steps(session)
+      }
       if self.step_budget is Some(budget) {
-        budget.enter(step)
+        budget.enter(step, max_steps)
       }
       let session = self.prepare_step(session)
       let session = self.announce_steps(session, step, max_steps)
@@ -183,7 +187,7 @@ async fn AgentLoop::run(
         let steer_inputs = self.runtime.pending_steers()
         if steer_inputs.is_empty() {
           let waiting = awaiting_answer(session)
-          if step + 1 < max_steps &&
+          if step + 1 < self.step_limit(max_steps) &&
             !self.at_soft_context_ceiling(response.usage) &&
             (waiting || self.background_finish_notice() is Some(_)) {
             let session = self.record_assistant(session, response)
@@ -202,7 +206,7 @@ async fn AgentLoop::run(
             }
             continue session
           }
-          if step + 1 < max_steps &&
+          if step + 1 < self.step_limit(max_steps) &&
             self.goal_cadence.due_finish_check() is Some(_) {
             // The model considers itself done, but the standing goal is
             // unconfirmed: keep the would-be answer as an ordinary assistant
@@ -263,7 +267,7 @@ async fn AgentLoop::run(
           self.salvage_control_calls_at_ceiling(
             session,
             response,
-            last_step=step + 1 >= max_steps,
+            last_step=step + 1 >= self.step_limit(max_steps),
           ) {
           Some(StepDone(next)) => return next
           // A steer arrived during the salvaged finish's checkpoint: the
@@ -290,7 +294,7 @@ async fn AgentLoop::run(
           self.handle_tool_calls(
             session,
             response,
-            last_step=step + 1 >= max_steps,
+            last_step=step + 1 >= self.step_limit(max_steps),
           ) {
           // Plain continuation — including after a checkpoint whose late
           // steer converted a finish into a continue: the soft decision
@@ -310,11 +314,7 @@ async fn AgentLoop::run(
         }
       }
     } nobreak {
-      // A goal met in the last step's batch still needs its durable clear.
-      let session = self.flush_goal_tombstone(session)
-      let session = self.append(session, Terminal(MaxStepsExhausted))
-      @emit.emit(MaxStepsExhausted)
-      session
+      self.exhaust_steps(session)
     }
   } catch {
     error => Err(error)
@@ -327,6 +327,28 @@ async fn AgentLoop::run(
       failure = Some(error)
       raise error
     }
+  }
+}
+
+///|
+/// End the turn at its step limit.
+async fn AgentLoop::exhaust_steps(
+  self : Self,
+  session : @agent_session.Session,
+) -> @agent_session.Session {
+  // A goal met in the last step's batch still needs its durable clear.
+  let session = self.flush_goal_tombstone(session)
+  let session = self.append(session, Terminal(MaxStepsExhausted))
+  @emit.emit(MaxStepsExhausted)
+  session
+}
+
+///|
+/// The turn's step limit now: `max_steps`, unless its runner lowered it.
+fn AgentLoop::step_limit(self : Self, max_steps : Int32) -> Int32 {
+  match self.step_budget {
+    Some(budget) => budget.limit(max_steps)
+    None => max_steps
   }
 }
 

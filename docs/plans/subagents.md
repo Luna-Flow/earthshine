@@ -458,6 +458,14 @@ old generations from model tools.
   session's maximum, the tool description lists each kind's limit, and
   `job_output` on a running child shows the steps taken, counted from its
   transcript.
+- Wrap-up: `subagent_send(job_id, wrap_up=true)` asks a running subagent of
+  any kind to finish now. The launcher posts a `wrap_up` message to the
+  child's inbox, which explore, review and worker children all open (review
+  and worker drop instructions they find there unread). At its next step
+  boundary the child's `StepBudget` lowers its limit to at most 3 steps
+  counting the current one (never raising it), and the model is told to
+  submit its report with what it has. A child that still ends without one
+  hands over its partial report as above.
 
 ## Integrated testing
 

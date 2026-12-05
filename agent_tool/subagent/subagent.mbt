@@ -261,17 +261,25 @@ pub fn send_definition(
   AgentToolDefinition(
     name="subagent_send",
     description=(
-      #|Send a running subagent (by its job_id) a new instruction: a correction, a
-      #|narrower question, or a request to wrap up and report what it has. It takes
-      #|it at its next step. Only explore subagents take instructions.
+      $|Send a running subagent (by its job_id) a new instruction, a correction or a
+      $|narrower question, as message; it takes it at its next step. Only explore
+      $|subagents take instructions.
+      $|With wrap_up: true and no message, ask any running subagent to finish now: at
+      $|its next step it is told to submit its report with what it has, and its step
+      $|limit drops to at most \{@inbox.WrapUpSteps} steps from there. If it still ends
+      $|without a report, job_output shows what it saved or last wrote.
     ),
     schema=JsonSchema({
       "type": "object",
       "properties": {
         "job_id": { "type": "string" },
         "message": { "type": "string" },
+        "wrap_up": {
+          "type": "boolean",
+          "description": "Ask it to submit its report now instead of sending a message.",
+        },
       },
-      "required": ["job_id", "message"],
+      "required": ["job_id"],
     }),
     execute=Async(arguments => send(launcher, kinds, arguments)),
     concurrent_safe=true,
@@ -284,9 +292,19 @@ async fn send(
   kinds : Array[Kind],
   arguments : Json,
 ) -> @agent_tool.ToolAction {
+  match arguments {
+    { "wrap_up": True, "message": String(_), .. } =>
+      return @agent_tool.respond(
+        "error: subagent_send takes a message or wrap_up, not both; send the message first if it still matters",
+        is_error=true,
+      )
+    { "job_id": String(job_id), "wrap_up": True, .. } =>
+      return wrap_up(launcher, job_id)
+    _ => ()
+  }
   guard arguments is { "job_id": String(job_id), "message": String(text), .. } else {
     return @agent_tool.respond(
-      "error: subagent_send requires a job_id and a message",
+      "error: subagent_send requires a job_id and a message, or wrap_up: true",
       is_error=true,
     )
   }
@@ -295,7 +313,7 @@ async fn send(
   if launcher.subagent(job_id) is Some(info) &&
     !kinds.any(kind => kind.name == info.kind && kind.takes_instructions) {
     return @agent_tool.respond(
-      "error: a \{info.kind} subagent takes no instructions; to change its task, stop it (job_stop) and start another with the new brief",
+      "error: a \{info.kind} subagent takes no instructions; to have it finish now with what it has, send wrap_up: true; to change its task, stop it (job_stop) and start another with the new brief",
       is_error=true,
     )
   }
@@ -308,6 +326,37 @@ async fn send(
     NotReady =>
       @agent_tool.respond(
         "error: subagent \{job_id} is still starting and is not taking instructions yet; retry shortly",
+        is_error=true,
+      )
+    Ended =>
+      @agent_tool.respond(
+        "error: subagent \{job_id} has ended; read its outcome with job_output",
+        is_error=true,
+      )
+    Unknown =>
+      @agent_tool.respond(
+        "error: no subagent job with id \{job_id}",
+        is_error=true,
+      )
+    Invalid(reason) => @agent_tool.respond("error: \{reason}", is_error=true)
+  }
+}
+
+///|
+/// Ask a running subagent of any kind to finish now with what it has.
+async fn wrap_up(
+  launcher : @agent_subagent.Launcher,
+  job_id : String,
+) -> @agent_tool.ToolAction {
+  match launcher.wrap_up(job_id) {
+    Sent(receipt~) =>
+      @agent_tool.respond(
+        "asked subagent \{job_id} to wrap up: at its next step it is told to submit its report now, with at most \{@inbox.WrapUpSteps} steps left. Wait for it with job_wait.",
+        data={ "job_id": job_id, "receipt": receipt, "wrap_up": true },
+      )
+    NotReady =>
+      @agent_tool.respond(
+        "error: subagent \{job_id} is still starting and cannot be asked yet; retry shortly, or stop it with job_stop",
         is_error=true,
       )
     Ended =>

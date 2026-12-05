@@ -266,6 +266,26 @@ async test "subagent_send refuses a kind that takes no instructions" {
     assert_true(refused.is_error)
     assert_true(refused.content.contains("takes no instructions"))
     assert_false(refused.content.contains("retry"))
+    // It still takes a request to wrap up, once it has opened its inbox.
+    guard started.data is Some({ "session": String(session), .. }) else {
+      fail("expected the child session")
+    }
+    let early = call(send, { "job_id": job_id, "wrap_up": true })
+    assert_true(early.is_error && early.content.contains("still starting"))
+    let inbox = "\{root}/sessions/\{session}/inbox.jsonl"
+    @inbox.open(inbox)
+    let both = call(send, {
+      "job_id": job_id,
+      "wrap_up": true,
+      "message": "and narrow it",
+    })
+    assert_true(both.is_error && both.content.contains("not both"))
+    let asked = call(send, { "job_id": job_id, "wrap_up": true })
+    assert_false(asked.is_error, msg=asked.content)
+    assert_true(asked.content.contains("at most 3 steps left"))
+    assert_true(
+      @inbox.Reader(inbox).take() is [{ kind: WrapUp, from: "p", .. }],
+    )
     assert_true(runtime.stop(job_id))
   })
 }

@@ -44,6 +44,7 @@ pub async fn Launcher::start(Self, kind~ : String, input~ : @json.Json, label~ :
 pub fn Launcher::started_by(Self, String) -> Int32
 pub async fn Launcher::steps_taken(Self, String) -> Int32?
 pub fn Launcher::subagent(Self, String) -> @openseek_protocol.SubagentInfo?
+pub async fn Launcher::wrap_up(Self, String) -> SendResult
 
 pub(all) enum SendResult {
   Sent(receipt~ : String)

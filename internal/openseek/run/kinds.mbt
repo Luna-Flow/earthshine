@@ -43,6 +43,15 @@ fn Kind::takes_instructions(self : Kind) -> Bool {
 }
 
 ///|
+/// Whether a run of this kind opens an inbox: one that takes instructions,
+/// and the kinds the `subagent` tool starts, which take a request to wrap up
+/// even when they take no instructions (it shortens the task without
+/// changing it).
+fn Kind::reads_inbox(self : Kind) -> Bool {
+  self is (Explore | Review | Worker)
+}
+
+///|
 /// Why `input` is not this kind's input, or `None` when it is. Pure, so a
 /// request can be refused before anything is created for it.
 fn Kind::check_input(self : Kind, input : Json) -> String? {
@@ -141,6 +150,9 @@ priv struct KindLaunch {
   /// Tools offered beside the kind's own: the message tools for the message
   /// notifications its launcher's messages arrive as.
   extra_tools : Array[@agent_tool.AgentToolDefinition]
+  /// What the kind's model is told of its step limit, lowered by a wrap-up
+  /// request read through `instructions`.
+  step_budget : @agent.StepBudget
 }
 
 ///|
@@ -205,6 +217,7 @@ async fn Kind::run(
         scratch_dir~,
         instructions?=launch.instructions,
         extra_tools=launch.extra_tools,
+        step_budget=launch.step_budget,
       )
       Ran(report=report.map(report => Json(report)))
     }
@@ -238,6 +251,8 @@ async fn Kind::run(
             session_id=launch.session_id,
             append_item=launch.append_item,
             scratch_dir~,
+            wrap_up?=wrap_up_reader(launch),
+            step_budget=launch.step_budget,
           )
         Base(base) =>
           @agent_review.run_review(
@@ -257,6 +272,8 @@ async fn Kind::run(
             session_id=launch.session_id,
             append_item=launch.append_item,
             scratch_dir~,
+            wrap_up?=wrap_up_reader(launch),
+            step_budget=launch.step_budget,
           )
       }
       Ran(report=report.map(report => Json(report)))
@@ -311,6 +328,8 @@ async fn Kind::run(
           retry_backoff_ms?,
           session_id=launch.session_id,
           append_item=launch.append_item,
+          wrap_up?=wrap_up_reader(launch),
+          step_budget=launch.step_budget,
         ) {
         Ok(report) => Ran(report=report.map(report => Json(report)))
         Err(reason) => Rejected(reason)
@@ -365,4 +384,11 @@ async fn Kind::run(
       Echoed(input)
     }
   }
+}
+
+///|
+/// For a kind that takes no instructions: read its inbox at each step for a
+/// wrap-up request only (the reader drops anything else).
+fn wrap_up_reader(launch : KindLaunch) -> (async () -> Unit)? {
+  launch.instructions.map(read => async fn() { ignore(read()) })
 }

@@ -30,6 +30,7 @@ pub async fn run_child(
   scratch_dir? : String,
   instructions? : async () -> Array[@agent_runtime.SteerInput],
   extra_tools~ : Array[@agent_tool.AgentToolDefinition] = [],
+  step_budget? : @agent.StepBudget,
 ) -> ExploreReport? {
   guard input is { "query": String(query), .. } && !query.is_blank() else {
     return None
@@ -42,6 +43,7 @@ pub async fn run_child(
     session_id~,
     append_item?,
     instructions?,
+    step_budget?,
     system_prompt=explore_system_prompt(),
     task=explore_task(query, hints, scratch_dir),
     tools=captured => {

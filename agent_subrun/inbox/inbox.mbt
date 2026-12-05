@@ -9,9 +9,11 @@
 //
 // The file's EXISTENCE is the receiver's own statement that it reads one.
 // The receiver creates it; a sender only ever appends to an existing file. A
-// session that takes no messages (a reviewer, which must stay independent of
-// the party it audits) never creates one, so a post to it is refused instead
-// of written where nothing will read it.
+// session that takes no messages never creates one, so a post to it is
+// refused instead of written where nothing will read it. A session that takes
+// no instructions (a reviewer, which must stay independent of the party it
+// audits) may still open one for wrap-up requests, and drops the
+// instructions it finds there.
 //
 // This is a convention between cooperating agents, not a security boundary:
 // anything that can write the session store can write an inbox, and `from`
@@ -22,9 +24,40 @@
 const Version : Int32 = 1
 
 ///|
-/// The one kind of message so far: an instruction the receiver should act
-/// on. A reader delivers only the kinds it knows how to present.
-const Instruction : String = "instruction"
+/// The number of steps a receiver asked to wrap up still has, at most,
+/// counting the one it is on: enough to save what it has and submit.
+pub const WrapUpSteps : Int32 = 3
+
+///|
+/// What a message asks of its receiver. A reader delivers only the kinds it
+/// knows how to present.
+#derive(Eq, Debug)
+pub(all) enum MessageKind {
+  /// An instruction the receiver should act on: its text refines or
+  /// redirects the task.
+  Instruction
+  /// Finish now: submit a report with what it has, within `WrapUpSteps`
+  /// more steps. A receiver that takes no instructions still takes this,
+  /// since it changes how long the task runs, not what it is.
+  WrapUp
+}
+
+///|
+fn MessageKind::wire(self : MessageKind) -> String {
+  match self {
+    Instruction => "instruction"
+    WrapUp => "wrap_up"
+  }
+}
+
+///|
+fn MessageKind::parse(text : String) -> MessageKind? {
+  match text {
+    "instruction" => Some(Instruction)
+    "wrap_up" => Some(WrapUp)
+    _ => None
+  }
+}
 
 ///|
 /// The longest text one message may carry, in characters.
@@ -34,11 +67,12 @@ pub const MaxTextChars : Int32 = 8_000
 /// One message. `id` is the sender's tag for it, unique among that sender's
 /// messages; the receiver records it on the transcript item the message
 /// becomes, which is how anyone tells a delivered message from a waiting one.
-/// `from` is the sender's session id.
+/// `from` is the sender's session id. A wrap-up request may have empty text.
 #derive(Eq, Debug)
 pub(all) struct Message {
   id : String
   from : String
+  kind : MessageKind
   text : String
 }
 
@@ -49,9 +83,13 @@ let issued : Ref[Int32] = { val: 0, }
 
 ///|
 /// A new message from session `from`, with a fresh id.
-pub fn Message::Message(from~ : String, text~ : String) -> Message {
+pub fn Message::Message(
+  from~ : String,
+  text~ : String,
+  kind~ : MessageKind = Instruction,
+) -> Message {
   issued.val += 1
-  { id: "m\{@env.now()}-\{issued.val}", from, text, }
+  { id: "m\{@env.now()}-\{issued.val}", from, kind, text, }
 }
 
 ///|
@@ -112,7 +150,7 @@ pub async fn post(path : String, message : Message) -> Bool {
     "v": Json(Version),
     "id": message.id,
     "from": message.from,
-    "kind": Instruction,
+    "kind": message.kind.wire(),
     "text": message.text,
   }
   let line = (if torn { "\n" } else { "" }) + record.stringify() + "\n"
@@ -165,10 +203,10 @@ fn decode(line : BytesView) -> Message? {
       ..
     } &&
     version == Version.to_double() &&
-    kind == Instruction else {
+    MessageKind::parse(kind) is Some(kind) else {
     return None
   }
-  Some({ id, from, text, })
+  Some({ id, from, kind, text, })
 }
 
 ///|
