@@ -290,6 +290,20 @@ async test "write rejects generated mbti files" {
 }
 
 ///|
+async test "write rejects a generated mbti file written through a symlink" {
+  @vfs.with_tmpdir(prefix="earthshine-write-manifest-link-", dir => {
+    let path = "\{dir}/pkg.generated.mbti"
+    @vfs.FileSystem({ "pkg.generated.mbti": "old interface" }).write_to(dir)
+    @fs.symlink(target="pkg.generated.mbti", "\{dir}/alias.txt")
+    let result = execute({ "path": "\{dir}/alias.txt", "content": "new" })
+    guard result is Respond(output) else { fail("expected Respond") }
+    assert_true(output.is_error)
+    assert_true(output.content.contains("generated"), msg=output.content)
+    assert_eq(@fs.read_text(path), "old interface")
+  })
+}
+
+///|
 async test "write rejects overwriting a pre-existing .mbt source file" {
   @vfs.with_tmpdir(dir => {
     let path = "\{dir}/lib.mbt"
