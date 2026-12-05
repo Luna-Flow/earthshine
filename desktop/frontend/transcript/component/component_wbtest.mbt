@@ -28,6 +28,7 @@ fn pinned_model(input : Input) -> Model {
     images: ImageCache::empty(),
     artifact_owner: input.artifact_owner(),
     artifact_files: ArtifactFileCache::empty(),
+    restoring: 0,
   }
 }
 
@@ -300,4 +301,31 @@ test "scoped effects act only on the transcript stamped with their owner" {
   assert_false(owner_matches(None, "chat-a"))
   assert_false(owner_matches(None, ""))
   assert_true(owner_matches(Some(""), ""))
+}
+
+///|
+test "a departed mount cannot reveal a newer mount of the same conversation" {
+  let gate = RestoringGate::new()
+  // A, then B, then A again, all inside the fallback window.
+  let first_a = gate.begin()
+  let b = gate.begin()
+  let second_a = gate.begin()
+  // The first A's fallback timer and B's effects are stale.
+  assert_false(gate.release(first_a))
+  assert_false(gate.release(b))
+  assert_true(gate.hidden)
+  // Only the newest mount lifts the marker, once.
+  assert_true(gate.release(second_a))
+  assert_false(gate.hidden)
+  assert_false(gate.release(second_a))
+}
+
+///|
+test "the fallback timer reveals the transcript when restoring never completes" {
+  let gate = RestoringGate::new()
+  let token = gate.begin()
+  assert_true(gate.hidden)
+  // No restore effect ran; the 600 ms timer releases with the mount's token.
+  assert_true(gate.release(token))
+  assert_false(gate.hidden)
 }

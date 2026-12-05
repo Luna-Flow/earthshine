@@ -73,24 +73,61 @@ fn owned_transcript(owner : String) -> @dom.Element? {
 }
 
 ///|
-/// Hide the transcript `owner` is about to mount until its position is
-/// applied. Runs while the component is created, before Rabbita patches the
-/// DOM that the first frame paints. A timer drops the marker if no effect does.
-fn begin_restoring(owner : String) -> Unit {
-  guard @dom.document().get_document_element() is Some(root) else { return }
-  root.set_attribute(RestoringAttribute, owner)
-  set_timeout(() => end_restoring(owner), RestoringFallbackMs)
+/// Who may lift the first-frame hiding marker. Each mount takes a fresh token
+/// from `begin`; only the newest token can release, so an effect or fallback
+/// timer left by an earlier mount of the same conversation (A, B, back to A
+/// inside the fallback window) cannot reveal the newer mount early.
+priv struct RestoringGate {
+  mut current : Int32
+  mut hidden : Bool
 }
 
 ///|
-/// Reveal the transcript. Only the owner that hid it can reveal it, so a
-/// late effect cannot unhide a newer conversation that is still waiting.
-fn end_restoring(owner : String) -> Unit {
-  guard @dom.document().get_document_element() is Some(root) &&
-    owner_matches(root.get_attribute(RestoringAttribute), owner) else {
-    return
+fn RestoringGate::new() -> RestoringGate {
+  { current: 0, hidden: false, }
+}
+
+///|
+fn RestoringGate::begin(self : RestoringGate) -> Int32 {
+  self.current += 1
+  self.hidden = true
+  self.current
+}
+
+///|
+/// Whether `token` may reveal now: it is the newest mount and the transcript
+/// is still hidden. A successful release also ends the hidden state.
+fn RestoringGate::release(self : RestoringGate, token : Int32) -> Bool {
+  guard self.hidden && token == self.current else { return false }
+  self.hidden = false
+  true
+}
+
+///|
+let restoring_gate : RestoringGate = RestoringGate::new()
+
+///|
+/// Hide the transcript `owner` is about to mount until its position is
+/// applied. Runs while the component is created, before Rabbita patches the
+/// DOM that the first frame paints. A timer drops the marker if no effect does.
+/// Returns the mount's token, which every later reveal must present.
+fn begin_restoring(owner : String) -> Int32 {
+  let token = restoring_gate.begin()
+  if @dom.document().get_document_element() is Some(root) {
+    root.set_attribute(RestoringAttribute, owner)
   }
-  root.remove_attribute(RestoringAttribute)
+  set_timeout(() => end_restoring(token), RestoringFallbackMs)
+  token
+}
+
+///|
+/// Reveal the transcript. Only the mount that hid it last can reveal it, so a
+/// late effect cannot unhide a newer conversation that is still waiting.
+fn end_restoring(token : Int32) -> Unit {
+  guard restoring_gate.release(token) else { return }
+  if @dom.document().get_document_element() is Some(root) {
+    root.remove_attribute(RestoringAttribute)
+  }
 }
 
 ///|
@@ -310,6 +347,7 @@ fn apply_scroll_anchor(
 fn restore_scroll_after_render(
   owner : String,
   anchor : ScrollAnchor,
+  restoring : Int32,
 ) -> @cmd.Cmd {
   @cmd.custom_cmd(
     _ => {
@@ -338,7 +376,7 @@ fn restore_scroll_after_render(
           }
       }
       // Reveal even when nothing could be restored.
-      end_restoring(owner)
+      end_restoring(restoring)
     },
     kind=@cmd.after_render,
   )

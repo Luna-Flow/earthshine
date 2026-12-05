@@ -214,6 +214,9 @@ priv struct Model {
   images : ImageCache
   artifact_owner : ArtifactOwner
   artifact_files : ArtifactFileCache
+  // The restoring token of this mount (see `RestoringGate`). Effects queued
+  // by an earlier mount of the same conversation carry an older one.
+  restoring : Int32
 }
 
 ///|
@@ -387,9 +390,10 @@ pub fn component(
       // Hide the scroller until the effects below have placed it; the init
       // command runs a frame after the patch that paints the first frame.
       let session = input.active_session
-      begin_restoring(session)
+      let restoring = begin_restoring(session)
       (
         {
+          restoring,
           pinned: input.scroll is Pinned,
           overview: @transcript_overview.State::empty(),
           image_owner: input.image_owner(),
@@ -399,8 +403,9 @@ pub fn component(
         },
         @cmd.batch([
           match input.scroll {
-            Pinned => scroll_after_render(session, reveal=true)
-            Unpinned(anchor) => restore_scroll_after_render(session, anchor)
+            Pinned => scroll_after_render(session, reveal=restoring)
+            Unpinned(anchor) =>
+              restore_scroll_after_render(session, anchor, restoring)
           },
           report_visible_turn_after_render(emit, session, current=None),
         ]),
@@ -627,14 +632,14 @@ pub fn scroll_to_latest() -> @cmd.Cmd {
 /// Scroll the transcript owned by `session` to its tail after the next render.
 /// With `reveal`, also drop the first-frame hiding marker, even when the
 /// transcript is not there.
-fn scroll_after_render(session : String, reveal~ : Bool = false) -> @cmd.Cmd {
+fn scroll_after_render(session : String, reveal? : Int32) -> @cmd.Cmd {
   @cmd.custom_cmd(
     _ => {
       if owned_transcript(session) is Some(transcript) {
         transcript.set_scroll_top(transcript.get_scroll_height())
       }
-      if reveal {
-        end_restoring(session)
+      if reveal is Some(token) {
+        end_restoring(token)
       }
     },
     kind=@cmd.after_render,
@@ -774,6 +779,8 @@ priv suberror TranscriptSubscription {
     departed~ : @cmd.Emit[ScrollPosition],
     // The session stamped on the transcript this subscription may act on.
     session~ : String,
+    // The mount whose first-frame hiding this subscription may lift.
+    restoring~ : Int32,
     artifact_owner~ : String,
     artifact_context~ : @cmd.Emit[ArtifactInteraction],
     load_older~ : @cmd.Cmd?,
@@ -806,6 +813,7 @@ fn transcript_subscription(
       emit~,
       departed~,
       session~,
+      restoring=model.restoring,
       artifact_owner=model.artifact_owner.key(),
       artifact_context~,
       load_older~,
@@ -827,6 +835,7 @@ fn transcript_sub_loader(
       emit~,
       departed~,
       session~,
+      restoring~,
       artifact_owner~,
       artifact_context~,
       load_older~,
@@ -980,7 +989,7 @@ fn transcript_sub_loader(
           // step before Rabbita replaces the DOM, so the scroller still shows
           // this conversation. Report where the reader was so a return can
           // put them back there.
-          end_restoring(session)
+          end_restoring(restoring)
           if owned_transcript(session) is Some(transcript) {
             scheduler.add(departed(scroll_position(transcript)))
           }
@@ -991,6 +1000,7 @@ fn transcript_sub_loader(
               emit=next,
               departed=left,
               session=next_session,
+              restoring=_,
               artifact_owner=next_artifact_owner,
               artifact_context=next_artifact_context,
               load_older=next_load_older,
