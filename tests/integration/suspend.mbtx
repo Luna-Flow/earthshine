@@ -21,8 +21,8 @@ async fn send(writer : @process.WriteToProcess, value : Json) -> Unit {
 }
 
 ///|
-/// The `life` the session list reports for `session_id`.
-async fn listed_life(
+/// The `status` the session list reports for `session_id`.
+async fn listed_status(
   executable : String,
   directory : String,
   store_root : String,
@@ -43,8 +43,8 @@ async fn listed_life(
   guard code == 0 else { fail("sessions list: \{text}") }
   guard @json.parse(text) is Array(rows) else { fail("not a list: \{text}") }
   for row in rows {
-    if row is { "id": String(id), "life": life, .. } && id == session_id {
-      return life
+    if row is { "id": String(id), "status": status, .. } && id == session_id {
+      return status
     }
   }
   fail("session \{session_id} not listed: \{text}")
@@ -52,22 +52,23 @@ async fn listed_life(
 
 ///|
 // A durable serve session with an offline model. The provider answers the
-// first turn with a 429: the turn fails on the wire, and the session falls
-// asleep instead of failing. The next prompt wakes it, and its first request
-// tells the model how long it slept and that a rate limit was the cause.
+// first turn with a 429: the turn fails on the wire, and the session is
+// suspended instead of failing. The next prompt resumes it, and its first
+// request tells the model how long it was suspended and that a rate limit was
+// the reason.
 fn main {
   guard @env.args() is [_, executable] else {
-    fail("Usage: moon run tests/integration/sleep.mbtx <native-earthshine>")
+    fail("Usage: moon run tests/integration/suspend.mbtx <native-earthshine>")
   }
   let executable = @fs.realpath(executable)
-  let directory = @fs.tmpdir(prefix="earthshine-sleep-")
+  let directory = @fs.tmpdir(prefix="earthshine-suspend-")
   defer @fs.rmdir(directory, recursive=true)
   let store_root = directory + "/store"
-  let session_id = "sleep-session"
+  let session_id = "suspend-session"
   let mut requests = 0
   let mut turn_failed = false
-  let states : Array[String] = []
-  let mut listed_asleep = Json::null()
+  let statuses : Array[String] = []
+  let mut listed_suspended = Json::null()
   @async.with_timeout(60000, () => {
     @async.with_task_group(group => {
       let (child_stdin, writer) = @process.write_to_process()
@@ -106,15 +107,15 @@ fn main {
                 conn.close()
               }
               2 => {
-                // The wake notice reaches the model before the new prompt.
-                assert_true(all.contains("You slept from"))
+                // The resume notice reaches the model before the new prompt.
+                assert_true(all.contains("You were suspended from"))
                 assert_true(all.contains("rate limited (429) after retries"))
                 assert_true(all.contains("Nothing of your work was lost."))
                 conn.send_response(200, "OK", extra_headers={
                   "Content-Type": "text/event-stream",
                 })
                 let payload : Json = {
-                  "choices": [{ "delta": { "content": "I am awake." } }],
+                  "choices": [{ "delta": { "content": "I am here." } }],
                 }
                 conn.write("data: \{payload.stringify()}\n\ndata: [DONE]\n\n")
                 conn.end_response()
@@ -156,22 +157,22 @@ fn main {
         let event = @json.parse(line)
         if has_event(event, "turn_failed") {
           // The wire still reports the failed turn; the session's own view
-          // is asleep, which `session_life` and the session list show.
+          // is suspended, which `session_status` and the session list show.
           turn_failed = true
         } else if event
-          is { "event": "session_life", "state": String(state), .. } {
-          states.push(state)
-          if state == "asleep" {
+          is { "event": "session_status", "status": String(status), .. } {
+          statuses.push(status)
+          if status == "suspended" {
             assert_true(turn_failed)
             assert_true(
               event
               is {
                 "since_ms": Number(_),
-                "cause": "rate limited (429) after retries",
+                "reason": "rate limited (429) after retries",
                 ..
               },
             )
-            listed_asleep = listed_life(
+            listed_suspended = listed_status(
               executable, directory, store_root, session_id,
             )
             send(writer, {
@@ -193,34 +194,34 @@ fn main {
   })
   assert_true(turn_failed)
   assert_eq(requests, 2)
-  // Live: awake on start, asleep after the 429, awake when the next turn
-  // starts.
-  assert_eq(states, ["awake", "asleep", "awake"])
-  // Asleep after the 429, awake again after the next turn.
+  // Live: active on start, suspended after the 429, active when the next
+  // turn starts.
+  assert_eq(statuses, ["active", "suspended", "active"])
+  // Suspended after the 429, active again after the next turn.
   assert_true(
-    listed_asleep
+    listed_suspended
     is {
-      "state": "asleep",
+      "status": "suspended",
       "since_ms": Number(_),
-      "cause": "rate limited (429) after retries",
+      "reason": "rate limited (429) after retries",
       ..
     },
   )
   assert_true(
-    listed_life(executable, directory, store_root, session_id)
-    is { "state": "awake", "since_ms": Null, "cause": Null, .. },
+    listed_status(executable, directory, store_root, session_id)
+    is { "status": "active", "since_ms": Null, "reason": Null, .. },
   )
   let session_dir = store_root + "/sessions/" + session_id
   let journal = @fs.read_file(session_dir + "/luna.jsonl").text()
-  assert_true(journal.contains("\"Slept\""))
-  assert_true(journal.contains("\"Woke\""))
-  assert_true(journal.contains("\"RanOn\""))
+  assert_true(journal.contains("\"Suspended\""))
+  assert_true(journal.contains("\"Resumed\""))
+  assert_true(journal.contains("\"ModelUsed\""))
   let log = @fs.read_file(
     session_dir + "/openseek_session-" + session_id + ".jsonl",
   ).text()
-  // The wake notice is part of the durable conversation.
-  assert_true(log.contains("You slept from"))
+  // The resume notice is part of the durable conversation.
+  assert_true(log.contains("You were suspended from"))
   println(
-    "sleep: a 429 puts the session to sleep, the next prompt wakes it and tells it why",
+    "suspend: a 429 suspends the session, the next prompt resumes it and tells it why",
   )
 }

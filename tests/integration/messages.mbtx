@@ -36,23 +36,23 @@ async fn send(writer : @process.WriteToProcess, value : Json) -> Unit {
 
 ///|
 // A durable serve session with an offline model. The person's message reaches
-// the model as an envelope until it is opened; "send now" stops a running
-// script and reaches the model directly; after the session leaves with the
-// door closed, a message is stored and the model is not asked anything.
+// the model as a message notification until it is read; "send now" interrupts
+// a running script and reaches the model directly; after the session leaves
+// not resumable, a message is stored and the model is not asked anything.
 fn main {
   guard @env.args() is [_, executable] else {
-    fail("Usage: moon run tests/integration/envelopes.mbtx <native-earthshine>")
+    fail("Usage: moon run tests/integration/messages.mbtx <native-earthshine>")
   }
   let executable = @fs.realpath(executable)
-  let directory = @fs.tmpdir(prefix="earthshine-envelopes-")
+  let directory = @fs.tmpdir(prefix="earthshine-messages-")
   defer @fs.rmdir(directory, recursive=true)
   let store_root = directory + "/store"
-  let session_id = "envelope-session"
+  let session_id = "message-session"
   let secret = "The release key is under the blue folder."
   let mut requests = 0
   let mut finished = 0
   let mut aborted = 0
-  let lives : Array[String] = []
+  let statuses : Array[String] = []
   @async.with_timeout(60000, () => {
     @async.with_task_group(group => {
       let (child_stdin, writer) = @process.write_to_process()
@@ -93,15 +93,15 @@ fn main {
             let all = Json::array(messages).stringify()
             let delta = match step {
               1 => {
-                // Only the envelope is in context, never the text.
-                assert_true(users.last() is Some(last) && last.has_prefix("[envelope m1]"))
+                // Only the notification is in context, never the text.
+                assert_true(users.last() is Some(last) && last.has_prefix("[message m1: "))
                 assert_false(all.contains("blue folder"))
-                tool_delta(step, "open", { "envelope": "m1" })
+                tool_delta(step, "read_message", { "message": "m1" })
               }
               2 => {
                 assert_true(all.contains("blue folder"))
-                // A script that runs until it is stopped: "send now" arrives
-                // while it runs.
+                // A script that runs until it is interrupted: "send now"
+                // arrives while it runs.
                 tool_delta(step, "mbtx", {
                   "description": "Wait",
                   "source": "---\nimport { \"moonbitlang/async\", \"moonbitlang/async/fs\" }\n---\nfn main {\n  while !@fs.exists(\"never\") { @async.sleep(10) }\n}\n",
@@ -109,9 +109,12 @@ fn main {
               }
               3 => {
                 guard users.last() is Some(last) else { fail("no user message") }
-                assert_true(last.has_prefix("[your counterpart stopped"))
+                assert_true(last.has_prefix("[your counterpart interrupted your turn"))
                 assert_true(last.contains("Please stop here."))
-                tool_delta(step, "leave", { "door": "closed", "words": "Goodbye." })
+                tool_delta(step, "leave", {
+                  "resumable": false,
+                  "final_message": "Goodbye.",
+                })
               }
               _ => fail("Unexpected model request \{step}: \{all}")
             }
@@ -125,7 +128,7 @@ fn main {
             if step == 2 {
               @async.sleep(1000)
               send(writer, {
-                "command": "send_now",
+                "command": "interrupt",
                 "content": "Please stop here.",
                 "submission_id": "s2",
               })
@@ -162,10 +165,10 @@ fn main {
           continue
         }
         let event = @json.parse(line)
-        if event is { "event": "session_life", "state": String(state), .. } {
-          lives.push(state)
+        if event is { "event": "session_status", "status": String(status), .. } {
+          statuses.push(status)
         } else if has_event(event, "agent_aborted") {
-          // "Send now" stopped the first turn while its script ran.
+          // "Send now" interrupted the first turn while its script ran.
           aborted += 1
         } else if has_event(event, "agent_finished") {
           finished += 1
@@ -192,8 +195,8 @@ fn main {
   })
   assert_eq(aborted, 1)
   // Leaving is reported live, with the tool result that recorded it.
-  assert_eq(lives, ["awake", "left_closed"])
-  // The closed door kept the model out of the last turn.
+  assert_eq(statuses, ["active", "left"])
+  // Leaving not resumable kept the model out of the last turn.
   assert_eq(requests, 3)
   let session_dir = store_root + "/sessions/" + session_id
   let log = @fs.read_file(
@@ -204,8 +207,8 @@ fn main {
   assert_true(log.contains("Are you still there?"))
   let journal = @fs.read_file(session_dir + "/luna.jsonl").text()
   assert_true(journal.contains("\"Left\""))
-  assert_true(journal.contains("Closed"))
+  assert_true(journal.contains("\"resumable\":false"))
   println(
-    "envelopes: envelope until opened, send now stops a running script and is read directly, a closed door keeps the model out",
+    "messages: notification until read, send now interrupts a running script and is read directly, leaving not resumable keeps the model out",
   )
 }

@@ -216,10 +216,10 @@ fn session_list_format(matches : @argparse.Matches) -> SessionListFormat raise {
 /// `null` for a directory whose session files cannot be stat-ed (such husks
 /// sort last, like the human-readable listing). `model_settings` is the
 /// session's `model.json` (`{model, thinking}`), or `null` when the session
-/// has not recorded one. `life` is where the session stands in its own life,
-/// folded from its `luna.jsonl`: `{state, since_ms, cause}` with `state` one
-/// of `awake`, `asleep`, `left_ajar`, `left_closed` (see the `session_life`
-/// event), or `null` when the journal cannot be read.
+/// has not recorded one. `status` is the session status folded from its
+/// event log, `luna.jsonl`: `{status, resumable, since_ms, reason}` with
+/// `status` one of `active`, `suspended`, `left` (see the `session_status`
+/// event), or `null` when the event log cannot be read.
 async fn session_list_json(store : @store.SessionStore) -> Json {
   let entries : Array[Json] = [
     for listing in store.listings() => {
@@ -238,7 +238,7 @@ async fn session_list_json(store : @store.SessionStore) -> Json {
           Some(model) => ToJson::to_json(model)
           None => null
         },
-        "life": session_life_json(store, listing.id()),
+        "status": session_status_json(store, listing.id()),
       }
     }
   ]
@@ -246,14 +246,14 @@ async fn session_list_json(store : @store.SessionStore) -> Json {
 }
 
 ///|
-async fn session_life_json(
+async fn session_status_json(
   store : @store.SessionStore,
   id : @agent_session.SessionId,
 ) -> Json {
   let view = @luna_tool.read_view(store.luna_journal_path(id)) catch {
     _ => return null
   }
-  ToJson::to_json(view.life())
+  ToJson::to_json(view.status())
 }
 
 ///|

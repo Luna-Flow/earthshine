@@ -19,8 +19,8 @@ fn all_commands() -> Array[@openseek_protocol.Command] {
       submission_id=Some("page-1-submission-2"),
     ),
     Steer(content=Content([Text("also fix docs")]), submission_id=None),
-    SendNow(content=Content([Text("stop")]), submission_id=None),
-    SendNow(
+    Interrupt(content=Content([Text("stop")]), submission_id=None),
+    Interrupt(
       content=Content([Text("wrong branch, stop")]),
       submission_id=Some("page-1-submission-3"),
     ),

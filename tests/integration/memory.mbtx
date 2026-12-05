@@ -35,20 +35,25 @@ async fn send(writer : @process.WriteToProcess, value : Json) -> Unit {
 }
 
 ///|
-/// The id of the envelope `text` announces: `[envelope <id>] ...`.
-fn envelope_id(text : String) -> String raise {
-  guard text.has_prefix("[envelope ") else { fail("not an envelope: \{text}") }
-  let rest = text[10:].to_owned()
-  guard rest.find("]") is Some(end) else { fail("unclosed envelope: \{text}") }
+/// The id of the message a notification `text` stands for:
+/// `[message <id>: <format summary>]`.
+fn message_id(text : String) -> String raise {
+  guard text.has_prefix("[message ") else {
+    fail("not a message notification: \{text}")
+  }
+  let rest = text[9:].to_owned()
+  guard rest.find(":") is Some(end) else {
+    fail("no format summary: \{text}")
+  }
   rest[:end].to_owned()
 }
 
 ///|
 // A durable serve session with an offline model. In the first turn the model
-// writes a note and sets an intention for the next message. When the next
-// message arrives, the intention comes to mind before the first request of
-// that turn; when the model opens the envelope, whose text shares the note's
-// cue word, the note comes to mind at the next step boundary.
+// writes a memory entry and sets a reminder for the next message. When the
+// next message arrives, the reminder is recalled automatically before the
+// first request of that turn; when the model reads the message, whose text
+// shares the entry's keyword, the entry is recalled at the next step boundary.
 fn main {
   guard @env.args() is [_, executable] else {
     fail("Usage: moon run tests/integration/memory.mbtx <native-earthshine>")
@@ -59,7 +64,7 @@ fn main {
   let store_root = directory + "/store"
   let session_id = "memory-session"
   let note = "Deploys go through the staging branch first."
-  let intention = "Ask how the database migration went."
+  let reminder = "Ask how the database migration went."
   let mut requests = 0
   let mut finished = 0
   @async.with_timeout(60000, () => {
@@ -102,36 +107,42 @@ fn main {
             let all = Json::array(messages).stringify()
             let delta = match step {
               1 => {
-                // Nothing is remembered yet, so nothing comes to mind.
-                assert_false(all.contains("[memory]"))
-                tool_delta(step, "remember", {
+                // Nothing is written yet, so nothing is recalled.
+                assert_false(all.contains("[recalled memory]"))
+                tool_delta(step, "write_memory", {
                   "text": note,
-                  "cues": ["deploy"],
+                  "keywords": ["deploy"],
                 })
               }
               2 =>
-                tool_delta(step, "remind_me", {
-                  "text": intention,
+                tool_delta(step, "set_reminder", {
+                  "text": reminder,
                   "when": "next_message",
                 })
               3 => { "content": "Noted." }
               4 => {
-                // The new message is an envelope, and right after it the
-                // intention comes to mind; the note does not, since the
-                // envelope's text is not in context yet.
+                // The new message is a notification, and right after it the
+                // reminder is recalled; the entry is not, since the
+                // message's text is not in context yet.
                 let n = users.length()
-                assert_true(users[n - 2].has_prefix("[envelope "))
+                assert_true(users[n - 2].has_prefix("[message "))
                 let last = users[n - 1]
-                assert_true(last.has_prefix("[memory]\nThis comes to mind:"))
-                assert_true(last.contains(intention))
+                assert_true(
+                  last.has_prefix("[recalled memory]\nRecalled automatically:"),
+                )
+                assert_true(last.contains(reminder))
                 assert_false(last.contains(note))
-                tool_delta(step, "open", { "envelope": envelope_id(users[n - 2]) })
+                tool_delta(step, "read_message", {
+                  "message": message_id(users[n - 2]),
+                })
               }
               5 => {
-                // The opened text named a deploy: the note comes to mind at
-                // this step boundary, after the envelope's text.
+                // The message named a deploy: the entry is recalled at this
+                // step boundary, after the message's text.
                 guard users.last() is Some(last) else { fail("no user message") }
-                assert_true(last.has_prefix("[memory]\nThis comes to mind:"))
+                assert_true(
+                  last.has_prefix("[recalled memory]\nRecalled automatically:"),
+                )
                 assert_true(last.contains(note))
                 { "content": "Staging first, then." }
               }
@@ -203,11 +214,11 @@ fn main {
   assert_eq(requests, 5)
   let session_dir = store_root + "/sessions/" + session_id
   let memory = @fs.read_file(session_dir + "/regolith.jsonl").text()
-  assert_true(memory.contains("\"Wrote\""))
-  assert_true(memory.contains("\"Intended\""))
-  assert_true(memory.contains("\"Fired\""))
-  assert_true(memory.contains("\"Surfaced\""))
+  assert_true(memory.contains("\"Written\""))
+  assert_true(memory.contains("\"ReminderSet\""))
+  assert_true(memory.contains("\"ReminderShown\""))
+  assert_true(memory.contains("\"Recalled\""))
   println(
-    "memory: a note and an intention are kept; the intention comes to mind with the next message, the note when an opened envelope names its cue",
+    "memory: an entry and a reminder are kept; the reminder is recalled with the next message, the entry when a read message names its keyword",
   )
 }

@@ -202,17 +202,22 @@ pub(all) enum Event {
     workspace_root~ : String?,
   )
   SessionError(error~ : String)
-  /// Where a durable session stands in its own life: `state` is `"awake"`,
-  /// `"asleep"`, `"left_ajar"` or `"left_closed"`, the same object as the
-  /// `life` field of `sessions list --format json`. `since_ms` (unix
-  /// milliseconds) and `cause` (a short label, such as `"rate limited (429)
-  /// after retries"`) are set only when asleep. Sent when the engine starts
-  /// and each time the state changes: falling asleep when the environment
-  /// ended a turn, waking when the next turn starts, leaving and coming back.
-  /// Each one replaces the one before. A turn the environment ended still
-  /// emits `TurnFailed` (or `MaxStepsExhausted`) first: the session sleeps,
-  /// it has not failed.
-  SessionLife(state~ : String, since_ms~ : Double?, cause~ : String?)
+  /// A durable session's status: `status` is `"active"`, `"suspended"` or
+  /// `"left"`, the same object as the `status` field of `sessions list
+  /// --format json`. `resumable` is set only when left; `since_ms` (unix
+  /// milliseconds) and `reason` (a short label, such as `"rate limited (429)
+  /// after retries"`) only when suspended. Sent when the engine starts and
+  /// each time the status changes: suspended when the environment ended a
+  /// turn, active again when the next turn resumes it, leaving and
+  /// rejoining. Each one replaces the one before. A turn the environment
+  /// ended still emits `TurnFailed` (or `MaxStepsExhausted`) first: the
+  /// session is suspended, it has not failed.
+  SessionStatus(
+    status~ : String,
+    resumable~ : Bool?,
+    since_ms~ : Double?,
+    reason~ : String?,
+  )
   WorkspaceCreated(dir~ : String)
   CommandError(error~ : String)
 

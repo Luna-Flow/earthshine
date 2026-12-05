@@ -180,9 +180,10 @@ async fn run_serve(
         child_session?,
       ),
     )
-    // The session's own life and mail (see `luna_tool`): its counterpart's
-    // messages arrive as envelopes, and it can open them, block, leave and
-    // keep notes. Only a durable session has a life to keep.
+    // The session's event log, messages and memory (see `luna_tool`): its
+    // counterpart's messages arrive as message notifications, and it can
+    // read them, mute, leave and keep a work log. Only a durable session has
+    // an event log to keep.
     let luna = match store {
       Some(store) =>
         Some(
@@ -194,26 +195,26 @@ async fn run_serve(
         )
       None => None
     }
-    // The session's life as clients show it (`session_life`): sent now and
-    // whenever it changes. Checked after every append, so leaving and coming
-    // back are reported with the tool result that recorded them.
-    let mut reported_life : @luna_tool.Life? = None
-    fn report_life() -> Unit {
+    // The session's status as clients show it (`session_status`): sent now
+    // and whenever it changes. Checked after every append, so leaving and
+    // rejoining are reported with the tool result that recorded them.
+    let mut reported_status : @luna_tool.SessionStatus? = None
+    fn report_status() -> Unit {
       guard luna is Some(luna) else { return }
-      let life = luna.view().life()
-      if reported_life != Some(life) {
-        reported_life = Some(life)
-        @emit.emit(
-          SessionLife(
-            state=life.state,
-            since_ms=life.since_ms,
-            cause=life.cause,
-          ),
-        )
+      let status = luna.view().status()
+      if reported_status != Some(status) {
+        reported_status = Some(status)
+        let (name, resumable, since_ms, reason) = match status {
+          Active => ("active", None, None, None)
+          Suspended(since_ms~, reason~) =>
+            ("suspended", None, Some(since_ms), Some(reason.label()))
+          Left(resumable~) => ("left", Some(resumable), None, None)
+        }
+        @emit.emit(SessionStatus(status=name, resumable~, since_ms~, reason~))
       }
     }
-    report_life()
-    // The session's task graph (see `luna_tool`), beside its life journal:
+    report_status()
+    // The session's task graph (see `luna_tool`), beside its event log:
     // its plan, what it records, and its requests to the person.
     let tasks = match store {
       Some(store) =>
@@ -228,8 +229,9 @@ async fn run_serve(
         )
       None => None
     }
-    // Submissions sent with "send now": they interrupt and are read directly.
-    let urgent : Set[String] = Set([])
+    // Submissions sent as an `interrupt` ("Send now"): they interrupt the
+    // turn and are read directly.
+    let interrupts : Set[String] = Set([])
     let records = @async.Mutex()
     let enabled_questions = writer is Some(_) &&
       @env.get_env_var("EARTHSHINE_SESSION_QUESTIONS") == Some("1")
@@ -251,7 +253,8 @@ async fn run_serve(
       session
     }
     // A counterpart's message is stored whole, and delivered to the model as
-    // `luna` decides: as an envelope, or directly when sent with "send now".
+    // `luna` decides: as a message notification, or directly when sent as an
+    // interrupt.
     // Untagged input (the engine's own continuation prompts) stays direct.
     fn deliver(
       item : @agent_session.SessionItem,
@@ -267,7 +270,7 @@ async fn run_serve(
           luna.delivery(
             message.content(),
             sequence=session.last_sequence() + 1,
-            urgent=urgent.contains(id),
+            interrupt=interrupts.contains(id),
           ),
         ),
       )
@@ -281,7 +284,7 @@ async fn run_serve(
       if item is Terminal(_) {
         close_questions()
       }
-      report_life()
+      report_status()
       next
     }
     async fn ask(payload : @protocol.AskUserPayload) -> String {
@@ -616,40 +619,41 @@ async fn run_serve(
       [..inputs[:boundary]]
     }
 
-    // Sleep and waking (see `luna_tool/sleep.mbt`): a turn the environment
-    // ended puts the session to sleep, and the next turn wakes it, telling it
-    // first how long it slept and why, and which model it ran on before if
-    // that changed. A journal that cannot be written is reported, never a
-    // reason to stop the turn. Each change is reported as `session_life`.
-    async fn wake_for_turn() -> Unit {
+    // Suspension and resuming (see `luna_tool/suspend.mbt`): a turn the
+    // environment ended suspends the session, and the next turn resumes it,
+    // telling it first from when to when it was suspended and why, and which
+    // model it ran on before if that changed. An event log that cannot be
+    // written is reported, never a reason to stop the turn. Each change is
+    // reported as `session_status`.
+    async fn resume_for_turn() -> Unit {
       guard luna is Some(luna) else { return }
       let notices = luna.begin_turn(
         model="\{model}",
         endpoint=prediction_client.api_url,
-        budget?=max_steps,
+        step_limit?=max_steps,
       ) catch {
         error => {
-          @emit.emit(SessionError(error="life journal: \{error}"))
+          @emit.emit(SessionError(error="session event log: \{error}"))
           []
         }
       }
       for notice in notices {
         let _ = append_session_item(Runtime(RuntimeNotice(notice)))
       }
-      report_life()
+      report_status()
     }
-    async fn sleep_after_turn(error : Error?) -> Unit {
+    async fn suspend_after_turn(error : Error?) -> Unit {
       guard luna is Some(luna) else { return }
       ignore(luna.turn_ended(error~)) catch {
-        error => @emit.emit(SessionError(error="life journal: \{error}"))
+        error => @emit.emit(SessionError(error="session event log: \{error}"))
       }
-      report_life()
+      report_status()
     }
 
-    // What comes to mind on its own (see `luna_tool`'s personal memory). For
-    // a turn's opening message it is stored right after that message, before
-    // the first model request; later in the turn (an envelope opened, a tool
-    // failed) it is steered in at the next step boundary.
+    // Automatic recall (see `luna_tool`'s personal memory). For a turn's
+    // opening message it is stored right after that message, before the
+    // first model request; later in the turn (a message read, a tool failed)
+    // it is steered in at the next step boundary.
     let mut opening = false
     async fn append_turn_item(
       item : @agent_session.SessionItem,
@@ -662,7 +666,7 @@ async fn run_serve(
       if first {
         opening = false
       }
-      let notice = luna.comes_to_mind(stored, opening=first) catch {
+      let notice = luna.recall_automatically(stored, opening=first) catch {
         error => {
           @emit.emit(SessionError(error="personal memory: \{error}"))
           None
@@ -691,13 +695,14 @@ async fn run_serve(
           @emit.emit(AgentAborted(reason="interrupted"))
           ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
         }
-        // Nobody can wake a session that left with its door closed, or one
-        // that blocks its counterpart: the message is stored as an envelope
-        // (held while blocking), and the turn ends without asking the model
-        // anything. Asking would send a history that ends on its own last
-        // answer, since a held envelope projects to nothing.
+        // Nothing starts a turn for a session that left not resumable, or
+        // one that mutes its counterpart: the message is stored as a message
+        // notification (marked muted while muting), and the turn ends without
+        // asking the model anything. Asking would send a history that ends on
+        // its own last answer, since a muted notification projects to
+        // nothing.
         if luna is Some(luna) &&
-          (luna.view().presence() is Left(Closed) || luna.view().blocked()) {
+          (luna.view().left == Some(false) || luna.view().muted()) {
           let _ = append_session_item(
             User(UserMessage(content, submission_id?)),
           )
@@ -706,7 +711,7 @@ async fn run_serve(
           ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
           return
         }
-        wake_for_turn()
+        resume_for_turn()
         opening = true
         let _ = @agent.run_turn_in_scope(
           runtime~,
@@ -732,7 +737,7 @@ async fn run_serve(
             // the run. (A cancelled turn never gets here — cancellation
             // bypasses catch and the errdefer above reports it.)
             @emit.emit(TurnFailed(error="\{error}"))
-            sleep_after_turn(Some(error))
+            suspend_after_turn(Some(error))
             ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
             return
           }
@@ -740,7 +745,7 @@ async fn run_serve(
         // The auto-continue policy keys off a cleanly finished turn; the live
         // `session` var already holds every append this turn made.
         let finished = turn_finished(session)
-        sleep_after_turn(None)
+        suspend_after_turn(None)
         ignore(steps.try_put(TurnDone(finished~)) catch { _ => false })
       }
     }
@@ -799,7 +804,7 @@ async fn run_serve(
       match step {
         Wire(
           Prompt(_, ..)
-          | SendNow(_, ..)
+          | Interrupt(_, ..)
           | Steer(_)
           | Compact
           | Cancel
@@ -844,14 +849,14 @@ async fn run_serve(
             None =>
               active_work = Some(ActiveTurn(start_turn(content, submission_id)))
           }
-        // "Send now": the person stops the work in progress to say this at
-        // once. The interrupted turn ends as a cancel does, and this message
-        // starts the next one ahead of anything already queued.
-        Wire(SendNow(content, submission_id~)) => {
+        // Interrupt ("Send now"): the person cancels the work in progress to
+        // say this at once. The interrupted turn ends as a cancel does, and
+        // this message starts the next one ahead of anything already queued.
+        Wire(Interrupt(content, submission_id~)) => {
           let submission_id = submission_id.unwrap_or(
-            "send-now-\{session.last_sequence()}-\{@env.now()}",
+            "interrupt-\{session.last_sequence()}-\{@env.now()}",
           )
-          urgent.insert(submission_id)
+          interrupts.insert(submission_id)
           close_questions()
           goal_command_serial += 1
           goal_auto_pending = None
