@@ -34,7 +34,7 @@ pub(all) struct View {
 }
 
 ///|
-/// Use per session. Waiting and sleeping for contention are not use and are
+/// Use per session. Waiting and being suspended for insufficient resources are not use and are
 /// never recorded here.
 pub struct Ledger {
   priv totals : Map[@vocab.SessionId, Totals]

@@ -32,7 +32,7 @@ fn[T] attempt(
 }
 
 ///|
-let room : @longtext.Room = { inline_chars: 40, }
+let budget : @longtext.Budget = { inline_chars: 40, }
 
 ///|
 fn long_text() -> String {
@@ -46,7 +46,7 @@ fn long_text() -> String {
 ///|
 test "short handover travels inline and unchanged" {
   let sink = MemSink::new()
-  let h = @longtext.hand_over(sink, room, "r", "short", None)
+  let h = @longtext.hand_over(sink, budget, "r", "short", None)
   assert_eq(h, Inline(text="short"))
   assert_eq(sink.files.length(), 0)
 }
@@ -55,7 +55,7 @@ test "short handover travels inline and unchanged" {
 test "long handover without summary is written and carries a reading guide" {
   let sink = MemSink::new()
   let text = "# Title\n" + long_text()
-  let h = @longtext.hand_over(sink, room, "report", text, None)
+  let h = @longtext.hand_over(sink, budget, "report", text, None)
   guard h is File(path~, summary~, guide~) else { fail("expected File") }
   assert_eq(path, "/artifacts/report.md")
   assert_eq(summary, None)
@@ -72,7 +72,7 @@ test "long handover with summary is written whole and travels as path, summary a
   let sink = MemSink::new()
   let h = @longtext.hand_over(
     sink,
-    room,
+    budget,
     "report",
     long_text(),
     Some("thirty lines"),
@@ -89,7 +89,7 @@ test "long handover with summary is written whole and travels as path, summary a
 test "sink failure is a structured error" {
   let sink : MemSink = { files: [], fail: true, }
   let r = attempt(() => {
-    @longtext.hand_over(sink, room, "r", long_text(), Some("s"))
+    @longtext.hand_over(sink, budget, "r", long_text(), Some("s"))
   })
   assert_true(r is Some(SinkFailed(name="r", detail="disk full")))
 }
@@ -97,8 +97,10 @@ test "sink failure is a structured error" {
 ///|
 test "give writes the whole text; head ends at a line boundary and fits" {
   let sink = MemSink::new()
-  let g = @longtext.give(sink, room, "in", Prose, long_text())
-  guard g is Spilled(head~, path~, guide~) else { fail("expected Spilled") }
+  let g = @longtext.give(sink, budget, "in", Prose, long_text())
+  guard g is WrittenToFile(head~, path~, guide~) else {
+    fail("expected WrittenToFile")
+  }
   assert_eq(path, "/artifacts/in.md")
   assert_eq(sink.files[0].1, long_text())
   assert_true(head.length() <= 40)
@@ -111,27 +113,27 @@ test "give writes the whole text; head ends at a line boundary and fits" {
 ///|
 test "give inline when it fits, and head is empty when no line fits" {
   let sink = MemSink::new()
-  assert_eq(@longtext.give(sink, room, "x", Prose, "hi"), Inline(text="hi"))
-  let tiny : @longtext.Room = { inline_chars: 3, }
+  assert_eq(@longtext.give(sink, budget, "x", Prose, "hi"), Inline(text="hi"))
+  let tiny : @longtext.Budget = { inline_chars: 3, }
   let g = @longtext.give(sink, tiny, "x", Prose, "long line here\nb")
-  assert_true(g is Spilled(head="", ..))
+  assert_true(g is WrittenToFile(head="", ..))
 }
 
 ///|
 test "person words are never shortened except through the file path" {
   let sink = MemSink::new()
   let text = long_text()
-  match @longtext.give(sink, room, "words", PersonWords, text) {
-    Spilled(path~, head~, ..) => {
+  match @longtext.give(sink, budget, "words", PersonWords, text) {
+    WrittenToFile(path~, head~, ..) => {
       assert_eq(path, "/artifacts/words.md")
       assert_eq(sink.files[0].1, text)
       assert_true(text.has_prefix(head))
     }
-    Inline(..) => fail("expected Spilled")
+    Inline(..) => fail("expected WrittenToFile")
   }
   let short = "all of it"
   assert_eq(
-    @longtext.give(MemSink::new(), room, "w", PersonWords, short),
+    @longtext.give(MemSink::new(), budget, "w", PersonWords, short),
     Inline(text=short),
   )
 }
@@ -210,7 +212,7 @@ test "read_range out of range says the valid range" {
 test "a blank summary counts as no summary" {
   for s in ["", "   ", "\n\t "] {
     let sink = MemSink::new()
-    let h = @longtext.hand_over(sink, room, "report", long_text(), Some(s))
+    let h = @longtext.hand_over(sink, budget, "report", long_text(), Some(s))
     assert_true(h is File(summary=None, ..))
     assert_eq(sink.files.length(), 1)
   }

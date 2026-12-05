@@ -16,7 +16,7 @@ pub(all) suberror TaskError {
   /// The task is not the kind the act is for.
   WrongKind(task~ : @vocab.TaskId, expected~ : String)
   DuplicateProposal(id~ : ProposalId)
-  /// The task still waits on a dependency that has not delivered or been answered.
+  /// The task still waits on a dependency that has not completed or been answered.
   NotReady(task~ : @vocab.TaskId)
 }
 
@@ -31,8 +31,8 @@ fn ReportProblem::constraint(self : ReportProblem) -> String {
     EmptySummary => "A report carries a summary of what happened."
     PartialWithoutUnfinished =>
       "A partial outcome says what is still unfinished."
-    DeliveredWithUnfinished(count~) =>
-      "A delivered outcome has nothing unfinished, and \{count} item(s) are listed as unfinished."
+    CompletedWithUnfinished(count~) =>
+      "A completed outcome has nothing unfinished, and \{count} item(s) are listed as unfinished."
     DeclinedWithoutConstraint =>
       "A declined outcome names the constraint that blocks the goal."
     EstimateWithoutBasis(what~) =>
@@ -45,8 +45,8 @@ fn ReportProblem::next_step(self : ReportProblem) -> String {
   match self {
     EmptySummary => "Add a short summary and report again."
     PartialWithoutUnfinished =>
-      "List what is unfinished, or report the task as delivered if nothing is."
-    DeliveredWithUnfinished(_) =>
+      "List what is unfinished, or report the task as completed if nothing is."
+    CompletedWithUnfinished(_) =>
       "Report it as partial with those items, or move the finished ones to done."
     DeclinedWithoutConstraint =>
       "Name the constraint, and any alternatives you see, then report again."
@@ -75,7 +75,7 @@ pub impl @vocab.Explain for TaskError with fn constraint(self) {
     WrongKind(task~, expected~) =>
       "Task \{task.value} is not \{expected}, which this act is for."
     NotReady(task~) =>
-      "Task \{task.value} still waits on a dependency that has not delivered or been answered."
+      "Task \{task.value} still waits on a dependency that has not completed or been answered."
     DuplicateProposal(id~) => "A proposal \{id.value} already exists."
   }
 }

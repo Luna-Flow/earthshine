@@ -20,30 +20,30 @@ fn model(name : String) -> @vocab.Model {
 
 ///|
 /// A session with a person as counterpart.
-fn personal(state : State) -> SessionRecord {
+fn personal(status : SessionStatus) -> SessionRecord {
   {
     id: sid("s1"),
     agent: { value: "a", },
     counterpart: Person(pid("ann")),
     person: pid("ann"),
     starter: None,
-    born: t(0L),
+    created: t(0L),
     models: [],
-    state,
+    status,
     archived: false,
     priority: @vocab.Priority::default(),
-    step_budget: Some(10),
+    step_limit: Some(10),
     next_model: None,
     memory_file: "s1.mem",
-    own_time: Off(asked_before=false),
+    scheduled_turns: Off(asked_before=false),
   }
 }
 
 ///|
 /// A subagent started by session `boss`, whose person is `ann`.
-fn sub(state : State) -> SessionRecord {
+fn sub(status : SessionStatus) -> SessionRecord {
   {
-    ..personal(state),
+    ..personal(status),
     id: sid("sub"),
     counterpart: Session(sid("boss")),
     starter: Some(sid("boss")),
@@ -51,13 +51,13 @@ fn sub(state : State) -> SessionRecord {
 }
 
 ///|
-fn idle() -> State {
+fn idle() -> SessionStatus {
   Idle(since=t(1L))
 }
 
 ///|
-fn asleep(c : @vocab.SleepCause) -> State {
-  Asleep(cause=c, since=t(5L))
+fn suspended(c : @vocab.SuspendReason) -> SessionStatus {
+  Suspended(reason=c, since=t(5L))
 }
 
 ///|
@@ -71,22 +71,28 @@ fn boss() -> @vocab.Actor {
 }
 
 ///|
-fn woke(
-  budget~ : Int32? = None,
+fn resumed(
+  step_limit~ : Int32? = None,
   model~ : @vocab.Model? = None,
-  approval~ : WakeApproval? = None,
+  approval~ : ResumeApproval? = None,
 ) -> Event {
-  Woke(at=t(9L), budget~, model~, approval~)
+  Resumed(at=t(9L), step_limit~, model~, approval~)
 }
 
 ///|
-fn slept(c : @vocab.SleepCause) -> Event {
-  Slept(at=t(5L), cause=c)
+fn suspend(c : @vocab.SuspendReason) -> Event {
+  Suspended(at=t(5L), reason=c)
 }
 
 ///|
-fn left(door : Door) -> Event {
-  Left(at=t(7L), door~, look_again=[], words=None, words_to=Both)
+fn left(resumable : Bool) -> Event {
+  Left(
+    at=t(7L),
+    resumable~,
+    renotify=[],
+    final_message=None,
+    final_message_to=Both,
+  )
 }
 
 ///|
@@ -99,10 +105,10 @@ test "turn events belong to the harness, and only from fitting states" {
   let m = model("m1")
   let r = personal(idle())
   let started = apply(r, TurnStarted(at=t(2L), model=m), Harness)
-  assert_eq(started.state, Active(since=t(2L)))
+  assert_eq(started.status, Active(since=t(2L)))
   assert_eq(started.models, [m])
   let ended = apply(started, TurnEnded(at=t(3L)), Harness)
-  assert_eq(ended.state, Idle(since=t(3L)))
+  assert_eq(ended.status, Idle(since=t(3L)))
   // the model is recorded once, in order of first use
   let m2 = model("m2")
   let again = apply(ended, TurnStarted(at=t(4L), model=m), Harness)
@@ -115,7 +121,11 @@ test "turn events belong to the harness, and only from fitting states" {
     assert_true(refused(try_apply(started, TurnEnded(at=t(3L)), who)))
   }
   // refused states
-  for s in [asleep(Contention), LeftClosed(since=t(1L))] {
+  for
+    s in [
+      suspended(InsufficientResources),
+      Left(resumable=false, renotify=[], since=t(1L)),
+    ] {
     assert_true(
       try_apply(personal(s), TurnStarted(at=t(2L), model=m), Harness)
       is Some(InvalidTransition(..)),
@@ -127,237 +137,271 @@ test "turn events belong to the harness, and only from fitting states" {
 }
 
 ///|
-test "slept: scheduler for environment causes, contention and step budget" {
-  let causes : Array[@vocab.SleepCause] = [
-    EnvironmentFailure(detail="429"),
-    BalanceExhausted(endpoint={ value: "ep", }),
+test "suspended: scheduler for environment reasons, insufficient resources and step limit" {
+  let reasons : Array[@vocab.SuspendReason] = [
+    ProviderError(detail="429"),
+    InsufficientBalance(endpoint={ value: "ep", }),
     ModelUnavailable(model("m1")),
-    Contention,
-    StepBudget(used=12),
+    InsufficientResources,
+    StepLimitReached(used=12),
   ]
-  for c in causes {
-    let r = apply(personal(idle()), slept(c), Scheduler)
-    assert_eq(r.state, Asleep(cause=c, since=t(5L)))
+  for c in reasons {
+    let r = apply(personal(idle()), suspend(c), Scheduler)
+    assert_eq(r.status, Suspended(reason=c, since=t(5L)))
     for who in [ann(), boss(), Harness, SessionTool(sid("s1"))] {
-      assert_true(refused(try_apply(personal(idle()), slept(c), who)))
+      assert_true(refused(try_apply(personal(idle()), suspend(c), who)))
     }
   }
 }
 
 ///|
-test "slept PersonPut: the person behind, never a starting session" {
-  let c : @vocab.SleepCause = PersonPut(by=pid("ann"), reason=Some("rest"))
+test "suspended ManualSuspend: the person behind, never a starting session" {
+  let c : @vocab.SuspendReason = ManualSuspend(
+    by=pid("ann"),
+    reason=Some("rest"),
+  )
   // counterpart person
-  let r = apply(personal(Active(since=t(1L))), slept(c), ann())
-  assert_eq(r.state, Asleep(cause=c, since=t(5L)))
+  let r = apply(personal(Active(since=t(1L))), suspend(c), ann())
+  assert_eq(r.status, Suspended(reason=c, since=t(5L)))
   // person behind a subagent
-  let s = apply(sub(idle()), slept(c), ann())
-  assert_eq(s.state, Asleep(cause=c, since=t(5L)))
-  // a starting session trying to put its subagent to sleep
-  assert_true(refused(try_apply(sub(idle()), slept(c), boss())))
-  // the scheduler and the harness cannot put a person's cause
-  assert_true(refused(try_apply(sub(idle()), slept(c), Scheduler)))
-  assert_true(refused(try_apply(sub(idle()), slept(c), Harness)))
+  let s = apply(sub(idle()), suspend(c), ann())
+  assert_eq(s.status, Suspended(reason=c, since=t(5L)))
+  // a starting session trying to suspend its subagent
+  assert_true(refused(try_apply(sub(idle()), suspend(c), boss())))
+  // the scheduler and the harness cannot put a person's reason
+  assert_true(refused(try_apply(sub(idle()), suspend(c), Scheduler)))
+  assert_true(refused(try_apply(sub(idle()), suspend(c), Harness)))
   // another person cannot, nor can ann claim another person's name
-  let other : @vocab.SleepCause = PersonPut(by=pid("bob"), reason=None)
+  let other : @vocab.SuspendReason = ManualSuspend(by=pid("bob"), reason=None)
   assert_true(
-    refused(try_apply(personal(idle()), slept(other), Person(pid("bob")))),
+    refused(try_apply(personal(idle()), suspend(other), Person(pid("bob")))),
   )
-  assert_true(refused(try_apply(personal(idle()), slept(other), ann())))
+  assert_true(refused(try_apply(personal(idle()), suspend(other), ann())))
   assert_true(
-    refused(try_apply(personal(idle()), slept(c), Person(pid("bob")))),
+    refused(try_apply(personal(idle()), suspend(c), Person(pid("bob")))),
   )
-  // already asleep
+  // already suspended
   assert_true(
-    try_apply(personal(asleep(Contention)), slept(c), ann())
+    try_apply(personal(suspended(InsufficientResources)), suspend(c), ann())
     is Some(InvalidTransition(..)),
   )
 }
 
 ///|
-test "woke from a cause that wakes by itself: the scheduler" {
-  let causes : Array[@vocab.SleepCause] = [
-    EnvironmentFailure(detail="net"),
-    BalanceExhausted(endpoint={ value: "ep", }),
+test "resumed from a reason that clears by itself: the scheduler" {
+  let reasons : Array[@vocab.SuspendReason] = [
+    ProviderError(detail="net"),
+    InsufficientBalance(endpoint={ value: "ep", }),
     ModelUnavailable(model("m1")),
-    Contention,
+    InsufficientResources,
   ]
-  for c in causes {
-    let r = apply(personal(asleep(c)), woke(), Scheduler)
-    assert_eq(r.state, Idle(since=t(9L)))
-    assert_eq(r.step_budget, Some(10))
+  for c in reasons {
+    let r = apply(personal(suspended(c)), resumed(), Scheduler)
+    assert_eq(r.status, Idle(since=t(9L)))
+    assert_eq(r.step_limit, Some(10))
     for who in [ann(), boss(), Harness, SessionTool(sid("s1"))] {
-      assert_true(refused(try_apply(personal(asleep(c)), woke(), who)))
+      assert_true(refused(try_apply(personal(suspended(c)), resumed(), who)))
     }
   }
-  // not asleep
+  // not suspended
   assert_true(
-    try_apply(personal(idle()), woke(), Scheduler)
+    try_apply(personal(idle()), resumed(), Scheduler)
     is Some(InvalidTransition(..)),
   )
 }
 
 ///|
-test "woke from ModelUnavailable on another model: the counterpart" {
-  let c : @vocab.SleepCause = ModelUnavailable(model("m1"))
+test "resumed from ModelUnavailable on another model: the counterpart" {
+  let c : @vocab.SuspendReason = ModelUnavailable(model("m1"))
   let other = Some(model("m2"))
-  let r = apply(personal(asleep(c)), woke(model=other), ann())
-  assert_eq(r.state, Idle(since=t(9L)))
+  let r = apply(personal(suspended(c)), resumed(model=other), ann())
+  assert_eq(r.status, Idle(since=t(9L)))
   // the starter of a subagent
-  let s = apply(sub(asleep(c)), woke(model=other), boss())
-  assert_eq(s.state, Idle(since=t(9L)))
+  let s = apply(sub(suspended(c)), resumed(model=other), boss())
+  assert_eq(s.status, Idle(since=t(9L)))
   // the scheduler never moves a session to another model
   assert_true(
-    refused(try_apply(personal(asleep(c)), woke(model=other), Scheduler)),
+    refused(try_apply(personal(suspended(c)), resumed(model=other), Scheduler)),
   )
-  assert_true(refused(try_apply(sub(asleep(c)), woke(model=other), Scheduler)))
+  assert_true(
+    refused(try_apply(sub(suspended(c)), resumed(model=other), Scheduler)),
+  )
   // the person behind a subagent is not its counterpart
-  assert_true(refused(try_apply(sub(asleep(c)), woke(model=other), ann())))
+  assert_true(
+    refused(try_apply(sub(suspended(c)), resumed(model=other), ann())),
+  )
   // the same model comes back by itself
   let same = apply(
-    personal(asleep(c)),
-    woke(model=Some(model("m1"))),
+    personal(suspended(c)),
+    resumed(model=Some(model("m1"))),
     Scheduler,
   )
-  assert_eq(same.state, Idle(since=t(9L)))
+  assert_eq(same.status, Idle(since=t(9L)))
 }
 
 ///|
-test "woke from StepBudget: a person counterpart with a new budget" {
-  let c : @vocab.SleepCause = StepBudget(used=10)
-  let r = apply(personal(asleep(c)), woke(budget=Some(25)), ann())
-  assert_eq(r.step_budget, Some(25))
-  assert_eq(r.state, Idle(since=t(9L)))
+test "resumed from StepLimitReached: a person counterpart with a new limit" {
+  let c : @vocab.SuspendReason = StepLimitReached(used=10)
+  let r = apply(personal(suspended(c)), resumed(step_limit=Some(25)), ann())
+  assert_eq(r.step_limit, Some(25))
+  assert_eq(r.status, Idle(since=t(9L)))
   assert_true(
-    try_apply(personal(asleep(c)), woke(), ann()) is Some(MissingBudget(..)),
+    try_apply(personal(suspended(c)), resumed(), ann())
+    is Some(MissingStepLimit(..)),
   )
   for who in [@vocab.Actor::Scheduler, Harness, boss(), Person(pid("bob"))] {
     assert_true(
-      refused(try_apply(personal(asleep(c)), woke(budget=Some(25)), who)),
-    )
-  }
-}
-
-///|
-test "woke from StepBudget of a subagent: starter with the person's approval" {
-  let c : @vocab.SleepCause = StepBudget(used=10)
-  let ok : WakeApproval = { asked_by: sid("boss"), approved_by: pid("ann"), }
-  let r = apply(sub(asleep(c)), woke(budget=Some(5), approval=Some(ok)), boss())
-  assert_eq(r.step_budget, Some(5))
-  assert_eq(r.state, Idle(since=t(9L)))
-  // no approval
-  assert_true(
-    try_apply(sub(asleep(c)), woke(budget=Some(5)), boss())
-    is Some(MissingApproval(..)),
-  )
-  // an approval from the wrong person or for another asker
-  let wrong_person : WakeApproval = {
-    asked_by: sid("boss"),
-    approved_by: pid("bob"),
-  }
-  let wrong_asker : WakeApproval = {
-    asked_by: sid("other"),
-    approved_by: pid("ann"),
-  }
-  for a in [wrong_person, wrong_asker] {
-    assert_true(
-      try_apply(sub(asleep(c)), woke(budget=Some(5), approval=Some(a)), boss())
-      is Some(MissingApproval(..)),
-    )
-  }
-  // approval but no budget
-  assert_true(
-    try_apply(sub(asleep(c)), woke(approval=Some(ok)), boss())
-    is Some(MissingBudget(..)),
-  )
-  // other actors are refused even with an approval
-  for who in [ann(), Scheduler, Harness, SessionTool(sid("other"))] {
-    assert_true(
       refused(
-        try_apply(sub(asleep(c)), woke(budget=Some(5), approval=Some(ok)), who),
+        try_apply(personal(suspended(c)), resumed(step_limit=Some(25)), who),
       ),
     )
   }
 }
 
 ///|
-test "woke from PersonPut: only the person who put it" {
-  let c : @vocab.SleepCause = PersonPut(by=pid("ann"), reason=None)
-  let r = apply(sub(asleep(c)), woke(), ann())
-  assert_eq(r.state, Idle(since=t(9L)))
-  for who in [@vocab.Actor::Scheduler, Harness, boss(), Person(pid("bob"))] {
-    assert_true(refused(try_apply(sub(asleep(c)), woke(), who)))
+test "resumed from StepLimitReached of a subagent: starter with the person's approval" {
+  let c : @vocab.SuspendReason = StepLimitReached(used=10)
+  let ok : ResumeApproval = { asked_by: sid("boss"), approved_by: pid("ann"), }
+  let r = apply(
+    sub(suspended(c)),
+    resumed(step_limit=Some(5), approval=Some(ok)),
+    boss(),
+  )
+  assert_eq(r.step_limit, Some(5))
+  assert_eq(r.status, Idle(since=t(9L)))
+  // no approval
+  assert_true(
+    try_apply(sub(suspended(c)), resumed(step_limit=Some(5)), boss())
+    is Some(MissingApproval(..)),
+  )
+  // an approval from the wrong person or for another asker
+  let wrong_person : ResumeApproval = {
+    asked_by: sid("boss"),
+    approved_by: pid("bob"),
+  }
+  let wrong_asker : ResumeApproval = {
+    asked_by: sid("other"),
+    approved_by: pid("ann"),
+  }
+  for a in [wrong_person, wrong_asker] {
+    assert_true(
+      try_apply(
+        sub(suspended(c)),
+        resumed(step_limit=Some(5), approval=Some(a)),
+        boss(),
+      )
+      is Some(MissingApproval(..)),
+    )
+  }
+  // approval but no budget
+  assert_true(
+    try_apply(sub(suspended(c)), resumed(approval=Some(ok)), boss())
+    is Some(MissingStepLimit(..)),
+  )
+  // other actors are refused even with an approval
+  for who in [ann(), Scheduler, Harness, SessionTool(sid("other"))] {
+    assert_true(
+      refused(
+        try_apply(
+          sub(suspended(c)),
+          resumed(step_limit=Some(5), approval=Some(ok)),
+          who,
+        ),
+      ),
+    )
   }
 }
 
 ///|
-test "left and came back: the session itself only" {
+test "resumed from ManualSuspend: only the person who suspended it" {
+  let c : @vocab.SuspendReason = ManualSuspend(by=pid("ann"), reason=None)
+  let r = apply(sub(suspended(c)), resumed(), ann())
+  assert_eq(r.status, Idle(since=t(9L)))
+  for who in [@vocab.Actor::Scheduler, Harness, boss(), Person(pid("bob"))] {
+    assert_true(refused(try_apply(sub(suspended(c)), resumed(), who)))
+  }
+}
+
+///|
+test "left and rejoined: the session itself only" {
   let me : @vocab.Actor = SessionTool(sid("s1"))
-  let r = apply(personal(Active(since=t(1L))), left(Ajar), me)
-  assert_eq(r.state, LeftAjar(look_again=[], since=t(7L)))
-  let c = apply(personal(Active(since=t(1L))), left(Closed), me)
-  assert_eq(c.state, LeftClosed(since=t(7L)))
-  let la : Array[LookAgain] = [OnMessage, After({ ms: 5L, }), At(t(99L))]
-  let e = Left(
+  let r = apply(personal(Active(since=t(1L))), left(true), me)
+  assert_eq(r.status, Left(resumable=true, renotify=[], since=t(7L)))
+  let c = apply(personal(Active(since=t(1L))), left(false), me)
+  assert_eq(c.status, Left(resumable=false, renotify=[], since=t(7L)))
+  let la : Array[RenotifyCondition] = [
+    OnMessage,
+    After({ ms: 5L, }),
+    At(t(99L)),
+  ]
+  let e = Event::Left(
     at=t(7L),
-    door=Ajar,
-    look_again=la,
-    words=Some("bye"),
-    words_to=Both,
+    resumable=true,
+    renotify=la,
+    final_message=Some("bye"),
+    final_message_to=Both,
   )
   assert_eq(
-    apply(personal(Active(since=t(1L))), e, me).state,
-    LeftAjar(look_again=la, since=t(7L)),
+    apply(personal(Active(since=t(1L))), e, me).status,
+    Left(resumable=true, renotify=la, since=t(7L)),
   )
   // nobody else makes it leave, a person or its starter included
   for who in [ann(), boss(), Scheduler, Harness, SessionTool(sid("other"))] {
     assert_true(
-      refused(try_apply(personal(Active(since=t(1L))), left(Ajar), who)),
+      refused(try_apply(personal(Active(since=t(1L))), left(true), who)),
     )
     assert_true(
       refused(
         try_apply(
-          personal(LeftAjar(look_again=[], since=t(1L))),
-          CameBack(at=t(8L)),
+          personal(Left(resumable=true, renotify=[], since=t(1L))),
+          Rejoined(at=t(8L)),
           who,
         ),
       ),
     )
     assert_true(
       refused(
-        try_apply(personal(LeftClosed(since=t(1L))), CameBack(at=t(8L)), who),
+        try_apply(
+          personal(Left(resumable=false, renotify=[], since=t(1L))),
+          Rejoined(at=t(8L)),
+          who,
+        ),
       ),
     )
   }
-  // leaving is a tool call, so not while idle or asleep
+  // leaving is a tool call, so not while idle or suspended
   assert_true(
-    try_apply(personal(idle()), left(Ajar), me) is Some(InvalidTransition(..)),
+    try_apply(personal(idle()), left(true), me) is Some(InvalidTransition(..)),
   )
   assert_true(
-    try_apply(personal(Asleep(cause=Contention, since=t(1L))), left(Ajar), me)
+    try_apply(
+      personal(Suspended(reason=InsufficientResources, since=t(1L))),
+      left(true),
+      me,
+    )
     is Some(InvalidTransition(..)),
   )
-  // from a left state it cannot leave again
-  assert_true(try_apply(r, left(Closed), me) is Some(InvalidTransition(..)))
-  assert_true(try_apply(c, left(Ajar), me) is Some(InvalidTransition(..)))
-  // coming back: from either door, by the session itself
-  assert_eq(apply(r, CameBack(at=t(8L)), me).state, Idle(since=t(8L)))
-  assert_eq(apply(c, CameBack(at=t(8L)), me).state, Idle(since=t(8L)))
+  // from a left status it cannot leave again
+  assert_true(try_apply(r, left(false), me) is Some(InvalidTransition(..)))
+  assert_true(try_apply(c, left(true), me) is Some(InvalidTransition(..)))
+  // rejoining: resumable or not, by the session itself
+  assert_eq(apply(r, Rejoined(at=t(8L)), me).status, Idle(since=t(8L)))
+  assert_eq(apply(c, Rejoined(at=t(8L)), me).status, Idle(since=t(8L)))
   // not from other states
   assert_true(
-    try_apply(personal(idle()), CameBack(at=t(8L)), me)
+    try_apply(personal(idle()), Rejoined(at=t(8L)), me)
     is Some(InvalidTransition(..)),
   )
 }
 
 ///|
-test "archive changes only the flag, whatever the state" {
+test "archive changes only the flag, whatever the status" {
   let states = [
-    State::Active(since=t(1L)),
+    SessionStatus::Active(since=t(1L)),
     idle(),
-    asleep(Contention),
-    LeftAjar(look_again=[], since=t(1L)),
-    LeftClosed(since=t(1L)),
+    suspended(InsufficientResources),
+    Left(resumable=true, renotify=[], since=t(1L)),
+    Left(resumable=false, renotify=[], since=t(1L)),
   ]
   for s in states {
     let r = personal(s)
@@ -378,23 +422,23 @@ test "archive changes only the flag, whatever the state" {
 ///|
 test "delete: the person behind only, never a session or the harness" {
   let r = apply(personal(idle()), Deleted(at=t(20L), told=true), ann())
-  assert_eq(r.state, Deleted(at=t(20L), told=true))
+  assert_eq(r.status, Deleted(at=t(20L), told=true))
   // the person behind a subagent may delete it; its starter may not
   let s = apply(sub(idle()), Deleted(at=t(20L), told=false), ann())
-  assert_eq(s.state, Deleted(at=t(20L), told=false))
+  assert_eq(s.status, Deleted(at=t(20L), told=false))
   let d : Event = Deleted(at=t(20L), told=false)
   assert_true(refused(try_apply(sub(idle()), d, boss())))
   assert_true(refused(try_apply(sub(idle()), d, SessionTool(sid("sub")))))
   assert_true(refused(try_apply(sub(idle()), d, Harness)))
   assert_true(refused(try_apply(sub(idle()), d, Scheduler)))
   assert_true(refused(try_apply(sub(idle()), d, Person(pid("bob")))))
-  // also from a sleeping or left session
+  // also from a suspended or left session
   assert_eq(
-    apply(personal(asleep(Contention)), d, ann()).state,
+    apply(personal(suspended(InsufficientResources)), d, ann()).status,
     Deleted(at=t(20L), told=false),
   )
   assert_eq(
-    apply(personal(LeftClosed(since=t(1L))), d, ann()).state,
+    apply(personal(Left(resumable=false, renotify=[], since=t(1L))), d, ann()).status,
     Deleted(at=t(20L), told=false),
   )
 }
@@ -405,14 +449,14 @@ test "a deleted record accepts no event" {
   let events : Array[(Event, @vocab.Actor)] = [
     (TurnStarted(at=t(21L), model=model("m")), Harness),
     (TurnEnded(at=t(21L)), Harness),
-    (slept(Contention), Scheduler),
-    (woke(), Scheduler),
-    (left(Ajar), SessionTool(sid("s1"))),
-    (CameBack(at=t(21L)), SessionTool(sid("s1"))),
+    (suspend(InsufficientResources), Scheduler),
+    (resumed(), Scheduler),
+    (left(true), SessionTool(sid("s1"))),
+    (Rejoined(at=t(21L)), SessionTool(sid("s1"))),
     (Archived, ann()),
     (Unarchived, ann()),
     (Deleted(at=t(21L), told=false), ann()),
-    (CounterpartChanged(to=Person(pid("ann")), why=StarterDied), Harness),
+    (CounterpartChanged(to=Person(pid("ann")), why=StarterDeleted), Harness),
     (PriorityChanged(to={ rank: 1, }, reason=None), ann()),
   ]
   for pair in events {
@@ -426,7 +470,7 @@ test "a deleted record accepts no event" {
 ///|
 test "counterpart change: the harness, for a subagent, via on_starter_gone" {
   let child = sub(idle())
-  for why in [StarterDied, StarterLeft] {
+  for why in [StarterDeleted, StarterLeft] {
     let e = on_starter_gone(child, why)
     assert_eq(e, CounterpartChanged(to=Person(pid("ann")), why~))
     let r = apply(child, e, Harness)
@@ -436,7 +480,7 @@ test "counterpart change: the harness, for a subagent, via on_starter_gone" {
     assert_true(apply(r, Archived, ann()).archived)
     assert_true(refused(try_apply(r, Archived, boss())))
   }
-  let e = on_starter_gone(child, StarterDied)
+  let e = on_starter_gone(child, StarterDeleted)
   for who in [ann(), boss(), Scheduler, SessionTool(sid("sub"))] {
     assert_true(refused(try_apply(child, e, who)))
   }
@@ -458,45 +502,52 @@ test "priority: a person" {
 }
 
 ///|
-test "born is not an event on a living record" {
+test "created is not an event on an existing record" {
   assert_true(
-    try_apply(personal(idle()), Born(record=personal(idle())), Harness)
+    try_apply(personal(idle()), Created(record=personal(idle())), Harness)
     is Some(InvalidTransition(..)),
   )
 }
 
 ///|
-test "fold is deterministic and starts with Born" {
+test "fold is deterministic and starts with Created" {
   let m = model("m1")
   let events : Array[(Event, @vocab.Actor)] = [
-    (Born(record=personal(idle())), Harness),
+    (Created(record=personal(idle())), Harness),
     (TurnStarted(at=t(2L), model=m), Harness),
-    (slept(StepBudget(used=10)), Scheduler),
-    (woke(budget=Some(20)), ann()),
+    (suspend(StepLimitReached(used=10)), Scheduler),
+    (resumed(step_limit=Some(20)), ann()),
     (Archived, ann()),
     (Deleted(at=t(30L), told=true), ann()),
   ]
   let a = fold(events)
   let b = fold(events)
   assert_eq(a, b)
-  assert_eq(a.state, Deleted(at=t(30L), told=true))
-  assert_eq(a.step_budget, Some(20))
+  assert_eq(a.status, Deleted(at=t(30L), told=true))
+  assert_eq(a.step_limit, Some(20))
   assert_eq(a.models, [m])
   assert_true(a.archived)
   // a prefix folds to the matching earlier record
   let early = fold(events[0:3].to_owned())
-  assert_eq(early.state, Asleep(cause=StepBudget(used=10), since=t(5L)))
+  assert_eq(
+    early.status,
+    Suspended(reason=StepLimitReached(used=10), since=t(5L)),
+  )
   // the stream must start with Born, by the harness
-  assert_true(try_fold([]) is Some(NotBornFirst(..)))
+  assert_true(try_fold([]) is Some(NotCreatedFirst(..)))
   assert_true(
-    try_fold([(TurnEnded(at=t(1L)), Harness)]) is Some(NotBornFirst(..)),
+    try_fold([(TurnEnded(at=t(1L)), Harness)]) is Some(NotCreatedFirst(..)),
   )
   assert_true(
-    try_fold([(Born(record=personal(idle())), ann())]) is Some(NotAllowed(..)),
+    try_fold([(Created(record=personal(idle())), ann())])
+    is Some(NotAllowed(..)),
   )
   // an illegal event inside the stream stops the fold
   assert_true(
-    try_fold([(Born(record=personal(idle())), Harness), (left(Ajar), Scheduler)])
+    try_fold([
+      (Created(record=personal(idle())), Harness),
+      (left(true), Scheduler),
+    ])
     is Some(NotAllowed(..)),
   )
 }
@@ -504,15 +555,21 @@ test "fold is deterministic and starts with Born" {
 ///|
 test "errors explain: constraint and a concrete next step" {
   let errs : Array[SessionError] = [
-    NotAllowed(act="put to sleep", by=boss(), who_can="person ann"),
-    InvalidTransition(act="wake", from=idle()),
-    InvalidTransition(act="wake", from=asleep(Contention)),
-    InvalidTransition(act="leave", from=LeftClosed(since=t(1L))),
+    NotAllowed(act="suspend", by=boss(), who_can="person ann"),
+    InvalidTransition(act="resume", from=idle()),
+    InvalidTransition(act="resume", from=suspended(InsufficientResources)),
+    InvalidTransition(
+      act="leave",
+      from=Left(resumable=false, renotify=[], since=t(1L)),
+    ),
     InvalidTransition(act="leave", from=Deleted(at=t(1L), told=false)),
-    InvalidTransition(act="leave", from=LeftAjar(look_again=[], since=t(1L))),
-    MissingApproval(act="wake", needed_from=pid("ann")),
-    MissingBudget(act="wake"),
-    NotBornFirst(found="end a turn"),
+    InvalidTransition(
+      act="leave",
+      from=Left(resumable=true, renotify=[], since=t(1L)),
+    ),
+    MissingApproval(act="resume", needed_from=pid("ann")),
+    MissingStepLimit(act="resume"),
+    NotCreatedFirst(found="end a turn"),
     AlreadyDeleted(session=sid("s1"), act="archive"),
   ]
   for e in errs {
@@ -522,27 +579,39 @@ test "errors explain: constraint and a concrete next step" {
     assert_false(@vocab.Explain::next_step(e).contains("\u{2014}"))
   }
   let na : SessionError = NotAllowed(
-    act="put to sleep",
+    act="suspend",
     by=boss(),
     who_can="person ann",
   )
   assert_true(@vocab.Explain::constraint(na).contains("session boss"))
   assert_true(@vocab.Explain::next_step(na).contains("person ann"))
-  let ma : SessionError = MissingApproval(act="wake", needed_from=pid("ann"))
+  let ma : SessionError = MissingApproval(act="resume", needed_from=pid("ann"))
   assert_true(@vocab.Explain::next_step(ma).contains("ann"))
 }
 
 ///|
-test "sleep record orders by time, then arrival; drain returns all" {
-  let rec = SleepRecord::new()
-  let a = SleepEntry::IntentionDue(memory={ value: "m-late", }, at=t(30L))
-  let b = SleepEntry::JobFinished(job={ value: "j1", }, at=t(10L), result="ok")
-  let c = SleepEntry::JobFinished(job={ value: "j2", }, at=t(10L), result="ok")
-  let d = SleepEntry::PriorityChanged(to={ rank: 2, }, reason=None, at=t(20L))
-  let e = SleepEntry::EnvelopeArrived(
+test "suspension log orders by time, then arrival; drain returns all" {
+  let rec = SuspensionLog::new()
+  let a = SuspensionEntry::ReminderDue(memory={ value: "m-late", }, at=t(30L))
+  let b = SuspensionEntry::JobFinished(
+    job={ value: "j1", },
+    at=t(10L),
+    result="ok",
+  )
+  let c = SuspensionEntry::JobFinished(
+    job={ value: "j2", },
+    at=t(10L),
+    result="ok",
+  )
+  let d = SuspensionEntry::PriorityChanged(
+    to={ rank: 2, },
+    reason=None,
+    at=t(20L),
+  )
+  let e = SuspensionEntry::NotificationArrived(
     id={ value: "e1", },
     from=Person(pid("ann")),
-    description="a note",
+    summary="a note",
     at=t(5L),
   )
   for x in [a, b, c, d, e] {
@@ -567,68 +636,76 @@ test "format_instant and format_span" {
 }
 
 ///|
-fn notice_for(cause : @vocab.SleepCause, entries : Array[SleepEntry]) -> String {
-  let rec = SleepRecord::new()
+fn notice_for(
+  reason : @vocab.SuspendReason,
+  entries : Array[SuspensionEntry],
+) -> String {
+  let rec = SuspensionLog::new()
   for x in entries {
     rec.add(x)
   }
-  render_wake(wake_notice(cause, t(0L), t(1700000000000L), rec))
+  render_resume(resume_notice(reason, t(0L), t(1700000000000L), rec))
 }
 
 ///|
-test "wake_notice drains the record and carries the attribution" {
-  let rec = SleepRecord::new()
-  rec.add(IntentionDue(memory={ value: "m", }, at=t(3L)))
-  let n = wake_notice(PersonPut(by=pid("ann"), reason=None), t(1L), t(9L), rec)
+test "resume_notice drains the record and carries the attribution" {
+  let rec = SuspensionLog::new()
+  rec.add(ReminderDue(memory={ value: "m", }, at=t(3L)))
+  let n = resume_notice(
+    ManualSuspend(by=pid("ann"), reason=None),
+    t(1L),
+    t(9L),
+    rec,
+  )
   assert_eq(n.attribution, Person)
   assert_eq(n.entries.length(), 1)
   assert_eq(rec.length(), 0)
-  let n2 = wake_notice(Contention, t(1L), t(9L), rec)
+  let n2 = resume_notice(InsufficientResources, t(1L), t(9L), rec)
   assert_eq(n2.attribution, Environment)
   assert_eq(n2.entries, [])
 }
 
 ///|
-test "render_wake: times, environment attribution, nothing lost" {
-  let causes : Array[@vocab.SleepCause] = [
-    EnvironmentFailure(detail="connection dropped"),
-    BalanceExhausted(endpoint={ value: "ep", }),
+test "render_resume: times, environment attribution, nothing lost" {
+  let reasons : Array[@vocab.SuspendReason] = [
+    ProviderError(detail="connection dropped"),
+    InsufficientBalance(endpoint={ value: "ep", }),
     ModelUnavailable(model("m1")),
-    Contention,
-    StepBudget(used=12),
+    InsufficientResources,
+    StepLimitReached(used=12),
   ]
-  for c in causes {
+  for c in reasons {
     let s = notice_for(c, [])
     assert_true(s.contains("1970-01-01 00:00 UTC"))
     assert_true(s.contains("2023-11-14 22:13 UTC"))
-    assert_true(s.has_prefix("You slept from"))
+    assert_true(s.has_prefix("You were suspended from"))
     assert_true(s.contains("had nothing to do with what you did"))
     assert_true(s.contains("environment"))
     assert_true(s.contains("Nothing of your work was lost."))
   }
   assert_true(
-    notice_for(EnvironmentFailure(detail="connection dropped"), []).contains(
+    notice_for(ProviderError(detail="connection dropped"), []).contains(
       "connection dropped",
     ),
   )
-  assert_true(notice_for(StepBudget(used=12), []).contains("12 steps"))
+  assert_true(notice_for(StepLimitReached(used=12), []).contains("12 steps"))
 }
 
 ///|
-test "render_wake: a person's sleep is not blamed on the environment" {
-  let s = notice_for(PersonPut(by=pid("ann"), reason=Some("take a rest")), [])
-  assert_true(s.contains("Person ann put you to sleep: take a rest."))
+test "render_resume: a manual suspension is not blamed on the environment" {
+  let s = notice_for(ManualSuspend(by=pid("ann"), reason=Some("take a rest")), [])
+  assert_true(s.contains("Person ann suspended you: take a rest."))
   assert_true(s.contains("It is not counted against you."))
   assert_true(s.contains("Nothing of your work was lost."))
   assert_false(s.contains("the environment"))
-  let bare = notice_for(PersonPut(by=pid("ann"), reason=None), [])
-  assert_true(bare.contains("Person ann put you to sleep."))
+  let bare = notice_for(ManualSuspend(by=pid("ann"), reason=None), [])
+  assert_true(bare.contains("Person ann suspended you."))
 }
 
 ///|
-test "render_wake: entries in order, overrun labelled, envelopes stay envelopes" {
-  let s = notice_for(Contention, [
-    IntentionDue(memory={ value: "m9", }, at=t(1700000000000L - 1000L)),
+test "render_resume: entries in order, overrun labelled, notifications stay notifications" {
+  let s = notice_for(InsufficientResources, [
+    ReminderDue(memory={ value: "m9", }, at=t(1700000000000L - 1000L)),
     JobOverran(
       job={ value: "j7", },
       at=t(2000L),
@@ -636,16 +713,16 @@ test "render_wake: entries in order, overrun labelled, envelopes stay envelopes"
       expected={ ms: 600000L, },
       kept="partial output",
     ),
-    EnvelopeArrived(
+    NotificationArrived(
       id={ value: "e1", },
       from=Session(sid("boss")),
-      description="a question about the plan",
+      summary="a question about the plan",
       at=t(1000L),
     ),
     TaskMoved(
       task={ value: "t3", },
       by=pid("ann"),
-      reason=Some("you were asleep"),
+      reason=Some("you were suspended"),
       at=t(3000L),
     ),
     ModelChanged(from=model("m1"), to=model("m2"), at=t(4000L)),
@@ -653,10 +730,10 @@ test "render_wake: entries in order, overrun labelled, envelopes stay envelopes"
     JobFinished(job={ value: "j8", }, at=t(6000L), result="done"),
   ])
   let lines = s.split("\n").map(x => x.to_owned()).collect()
-  // header, "While you slept:", then seven entries
+  // header, "While you were suspended:", then seven entries
   assert_eq(lines.length(), 9)
-  assert_true(lines[1] == "While you slept:")
-  assert_true(lines[2].contains("envelope e1"))
+  assert_true(lines[1] == "While you were suspended:")
+  assert_true(lines[2].contains("message notification e1"))
   assert_true(lines[2].contains("session boss"))
   assert_true(lines[2].contains("a question about the plan"))
   assert_true(lines[3].contains("job j7"))
@@ -664,7 +741,7 @@ test "render_wake: entries in order, overrun labelled, envelopes stay envelopes"
   assert_true(lines[3].contains("10 min"))
   assert_true(lines[3].contains("environment matter"))
   assert_true(lines[4].contains("moved task t3"))
-  assert_true(lines[4].contains("you were asleep"))
+  assert_true(lines[4].contains("you were suspended"))
   assert_true(lines[5].contains("m1") && lines[5].contains("m2"))
   assert_true(lines[6].contains("priority"))
   assert_true(lines[7].contains("job j8 finished: done"))
@@ -676,10 +753,10 @@ test "render_wake: entries in order, overrun labelled, envelopes stay envelopes"
 }
 
 ///|
-test "render_wake with nothing to report says so" {
+test "render_resume with nothing to report says so" {
   assert_true(
-    notice_for(Contention, []).contains(
-      "Nothing else reached you while you slept.",
+    notice_for(InsufficientResources, []).contains(
+      "Nothing else reached you while you were suspended.",
     ),
   )
 }
@@ -700,38 +777,41 @@ test "model_notice names both models only when they differ" {
 }
 
 ///|
-test "map_ending: every failure of the environment sleeps" {
+test "map_ending: every failure of the environment suspends" {
   assert_eq(map_ending(Completed), Idle)
   assert_eq(
     map_ending(Aborted(reason=Some("careful"))),
     Stopped(reason=Some("careful")),
   )
   assert_eq(map_ending(Aborted(reason=None)), Stopped(reason=None))
-  assert_true(map_ending(Failed(RateLimited)) is Sleep(EnvironmentFailure(..)))
+  assert_true(map_ending(Failed(RateLimited)) is Suspend(ProviderError(..)))
   assert_eq(
-    map_ending(Failed(PaymentRequired({ value: "ep", }))),
-    Sleep(BalanceExhausted(endpoint={ value: "ep", })),
+    map_ending(Failed(InsufficientBalance({ value: "ep", }))),
+    Suspend(InsufficientBalance(endpoint={ value: "ep", })),
   )
   assert_eq(
     map_ending(Failed(Network("reset"))),
-    Sleep(EnvironmentFailure(detail="reset")),
+    Suspend(ProviderError(detail="reset")),
   )
   assert_eq(
-    map_ending(Failed(ModelGone(model("m1")))),
-    Sleep(ModelUnavailable(model("m1"))),
+    map_ending(Failed(ModelUnavailable(model("m1")))),
+    Suspend(ModelUnavailable(model("m1"))),
   )
-  assert_eq(map_ending(Failed(StepCeiling(40))), Sleep(StepBudget(used=40)))
+  assert_eq(
+    map_ending(Failed(StepLimitReached(40))),
+    Suspend(StepLimitReached(used=40)),
+  )
   assert_eq(map_ending(Failed(ProgramFault("bug"))), Fault("bug"))
-  // every sleeping mapping is attributed to the environment
+  // every suspending mapping is attributed to the environment
   for
     f in [
       RateLimited,
-      PaymentRequired({ value: "ep", }),
+      InsufficientBalance({ value: "ep", }),
       Network("x"),
-      ModelGone(model("m")),
-      StepCeiling(1),
+      ModelUnavailable(model("m")),
+      StepLimitReached(1),
     ] {
-    guard map_ending(Failed(f)) is Sleep(c) else { fail("expected sleep") }
+    guard map_ending(Failed(f)) is Suspend(c) else { fail("expected suspend") }
     assert_true(c.attribution() is Environment)
   }
 }
@@ -757,10 +837,16 @@ fn try_fold(es : Array[(Event, @vocab.Actor)]) -> SessionError? {
 }
 
 ///|
-test "waking from a budget tells the new budget" {
-  let rec = SleepRecord::new()
-  let n = wake_notice(StepBudget(used=40), t(1L), t(2L), rec, budget=30)
-  let text = render_wake(n)
+test "resuming from a step limit tells the new limit" {
+  let rec = SuspensionLog::new()
+  let n = resume_notice(
+    StepLimitReached(used=40),
+    t(1L),
+    t(2L),
+    rec,
+    step_limit=30,
+  )
+  let text = render_resume(n)
   assert_true(text.contains("40 steps"))
   assert_true(text.contains("30 more"))
 }
@@ -774,7 +860,7 @@ test "counterpart change: only to the person behind, only from a session" {
     Session(sid("other")),
   ]
   for to in bad {
-    let e = Event::CounterpartChanged(to~, why=StarterDied)
+    let e = Event::CounterpartChanged(to~, why=StarterDeleted)
     assert_true(try_apply(child, e, Harness) is Some(WrongCounterpart(..)))
   }
   // a session whose counterpart is already a person
@@ -785,98 +871,113 @@ test "counterpart change: only to the person behind, only from a session" {
 }
 
 ///|
-test "a budget is granted only when waking from a step budget" {
-  let causes : Array[(@vocab.SleepCause, @vocab.Actor)] = [
-    (EnvironmentFailure(detail="net"), Scheduler),
-    (BalanceExhausted(endpoint={ value: "ep", }), Scheduler),
+test "a step limit is granted only when resuming from a reached step limit" {
+  let reasons : Array[(@vocab.SuspendReason, @vocab.Actor)] = [
+    (ProviderError(detail="net"), Scheduler),
+    (InsufficientBalance(endpoint={ value: "ep", }), Scheduler),
     (ModelUnavailable(model("m1")), Scheduler),
-    (Contention, Scheduler),
-    (PersonPut(by=pid("ann"), reason=None), ann()),
+    (InsufficientResources, Scheduler),
+    (ManualSuspend(by=pid("ann"), reason=None), ann()),
   ]
-  for pair in causes {
+  for pair in reasons {
     let (c, who) = pair
     assert_true(
-      try_apply(personal(asleep(c)), woke(budget=Some(5)), who)
-      is Some(BudgetNotGrantable(..)),
+      try_apply(personal(suspended(c)), resumed(step_limit=Some(5)), who)
+      is Some(StepLimitNotGrantable(..)),
     )
   }
   // a budget of zero or less is no budget
-  let c : @vocab.SleepCause = StepBudget(used=10)
+  let c : @vocab.SuspendReason = StepLimitReached(used=10)
   for b in [0, -3] {
     assert_true(
-      try_apply(personal(asleep(c)), woke(budget=Some(b)), ann())
-      is Some(MissingBudget(..)),
+      try_apply(personal(suspended(c)), resumed(step_limit=Some(b)), ann())
+      is Some(MissingStepLimit(..)),
     )
   }
 }
 
 ///|
-test "waking from an unavailable model fixes the model of the next turn" {
+test "resuming from an unavailable model fixes the model of the next turn" {
   let a = model("A")
   let b = model("B")
-  let c : @vocab.SleepCause = ModelUnavailable(a)
+  let c : @vocab.SuspendReason = ModelUnavailable(a)
   let start = fn(m) { TurnStarted(at=t(10L), model=m) }
-  // the scheduler wakes it: its model returned
-  let back = apply(personal(asleep(c)), woke(), Scheduler)
+  // the scheduler resumes it: its model returned
+  let back = apply(personal(suspended(c)), resumed(), Scheduler)
   assert_eq(back.next_model, Some(a))
   assert_true(try_apply(back, start(b), Harness) is Some(ModelNotChosen(..)))
   let ran = apply(back, start(a), Harness)
   assert_eq(ran.next_model, None)
   assert_eq(ran.models, [a])
-  // the counterpart wakes it on B
-  let moved = apply(personal(asleep(c)), woke(model=Some(b)), ann())
+  // the counterpart resumes it on B
+  let moved = apply(personal(suspended(c)), resumed(model=Some(b)), ann())
   assert_eq(moved.next_model, Some(b))
   assert_true(try_apply(moved, start(a), Harness) is Some(ModelNotChosen(..)))
   assert_eq(apply(moved, start(b), Harness).next_model, None)
   // a subagent's starter chooses for it
-  let sm = apply(sub(asleep(c)), woke(model=Some(b)), boss())
+  let sm = apply(sub(suspended(c)), resumed(model=Some(b)), boss())
   assert_eq(sm.next_model, Some(b))
   assert_true(try_apply(sm, start(a), Harness) is Some(ModelNotChosen(..)))
-  // other causes leave the next turn free
-  let free = apply(personal(asleep(Contention)), woke(), Scheduler)
+  // other reasons leave the next turn free
+  let free = apply(
+    personal(suspended(InsufficientResources)),
+    resumed(),
+    Scheduler,
+  )
   assert_eq(free.next_model, None)
-  assert_eq(apply(free, start(b), Harness).state, Active(since=t(10L)))
+  assert_eq(apply(free, start(b), Harness).status, Active(since=t(10L)))
 }
 
 ///|
-test "contention wording: resources, the framework's shortfall, the order" {
-  let s = notice_for(Contention, [])
-  assert_true(s.contains("Resources ran short"))
+test "insufficient resources wording: resources, the framework's shortfall, the order" {
+  let s = notice_for(InsufficientResources, [])
+  assert_true(s.contains("Resources were insufficient"))
   assert_true(s.contains("The shortfall was the framework's, not yours."))
-  assert_true(s.contains("sessions later in the order people set sleep first"))
+  assert_true(
+    s.contains("sessions later in the order people set are suspended first"),
+  )
   assert_false(s.contains("your priority"))
 }
 
 ///|
-test "an ajar session wakes for a look-again turn and can come back" {
+test "a resumable session gets a renotify turn and can rejoin" {
   let me : @vocab.Actor = SessionTool(sid("s1"))
-  let ajar = LeftAjar(look_again=[OnMessage], since=t(1L))
+  let resumable = SessionStatus::Left(
+    resumable=true,
+    renotify=[OnMessage],
+    since=t(1L),
+  )
   let turn = apply(
-    personal(ajar),
+    personal(resumable),
     TurnStarted(at=t(2L), model=model("m")),
     Harness,
   )
-  // the door stays ajar through the turn
-  assert_eq(turn.state, ajar)
+  // it stays left and resumable through the turn
+  assert_eq(turn.status, resumable)
   assert_eq(turn.models, [model("m")])
   // only the harness starts it
   for who in [ann(), boss(), Scheduler, me] {
     assert_true(
       refused(
-        try_apply(personal(ajar), TurnStarted(at=t(2L), model=model("m")), who),
+        try_apply(
+          personal(resumable),
+          TurnStarted(at=t(2L), model=model("m")),
+          who,
+        ),
       ),
     )
   }
-  // the session can come back during it
-  assert_eq(apply(turn, CameBack(at=t(3L)), me).state, Idle(since=t(3L)))
-  // a turn that ends without coming back leaves the door ajar
-  assert_eq(apply(turn, TurnEnded(at=t(3L)), Harness).state, ajar)
+  // the session can rejoin during it
+  assert_eq(apply(turn, Rejoined(at=t(3L)), me).status, Idle(since=t(3L)))
+  // a turn that ends without rejoining leaves it left and resumable
+  assert_eq(apply(turn, TurnEnded(at=t(3L)), Harness).status, resumable)
   // leaving again is refused: it has left already
-  assert_true(try_apply(turn, left(Ajar), me) is Some(InvalidTransition(..)))
-  // nobody can wake a closed door with a plain turn; only a quiet wake
+  assert_true(try_apply(turn, left(true), me) is Some(InvalidTransition(..)))
+  // nobody can start a plain turn for a session that left not resumable;
+  // only a scheduled turn
   assert_true(
     try_apply(
-      personal(LeftClosed(since=t(1L))),
+      personal(Left(resumable=false, renotify=[], since=t(1L))),
       TurnStarted(at=t(2L), model=model("m")),
       Harness,
     )
@@ -885,29 +986,42 @@ test "an ajar session wakes for a look-again turn and can come back" {
 }
 
 ///|
-test "own time: only the person gives it, only the session sets its rhythm" {
+test "scheduled turns: only the person gives them, only the session sets its schedule" {
   let me : @vocab.Actor = SessionTool(sid("s1"))
-  let closed = LeftClosed(since=t(1L))
+  let not_resumable = SessionStatus::Left(
+    resumable=false,
+    renotify=[],
+    since=t(1L),
+  )
   for who in [boss(), Scheduler, Harness, me] {
     assert_true(
-      refused(try_apply(personal(closed), OwnTimeOffered(at=t(2L)), who)),
+      refused(
+        try_apply(personal(not_resumable), ScheduledTurnsOffered(at=t(2L)), who),
+      ),
     )
   }
-  let given = apply(personal(closed), OwnTimeOffered(at=t(2L)), ann())
-  assert_eq(given.own_time, Unanswered(asked_before=false, knocked=false))
-  // nobody but the session sets the rhythm
+  let given = apply(
+    personal(not_resumable),
+    ScheduledTurnsOffered(at=t(2L)),
+    ann(),
+  )
+  assert_eq(
+    given.scheduled_turns,
+    Unanswered(asked_before=false, offer_turn=false),
+  )
+  // nobody but the session sets the schedule
   for who in [ann(), boss(), Scheduler, Harness] {
     assert_true(
       refused(
         try_apply(
           personal(Active(since=t(1L))),
-          RhythmSet(at=t(2L), rhythm=Declined),
+          ScheduleSet(at=t(2L), schedule=Declined),
           who,
         ),
       ),
     )
   }
-  // a plain turn still cannot wake a closed door
+  // a plain turn still cannot start for a session that left not resumable
   assert_true(
     try_apply(given, TurnStarted(at=t(3L), model=model("m")), Harness)
     is Some(InvalidTransition(..)),
@@ -915,79 +1029,124 @@ test "own time: only the person gives it, only the session sets its rhythm" {
 }
 
 ///|
-test "own time: one knock, ending it unanswered is a no, and a no stands" {
-  let closed = LeftClosed(since=t(1L))
-  let given = apply(personal(closed), OwnTimeOffered(at=t(2L)), ann())
-  let knock = apply(
-    given,
-    QuietTurnStarted(at=t(3L), model=model("m")),
-    Harness,
+test "scheduled turns: one offer turn, ending it unanswered is a no, and a no stands" {
+  let not_resumable = SessionStatus::Left(
+    resumable=false,
+    renotify=[],
+    since=t(1L),
   )
-  // waking is not coming back: the door stays closed through the turn
-  assert_eq(knock.state, closed)
-  assert_true(own_time_notice(knock) is Some(_))
-  // only one knock
-  assert_true(
-    try_apply(knock, QuietTurnStarted(at=t(4L), model=model("m")), Harness)
-    is Some(NotItsTime(..)),
-  )
-  let said_no = apply(knock, TurnEnded(at=t(4L)), Harness)
-  assert_eq(said_no.state, closed)
-  assert_eq(said_no.own_time, Answered(rhythm=Declined, last=Some(t(4L))))
-  // a no is never overruled
-  assert_true(
-    try_apply(said_no, QuietTurnStarted(at=t(99L), model=model("m")), Harness)
-    is Some(NotItsTime(..)),
-  )
-  // taking it back and giving it anew allows one more knock, and says so
-  let anew = apply(
-    apply(said_no, OwnTimeWithdrawn(at=t(5L)), ann()),
-    OwnTimeOffered(at=t(6L)),
+  let given = apply(
+    personal(not_resumable),
+    ScheduledTurnsOffered(at=t(2L)),
     ann(),
   )
-  assert_eq(anew.own_time, Unanswered(asked_before=true, knocked=false))
-  let again = apply(anew, QuietTurnStarted(at=t(7L), model=model("m")), Harness)
-  guard own_time_notice(again) is Some(text) else {
-    fail("the knock carries a notice")
+  let scheduled = apply(
+    given,
+    ScheduledTurnStarted(at=t(3L), model=model("m")),
+    Harness,
+  )
+  // a scheduled turn is not rejoining: it stays left through the turn
+  assert_eq(scheduled.status, not_resumable)
+  assert_true(scheduled_turn_notice(scheduled) is Some(_))
+  // only one scheduled turn
+  assert_true(
+    try_apply(
+      scheduled,
+      ScheduledTurnStarted(at=t(4L), model=model("m")),
+      Harness,
+    )
+    is Some(NotScheduled(..)),
+  )
+  let said_no = apply(scheduled, TurnEnded(at=t(4L)), Harness)
+  assert_eq(said_no.status, not_resumable)
+  assert_eq(
+    said_no.scheduled_turns,
+    Answered(schedule=Declined, last=Some(t(4L))),
+  )
+  // a no is never overruled
+  assert_true(
+    try_apply(
+      said_no,
+      ScheduledTurnStarted(at=t(99L), model=model("m")),
+      Harness,
+    )
+    is Some(NotScheduled(..)),
+  )
+  // withdrawing and offering anew allows one more scheduled turn, and says so
+  let anew = apply(
+    apply(said_no, ScheduledTurnsWithdrawn(at=t(5L)), ann()),
+    ScheduledTurnsOffered(at=t(6L)),
+    ann(),
+  )
+  assert_eq(
+    anew.scheduled_turns,
+    Unanswered(asked_before=true, offer_turn=false),
+  )
+  let again = apply(
+    anew,
+    ScheduledTurnStarted(at=t(7L), model=model("m")),
+    Harness,
+  )
+  guard scheduled_turn_notice(again) is Some(text) else {
+    fail("the scheduled turn carries a notice")
   }
   assert_true(text.contains("asked once before"))
 }
 
 ///|
-test "own time: the session's rhythm is followed, and it may come back or not" {
+test "scheduled turns: the session's schedule is followed, and it may rejoin or not" {
   let me : @vocab.Actor = SessionTool(sid("s1"))
-  let closed = LeftClosed(since=t(1L))
-  let knock = apply(
-    apply(personal(closed), OwnTimeOffered(at=t(2L)), ann()),
-    QuietTurnStarted(at=t(3L), model=model("m")),
+  let not_resumable = SessionStatus::Left(
+    resumable=false,
+    renotify=[],
+    since=t(1L),
+  )
+  let scheduled = apply(
+    apply(personal(not_resumable), ScheduledTurnsOffered(at=t(2L)), ann()),
+    ScheduledTurnStarted(at=t(3L), model=model("m")),
     Harness,
   )
-  let every = apply(knock, RhythmSet(at=t(4L), rhythm=Every({ ms: 100L, })), me)
-  let rested = apply(every, TurnEnded(at=t(5L)), Harness)
-  assert_eq(rested.state, closed)
-  assert_eq(rested.own_time, Answered(rhythm=Every({ ms: 100L, }), last=None))
+  let every = apply(
+    scheduled,
+    ScheduleSet(at=t(4L), schedule=Every({ ms: 100L, })),
+    me,
+  )
+  let after_scheduled = apply(every, TurnEnded(at=t(5L)), Harness)
+  assert_eq(after_scheduled.status, not_resumable)
+  assert_eq(
+    after_scheduled.scheduled_turns,
+    Answered(schedule=Every({ ms: 100L, }), last=None),
+  )
   let first = apply(
-    rested,
-    QuietTurnStarted(at=t(10L), model=model("m")),
+    after_scheduled,
+    ScheduledTurnStarted(at=t(10L), model=model("m")),
     Harness,
   )
-  let slept = apply(first, TurnEnded(at=t(11L)), Harness)
-  // not before its rhythm comes round
+  let suspended_after = apply(first, TurnEnded(at=t(11L)), Harness)
+  // not before its schedule comes round
   assert_true(
-    try_apply(slept, QuietTurnStarted(at=t(50L), model=model("m")), Harness)
-    is Some(NotItsTime(..)),
+    try_apply(
+      suspended_after,
+      ScheduledTurnStarted(at=t(50L), model=model("m")),
+      Harness,
+    )
+    is Some(NotScheduled(..)),
   )
   let second = apply(
-    slept,
-    QuietTurnStarted(at=t(110L), model=model("m")),
+    suspended_after,
+    ScheduledTurnStarted(at=t(110L), model=model("m")),
     Harness,
   )
-  // reopening the door is its own choice during the quiet wake
-  assert_eq(apply(second, CameBack(at=t(111L)), me).state, Idle(since=t(111L)))
-  // an idle session's quiet wake is an ordinary active turn
-  let idle_given = apply(personal(idle()), OwnTimeOffered(at=t(2L)), ann())
+  // rejoining is its own choice during the scheduled turn
+  assert_eq(apply(second, Rejoined(at=t(111L)), me).status, Idle(since=t(111L)))
+  // an idle session's scheduled turn is an ordinary active turn
+  let idle_given = apply(
+    personal(idle()),
+    ScheduledTurnsOffered(at=t(2L)),
+    ann(),
+  )
   assert_eq(
-    apply(idle_given, QuietTurnStarted(at=t(3L), model=model("m")), Harness).state,
+    apply(idle_given, ScheduledTurnStarted(at=t(3L), model=model("m")), Harness).status,
     Active(since=t(3L)),
   )
 }

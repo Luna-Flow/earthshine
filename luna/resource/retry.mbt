@@ -14,8 +14,8 @@ pub(all) struct RetryParams {
 pub(all) enum RetryDecision {
   /// Call again after this long.
   RetryAfter(@vocab.Span)
-  /// Stop retrying and put the session to sleep for this cause.
-  Sleep(@vocab.SleepCause)
+  /// Stop retrying and suspend the session for this reason.
+  Suspend(@vocab.SuspendReason)
   /// The status is not an environment matter and retrying cannot help; the
   /// caller handles it as the call's own result.
   NotRetryable(status~ : Int32)
@@ -26,10 +26,10 @@ pub(all) enum RetryDecision {
 /// that just failed; `attempts` in `params` is the total number of calls
 /// allowed. `jitter` is in `0.0..=1.0` (clamped) and comes from the host.
 ///
-/// - 402 sleeps at once with `BalanceExhausted(endpoint)`.
+/// - 402 suspends at once with `InsufficientBalance(endpoint)`.
 /// - 429 and 5xx retry with full jitter, `jitter * min(cap, base * 2^attempt)`,
-///   never sooner than `retry_after`; after the last attempt they sleep with
-///   `EnvironmentFailure`.
+///   never sooner than `retry_after`; after the last attempt they suspend with
+///   `ProviderError`.
 /// - Any other status is `NotRetryable`.
 pub fn decide(
   params : RetryParams,
@@ -40,14 +40,14 @@ pub fn decide(
   jitter : Double,
 ) -> RetryDecision {
   if status == 402 {
-    return Sleep(BalanceExhausted(endpoint~))
+    return Suspend(InsufficientBalance(endpoint~))
   }
   if status != 429 && !(status >= 500 && status < 600) {
     return NotRetryable(status~)
   }
   if attempt + 1 >= params.attempts {
-    return Sleep(
-      EnvironmentFailure(
+    return Suspend(
+      ProviderError(
         detail="status \{status} after \{attempt + 1} attempts on endpoint \{endpoint.value}",
       ),
     )

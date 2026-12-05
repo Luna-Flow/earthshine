@@ -7,11 +7,11 @@ import {
 }
 
 // Values
-pub fn[S : Sink] give(S, Room, String, TextKind, String) -> Given raise LongTextError
+pub fn[S : Sink] give(S, Budget, String, TextKind, String) -> Given raise LongTextError
 
 pub fn guide(TextKind, String) -> ReadingGuide
 
-pub fn[S : Sink] hand_over(S, Room, String, String, String?) -> Handover raise LongTextError
+pub fn[S : Sink] hand_over(S, Budget, String, String, String?) -> Handover raise LongTextError
 
 pub fn read_range(String, Int32, Int32) -> String raise LongTextError
 
@@ -27,9 +27,15 @@ pub impl @vocab.Explain for LongTextError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub(all) struct Budget {
+  inline_chars : Int32
+}
+pub fn Budget::default() -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Given {
   Inline(text~ : String)
-  Spilled(head~ : String, path~ : String, guide~ : ReadingGuide)
+  WrittenToFile(head~ : String, path~ : String, guide~ : ReadingGuide)
 }
 
 #derive(Eq, @debug.Debug)
@@ -48,12 +54,6 @@ pub(all) struct ReadingGuide {
   last : Array[String]
   errors : Array[(Int32, String)]
 }
-
-#derive(Eq, @debug.Debug)
-pub(all) struct Room {
-  inline_chars : Int32
-}
-pub fn Room::default() -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum TextKind {

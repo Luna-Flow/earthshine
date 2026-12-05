@@ -12,7 +12,7 @@ priv struct TaskState {
 ///|
 priv enum Stage {
   Pending(Decider)
-  PassedTo(@vocab.PersonId)
+  ForwardedTo(@vocab.PersonId)
   Final(Decision)
 }
 
@@ -406,14 +406,14 @@ fn TaskGraph::decide(
   let current = match p.stage {
     Final(_) => raise AlreadyDecided(id~)
     Pending(d) => d
-    PassedTo(person) => Person(person)
+    ForwardedTo(person) => Person(person)
   }
   match decision {
     Adopted(by~) | NotAdopted(by~, ..) =>
       if by != current {
         raise NotAllowed(by=decider_actor(by), who_can=decider_text(current))
       }
-    PassedOn(by~, to=_, view=_) =>
+    Forwarded(by~, to=_, view=_) =>
       match (p.stage, current) {
         (Pending(_), Parent(parent)) if parent == by => ()
         _ => raise NotAllowed(by=SessionTool(by), who_can=decider_text(current))
@@ -428,7 +428,7 @@ fn TaskGraph::decide(
       p.stage = Final(decision)
     }
     NotAdopted(..) => p.stage = Final(decision)
-    PassedOn(to~, ..) => p.stage = PassedTo(to)
+    Forwarded(to~, ..) => p.stage = ForwardedTo(to)
   }
 }
 
@@ -506,28 +506,28 @@ pub fn check_changes(
 
 ///|
 /// Whether a task ended without delivering what others may build on: it was
-/// withdrawn, or closed as declined or as needing a rescope. `Delivered` and
-/// `Partial` count as delivered: a partial report lists what is unfinished, so
+/// withdrawn, or closed as declined or as needing a rescope. `Completed` and
+/// `Partial` count as completed: a partial report lists what is unfinished, so
 /// the work done is there to build on.
 fn is_withdrawn(s : Status) -> Bool {
   match s {
     Withdrawn
     | Closed(Declined(..) | NeedsRescope(..))
     | Answered(Decline | Cancel) => true
-    Open | Leased(..) | Closed(Delivered | Partial) | Answered(Accept(_)) =>
+    Open | Leased(..) | Closed(Completed | Partial) | Answered(Accept(_)) =>
       false
   }
 }
 
 ///|
-/// Whether every dependency of `s` delivered or was accepted. A request a
+/// Whether every dependency of `s` completed or was accepted. A request a
 /// person declined or cancelled strands its dependents, like a withdrawn task.
 fn TaskGraph::resolved(self : TaskGraph, s : TaskState) -> Bool {
   s.deps
   .iter()
   .all(d => {
     match self.tasks.get(d) {
-      Some({ status: Closed(Delivered | Partial) | Answered(Accept(_)), .. }) =>
+      Some({ status: Closed(Completed | Partial) | Answered(Accept(_)), .. }) =>
         true
       _ => false
     }
@@ -535,8 +535,8 @@ fn TaskGraph::resolved(self : TaskGraph, s : TaskState) -> Bool {
 }
 
 ///|
-/// The tasks a session may take up: open work whose every dependency delivered
-/// (closed as delivered or partial) or was accepted. Requests wait for a person
+/// The tasks a session may take up: open work whose every dependency completed
+/// (closed as completed or partial) or was accepted. Requests wait for a person
 /// and are not listed.
 pub fn TaskGraph::ready(self : TaskGraph) -> Array[@vocab.TaskId] {
   let out = []
@@ -604,7 +604,7 @@ pub fn TaskGraph::proposal_decider(
 ) -> Decider? {
   match self.proposals.get(id).map(p => p.stage) {
     Some(Pending(d)) => Some(d)
-    Some(PassedTo(person)) => Some(Person(person))
+    Some(ForwardedTo(person)) => Some(Person(person))
     _ => None
   }
 }
@@ -644,31 +644,31 @@ pub fn TaskGraph::started(self : TaskGraph) -> Int32 {
 }
 
 ///|
-/// Counts every started task by where it ended up. `asleep` says whether a
-/// session is asleep.
+/// Counts every started task by where it ended up. `suspended` says whether a
+/// session is suspended.
 pub fn account(
   graph : TaskGraph,
-  asleep : (@vocab.SessionId) -> Bool,
+  suspended : (@vocab.SessionId) -> Bool,
 ) -> Accounting {
   let mut a = {
-    delivered: 0,
+    completed: 0,
     partial: 0,
     rescoped: 0,
     declined: 0,
     open_running: 0,
-    open_asleep: 0,
+    open_suspended: 0,
     withdrawn: 0,
   }
   for _, s in graph.tasks {
     if s.node is Work(..) && s.last_gen > 0 {
       a = match s.status {
-        Closed(Delivered) => { ..a, delivered: a.delivered + 1, }
+        Closed(Completed) => { ..a, completed: a.completed + 1, }
         Closed(Partial) => { ..a, partial: a.partial + 1, }
         Closed(NeedsRescope(..)) => { ..a, rescoped: a.rescoped + 1, }
         Closed(Declined(..)) => { ..a, declined: a.declined + 1, }
         Leased(by~, ..) =>
-          if asleep(by) {
-            { ..a, open_asleep: a.open_asleep + 1, }
+          if suspended(by) {
+            { ..a, open_suspended: a.open_suspended + 1, }
           } else {
             { ..a, open_running: a.open_running + 1, }
           }
@@ -684,7 +684,7 @@ pub fn account(
 /// Open tasks waiting on a dependency that was withdrawn, declined or sent
 /// back for a rescope. The scheduler raises an `ask`
 /// for each, to whoever decides for the task; until then the task waits.
-pub fn TaskGraph::stranded(self : TaskGraph) -> Array[Stranded] {
+pub fn TaskGraph::orphaned(self : TaskGraph) -> Array[Orphaned] {
   let out = []
   for id, s in self.tasks {
     if is_terminal(s.status) {

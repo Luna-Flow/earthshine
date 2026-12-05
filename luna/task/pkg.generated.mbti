@@ -36,12 +36,12 @@ pub impl @vocab.Explain for TaskError
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) struct Accounting {
-  delivered : Int32
+  completed : Int32
   partial : Int32
   rescoped : Int32
   declined : Int32
   open_running : Int32
-  open_asleep : Int32
+  open_suspended : Int32
   withdrawn : Int32
 }
 pub fn Accounting::balances(Self, Int32) -> Bool
@@ -79,7 +79,7 @@ pub(all) enum Decider {
 pub(all) enum Decision {
   Adopted(by~ : Decider)
   NotAdopted(by~ : Decider, reason~ : String?)
-  PassedOn(by~ : @vocab.SessionId, to~ : @vocab.PersonId, view~ : String?)
+  Forwarded(by~ : @vocab.SessionId, to~ : @vocab.PersonId, view~ : String?)
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -102,9 +102,16 @@ pub(all) enum Node {
   Request(question~ : String, options~ : Array[String])
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct Orphaned {
+  task : @vocab.TaskId
+  waits_on : Array[@vocab.TaskId]
+}
+pub fn Orphaned::question(Self) -> (String, Array[String])
+
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Outcome {
-  Delivered
+  Completed
   Partial
   NeedsRescope(proposal~ : String)
   Declined(constraint~ : String, alternatives~ : Array[String])
@@ -132,7 +139,7 @@ pub fn Report::check(Self) -> Unit raise TaskError
 pub(all) enum ReportProblem {
   EmptySummary
   PartialWithoutUnfinished
-  DeliveredWithUnfinished(count~ : Int32)
+  CompletedWithUnfinished(count~ : Int32)
   DeclinedWithoutConstraint
   EstimateWithoutBasis(what~ : String)
 }
@@ -150,15 +157,8 @@ pub(all) enum Status {
 pub(all) struct StopRule {
   done_when : String
   may_stop_early : String?
-  step_budget : Int32
+  step_limit : Int32
 }
-
-#derive(Eq, @debug.Debug)
-pub(all) struct Stranded {
-  task : @vocab.TaskId
-  waits_on : Array[@vocab.TaskId]
-}
-pub fn Stranded::question(Self) -> (String, Array[String])
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum TaskEvent {
@@ -186,6 +186,7 @@ pub fn TaskGraph::evidence(Self, @vocab.TaskId) -> Array[Evidence]
 pub fn TaskGraph::ids(Self) -> Array[@vocab.TaskId]
 pub fn TaskGraph::new() -> Self
 pub fn TaskGraph::node(Self, @vocab.TaskId) -> Node?
+pub fn TaskGraph::orphaned(Self) -> Array[Orphaned]
 pub fn TaskGraph::proposal_decider(Self, ProposalId) -> Decider?
 pub fn TaskGraph::proposal_decision(Self, ProposalId) -> Decision?
 pub fn TaskGraph::proposer(Self, ProposalId) -> @vocab.SessionId?
@@ -194,7 +195,6 @@ pub fn TaskGraph::replay(Array[TaskEvent]) -> Self raise TaskError
 pub fn TaskGraph::report(Self, @vocab.TaskId) -> Report?
 pub fn TaskGraph::started(Self) -> Int32
 pub fn TaskGraph::status(Self, @vocab.TaskId) -> Status?
-pub fn TaskGraph::stranded(Self) -> Array[Stranded]
 
 // Type aliases
 

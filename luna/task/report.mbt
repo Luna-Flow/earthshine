@@ -5,7 +5,7 @@ fn blank(s : String) -> Bool {
 
 ///|
 /// Checks a report against the rules that keep reports honest: a summary, a
-/// partial outcome that lists what is unfinished, a delivered one that lists
+/// partial outcome that lists what is unfinished, a completed one that lists
 /// nothing unfinished, a declined one that names its constraint, and a basis
 /// for every estimate. Length is never checked; there is no limit.
 pub fn Report::check(self : Report) -> Unit raise TaskError {
@@ -17,10 +17,10 @@ pub fn Report::check(self : Report) -> Unit raise TaskError {
       if self.unfinished.is_empty() {
         raise BadReport(reason=PartialWithoutUnfinished)
       }
-    Delivered =>
+    Completed =>
       if !self.unfinished.is_empty() {
         raise BadReport(
-          reason=DeliveredWithUnfinished(count=self.unfinished.length()),
+          reason=CompletedWithUnfinished(count=self.unfinished.length()),
         )
       }
     Declined(constraint~, ..) =>

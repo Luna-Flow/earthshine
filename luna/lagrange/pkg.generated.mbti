@@ -7,27 +7,18 @@ import {
 }
 
 // Values
-pub fn reach(Presence, Bool) -> Reach
+pub fn reach(SessionStatus, Bool) -> Reach
 
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror LagrangeError {
   Unknown(id~ : @vocab.MessageId)
   NotAllowed(by~ : @vocab.Actor, who_can~ : @vocab.SessionId)
-  DoorClosed(id~ : @vocab.MessageId)
+  NotResumable(id~ : @vocab.MessageId)
 }
 pub impl @vocab.Explain for LagrangeError
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-pub(all) struct Envelope {
-  id : @vocab.MessageId
-  from : @vocab.Counterpart
-  count : Int32
-  at : @vocab.Instant
-  description : String
-}
-
 #derive(Eq, @debug.Debug)
 pub(all) struct FormFilter {
 }
@@ -38,12 +29,12 @@ pub impl Describe for FormFilter
 pub struct Mailbox {
   // private fields
 }
-pub fn[D : Describe] Mailbox::announce_held(Self, D, @vocab.SessionId, @vocab.Actor, Presence, Bool) -> Array[Envelope] raise LagrangeError
-pub fn[D : Describe] Mailbox::deliver(Self, D, Message, Presence, Bool) -> Envelope?
-pub fn Mailbox::envelopes_for(Self, @vocab.SessionId, Reach) -> Array[Envelope]
+pub fn[D : Describe] Mailbox::deliver(Self, D, Message, SessionStatus, Bool) -> MessageNotification?
+pub fn[D : Describe] Mailbox::list_muted(Self, D, @vocab.SessionId, @vocab.Actor, SessionStatus, Bool) -> Array[MessageNotification] raise LagrangeError
 pub fn Mailbox::new() -> Self
-pub fn Mailbox::open(Self, @vocab.MessageId, @vocab.Actor, Presence) -> String raise LagrangeError
+pub fn Mailbox::notifications_for(Self, @vocab.SessionId, Reach) -> Array[MessageNotification]
 pub fn Mailbox::reach_of(Self, @vocab.MessageId) -> Reach?
+pub fn Mailbox::read(Self, @vocab.MessageId, @vocab.Actor, SessionStatus) -> String raise LagrangeError
 pub fn Mailbox::status(Self, @vocab.MessageId) -> SenderStatus raise LagrangeError
 pub fn Mailbox::stored_count(Self) -> Int32
 
@@ -57,22 +48,21 @@ pub(all) struct Message {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum Presence {
-  Active
-  Idle
-  Asleep
-  LeftAjar
-  LeftClosed
-  Deleted
+pub(all) struct MessageNotification {
+  id : @vocab.MessageId
+  from : @vocab.Counterpart
+  count : Int32
+  at : @vocab.Instant
+  summary : String
 }
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Reach {
   StepBoundary
   StartTurn
-  OnWaking
-  AtLookAgain
-  WhenItWakes
+  OnResume
+  OnRenotify
+  AtScheduledTurn
   Hold
   Nothing
 }
@@ -81,6 +71,15 @@ pub(all) enum Reach {
 pub(all) enum SenderStatus {
   Delivered
   Stored
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionStatus {
+  Active
+  Idle
+  Suspended
+  Left(resumable~ : Bool)
+  Deleted
 }
 
 // Type aliases
