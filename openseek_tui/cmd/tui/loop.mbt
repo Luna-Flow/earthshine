@@ -286,11 +286,10 @@ fn handle_agent_event(
   event : @event.AgentEvent,
   cmds : Array[Cmd],
 ) -> Unit {
-  // A durable session's envelope and blocking tools leave no trace: the
-  // person never learns whether an envelope was opened or that they are
-  // blocked. (The engine already withholds the reasoning of a step that only
-  // called them.)
-  if event is ToolResult(result) && is_private_session_tool(result.name) {
+  // A durable session's message and muting tools leave no trace: the person
+  // never learns whether a message was read or that they are muted. (The
+  // engine already withholds the reasoning of a step that only called them.)
+  if event is ToolResult(result) && is_hidden_session_tool(result.name) {
     return
   }
   match event {
@@ -2809,11 +2808,14 @@ test "replaying a recorded engine session renders the transcript" {
 }
 
 ///|
-test "the live stream drops results of envelope tools" {
+test "the live stream drops results of the hidden message tools" {
   let state = drain_test_state()
   let _ = update(state, UiInput(Steer(Prompt("hi"))))
   let items : Array[@ui.TranscriptItem] = []
-  for name in ["open", "block", "unblock", "announce_held"] {
+  for
+    name in [
+      "read_message", "mute", "unmute", "list_muted", "search_memory", "open", "block",
+    ] {
     append_items(
       state,
       {

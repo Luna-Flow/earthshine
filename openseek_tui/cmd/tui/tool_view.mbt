@@ -179,12 +179,22 @@ fn command_text_item(content : String) -> @ui.TranscriptItem? {
 
 ///|
 /// Whether a tool call by this name must never be shown: a durable session's
-/// envelope and blocking tools and its own memory tools (the engine's
+/// message and muting tools and its own memory tools (the engine's
 /// `luna_tool`). The person is promised no read receipts, is never told they
-/// are blocked, and never reads the session's memory.
-fn is_private_session_tool(name : String) -> Bool {
+/// are muted, and never reads the session's memory. The names these tools had
+/// before the glossary rename are kept so that stored sessions stay hidden.
+fn is_hidden_session_tool(name : String) -> Bool {
   name
-  is ("open"
+  is ("read_message"
+  | "mute"
+  | "unmute"
+  | "list_muted"
+  | "write_memory"
+  | "search_memory"
+  | "read_memory"
+  | "set_reminder"
+  // Names stored before the glossary rename.
+  | "open"
   | "block"
   | "unblock"
   | "announce_held"
@@ -194,9 +204,9 @@ fn is_private_session_tool(name : String) -> Bool {
 }
 
 ///|
-/// Whether a runtime notice carries what came to mind from a durable
-/// session's own memory (the engine's `luna_tool` writes it with this prefix).
-/// It is the session's alone and is never shown.
+/// Whether a runtime notice carries what a durable session recalled from its
+/// own memory (the engine's `luna_tool` writes it with this prefix, `[memory]`
+/// before the glossary rename). It is the session's alone and is never shown.
 fn is_memory_notice(text : String) -> Bool {
-  text.has_prefix("[memory]")
+  text.has_prefix("[recalled memory]") || text.has_prefix("[memory]")
 }

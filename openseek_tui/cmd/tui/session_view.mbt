@@ -50,10 +50,10 @@ fn session_items(
       }
     Assistant(message) => {
       let calls = message.tool_calls()
-      let only_private = message.content().is_blank() &&
+      let only_hidden = message.content().is_blank() &&
         !calls.is_empty() &&
-        calls.iter().all(call => is_private_session_tool(call.name))
-      if !only_private &&
+        calls.iter().all(call => is_hidden_session_tool(call.name))
+      if !only_hidden &&
         message.reasoning_content() is Some(reasoning) &&
         !reasoning.is_blank() {
         items.push(reasoning_item(reasoning))
@@ -62,7 +62,7 @@ fn session_items(
         items.push(Response(message.content()))
       }
     }
-    Tool(result) if is_private_session_tool(result.tool_name()) => ()
+    Tool(result) if is_hidden_session_tool(result.tool_name()) => ()
     Tool(result) => items.push(session_tool_item(result))
     // Goal markers are transport, not display — the resume path seeds a
     // single "goal: ..." notice from current_goal(), matching the live
@@ -219,15 +219,15 @@ test "session history still renders a reasoning-bearing final answer once" {
 }
 
 ///|
-test "session history hides envelope tools and the reasoning behind them" {
+test "session history hides message tools and the reasoning behind them" {
   let open_call = @deepseek.ToolCall(
     id="o",
-    name="open",
-    arguments="{\"envelope\":\"m1\"}",
+    name="read_message",
+    arguments="{\"message\":\"m1\"}",
   )
   let note_call = @deepseek.ToolCall(
     id="n",
-    name="note",
+    name="log",
     arguments="{\"text\":\"x\"}",
   )
   let session = @agent_session.Session(SessionId("mail"), system_prompt="")
@@ -236,13 +236,15 @@ test "session history hides envelope tools and the reasoning behind them" {
         AssistantMessage(
           "",
           tool_calls=[open_call],
-          reasoning_content="I will open it",
+          reasoning_content="I will read it",
         ),
       ),
     )
     .append(
       Tool(
-        ToolResult(tool_call_id="o", tool_name="open", content=[Text("letter")]),
+        ToolResult(tool_call_id="o", tool_name="read_message", content=[
+          Text("letter"),
+        ]),
       ),
     )
     .append(
@@ -250,18 +252,18 @@ test "session history hides envelope tools and the reasoning behind them" {
         AssistantMessage(
           "",
           tool_calls=[open_call, note_call],
-          reasoning_content="open and note",
+          reasoning_content="read and log",
         ),
       ),
     )
     .append(
       Tool(
-        ToolResult(tool_call_id="n", tool_name="note", content=[Text("Stored.")]),
+        ToolResult(tool_call_id="n", tool_name="log", content=[Text("Stored.")]),
       ),
     )
   let items = session_transcript_items(session)
-  // Only the second step shows: its reasoning and the note call.
+  // Only the second step shows: its reasoning and the log call.
   inspect(items.length(), content="2")
   guard items[0] is Thought(_) else { fail("expected the second thought") }
-  guard items[1] is ToolCall(_) else { fail("expected the note call") }
+  guard items[1] is ToolCall(_) else { fail("expected the log call") }
 }
