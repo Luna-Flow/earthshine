@@ -70,12 +70,18 @@ jobs:
         run: moon check --target ${{ matrix.target }} --deny-warn
 
       - name: Check standalone Earthshine CLI against published dependencies
+        # The CLI as it would be published, beside the protocol module from
+        # this same commit: the two release together (publish protocol first,
+        # see publish-mooncakes.yml), so a protocol change and its use land in
+        # one pull request. Every other dependency comes from mooncakes.
         if: matrix.target == 'native'
         run: |
           staged="$RUNNER_TEMP/earthshine-standalone"
-          node scripts/publish.mjs root --stage-only "$staged"
+          node scripts/publish.mjs root --stage-only "$staged/root"
+          node scripts/publish.mjs protocol --stage-only "$staged/protocol"
+          printf 'members = [\n  "./root",\n  "./protocol",\n]\n' > "$staged/moon.work"
           cd "$staged"
-          MOON_WORK=off moon check --target native .
+          moon check --target native root
 
       - name: Test standalone workspace and connector modules
         if: matrix.target == 'native'
