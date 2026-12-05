@@ -17,6 +17,11 @@ pub(all) enum LunaEvent {
   MutedListed(at~ : Double, ids~ : Array[String])
   /// A work log entry.
   Logged(at~ : Double, text~ : String)
+  /// The session sent a message with `send`. `to` is its recipient (only
+  /// `"counterpart"` exists yet), `chars` the length of the text, and `file`
+  /// where a text too long to travel inline was written whole. The words
+  /// themselves are in the session log, in the call the person sees.
+  MessageSent(at~ : Double, to~ : String, chars~ : Int32, file~ : String?)
   /// The current charter, whose fingerprint is `digest`, was sent to a
   /// session whose stored prompt did not hold it (see `Luna::begin_turn`).
   CharterDelivered(at~ : Double, digest~ : String)
@@ -48,10 +53,11 @@ pub(all) enum LunaEvent {
 ///|
 /// The event log folded: whether the session left and if so whether it is
 /// resumable, whether it muted its counterpart, which muted messages it
-/// listed, how many work log entries it wrote, since when and why it is
-/// suspended, the model its last turn ran on (`(endpoint, model)`), and its
-/// scheduled turns: whether they are given and answered, when they started,
-/// and whether one is running.
+/// listed, how many work log entries it wrote and messages it sent, since
+/// when and why it is suspended, the model its last turn ran on
+/// (`(endpoint, model)`), and its scheduled turns: whether they are given and
+/// answered, when they started, whether one is running, and how many
+/// messages the running one sent.
 #derive(Debug)
 pub struct StatusView {
   /// `Some(resumable)` once the session left, `None` while it takes turns.
@@ -59,6 +65,7 @@ pub struct StatusView {
   muted : Bool
   muted_listed : Array[String]
   log_entries : Int32
+  messages_sent : Int32
   suspended : (Double, @vocab.SuspendReason)?
   model : (String, String)?
   /// The fingerprint of the last charter sent to the session, if any.
@@ -66,6 +73,8 @@ pub struct StatusView {
   scheduled_turns : @session.ScheduledTurns
   scheduled_starts : Array[Double]
   scheduled_running : Bool
+  /// Messages sent since the last scheduled turn started, while it ran.
+  sent_in_scheduled_turn : Int32
 }
 
 ///|
@@ -76,12 +85,14 @@ pub fn StatusView::new() -> StatusView {
     muted: false,
     muted_listed: [],
     log_entries: 0,
+    messages_sent: 0,
     suspended: None,
     model: None,
     charter_delivered: None,
     scheduled_turns: Off(asked_before=false),
     scheduled_starts: [],
     scheduled_running: false,
+    sent_in_scheduled_turn: 0,
   }
 }
 
@@ -96,6 +107,13 @@ pub fn StatusView::apply(self : StatusView, event : LunaEvent) -> StatusView {
     MutedListed(ids~, ..) =>
       { ..self, muted_listed: [..self.muted_listed, ..ids], }
     Logged(_) => { ..self, log_entries: self.log_entries + 1, }
+    MessageSent(_) =>
+      {
+        ..self,
+        messages_sent: self.messages_sent + 1,
+        sent_in_scheduled_turn: self.sent_in_scheduled_turn +
+        (if self.scheduled_running { 1 } else { 0 }),
+      }
     EndedTurn(_) => self
     CharterDelivered(digest~, ..) =>
       { ..self, charter_delivered: Some(digest), }
@@ -139,6 +157,7 @@ pub fn StatusView::apply(self : StatusView, event : LunaEvent) -> StatusView {
         .unwrap_or(self.scheduled_turns),
         scheduled_starts: [..self.scheduled_starts, at],
         scheduled_running: true,
+        sent_in_scheduled_turn: 0,
       }
     ScheduledTurnEnded(at~, interrupted~) =>
       {

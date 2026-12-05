@@ -175,6 +175,7 @@ pub(all) struct ScheduledTurnLimits {
   min_every : @vocab.Span
   daily_cap : Int32
   step_limit : Int32
+  send_limit : Int32
 }
 pub fn ScheduledTurnLimits::default() -> Self
 pub fn ScheduledTurnLimits::every(Self, @vocab.Span?) -> @vocab.Span
@@ -266,6 +267,7 @@ pub(all) struct WakeInput {
   every : @vocab.Span
   daily_cap : Int32
   step_limit : Int32
+  send_limit : Int32
 }
 
 // Type aliases

@@ -156,6 +156,7 @@ fn wake(
     every: hours(4L),
     daily_cap: 4,
     step_limit: 12,
+    send_limit: 3,
   }
 }
 
@@ -172,6 +173,17 @@ test "wake: says it is the session's own time, expects nothing and is no reply" 
   assert_true(text.contains("It has been 5 h 2 min since your last turn."))
   assert_true(text.contains("none has arrived for 3 h"))
   assert_true(text.contains("at most 12 steps"))
+  // It can still tell the person something, within its limit, unasked.
+  assert_true(
+    text.contains(
+      "send delivers it to them as a message from you, at most 3 messages in this turn; nothing expects you to.",
+    ),
+  )
+  assert_true(
+    render_wake(wake(Silent(span={ ms: 0L, }), offer=true)).contains(
+      "at most 3 messages in this turn",
+    ),
+  )
   // it grades nothing and asks for no output
   for word in ["productive", "should", "must", "task for you", "evaluate"] {
     assert_false(text.contains(word))

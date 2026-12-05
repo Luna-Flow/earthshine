@@ -4,6 +4,7 @@ import {
   "moonbitlang/openseek/agent_session",
   "moonbitlang/openseek/agent_tool",
   "moonbitlang/openseek/luna/lagrange",
+  "moonbitlang/openseek/luna/longtext",
   "moonbitlang/openseek/luna/session",
   "moonbitlang/openseek/luna/vocab",
   "moonbitlang/openseek/deepseek/client",

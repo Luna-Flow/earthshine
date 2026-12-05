@@ -92,6 +92,9 @@ pub(all) struct ScheduledTurnLimits {
   daily_cap : Int32
   /// The steps one scheduled turn may take.
   step_limit : Int32
+  /// The messages one scheduled turn may send to the person with `send`, so
+  /// that the session's own time does not become a stream of messages.
+  send_limit : Int32
 }
 
 ///|
@@ -104,13 +107,14 @@ const Day : Int64 = 86_400_000L
 
 ///|
 /// Every four hours by default, at least an hour apart, at most four a day,
-/// twelve steps each.
+/// twelve steps and three sent messages each.
 pub fn ScheduledTurnLimits::default() -> ScheduledTurnLimits {
   {
     default_every: hours(4L),
     min_every: hours(1L),
     daily_cap: 4,
     step_limit: 12,
+    send_limit: 3,
   }
 }
 
@@ -291,6 +295,8 @@ pub(all) struct WakeInput {
   every : @vocab.Span
   daily_cap : Int32
   step_limit : Int32
+  /// The messages the turn may send to the person with `send`.
+  send_limit : Int32
 }
 
 ///|
@@ -304,6 +310,13 @@ fn plural(n : Int32, one : String, many : String) -> String {
   } else {
     "\{n} \{many}"
   }
+}
+
+///|
+/// How a scheduled turn can still tell the person something: with `send`,
+/// within its limit, and with no expectation that it does.
+fn send_line(limit : Int32) -> String {
+  "If you want to tell them something, send delivers it to them as a message from you, at most \{plural(limit, "message", "messages")} in this turn; nothing expects you to."
 }
 
 ///|
@@ -328,10 +341,12 @@ pub fn render_wake(input : WakeInput) -> String {
     lines.push(
       "This turn is already one of them. No output is expected, and nothing you write in it is sent to the person you work with as a reply; it stays in the session's history, where they can look at it.",
     )
+    lines.push(send_line(input.send_limit))
   } else {
     lines.push(
       "This is a scheduled turn: time of your own. No message started it and no output is expected; you may think, use your tools, or end the turn now. Nothing you write in it is sent to the person you work with as a reply; it stays in the session's history, where they can look at it.",
     )
+    lines.push(send_line(input.send_limit))
   }
   match input.since_last_turn {
     Some(span) =>

@@ -15,6 +15,8 @@ import {
 // Values
 pub const MemoryNoticePrefix : String = "[recalled memory]"
 
+pub const SendRecipient : String = "counterpart"
+
 pub async fn append_journal(String, LunaEvent) -> Unit
 
 pub fn explain_failure(Error) -> String
@@ -26,6 +28,8 @@ pub async fn read_journal(String) -> Array[LunaEvent]
 pub async fn read_task_log(String) -> Array[TaskLine]
 
 pub async fn read_view(String) -> StatusView
+
+pub fn sent_message(String) -> String?
 
 pub fn task_log_path(String) -> String
 
@@ -77,6 +81,7 @@ pub(all) enum LunaEvent {
   Unmuted(at~ : Double)
   MutedListed(at~ : Double, ids~ : Array[String])
   Logged(at~ : Double, text~ : String)
+  MessageSent(at~ : Double, to~ : String, chars~ : Int32, file~ : String?)
   CharterDelivered(at~ : Double, digest~ : String)
   EndedTurn(at~ : Double)
   Suspended(at~ : Double, reason~ : @vocab.SuspendReason)
@@ -133,12 +138,14 @@ pub struct StatusView {
   muted : Bool
   muted_listed : Array[String]
   log_entries : Int32
+  messages_sent : Int32
   suspended : (Double, @vocab.SuspendReason)?
   model : (String, String)?
   charter_delivered : String?
   scheduled_turns : @session.ScheduledTurns
   scheduled_starts : Array[Double]
   scheduled_running : Bool
+  sent_in_scheduled_turn : Int32
 }
 pub fn StatusView::apply(Self, LunaEvent) -> Self
 pub fn StatusView::has_left(Self) -> Bool
