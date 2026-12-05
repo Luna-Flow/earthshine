@@ -17,7 +17,22 @@ fn sql_type(t : ValueType) -> String {
 }
 
 ///|
-/// The statements that create the tables: `log`, then one `STRICT` table
+/// The INTEGER SQLite stores for a `UInt64` hash: the same 64 bits read as a
+/// signed `Int64`, because SQLite integers are signed and reject values above
+/// 2^63-1. Hashes in the `log` table's `prev` and `hash` columns use it.
+pub fn hash_to_sql(h : UInt64) -> Int64 {
+  h.reinterpret_as_int64()
+}
+
+///|
+/// The inverse of `hash_to_sql`.
+pub fn hash_from_sql(i : Int64) -> UInt64 {
+  i.reinterpret_as_uint64()
+}
+
+///|
+/// The statements that create the tables: `log` (whose `prev` and `hash`
+/// hold `hash_to_sql` of the `UInt64` hashes), then one `STRICT` table
 /// `a_<name>(e, v, tx)` per attribute in declaration order. Attribute names
 /// are identifiers by construction, because `Schema::declare_` checks them.
 pub fn ddl(schema : Schema) -> Array[String] {
@@ -115,6 +130,7 @@ fn select_text(
   b : Builder,
   body : Array[Literal],
   columns : Array[(Term, String)],
+  distinct~ : Bool,
 ) -> String {
   let bound : Map[String, String] = Map([])
   let from = []
@@ -166,7 +182,8 @@ fn select_text(
     }
   }
   let cols = columns.map(fn(c) { term_sql(c.0) + " AS " + quote(c.1) })
-  let mut text = "SELECT " + cols.join(", ")
+  let mut text = (if distinct { "SELECT DISTINCT " } else { "SELECT " }) +
+    cols.join(", ")
   if !from.is_empty() {
     text = text + " FROM " + from.join(", ")
   }
@@ -204,7 +221,7 @@ fn dedup(xs : Array[String]) -> Array[String] {
 /// twice, a recursive relation with no non-recursive rule and a relation
 /// with no arguments are `Unsupported`. The result columns are the goal's
 /// variables in order of first appearance, named after them, or the single
-/// column `found` when the goal has none; set semantics (`UNION`).
+/// column `found` when the goal has none; set semantics: a relation with one rule is `SELECT DISTINCT`, several rules are joined by `UNION`, and the final `SELECT` is `DISTINCT`.
 pub fn compile(
   schema : Schema,
   program : Program,
@@ -249,8 +266,11 @@ pub fn compile(
     let cols = rules[0].args
       .mapi(fn(i, _) { quote("c" + i.to_string()) })
       .join(", ")
+    // A single rule gets DISTINCT, several get UNION: either way the member
+    // is a set, as the evaluator's relations are.
+    let single = rules.length() == 1
     let selects = (base + rec_).map(fn(r) {
-      "  " + select_text(b, r.body, head_columns(r))
+      "  " + select_text(b, r.body, head_columns(r), distinct=single)
     })
     members.push(
       quote("r_" + name) +
@@ -264,7 +284,7 @@ pub fn compile(
   } else {
     goal_vars.map(fn(x) { (Var(x), x) })
   }
-  let final_select = select_text(b, [goal], columns)
+  let final_select = select_text(b, [goal], columns, distinct=true)
   let text = if members.is_empty() {
     final_select
   } else {

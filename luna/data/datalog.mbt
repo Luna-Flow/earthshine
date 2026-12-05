@@ -96,7 +96,9 @@ fn check_const(
 /// names a derived relation with the right number of arguments
 /// (`UnknownRelation`, `ArityMismatch`), and every head and `NotEqual`
 /// variable is bound by a `Fact` or `Rel` of the same body (`Unsafe`), and no
-/// variable or `NotEqual` joins differently typed positions (`TypeConflict`).
+/// variable or `NotEqual` joins differently typed positions (`TypeConflict`),
+/// and a constant argument of a `Rel` has the type of that column of the
+/// relation (`WrongType`, naming the relation).
 pub fn Program::check(self : Program, schema : Schema) -> Unit raise DataError {
   let arity : Map[String, Int32] = Map([])
   for rule in self.rules {
@@ -259,6 +261,15 @@ fn check_types(program : Program, schema : Schema) -> Unit raise DataError {
   for rule in program.rules {
     let vars = rule_vars(rule)
     for lit in rule.body {
+      if lit is Rel(name~, args~) {
+        for i, a in args {
+          if a is Const(c) &&
+            sig[name][i] is Some(want) &&
+            c.value_type() != want {
+            raise WrongType(attr=name, expected=want, got=c.value_type())
+          }
+        }
+      }
       if lit is NotEqual(a, b) {
         match (term_type(a, vars), term_type(b, vars)) {
           (Some((x, p)), Some((y, q))) =>

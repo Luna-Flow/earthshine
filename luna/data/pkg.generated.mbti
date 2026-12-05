@@ -14,6 +14,10 @@ pub fn evaluate(Db, Program) -> Map[String, Array[Array[Value]]]
 
 pub fn evaluate_naive(Db, Program) -> Map[String, Array[Array[Value]]]
 
+pub fn hash_from_sql(Int64) -> UInt64
+
+pub fn hash_to_sql(UInt64) -> Int64
+
 pub fn is_identifier(String) -> Bool
 
 pub fn[K : Hash + Eq, A : Hash + Eq, B : Hash + Eq] join(ZSet[A], ZSet[B], (A) -> K, (B) -> K) -> ZSet[(A, B)]
