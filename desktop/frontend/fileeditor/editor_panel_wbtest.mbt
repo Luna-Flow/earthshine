@@ -72,12 +72,43 @@ test "workspace Search decorates every match with one readable style" {
 ///|
 test "pending slot keeps only the newest offer and empties on take" {
   let slot : PendingSlot[String] = PendingSlot::new()
+  let ticket = slot.ticket()
   assert_true(slot.take() is None)
-  slot.offer("first")
-  slot.offer("second")
+  assert_true(slot.offer(ticket, "first"))
+  assert_true(slot.offer(ticket, "second"))
   assert_eq(slot.take(), Some("second"))
   assert_true(slot.take() is None)
-  slot.offer("third")
+  assert_true(slot.offer(ticket, "third"))
   slot.clear()
   assert_true(slot.take() is None)
+}
+
+///|
+test "a pending show is dropped when another view is opened before mount" {
+  let slot : PendingSlot[String] = PendingSlot::new()
+  // Show A found the viewers unmounted and waits.
+  let a = slot.ticket()
+  assert_true(slot.offer(a, "A"))
+  // A history diff (or an Office document, or a clear) takes over first.
+  slot.invalidate()
+  assert_true(slot.take() is None)
+  // A show whose after-render step runs late is retired with its ticket.
+  assert_false(slot.offer(a, "A late"))
+  assert_true(slot.take() is None)
+}
+
+///|
+test "a reply that arrives before the editor mounts is applied on mount" {
+  let slot : PendingSlot[String] = PendingSlot::new()
+  let ticket = slot.ticket()
+  // The read_file reply settles before the mount's after-render phase.
+  assert_true(slot.offer(ticket, "reply"))
+  // Mount completion flushes the slot exactly once.
+  assert_eq(slot.take(), Some("reply"))
+  assert_true(slot.take() is None)
+  // A newer show started after the first keeps its own, current ticket.
+  slot.invalidate()
+  let next = slot.ticket()
+  assert_true(slot.offer(next, "newer"))
+  assert_eq(slot.take(), Some("newer"))
 }

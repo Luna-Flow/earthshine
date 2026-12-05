@@ -167,18 +167,36 @@ priv struct ViewerHost {
 ///|
 /// A single latest-wins slot: offering replaces whatever waits, taking empties
 /// it. Models the "keep the newest pending document" handoff as pure state.
+/// Every command that changes what the editor shows calls `invalidate`, which
+/// empties the slot and retires the tickets handed out earlier, so a show whose
+/// after-render step has not run yet cannot land after the view moved on.
 priv struct PendingSlot[T] {
   mut value : T?
+  mut epoch : Int32
 }
 
 ///|
 fn[T] PendingSlot::new() -> PendingSlot[T] {
-  { value: None, }
+  { value: None, epoch: 0, }
 }
 
 ///|
-fn[T] PendingSlot::offer(self : PendingSlot[T], value : T) -> Unit {
+/// The epoch a show must present when it offers, taken when the show starts.
+fn[T] PendingSlot::ticket(self : PendingSlot[T]) -> Int32 {
+  self.epoch
+}
+
+///|
+/// Keep `value` unless a newer view change retired `ticket`. Returns whether
+/// the value was kept.
+fn[T] PendingSlot::offer(
+  self : PendingSlot[T],
+  ticket : Int32,
+  value : T,
+) -> Bool {
+  guard ticket == self.epoch else { return false }
   self.value = Some(value)
+  true
 }
 
 ///|
@@ -190,6 +208,14 @@ fn[T] PendingSlot::take(self : PendingSlot[T]) -> T? {
 
 ///|
 fn[T] PendingSlot::clear(self : PendingSlot[T]) -> Unit {
+  self.value = None
+}
+
+///|
+/// Another view replaced what the editor shows: drop the waiting document and
+/// retire every ticket issued before this point.
+fn[T] PendingSlot::invalidate(self : PendingSlot[T]) -> Unit {
+  self.epoch += 1
   self.value = None
 }
 
@@ -988,6 +1014,8 @@ fn show_history_diff_in_viewer(
   modified_content : String,
 ) -> @cmd.Cmd {
   let show = @cmd.custom_cmd(_scheduler => {
+    // The history pair replaces whatever document was waiting for the mount.
+    viewer_state.pending_show.invalidate()
     guard viewer_state.diff_editor is Some(diff_editor) &&
       viewer_state.services is Some(services) else {
       return
@@ -1669,16 +1697,25 @@ fn show_file_in_viewer(
   // the mount command from the open action reaches its after-render phase.
   // When the widgets do not exist yet, the newest document waits in the
   // pending slot and the mount completion shows it, so order does not matter.
+  // The ticket is taken when the command runs, before any later view change,
+  // and a later one (another file, a history diff, an Office document, a
+  // clear) retires it even if this after-render step has not run yet.
+  let ticket = Ref(0)
+  let begin = @cmd.custom_cmd(_scheduler => {
+    viewer_state.pending_show.invalidate()
+    ticket.val = viewer_state.pending_show.ticket()
+  })
   let show = after_render_effect(() => {
+    guard ticket.val == viewer_state.pending_show.ticket() else { return }
     if viewer_state.viewer is Some(viewer) &&
       viewer_state.markdown_viewer is Some(markdown_viewer) {
       viewer_state.pending_show.clear()
       apply(viewer, markdown_viewer)
     } else {
-      viewer_state.pending_show.offer(apply)
+      viewer_state.pending_show.offer(ticket.val, apply) |> ignore
     }
   })
-  @cmd.batch([clear_office_surface(), show, request_viewer_remeasure()])
+  @cmd.batch([begin, clear_office_surface(), show, request_viewer_remeasure()])
 }
 
 ///|
@@ -1759,7 +1796,7 @@ fn clear_document() -> @cmd.Cmd {
 fn detach_viewer_models() -> Unit {
   park_cloud_view_state()
   // A document still waiting for the mount is older than this detach.
-  viewer_state.pending_show.clear()
+  viewer_state.pending_show.invalidate()
   if viewer_state.viewer is Some(viewer) {
     if viewer_state.point_range_highlight is Some(highlight) {
       highlight.clear()
