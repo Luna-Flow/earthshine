@@ -1,2 +1,14 @@
 /* The build program stages this pinned package before invoking esbuild. */
 @import "@xterm/xterm/css/xterm.css";
+
+/* Powerline separators and Nerd Font icons used by shell prompts. Only the
+   Private Use Areas fall to this face; every other character keeps the mono
+   stack. The build copies the file next to this stylesheet. */
+@font-face {
+  font-family: "Earthshine Terminal Symbols";
+  src: url("./fonts/terminal/SymbolsNerdFontMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD;
+}
