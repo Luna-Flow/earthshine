@@ -446,7 +446,7 @@ pub async fn Launcher::start(
         // watchdog (recorded when requested) or teardown.
         if !@async.is_being_cancelled() && !self.runtime.stop_requested(job_id) {
           child.delivery_failed = true
-          ignore(self.runtime.stop(job_id))
+          ignore(self.runtime.fail(job_id, "delivery_failed"))
         }
     }
   })

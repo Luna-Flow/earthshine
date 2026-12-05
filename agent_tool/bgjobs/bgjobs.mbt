@@ -146,6 +146,9 @@ priv struct BgJob {
   mut announced : Bool
   backgrounded_at_ms : Int64
   mut requested_stop : Bool
+  // Set when the job's owner ends it because it failed (`fail`), not on
+  // request: the end is published as `Failed` and notified.
+  mut failure : String?
   mut persistence_error : String?
   mut cleanup_error : String?
   command : String
@@ -471,6 +474,7 @@ async fn BgJobRuntime::register(
     announced: false,
     backgrounded_at_ms: @env.now().reinterpret_as_int64(),
     requested_stop: false,
+    failure: None,
     persistence_error: None,
     cleanup_error: None,
     command,
@@ -700,6 +704,26 @@ pub async fn BgJobRuntime::request_stop(
     self.publish(id, Updated)
   }
   true
+}
+
+///|
+/// End a running job because its owner found it failed (for a subagent, a
+/// request that could not be delivered), and return once it is terminal.
+/// Unlike `stop`, the end is published as `Failed` with `reason` and fires
+/// `on_job_exit` once. Returns `false` for an unknown id or a job already
+/// ending, whose first cause stands.
+pub async fn BgJobRuntime::fail(
+  self : BgJobRuntime,
+  id : String,
+  reason : String,
+) -> Bool {
+  guard self.jobs.get(id) is Some(job) &&
+    bg_status(job.exec.status()) is Running &&
+    !job.requested_stop else {
+    return false
+  }
+  job.failure = Some(reason)
+  self.stop(id)
 }
 
 ///|
@@ -938,6 +962,35 @@ async test "on_job_exit fires once on a natural exit, never on stop" {
     assert_true(seen.length() == 1)
     assert_true(seen[0].id == done)
     assert_true(seen[0].status is Exited(0))
+  })
+}
+
+///|
+#cfg(not(platform="windows"))
+async test "fail ends a job as Failed and notifies once" {
+  @async.with_task_group(group => {
+    let seen : Array[BgJobSnapshot] = []
+    let kinds : Array[@protocol.JobEventKind] = []
+    let records : Array[@protocol.JobRecord] = []
+    let rt = BgJobRuntime::BgJobRuntime(
+      AgentTaskScope(group),
+      on_job_exit=snapshot => seen.push(snapshot),
+      on_job_event=(kind, record) => {
+        kinds.push(kind)
+        records.push(record)
+      },
+    )
+    let id = rt.start(program="sleep", args=["30"], command="sleep 30")
+    @async.sleep(50)
+    assert_true(rt.fail(id, "delivery_failed"))
+    // The first cause stands: a later fail or stop does not change it.
+    assert_false(rt.fail(id, "other"))
+    assert_true(rt.stop(id))
+    @async.sleep(50)
+    assert_true(seen is [snapshot] && snapshot.id == id)
+    assert_true(kinds is [.., Failed])
+    assert_true(records is [.., { state: Stopped("delivery_failed"), .. }])
+    assert_false(rt.fail("nope", "x"))
   })
 }
 

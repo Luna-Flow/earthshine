@@ -32,6 +32,9 @@ struct Harness {
   runtime : @bgjobs.BgJobRuntime
   root : String
   events : Array[@protocol.JobRecord]
+  // How each job's end was published, and the jobs whose end was notified.
+  ends : Array[(@protocol.JobEventKind, String)]
+  exits : Array[String]
 }
 
 ///|
@@ -54,10 +57,18 @@ async fn harness(
     }
   }
   let events = []
-  let runtime = @bgjobs.BgJobRuntime(AgentTaskScope(group), on_job_event=(
-    _,
-    record,
-  ) => events.push(record))
+  let ends = []
+  let exits = []
+  let runtime = @bgjobs.BgJobRuntime(
+    AgentTaskScope(group),
+    on_job_event=(kind, record) => {
+      events.push(record)
+      if kind is (Finished | Failed) {
+        ends.push((kind, record.id))
+      }
+    },
+    on_job_exit=snapshot => exits.push(snapshot.id),
+  )
   let launcher = @agent_subagent.Launcher(
     AgentTaskScope(group),
     runtime~,
@@ -70,7 +81,7 @@ async fn harness(
     delivery_timeout_ms?,
     cwd?,
   )
-  { launcher, runtime, root, events, }
+  { launcher, runtime, root, events, ends, exits, }
 }
 
 ///|
@@ -277,6 +288,11 @@ async test "a request the child never reads is not delivered" {
     guard started is Started(job_id~, ..) else { fail("expected Started") }
     let info = h.settled(job_id)
     assert_true(info.outcome is Some(Failed("request not delivered")))
+    // The end is a failure, and the model hears of it exactly once.
+    @async.sleep(50)
+    assert_true(h.ends is [(Failed, id)] && id == job_id)
+    assert_true(h.exits is [id] && id == job_id)
+    assert_true(h.events is [.., { state: Stopped("delivery_failed"), .. }])
   })
 }
 

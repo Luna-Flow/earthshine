@@ -26,6 +26,8 @@ fn BgJob::record(self : BgJob, runtime : BgJobRuntime) -> @protocol.JobRecord {
           "output_limit"
         } else if self.exec.killed_by_time_limit() {
           "time_limit"
+        } else if self.failure is Some(reason) {
+          reason
         } else if self.requested_stop {
           "user"
         } else {
@@ -245,6 +247,7 @@ async fn BgJobRuntime::finish_job(self : BgJobRuntime, id : String) -> Unit {
       self.snapshot(id) is Some(snapshot) &&
       (
         snapshot.status is Exited(_) ||
+        job.failure is Some(_) ||
         snapshot.killed_by_output_limit ||
         snapshot.killed_by_time_limit ||
         snapshot.output_error is Some(_)
