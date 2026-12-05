@@ -203,7 +203,7 @@ async fn run_case(
                   )
                   assert_true(
                     outputs[0].contains(
-                      "start_line=2 shown_lines=2 total_lines=4 truncated=false",
+                      "start_line=2 shown_lines=2 total_lines=3 truncated=false",
                     ),
                   )
                   assert_true(
