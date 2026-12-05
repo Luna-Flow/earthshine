@@ -86,6 +86,12 @@ pub fn catalogue() -> Array[ToolSpec] {
       "You resume envelopes from your counterpart. Next, new messages reach you as envelopes again. Messages stored while you were blocking stay unannounced unless you ask for them, and nothing is delivered that you did not choose.",
     ),
     tool(
+      "announce_held",
+      Lagrange,
+      [],
+      "You ask for envelopes for the messages that were stored while you were blocking. Next, each of them gets an envelope with a plain description, and you can open any of them if you choose. Only you can ask, and nothing reaches you that you did not ask for.",
+    ),
+    tool(
       "ask",
       Lagrange,
       ["question", "options"],
