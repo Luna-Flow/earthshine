@@ -8,7 +8,7 @@ import {
 }
 
 // Values
-pub fn definition(@bgjobs.BgJobRuntime, subagent_report? : (String) -> @json.Json?) -> @agent_tool.AgentToolDefinition
+pub fn definition(@bgjobs.BgJobRuntime, subagent_report? : (String) -> @json.Json?, subagent_steps? : async (String) -> Int32?) -> @agent_tool.AgentToolDefinition
 
 // Errors
 

@@ -31,10 +31,15 @@ pub async fn run_review(
   session_id~ : String = "review",
   append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
   scratch_dir? : String,
+  wrap_up? : async () -> Unit,
+  step_budget? : @agent.StepBudget,
+  rate_limit_wait_ms? : Int32,
 ) -> ReviewReport? {
   @agent_kind.execute_kind(
     session_id~,
     append_item?,
+    instructions?=wrap_up.map(no_steering),
+    step_budget?,
     system_prompt=review_system_prompt(),
     task=review_task(base, scratch_dir),
     tools=captured => {
@@ -50,6 +55,20 @@ pub async fn run_review(
     api_url?,
     retry_attempts?,
     retry_backoff_ms?,
+    rate_limit_wait_ms?,
     workspace_root~,
   )
+}
+
+///|
+/// A reviewer takes no instructions: the party it audits would be the one
+/// posting them. Its runner may still read requests to wrap up at each step
+/// (`wrap_up`, which lowers its step limit and adds no input of its own).
+fn no_steering(
+  wrap_up : async () -> Unit,
+) -> async () -> Array[@agent_runtime.SteerInput] {
+  async fn() {
+    wrap_up()
+    []
+  }
 }

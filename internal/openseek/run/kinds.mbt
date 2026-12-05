@@ -43,6 +43,15 @@ fn Kind::takes_instructions(self : Kind) -> Bool {
 }
 
 ///|
+/// Whether a run of this kind opens an inbox: one that takes instructions,
+/// and the kinds the `subagent` tool starts, which take a request to wrap up
+/// even when they take no instructions (it shortens the task without
+/// changing it).
+fn Kind::reads_inbox(self : Kind) -> Bool {
+  self is (Explore | Review | Worker)
+}
+
+///|
 /// Why `input` is not this kind's input, or `None` when it is. Pure, so a
 /// request can be refused before anything is created for it.
 fn Kind::check_input(self : Kind, input : Json) -> String? {
@@ -141,6 +150,9 @@ priv struct KindLaunch {
   /// Tools offered beside the kind's own: the message tools for the message
   /// notifications its launcher's messages arrive as.
   extra_tools : Array[@agent_tool.AgentToolDefinition]
+  /// What the kind's model is told of its step limit, lowered by a wrap-up
+  /// request read through `instructions`.
+  step_budget : @agent.StepBudget
 }
 
 ///|
@@ -170,6 +182,7 @@ async fn Kind::run(
   }
   let { matches, model, thinking, api_url, workspace_root, .. } = launch
   let (retry_attempts, retry_backoff_ms) = @options.retry_overrides(matches)
+  let rate_limit_wait_ms = rate_limit_wait(input_mode(matches))
   fn api_key() raise {
     if model is Custom(_, ..) && api_url is None {
       fail("an --api-url is required for custom model \{model}")
@@ -205,6 +218,8 @@ async fn Kind::run(
         scratch_dir~,
         instructions?=launch.instructions,
         extra_tools=launch.extra_tools,
+        step_budget=launch.step_budget,
+        rate_limit_wait_ms?,
       )
       Ran(report=report.map(report => Json(report)))
     }
@@ -238,6 +253,9 @@ async fn Kind::run(
             session_id=launch.session_id,
             append_item=launch.append_item,
             scratch_dir~,
+            wrap_up?=wrap_up_reader(launch),
+            step_budget=launch.step_budget,
+            rate_limit_wait_ms?,
           )
         Base(base) =>
           @agent_review.run_review(
@@ -257,6 +275,9 @@ async fn Kind::run(
             session_id=launch.session_id,
             append_item=launch.append_item,
             scratch_dir~,
+            wrap_up?=wrap_up_reader(launch),
+            step_budget=launch.step_budget,
+            rate_limit_wait_ms?,
           )
       }
       Ran(report=report.map(report => Json(report)))
@@ -311,6 +332,9 @@ async fn Kind::run(
           retry_backoff_ms?,
           session_id=launch.session_id,
           append_item=launch.append_item,
+          wrap_up?=wrap_up_reader(launch),
+          step_budget=launch.step_budget,
+          rate_limit_wait_ms?,
         ) {
         Ok(report) => Ran(report=report.map(report => Json(report)))
         Err(reason) => Rejected(reason)
@@ -364,5 +388,24 @@ async fn Kind::run(
       )
       Echoed(input)
     }
+  }
+}
+
+///|
+/// For a kind that takes no instructions: read its inbox at each step for a
+/// wrap-up request only (the reader drops anything else).
+fn wrap_up_reader(launch : KindLaunch) -> (async () -> Unit)? {
+  launch.instructions.map(read => async fn() { ignore(read()) })
+}
+
+///|
+/// How long a kind run in `mode` waits out its provider's rate and
+/// concurrency limits: a child its launcher started (`Managed`) waits rather
+/// than fail at its first refused request; a run someone started by hand
+/// keeps the client's default.
+fn rate_limit_wait(mode : InputMode) -> Int32? {
+  match mode {
+    Managed => Some(@agent_subrun.ChildRateLimitWaitMs)
+    Text | Batch => None
   }
 }

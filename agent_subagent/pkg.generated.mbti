@@ -4,6 +4,7 @@ package "moonbitlang/openseek/agent_subagent"
 import {
   "moonbitlang/core/json",
   "moonbitlang/openseek/agent_runtime",
+  "moonbitlang/openseek/agent_session",
   "moonbitlang/openseek/agent_subrun",
   "moonbitlang/openseek/agent_tool/bgjobs",
   "moonbitlang/openseek_protocol",
@@ -14,9 +15,13 @@ pub fn brief_workspace(@openseek_protocol.SubagentWorkspace) -> String?
 
 pub fn describe_outcome(@openseek_protocol.SubagentOutcome) -> String
 
+pub fn describe_partial(@openseek_protocol.SubagentPartial) -> String
+
 pub fn describe_workspace(@openseek_protocol.SubagentWorkspace) -> String?
 
 pub fn describe_worktree(@openseek_protocol.Worktree) -> String
+
+pub fn partial_of(@agent_session.Session) -> @openseek_protocol.SubagentPartial?
 
 pub fn unreported_directory_workers(Array[@openseek_protocol.JobRecord], notified~ : (String) -> Bool) -> Array[String]
 
@@ -37,7 +42,9 @@ pub fn Launcher::reported(Self, Array[String]) -> Unit
 pub async fn Launcher::send(Self, String, String) -> SendResult
 pub async fn Launcher::start(Self, kind~ : String, input~ : @json.Json, label~ : String, max_steps? : Int32, launch~ : @openseek_protocol.SubagentLaunch, validate~ : (@json.Json) -> Result[@json.Json, String], workplace? : Workplace, worktree_base? : String) -> StartResult
 pub fn Launcher::started_by(Self, String) -> Int32
+pub async fn Launcher::steps_taken(Self, String) -> Int32?
 pub fn Launcher::subagent(Self, String) -> @openseek_protocol.SubagentInfo?
+pub async fn Launcher::wrap_up(Self, String) -> SendResult
 
 pub(all) enum SendResult {
   Sent(receipt~ : String)

@@ -30,6 +30,8 @@ pub async fn run_child(
   scratch_dir? : String,
   instructions? : async () -> Array[@agent_runtime.SteerInput],
   extra_tools~ : Array[@agent_tool.AgentToolDefinition] = [],
+  step_budget? : @agent.StepBudget,
+  rate_limit_wait_ms? : Int32,
 ) -> ExploreReport? {
   guard input is { "query": String(query), .. } && !query.is_blank() else {
     return None
@@ -42,6 +44,7 @@ pub async fn run_child(
     session_id~,
     append_item?,
     instructions?,
+    step_budget?,
     system_prompt=explore_system_prompt(),
     task=explore_task(query, hints, scratch_dir),
     tools=captured => {
@@ -49,6 +52,7 @@ pub async fn run_child(
         [
           @mbtx.definition(workspace_root~, read_only=true, scratch_dir?),
           submit_answer_tool(captured),
+          @agent_kind.partial_report_tool(),
           ..extra_tools,
         ],
       )
@@ -60,6 +64,7 @@ pub async fn run_child(
     api_url?,
     retry_attempts?,
     retry_backoff_ms?,
+    rate_limit_wait_ms?,
     workspace_root~,
   )
 }

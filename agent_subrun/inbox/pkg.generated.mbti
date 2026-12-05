@@ -8,6 +8,8 @@ import {
 // Values
 pub const MaxTextChars : Int32 = 8_000
 
+pub const WrapUpSteps : Int32 = 3
+
 pub async fn open(String) -> Unit
 
 pub async fn post(String, Message) -> Bool
@@ -27,10 +29,17 @@ pub(all) struct Inbox {
 pub(all) struct Message {
   id : String
   from : String
+  kind : MessageKind
   text : String
 }
-pub fn Message::Message(from~ : String, text~ : String) -> Self
+pub fn Message::Message(from~ : String, text~ : String, kind? : MessageKind) -> Self
 pub fn Message::receipt(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MessageKind {
+  Instruction
+  WrapUp
+}
 
 type Reader
 pub fn Reader::Reader(String) -> Self

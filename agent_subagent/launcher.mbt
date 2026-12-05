@@ -41,7 +41,8 @@ priv struct Owner {
 /// session is claimed for it first (`@agent_subrun.ChildSession::claim`), its
 /// one request line is written to its stdin, and the pipe is held open until
 /// the child is stopped, when closing it is the child's cue to wind down.
-/// What it achieved is read from its result file once it has ended.
+/// What it achieved is read from its result file once it has ended; one that
+/// ended without a report hands over what its transcript holds instead.
 ///
 /// A child is not reaped at the job runtime's wall-clock cap: it is bounded
 /// by its own step budget and context ceiling.
@@ -142,9 +143,11 @@ priv struct Child {
   label : String
   session : String
   launch : @protocol.SubagentLaunch
+  max_steps : Int32?
   mut outcome : @protocol.SubagentOutcome?
   mut usage : @protocol.SubagentUsage?
   mut report : @protocol.SubagentReport?
+  mut partial : @protocol.SubagentPartial?
   // The request could not be delivered, and that came first.
   mut delivery_failed : Bool
   mut workspace : @protocol.SubagentWorkspace
@@ -157,9 +160,11 @@ fn Child::info(self : Child) -> @protocol.SubagentInfo {
     label: self.label,
     session: self.session,
     launch: self.launch,
+    max_steps: self.max_steps,
     outcome: self.outcome,
     usage: self.usage,
     report: self.report,
+    partial: self.partial,
     workspace: self.workspace,
   }
 }
@@ -343,9 +348,11 @@ pub async fn Launcher::start(
     label,
     session,
     launch,
+    max_steps,
     outcome: None,
     usage: None,
     report: None,
+    partial: None,
     delivery_failed: false,
     workspace,
   }
@@ -549,6 +556,11 @@ async fn Launcher::settle(
       Some(Unreadable(_)) | None => Unavailable("the child left no result")
     },
   )
+  // A child that ended without a report still hands over what it found:
+  // its saved partial report and its last message, from its transcript.
+  if accepted is None {
+    child.partial = self.read_partial(child.session)
+  }
   if accepted is Some(report) {
     self.reports[child.session] = report
     child.report = Some(
@@ -623,7 +635,32 @@ pub async fn Launcher::send(
   guard text.char_length() <= @inbox.MaxTextChars else {
     return Invalid("the message is over \{@inbox.MaxTextChars} characters")
   }
-  let message = @inbox.Message(from=self.children.parent(), text~)
+  self.post(info, Message(from=self.children.parent(), text~))
+}
+
+///|
+/// Ask the running subagent `job_id` to finish now: at its next step it is
+/// told to submit its report with what it has, and its step limit drops to
+/// at most `@inbox.WrapUpSteps` steps from there. Every kind the `subagent`
+/// tool starts takes this, including those that take no instructions. If it
+/// still ends without a report, what it saved or last wrote is handed over
+/// as usual.
+pub async fn Launcher::wrap_up(self : Launcher, job_id : String) -> SendResult {
+  guard self.runtime.snapshot(job_id)
+    is Some({ subagent: Some(info), status, .. }) else {
+    return Unknown
+  }
+  guard info.outcome is None && status is Running else { return Ended }
+  self.post(info, Message(from=self.children.parent(), text="", kind=WrapUp))
+}
+
+///|
+/// Post `message` to the inbox of the child `info` describes.
+async fn Launcher::post(
+  self : Launcher,
+  info : @protocol.SubagentInfo,
+  message : @inbox.Message,
+) -> SendResult {
   let path = self.store.inbox_path(SessionId(info.session)) catch {
     error => return Invalid("\{error}")
   }

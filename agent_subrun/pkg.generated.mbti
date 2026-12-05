@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub const ChildRateLimitWaitMs : Int32 = 600_000
+
 pub async fn[T] run_subrun(command~ : String, args~ : Array[String], input~ : @json.Json, parse_report~ : (@json.Json) -> Result[T, String], wall_deadline_ms~ : Int32, kind~ : String, label~ : String, cwd? : String, child_session? : ChildSession, extra_env? : Map[String, String], emit_event? : (@openseek_protocol.Event) -> Unit) -> SubrunResult[T]
 
 // Errors

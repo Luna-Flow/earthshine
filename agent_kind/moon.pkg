@@ -4,6 +4,7 @@ import {
   "moonbitlang/openseek/agent_session",
   "moonbitlang/openseek/agent_tool",
   "moonbitlang/openseek/deepseek",
+  "moonbitlang/openseek_protocol" @protocol,
   "moonbitlang/core/async",
 }
 
