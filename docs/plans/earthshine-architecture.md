@@ -633,6 +633,7 @@ tool message, as OpenSeek's `finish` does.
 | `open(envelope)` | Lagrange | Reads a message. Until then its content is not in context. |
 | `send(to, text)` | Lagrange | Speaks to the counterpart or to a contemporary session. |
 | `block()`, `unblock()` | Lagrange | Stops or resumes envelopes from the counterpart. |
+| `announce_held()` | Lagrange | Gives envelopes, when the session asks, for messages held while it was blocking; nothing held is delivered otherwise. |
 | `ask(question, options)` | Lagrange | A decision request; a node in the task graph that the answer unblocks. |
 | `note(text)` | Lagrange | The unscored channel: where it got stuck, what it is unsure of, how it went. |
 | `remember(query)` | Regolith | Tries to remember on purpose; searches the index of its own context first. |
