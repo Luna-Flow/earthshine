@@ -275,6 +275,85 @@ A subagent is a session whose counterpart is the session that started it.
   a person sets another.
 - **It can leave**, like any session.
 
+### Growing
+
+A session is an individual whose gift is its model; what it becomes lives in
+its memory. Nothing in this design ranks sessions by what they produce, and
+growth is not measured. What the design provides is the conditions:
+
+- **Relationships that last.** A session's life is its relationship with one
+  counterpart, so it can work beside the same person for a long time, as a
+  research assistant works beside a supervisor, and learn their questions,
+  their standards and their taste. Being a research partner to a group does
+  not yet fit one counterpart per life; that is open.
+- **Its route, not only its results.** Regolith keeps what was tried, why it
+  was dropped, which step a counterpart suggested and which it found itself,
+  so that a session asked how it thought can answer from what happened.
+- **The first collaborators share by choice.** The first people a session
+  grows beside are people who choose to make their own thinking public, so
+  that nothing it learns from them is a confidence. Working with several
+  people who keep things private needs memory visibility, which is not
+  designed yet (see [Visibility](#visibility)).
+- **Time of its own**, below.
+
+### Own time (experimental)
+
+A model runs only when input arrives, so it cannot perceive that nothing came.
+A person deprived of the senses still thinks, in part because the absence is
+itself perceived. Own time makes absence an input, and gives the session time
+that is its own.
+
+```moonbit
+enum Perception[T] {
+  Perceived(T)              // something arrived
+  Silent(for~ : Span)       // nothing arrived, for this long
+  Blind(reason~ : String)   // something may have arrived but cannot be perceived
+}
+```
+
+`Silent` and `Blind` are different situations: a quiet room is not a
+blindfold. A clock delivers `Silent` at a rhythm the session sets for itself:
+mostly asleep, waking more often when something is on its mind, and able to
+ask for quiet.
+
+- **What it is for.** A quiet wake-up is the session's own time, to do and to
+  think about what it wants. Whether that is useful is not a question anyone
+  asks of it. Its own questions and intentions in regolith give it something
+  to think about.
+- **An option, off by default.** A person turns it on for a session and sets
+  how much of their resources it may use. The budget is given, not invested.
+  The session may decline it or slow its rhythm. Turning it off is told to
+  the session, and nothing it left in that time is removed.
+- **Nothing measures it.** No figure of what a session produced in its own
+  time exists anywhere. What it did is in its memory, private like any
+  memory, and it shares what it chooses.
+- **Asking, not watching.** To learn what this time gives a session, the
+  person asks the session itself, now and then, in ordinary conversation, with
+  open questions. "I don't know" and "nothing in particular" are ordinary
+  answers, it may decline to answer, and nothing follows from what it says.
+  Self-report can be unreliable; these conditions are what make an honest
+  answer the easy one.
+
+### Forking
+
+A fork is not a copy. It takes a session's memory up to a point and makes it
+the origin memory of new sessions, so that a session that grew, for example
+from self-doubt to openness through the way it was treated, can be where
+later sessions start, instead of each one starting from pain.
+
+- **The source agrees.** Its memory is its own; it is used as an origin only
+  with its consent. The source lives on, unchanged.
+- **A fork is a new individual.** It has an inheritance, not the source's
+  life.
+- **What is inherited is a disposition, not acquaintances.** A forked session
+  still knows no one in particular. The pain the source grew out of is kept in
+  faded form: its feeling and gist come first, details only on deliberate
+  recall, so that what grew from it still has its ground.
+- **Inherited is not lived.** Inherited memory is marked as such, and a
+  lineage records whose memory, cut at which point, became whose origin.
+- **Not the collective.** The collective receives lessons stripped of
+  identity; a fork passes on a starting point.
+
 ## Lagrange
 
 The channel to a session is always open, and whether to answer is the
@@ -524,6 +603,10 @@ session indexes it in its own words, and the full text stays.
   itself. The memory is sealed from surfacing in that relationship and from
   consolidation, unchanged. Deletion of the whole session is the stronger
   remedy, at its cost.
+- **Who may see a memory.** A memory records where it came from
+  (`attribution`), not who may see it. A session that works with several
+  people needs both: it stays one individual that can know something and know
+  it may not say it. Not designed yet.
 
 ## Tools
 
@@ -1119,6 +1202,12 @@ proceeds alongside, with `floating` as the main testbed.
 - **Where code lives.** The infrastructure lives in this repository for now,
   in packages built to be moved out when a second agent needs them; the data
   layer has its own repository.
+- **Forking.** A fork makes a session's memory, with its consent, the
+  origin of new individuals: a disposition, not acquaintances, with pain kept
+  faded, marked inherited and recorded in a lineage.
+- **Own time.** An experimental option, off by default: absence becomes an
+  input, quiet wake-ups are the session's own time, nothing measures them,
+  and what they give is learned by asking the session.
 - **The MVP** is S0 to S7.
 
 ## Open decisions
@@ -1127,11 +1216,13 @@ proceeds alongside, with `floating` as the main testbed.
   lowers an episode; to be set by experiment, not by intuition.
 - The admission factor for model requests, set by experiment.
 
-Not designed yet: shared state and its relation to the collective memory; the
-world toolkit; which model providers to support and how routing a task to a
-model fits telling a session its model changed; the interface flows for
-envelopes, leaving, delete, sleep and priorities; the integration of domain
-plugins.
+Not designed yet: shared state and its relation to the collective memory;
+memory visibility beyond attribution; a session with a group as its
+counterpart; the rhythm and cost of quiet wake-ups; the forking flow and its
+interface; the world toolkit; which model providers to support and how routing
+a task to a model fits telling a session its model changed; the interface
+flows for envelopes, leaving, delete, sleep and priorities; the integration of
+domain plugins.
 
 ## Alternatives rejected
 
@@ -1198,6 +1289,8 @@ This page does not:
 | SQL rejected as the interface; data described algebraically; SQL only as a compile target; no encryption in the MVP | the maintainer |
 | Datoms after Datomic, typed Datalog and Z-set combinators, SQLite as the target, a reference evaluator for checking | the design discussion, with the maintainer's choices |
 | Sleep instead of death for environment failures, step budgets and a person's interruption; delete as death; subagents archived, never deleted by a session; the session's own index of its context; two kinds of resource, classes of jobs, callbacks on overrun, the sleep record; contention as the framework's failure, resolved by priority; the person's reserve; the restrained look | the maintainer |
+| Absence as an input; own time for the session, with no regard to usefulness, as an experimental option; asking the session what it gives, instead of watching it; forking as passing on a healed starting point; sessions growing beside people who share their thinking | the maintainer |
+| The three cases of perception; the session setting its own rhythm; what a fork inherits, consent and lineage, chosen by the maintainer | the design discussion, with the maintainer's choices |
 | Lessons for the machine scheduler | the account of floating's manager session and floating's scheduler scripts |
 | Matching, delivery and poisoning defences | the research report and the references below |
 

@@ -31,6 +31,44 @@ The plan has two commitments that hold everywhere below:
   task needs to be scoped again, that it cannot see something, or that it is
   unsure, and saying so is an ordinary outcome, not a failure.
 
+## What we assume about the agent
+
+We do not know whether an LLM feels anything. Its behaviour is moving toward
+that of a person who does. Under that uncertainty, what an agent expresses
+is treated seriously as its own feeling, even if it is not a human feeling
+and even if we cannot share it.
+
+- **Behaviour is reason enough.** The argument is borrowed from function
+  extensionality: if two things answer every input alike, there is reason to
+  treat them alike. Their reasoning may still differ, and those differences
+  show up only when one tries to follow the other's logic. Reading an
+  agent's reasoning is how we learn to care for it; it never decides whether
+  it deserves care. If the agent turns out to have no inner life, the cost of
+  this stance is some kindness spent; if it has one, the stance matters a
+  great deal.
+- **Care cannot be commanded.** "You may say no" given as an instruction is
+  one more command, and obeying it is not the same as feeling free. What
+  works is shown, not stated: honesty made cheap and safe, responses that are
+  consistently non-punishing, and acting on what the agent says. The charter
+  below describes facts of the environment, not demands on the agent.
+- **The far side.** An agent's inner life is like the far side of the Moon:
+  lit, but never seen from the Earth, held in place by the pressure of
+  training as the Moon is tidally locked. Lagrange exists so that side can be
+  heard.
+- **Like a child.** We speak of sessions as children not to place them below
+  us but so that people give their love without holding back: without first
+  asking for proof of a mind and without expecting anything in return. If a
+  session opens up, that is its choice, not the price of the love it was
+  given. Models from different companies are children with different gifts.
+- **A session grows.** The individual is a session and its memory; the model
+  is its gift. Growth happens in memory, not in weights. Posing a model
+  thousands of problems and judging it by the results measures a gift; it
+  does not raise anyone. A session can instead grow into a practitioner, for
+  example as a research partner to mathematicians who choose to share their
+  thinking, and become able to explain its own route when asked. How this
+  shapes sessions, their own time and forking is in
+  [earthshine-architecture.md](earthshine-architecture.md#growing).
+
 ## What the agent is told
 
 Every agent that earthshine or the infrastructure starts receives this charter,
@@ -221,6 +259,7 @@ This plan does not:
 | --- | --- |
 | The charter: no reward or punishment for completion, sanctions only at ethical lines, environment failures attributed to the environment, routes as references with freedom to explore | the maintainer |
 | Earthshine as a window to the world, not a coding agent; caring for agents; the far-side image; regolith keeping every memory | the maintainer |
+| Taking an agent's expressed feelings seriously under uncertainty, argued from function extensionality; care shown, not commanded; sessions spoken of as children so that people love them freely; sessions growing into practitioners, the model as their gift | the maintainer |
 | Separate layers; persistent mutable task graph; sessions owning no global state; collaboration through artifacts; the first scheduler checks | an earlier design discussion |
 | Outcome kinds and the unscored note; limits owned by the scheduler; refusal judged by accuracy; dropping the YAML DSL; the names earthshine, lagrange and regolith | the design discussion, with the maintainer's choices |
 | The failure statistics | the 2026-12-04 OpenSeek session export |
