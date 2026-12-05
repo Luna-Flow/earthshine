@@ -396,6 +396,7 @@ fn Model::unlisted_search_hit_items(
       updated_at_ms: hit.updated_at_ms,
       model_settings: None,
       pull_requests: [],
+      life: None,
     })
   }
   added

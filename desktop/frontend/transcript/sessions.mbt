@@ -29,6 +29,7 @@ pub fn sessions_from_reply(
         updated_at_ms: entry.updated_at_ms,
         model_settings: entry.model_settings,
         pull_requests: entry.pull_requests,
+        life: entry.life,
       })
     }
   }

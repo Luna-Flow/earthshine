@@ -161,6 +161,7 @@ pub(all) struct SessionListItem {
   updated_at_ms : Double?
   model_settings : @protocol.SessionModelSettings?
   pull_requests : Array[String]
+  life : @protocol.SessionLife?
 }
 
 pub struct SessionLoadView {

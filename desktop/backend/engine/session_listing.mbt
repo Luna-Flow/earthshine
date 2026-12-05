@@ -108,6 +108,7 @@ async fn session_group(
           None
         },
         pull_requests,
+        life: read_session_life(store, id),
       }
       if stamp is Some((seconds, nanos)) {
         entries.push((entry, seconds, nanos))

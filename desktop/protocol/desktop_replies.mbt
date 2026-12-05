@@ -245,6 +245,60 @@ pub(all) struct SessionListEntry {
   /// Attached pull request URLs from `artifacts.json` in insertion order,
   /// deduplicated. Empty when the session has none or the sidecar is unreadable.
   pull_requests : Array[String]
+  /// Where the session stands, folded from its `luna.jsonl` by the same
+  /// helper as `sessions list --format json`; `None` when the journal cannot
+  /// be read. Sent as `life`, in the shape of the `session_life` event.
+  life : SessionLife?
+}
+
+///|
+/// A listed session's status as the engine reports it: `state` is `awake`,
+/// `asleep`, `left_ajar` or `left_closed`; `since_ms` (unix milliseconds) and
+/// `cause` are set only when asleep. The same shape as the `session_life`
+/// event and the `life` of a `sessions list` row, so a client reads all three
+/// one way. `state` stays a string, like the event's: a client maps the
+/// states it knows and treats any other as unknown.
+#derive(Debug, Eq)
+pub(all) struct SessionLife {
+  state : String
+  since_ms : Double?
+  cause : String?
+}
+
+///|
+pub impl ToJson for SessionLife with fn to_json(self) {
+  {
+    "state": self.state,
+    "since_ms": match self.since_ms {
+      Some(ms) => Json(ms)
+      None => null
+    },
+    "cause": match self.cause {
+      Some(cause) => Json(cause)
+      None => null
+    },
+  }
+}
+
+///|
+/// Lenient like the other row fields: a value that is not an object with a
+/// string `state` decodes as `None` rather than dropping the row.
+fn SessionLife::decode(json : Json?) -> SessionLife? {
+  guard json is Some(Object(fields)) &&
+    fields.get("state") is Some(String(state)) else {
+    return None
+  }
+  Some({
+    state,
+    since_ms: match fields.get("since_ms") {
+      Some(Number(ms, ..)) => Some(ms)
+      _ => None
+    },
+    cause: match fields.get("cause") {
+      Some(String(cause)) => Some(cause)
+      _ => None
+    },
+  })
 }
 
 ///|
@@ -305,10 +359,11 @@ pub impl FromJson for SessionListEntry with fn from_json(json, path) {
     }
     _ => []
   }
+  let life = SessionLife::decode(fields.get("life"))
   guard fields.get("id") is Some(String(id)) else {
     raise JsonDecodeError((path, "session list entry needs a string id"))
   }
-  { id, title, updated_at_ms, model_settings, pull_requests, }
+  { id, title, updated_at_ms, model_settings, pull_requests, life, }
 }
 
 ///|
@@ -2327,6 +2382,9 @@ pub impl ToJson for SessionListEntry with fn to_json(self) {
   }
   if !self.pull_requests.is_empty() {
     fields["pull_requests"] = Json(self.pull_requests)
+  }
+  if self.life is Some(life) {
+    fields["life"] = ToJson::to_json(life)
   }
   Json(fields)
 }

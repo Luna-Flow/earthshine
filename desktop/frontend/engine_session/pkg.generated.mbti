@@ -76,6 +76,7 @@ pub(all) enum Life {
   LeftAjar
   LeftClosed
 }
+pub fn Life::parse(String, since_ms~ : Double?, cause~ : String?) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Reasoning {

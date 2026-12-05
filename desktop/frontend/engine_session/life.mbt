@@ -21,6 +21,18 @@ pub fn life_of(event : @wire.Event) -> Life? {
   guard event is @wire.SessionLife(state~, since_ms~, cause~) else {
     return None
   }
+  Life::parse(state, since_ms~, cause~)
+}
+
+///|
+/// The life a `{state, since_ms, cause}` report names, as the `session_life`
+/// event and a session listing's `life` carry it; `None` for a state this
+/// client does not know.
+pub fn Life::parse(
+  state : String,
+  since_ms~ : Double?,
+  cause~ : String?,
+) -> Life? {
   match state {
     "awake" => Some(Awake)
     "asleep" => Some(Asleep(since_ms~, cause~))

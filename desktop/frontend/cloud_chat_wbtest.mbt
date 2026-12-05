@@ -262,6 +262,7 @@ test "Cloud sidebar orders conversations by recency and offers creation" {
         updated_at_ms: Some(200),
         model_settings: None,
         pull_requests: [],
+        life: None,
       },
       {
         id: "local-b",
@@ -271,6 +272,7 @@ test "Cloud sidebar orders conversations by recency and offers creation" {
         updated_at_ms: Some(400),
         model_settings: None,
         pull_requests: [],
+        life: None,
       },
     ],
   })

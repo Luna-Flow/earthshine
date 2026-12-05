@@ -2485,12 +2485,21 @@ pub impl @json.FromJson for SessionItem
 pub impl @json.ToJson for SessionItem
 
 #derive(Eq, @debug.Debug)
+pub(all) struct SessionLife {
+  state : String
+  since_ms : Double?
+  cause : String?
+}
+pub impl @json.ToJson for SessionLife
+
+#derive(Eq, @debug.Debug)
 pub(all) struct SessionListEntry {
   id : String
   title : String?
   updated_at_ms : Double?
   model_settings : SessionModelSettings?
   pull_requests : Array[String]
+  life : SessionLife?
 }
 pub fn SessionListEntry::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionListEntry

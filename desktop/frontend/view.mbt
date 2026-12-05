@@ -117,7 +117,12 @@ fn session_component_input(
       )
     _ => None
   }
-  let life = conv.bind(conv => conv.controls.life())
+  // The engine's live report wins; a session with no engine on this page
+  // shows the status its stored journal had when the list was read.
+  let life = match conv.bind(conv => conv.controls.life()) {
+    Some(life) => Some(life)
+    None => model.listed_life(channel, session_id)
+  }
   let run_mark = @conversation.RunMark::for_task(
     running~,
     needs_input=conv is Some(conv) &&
@@ -241,6 +246,7 @@ fn Model::push_group_component_inputs(
       updated_at_ms: None,
       model_settings: None,
       pull_requests: [],
+      life: None,
     })
   }
   // Sub-run transcripts are omitted from the left sidebar; they remain
@@ -2846,6 +2852,7 @@ test "project component receives the complete conversation list" {
       updated_at_ms: None,
       model_settings: None,
       pull_requests: [],
+      life: None,
     })
   }
   let model = test_model().with_dev(dev => {
@@ -2940,6 +2947,7 @@ test "same-id records in two project stores keep distinct row keys" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
+        life: None,
       },
       {
         id: "desktop-shared",
@@ -2949,6 +2957,7 @@ test "same-id records in two project stores keep distinct row keys" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
+        life: None,
       },
     ],
   })
