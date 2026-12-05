@@ -1,4 +1,4 @@
-package com.moonbit.openseek
+package cn.lunaflow.earthshine
 
 import android.app.Activity
 import android.content.ActivityNotFoundException

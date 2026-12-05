@@ -1,4 +1,4 @@
-package com.moonbit.openseek
+package cn.lunaflow.earthshine
 
 import org.json.JSONException
 import org.json.JSONObject

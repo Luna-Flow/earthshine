@@ -1,4 +1,4 @@
-package com.moonbit.openseek
+package cn.lunaflow.earthshine
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -226,7 +226,7 @@ internal class BlobDownloads(private val activity: ComponentActivity, private va
         const val CHANNEL = "openseekDownloads"
         const val SAVE = "__openseekSaveDownload"
 
-        const val STATE = "com.moonbit.openseek.downloads"
+        const val STATE = "cn.lunaflow.earthshine.downloads"
         const val AWAITING = "awaiting"
 
         /**

@@ -1,4 +1,4 @@
-package com.moonbit.openseek
+package cn.lunaflow.earthshine
 
 import java.io.BufferedInputStream
 import java.io.DataInputStream

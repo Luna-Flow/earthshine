@@ -1,4 +1,4 @@
-package com.moonbit.openseek
+package cn.lunaflow.earthshine
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -88,7 +88,9 @@ class MainActivity : ComponentActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             mediaPlaybackRequiresUserGesture = true
             // Identify the app before any bundled or downloaded page runs.
-            userAgentString += " SeekMoonAndroid/${BuildConfig.VERSION_NAME}"
+            // EarthshineAndroid is the product token; SeekMoonAndroid stays for
+            // frontend bundles released before the rename.
+            userAgentString += " EarthshineAndroid/${BuildConfig.VERSION_NAME} SeekMoonAndroid/${BuildConfig.VERSION_NAME}"
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)

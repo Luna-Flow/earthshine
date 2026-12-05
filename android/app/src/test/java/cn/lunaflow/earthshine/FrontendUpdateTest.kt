@@ -1,4 +1,4 @@
-package com.moonbit.openseek
+package cn.lunaflow.earthshine
 
 import org.junit.Assert.*
 import org.junit.Rule

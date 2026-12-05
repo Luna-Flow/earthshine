@@ -1,4 +1,4 @@
-package com.moonbit.openseek
+package cn.lunaflow.earthshine
 
 import android.app.Activity
 import android.app.DownloadManager
@@ -139,7 +139,7 @@ internal class FrontendUpdater(private val activity: Activity) {
 
     private fun enqueue(release: String) {
         val request = DownloadManager.Request(FrontendUpdate.archiveUrl(release).toUri())
-            .setTitle("MoonBit 365 frontend $release")
+            .setTitle("Earthshine frontend $release")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
             .setAllowedOverMetered(false)
             .setAllowedOverRoaming(false)
