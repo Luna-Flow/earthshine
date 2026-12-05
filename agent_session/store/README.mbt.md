@@ -131,7 +131,6 @@ async test "create and load a complete session" {
         #|    ]>,
         #|  last_sequence: 2,
         #|}
-
       ),
     )
   })

@@ -100,7 +100,6 @@ test "parse round-trips every event kind" {
       #|  errors: [],
       #|  partial_tail: false,
       #|}
-
     ),
   )
 }
@@ -131,7 +130,6 @@ test "parse tolerates a truncated final line" {
       #|  errors: [],
       #|  partial_tail: true,
       #|}
-
     ),
   )
 }
@@ -161,7 +159,6 @@ test "parse records a bad interior line without aborting" {
       #|  },
       #|  { sequence: 2, ts: 0, item: Terminal(Finished("done")) },
       #|]
-
     ),
   )
   debug_inspect(
