@@ -164,6 +164,7 @@ pub async fn run_child(
   append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
   wrap_up? : async () -> Unit,
   step_budget? : @agent.StepBudget,
+  rate_limit_wait_ms? : Int32,
 ) -> Result[WorkerReport?, String] {
   let input = match WorkerInput::parse(input) {
     Ok(input) => input
@@ -243,6 +244,7 @@ pub async fn run_child(
     api_url?,
     retry_attempts?,
     retry_backoff_ms?,
+    rate_limit_wait_ms?,
     workspace_root=input.worker_root,
   )
   Ok(

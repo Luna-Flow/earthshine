@@ -31,7 +31,9 @@ pub fn definition(
         #|this conversation.
       ) +
       "\n" +
-      step_limits_line(kinds),
+      step_limits_line(kinds) +
+      "\n" +
+      rate_limit_line,
     schema=JsonSchema({
       "type": "object",
       "properties": {
@@ -67,6 +69,14 @@ pub fn definition(
 fn step_limits_line(kinds : Array[Kind]) -> String {
   let limits = kinds.map(kind => "\{kind.name} \{kind.ceiling}").join(", ")
   "Step limits by kind (the default, and the most max_steps can ask for): \{limits}. The child is told how many of its steps remain; job_output shows how many it has taken."
+}
+
+///|
+/// What starting more children than the provider serves at once does, so the
+/// model need not guess at a concurrency limit the engine does not know.
+let rate_limit_line : String = {
+  let minutes = @agent_subrun.ChildRateLimitWaitMs / 60_000
+  "When the model provider refuses a child's request for a rate or concurrency limit, the child waits and retries for up to \{minutes} minutes before it fails, so children started beyond the provider's limit wait for the ones ahead of them. The engine does not know the provider's limit; the session's own limit is the number of subagents that may run at once."
 }
 
 ///|

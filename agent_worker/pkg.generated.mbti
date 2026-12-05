@@ -14,7 +14,7 @@ pub let default_worker_deadline_ms : Int32
 
 pub let default_worker_max_steps : Int32
 
-pub async fn run_child(@json.Json, api_key~ : String, model~ : @deepseek.Model, max_steps~ : Int32, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, session_id? : String, append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session, wrap_up? : async () -> Unit, step_budget? : @agent.StepBudget) -> Result[WorkerReport?, String]
+pub async fn run_child(@json.Json, api_key~ : String, model~ : @deepseek.Model, max_steps~ : Int32, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, session_id? : String, append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session, wrap_up? : async () -> Unit, step_budget? : @agent.StepBudget, rate_limit_wait_ms? : Int32) -> Result[WorkerReport?, String]
 
 // Errors
 

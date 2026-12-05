@@ -67,6 +67,7 @@ test "client debug redacts api key" {
       #|  thinking: Max,
       #|  retry_attempts: 3,
       #|  retry_backoff_ms: 500,
+      #|  rate_limit_wait_ms: 0,
       #|  idle_timeout_ms: 120000,
       #|  telemetry_headers: {},
       #|}

@@ -124,6 +124,7 @@ pub struct Client {
   thinking : @deepseek.ThinkingMode
   retry_attempts : Int32
   retry_backoff_ms : Int32
+  rate_limit_wait_ms : Int32
   idle_timeout_ms : Int32
   telemetry_headers : Map[@http.CaseInsensitiveString, String]
 }
@@ -140,6 +141,14 @@ pub struct Client {
 /// `retry_backoff_ms` (doubling per retry, capped at 60s). Client errors
 /// other than 429 never retry, and a streaming call never retries once the
 /// stream has produced any event — text, tool-call, or usage alike.
+///
+/// `rate_limit_wait_ms` is how long a request the provider keeps refusing
+/// with HTTP 429 (a rate or concurrency limit) may go on waiting once that
+/// retry budget is spent: the client pauses for a random 20 to 120 times
+/// `retry_backoff_ms` (at most 60s) and starts a fresh budget, until the
+/// first budget that ends after this much time has passed. The pause is
+/// random so that clients refused together do not return together. `0`, the
+/// default, waits no longer than the budget.
 ///
 /// `idle_timeout_ms` bounds how long a streaming request may sit with no
 /// progress: it caps both the wait for response headers and the wait between
@@ -162,6 +171,7 @@ pub fn Client::Client(
   thinking~ : @deepseek.ThinkingMode = No,
   retry_attempts~ : Int32 = 5,
   retry_backoff_ms~ : Int32 = 500,
+  rate_limit_wait_ms~ : Int32 = 0,
   idle_timeout_ms~ : Int32 = 120_000,
   telemetry_headers~ : Map[@http.CaseInsensitiveString, String] = Map([]),
 ) -> Client {
@@ -172,6 +182,7 @@ pub fn Client::Client(
     thinking,
     retry_attempts,
     retry_backoff_ms,
+    rate_limit_wait_ms,
     idle_timeout_ms,
     telemetry_headers,
   }
@@ -271,12 +282,54 @@ let max_backoff_ms : Int32 = 60_000
 ///
 /// Errors propagate with their types intact. The chat boundary observes the
 /// final cause before adding request context for the caller.
+///
+/// A budget that ends in HTTP 429 is followed by another, after a random
+/// pause (`rate_limit_pause`), while less than `rate_limit_wait_ms` has
+/// passed since the first try.
 async fn[T] Client::with_retries(
   self : Client,
   attempt : async () -> T,
   bail : (Error) -> Bool,
   progress? : RequestProgress,
   on_retry~ : (Int32, Error) -> Unit = (_, _) => (),
+) -> T {
+  let started = @async.now()
+  for ;; {
+    let error = try
+      self.retry_budget(attempt, bail, progress?, on_retry~)
+    catch {
+      HttpStatusError(429, _) as error => error
+      error => raise error
+    } noraise {
+      value => return value
+    }
+    // A rate or concurrency limit: wait out other clients' requests rather
+    // than fail, for as long as the client was told it may.
+    let waited = @async.now() - started
+    guard waited < self.rate_limit_wait_ms.to_int64() else { raise error }
+    on_retry(1, error)
+    @async.sleep(rate_limit_pause(self.retry_backoff_ms))
+  }
+}
+
+///|
+/// How long to pause before a fresh retry budget after HTTP 429: a random
+/// 20 to 120 times `backoff_ms`, at most `max_backoff_ms`.
+fn rate_limit_pause(backoff_ms : Int32) -> Int32 {
+  let low = backoff_ms.max(1) * 20
+  let pause = low + @random.int32(limit=low * 5 + 1)
+  pause.min(max_backoff_ms)
+}
+
+///|
+/// One retry budget: `retry_attempts` tries of `attempt`, as `with_retries`
+/// describes.
+async fn[T] Client::retry_budget(
+  self : Client,
+  attempt : async () -> T,
+  bail : (Error) -> Bool,
+  progress? : RequestProgress,
+  on_retry~ : (Int32, Error) -> Unit,
 ) -> T {
   let mut attempts = 0
   @async.retry(

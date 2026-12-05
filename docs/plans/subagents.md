@@ -466,6 +466,17 @@ old generations from model tools.
   counting the current one (never raising it), and the model is told to
   submit its report with what it has. A child that still ends without one
   hands over its partial report as above.
+- Rate and concurrency limits: a child launched by the engine (`run
+  --cancel-on-stdin-eof`) runs its model client with a 10-minute wait for
+  HTTP 429. When a retry budget (5 tries by default) ends in 429, the client
+  pauses for a random 10 to 60 s (20 to 120 times the retry backoff) and
+  starts a fresh budget, until a budget ends after the wait has passed.
+  Children started beyond the provider's limit wait for the requests ahead
+  of them instead of failing at launch. The provider's limit is not known to
+  the engine; the `subagent` description says so and states the wait, and
+  the start response gives the session's running count and maximum (16).
+  Other failures, and runs not launched by the engine, keep the retry
+  budget as before.
 
 ## Integrated testing
 

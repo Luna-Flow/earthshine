@@ -31,6 +31,7 @@ pub async fn run_child(
   instructions? : async () -> Array[@agent_runtime.SteerInput],
   extra_tools~ : Array[@agent_tool.AgentToolDefinition] = [],
   step_budget? : @agent.StepBudget,
+  rate_limit_wait_ms? : Int32,
 ) -> ExploreReport? {
   guard input is { "query": String(query), .. } && !query.is_blank() else {
     return None
@@ -63,6 +64,7 @@ pub async fn run_child(
     api_url?,
     retry_attempts?,
     retry_backoff_ms?,
+    rate_limit_wait_ms?,
     workspace_root~,
   )
 }

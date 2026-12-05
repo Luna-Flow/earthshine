@@ -182,6 +182,7 @@ async fn Kind::run(
   }
   let { matches, model, thinking, api_url, workspace_root, .. } = launch
   let (retry_attempts, retry_backoff_ms) = @options.retry_overrides(matches)
+  let rate_limit_wait_ms = rate_limit_wait(input_mode(matches))
   fn api_key() raise {
     if model is Custom(_, ..) && api_url is None {
       fail("an --api-url is required for custom model \{model}")
@@ -218,6 +219,7 @@ async fn Kind::run(
         instructions?=launch.instructions,
         extra_tools=launch.extra_tools,
         step_budget=launch.step_budget,
+        rate_limit_wait_ms?,
       )
       Ran(report=report.map(report => Json(report)))
     }
@@ -253,6 +255,7 @@ async fn Kind::run(
             scratch_dir~,
             wrap_up?=wrap_up_reader(launch),
             step_budget=launch.step_budget,
+            rate_limit_wait_ms?,
           )
         Base(base) =>
           @agent_review.run_review(
@@ -274,6 +277,7 @@ async fn Kind::run(
             scratch_dir~,
             wrap_up?=wrap_up_reader(launch),
             step_budget=launch.step_budget,
+            rate_limit_wait_ms?,
           )
       }
       Ran(report=report.map(report => Json(report)))
@@ -330,6 +334,7 @@ async fn Kind::run(
           append_item=launch.append_item,
           wrap_up?=wrap_up_reader(launch),
           step_budget=launch.step_budget,
+          rate_limit_wait_ms?,
         ) {
         Ok(report) => Ran(report=report.map(report => Json(report)))
         Err(reason) => Rejected(reason)
@@ -391,4 +396,16 @@ async fn Kind::run(
 /// wrap-up request only (the reader drops anything else).
 fn wrap_up_reader(launch : KindLaunch) -> (async () -> Unit)? {
   launch.instructions.map(read => async fn() { ignore(read()) })
+}
+
+///|
+/// How long a kind run in `mode` waits out its provider's rate and
+/// concurrency limits: a child its launcher started (`Managed`) waits rather
+/// than fail at its first refused request; a run someone started by hand
+/// keeps the client's default.
+fn rate_limit_wait(mode : InputMode) -> Int32? {
+  match mode {
+    Managed => Some(@agent_subrun.ChildRateLimitWaitMs)
+    Text | Batch => None
+  }
 }

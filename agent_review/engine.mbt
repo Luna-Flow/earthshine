@@ -33,6 +33,7 @@ pub async fn run_review(
   scratch_dir? : String,
   wrap_up? : async () -> Unit,
   step_budget? : @agent.StepBudget,
+  rate_limit_wait_ms? : Int32,
 ) -> ReviewReport? {
   @agent_kind.execute_kind(
     session_id~,
@@ -54,6 +55,7 @@ pub async fn run_review(
     api_url?,
     retry_attempts?,
     retry_backoff_ms?,
+    rate_limit_wait_ms?,
     workspace_root~,
   )
 }

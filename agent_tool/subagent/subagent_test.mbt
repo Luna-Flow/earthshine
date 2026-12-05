@@ -84,6 +84,11 @@ async test "subagent starts a child and answers with its job at once" {
       tool.description.contains("explore 40, change 40"),
       msg=tool.description,
     )
+    // And what happens past the provider's limit, which it cannot know.
+    assert_true(
+      tool.description.contains("retries for up to 10 minutes"),
+      msg=tool.description,
+    )
     let output = call(tool, {
       "kind": "explore",
       "input": { "query": "where is X" },

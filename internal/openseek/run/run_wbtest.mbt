@@ -151,3 +151,10 @@ test "only the launcher's wrap-up request is honoured, and it is no instruction"
     fail("only the instruction is presented")
   }
 }
+
+///|
+test "only a launched child waits out its provider's rate limits" {
+  assert_eq(rate_limit_wait(Managed), Some(@agent_subrun.ChildRateLimitWaitMs))
+  assert_eq(rate_limit_wait(Text), None)
+  assert_eq(rate_limit_wait(Batch), None)
+}

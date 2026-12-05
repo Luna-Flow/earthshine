@@ -250,7 +250,9 @@ async test "run_turn_with_append closes failed persisted turns" {
 /// `question_inputs` holds the submission IDs expected from this turn’s question cards.
 /// With a `step_budget`, the model is told its step limit and how many steps
 /// remain as it nears it (`step_notice`), and the turn's runner may lower the
-/// limit while it runs; without one, neither happens.
+/// limit while it runs; without one, neither happens. `rate_limit_wait_ms`
+/// is how long a model request the provider refuses with HTTP 429 may keep
+/// waiting past its retry budget (see `@client.Client`); none by default.
 pub async fn run_turn_in_scope(
   runtime~ : @agent_runtime.AgentRuntime,
   scope~ : @agent_runtime.AgentTaskScope,
@@ -269,6 +271,7 @@ pub async fn run_turn_in_scope(
   question_inputs? : Set[String],
   on_goal_met? : async (String, @agent_session.GoalBaseline?) -> String?,
   step_budget? : StepBudget,
+  rate_limit_wait_ms? : Int32,
 ) -> @agent_session.Session {
   let session = session
     |> append_item(User(UserMessage(content, submission_id?)))
@@ -284,6 +287,7 @@ pub async fn run_turn_in_scope(
     api_url?,
     retry_attempts?,
     retry_backoff_ms?,
+    rate_limit_wait_ms?,
     telemetry_headers={
       "X-MoonBit-Session-Id": trace_session_id,
       "X-MoonBit-Turn-Id": trace_turn_id,
@@ -296,6 +300,7 @@ pub async fn run_turn_in_scope(
     thinking=No,
     retry_attempts?,
     retry_backoff_ms?,
+    rate_limit_wait_ms?,
     telemetry_headers={
       "X-MoonBit-Session-Id": trace_session_id,
       "X-MoonBit-Turn-Id": trace_turn_id,
