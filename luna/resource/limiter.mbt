@@ -127,3 +127,21 @@ pub fn Limiter::free_slots(self : Limiter) -> Int32 {
     0
   }
 }
+
+///|
+/// A limiter whose state was kept elsewhere, such as in a file that several
+/// processes share: `limit`, `epoch` and `streak` as they were saved, with no
+/// call in flight. `limit` is clamped to `1..=params.ceiling` and a negative
+/// `streak` reads as 0. Slots held by other processes are not counted here:
+/// whoever shares the state counts them itself.
+pub fn Limiter::restore(
+  params : LimiterParams,
+  limit~ : Int32,
+  epoch~ : Int32,
+  streak~ : Int32,
+) -> Limiter {
+  let fresh = Limiter::new({ ..params, start: limit, })
+  fresh.epoch = epoch
+  fresh.streak = if streak < 0 { 0 } else { streak }
+  fresh
+}

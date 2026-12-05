@@ -131,6 +131,7 @@ pub struct Limiter {
 pub fn Limiter::free_slots(Self) -> Int32
 pub fn Limiter::new(LimiterParams) -> Self
 pub fn Limiter::release(Self, Ticket, Response?) -> Unit
+pub fn Limiter::restore(LimiterParams, limit~ : Int32, epoch~ : Int32, streak~ : Int32) -> Self
 pub fn Limiter::try_acquire(Self) -> Ticket?
 
 #derive(Eq, @debug.Debug)
@@ -188,6 +189,32 @@ pub(all) struct Scope {
   worktree : String
   network : Bool
   read_only : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SlotBalance {
+  acquired : Int32
+  released : Int32
+  reclaimed : Int32
+  admitted : Int32
+  left : Int32
+  places_reclaimed : Int32
+}
+pub fn SlotBalance::add(Self, SlotEvent) -> Self
+pub fn SlotBalance::empty() -> Self
+pub fn SlotBalance::of(Array[SlotEvent]) -> Self
+pub fn SlotBalance::places_held(Self) -> Int32
+pub fn SlotBalance::remainder(Self, slots_in_use~ : Int32, places_in_use~ : Int32) -> (Int32, Int32)
+pub fn SlotBalance::slots_held(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SlotEvent {
+  Acquired
+  Released
+  Reclaimed
+  Admitted
+  Left
+  PlaceReclaimed
 }
 
 #derive(Eq, @debug.Debug)
