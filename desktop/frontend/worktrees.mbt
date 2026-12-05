@@ -735,7 +735,7 @@ fn Model::can_choose_launch_mode(self : Model, conv : Conversation) -> Bool {
     return false
   }
   guard conv.workspace is Project(root~) &&
-    conv.messages.is_empty() &&
+    !conv.has_history() &&
     conv.run is NoRun(..) &&
     conv.controls.pending is None &&
     conv.shell_commands.is_empty() else {
@@ -763,7 +763,7 @@ fn Model::worktree_control(
   self : Model,
   conv : Conversation,
 ) -> @composer.WorktreeControl? {
-  guard conv.messages.is_empty() else { return None }
+  guard !conv.has_history() else { return None }
   if self.device_state(conv.device) is Some(dev) &&
     dev.is_chat_workspace(conv.project()) {
     return None
