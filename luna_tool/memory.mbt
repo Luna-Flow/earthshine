@@ -186,11 +186,7 @@ async fn PersonalMemory::record(
   self : PersonalMemory,
   record : MemoryRecord,
 ) -> Unit {
-  @fs.write_text(
-    self.path,
-    ToJson::to_json(record).stringify() + "\n",
-    append=true,
-  )
+  append_lines(self.path, ToJson::to_json(record).stringify() + "\n")
   self.apply(record)
 }
 

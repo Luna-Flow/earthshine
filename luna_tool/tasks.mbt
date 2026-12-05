@@ -101,7 +101,7 @@ async fn Tasks::commit(self : Tasks, lines : Array[TaskLine]) -> Unit {
     text.write_string(ToJson::to_json(line).stringify())
     text.write_char('\n')
   }
-  @fs.write_text(self.path, text.to_string(), append=true)
+  append_lines(self.path, text.to_string())
   self.lines.append(lines)
   self.graph = graph
 }

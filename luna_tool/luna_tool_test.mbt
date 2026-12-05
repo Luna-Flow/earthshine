@@ -194,3 +194,12 @@ async test "an entry written after a torn line keeps the journal readable" {
   let _ = call(luna, "note", { "text": "alone" })
   assert_eq(@luna_tool.read_journal(path), [Noted(at=1000.0, text="alone")])
 }
+
+///|
+async test "a new session's first event creates its directory" {
+  let fixture = Fixture::new()
+  defer @fs.remove(fixture.dir, recursive=true)
+  let path = fixture.dir + "/not-yet/luna.jsonl"
+  @luna_tool.append_journal(path, Noted(at=1.0, text="first"))
+  assert_eq(@luna_tool.read_journal(path), [Noted(at=1.0, text="first")])
+}

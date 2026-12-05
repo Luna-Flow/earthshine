@@ -142,23 +142,32 @@ pub(all) suberror JournalUnreadable {
 
 ///|
 /// Append one entry. The journal has one writer, the session's engine.
-///
-/// A write cut off by a crash leaves a torn last line, which `read_journal`
-/// skips only while it is last. Before appending, the file is cut back to its
-/// last complete line, so the torn bytes never run into the next entry and
-/// make the whole journal unreadable.
 pub async fn append_journal(path : String, event : LifeEvent) -> Unit {
-  let line = ToJson::to_json(event).stringify() + "\n"
+  append_lines(path, ToJson::to_json(event).stringify() + "\n")
+}
+
+///|
+/// Append complete lines (`text` ends with a newline) to one of the session's
+/// JSON-lines files: the event log, memory or the task log.
+///
+/// The session directory may not exist yet: a new session's first turn
+/// writes here before its first log entry creates it. And a write cut off by
+/// a crash leaves a torn last line, which the readers skip only while it is
+/// last, so the file is first cut back to its last complete line; otherwise
+/// the torn bytes would run into the next entry and make the file unreadable.
+async fn append_lines(path : String, text : String) -> Unit {
   if @fs.exists(path) {
-    let text = @fs.read_text(path)
-    if !text.is_empty() && !text.has_suffix("\n") {
-      let kept = match text.rev_find("\n") {
-        Some(index) => text[:index + 1].to_owned()
+    let current = @fs.read_text(path)
+    if !current.is_empty() && !current.has_suffix("\n") {
+      let kept = match current.rev_find("\n") {
+        Some(index) => current[:index + 1].to_owned()
         None => ""
       }
-      @fs.write_text(path, kept + line)
+      @fs.write_text(path, kept + text)
       return
     }
+  } else if path.rev_find("/") is Some(index) && index > 0 {
+    @fs.mkdir(path[:index], recursive=true, allow_existing=true)
   }
-  @fs.write_text(path, line, append=true)
+  @fs.write_text(path, text, append=true)
 }
