@@ -91,6 +91,9 @@ pub fn decode_event(object : Json) -> AgentEvent? {
     // `servers` counts the configuration's entries, not successful contributors
     // — say so, since some may have failed or been skipped.
     StreamRetry(..) => Some(StreamRetry)
+    // Waiting for a model slot has no TUI surface yet; the wait ends with
+    // the request's first delta.
+    ModelSlotWait(..) => None
     // Background jobs, workflow runs and the MCP status snapshot have no TUI
     // surface yet; the MCP lifecycle notices below still report each server.
     JobChanged(..)

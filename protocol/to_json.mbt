@@ -54,6 +54,14 @@ pub fn Event::to_json(self : Event) -> Json {
         "max_attempts": max_attempts,
         "reason": reason,
       }
+    ModelSlotWait(endpoint~, limit~, in_use~, ahead~) =>
+      {
+        "event": "model_slot_wait",
+        "endpoint": endpoint,
+        "limit": limit,
+        "in_use": in_use,
+        "ahead": ahead,
+      }
     AgentAborted(reason~) => { "event": "agent_aborted", "reason": reason }
     AgentFinished(answer~) => { "event": "agent_finished", "answer": answer }
     MaxStepsExhausted => { "event": "max_steps_exhausted" }

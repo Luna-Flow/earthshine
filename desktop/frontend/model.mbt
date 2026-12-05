@@ -604,13 +604,13 @@ fn Workspace::worktree_name(self : Workspace) -> String? {
 }
 
 ///|
-/// A provider retry the engine announced for the open step: the attempt about
-/// to be made, out of the client's budget, and why the last one failed.
+/// What the open step's model request is waiting out: a provider retry the
+/// engine announced (the attempt about to be made, out of the client's
+/// budget, and why the last one failed), or a free slot on its endpoint.
 #derive(Eq)
-priv struct RetryNotice {
-  attempt : Int32
-  max_attempts : Int32
-  reason : String
+priv enum RetryNotice {
+  Retry(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  SlotWait(in_use~ : Int32, limit~ : Int32, ahead~ : Int32)
 }
 
 ///|
@@ -4556,15 +4556,13 @@ fn Conversation::run_heartbeat(
     Open(stage=Cancelling, ..) => (Stopping, None)
   }
   // A pending retry replaces the step wording; a Stop already sent still wins.
-  let stage : @transcript.RunStage = if self.turn.retrying is Some(retrying) &&
-    !(stage is Stopping) {
-    Retrying(
-      attempt=retrying.attempt,
-      max_attempts=retrying.max_attempts,
-      reason=retrying.reason,
-    )
-  } else {
-    stage
+  let stage : @transcript.RunStage = match self.turn.retrying {
+    _ if stage is Stopping => stage
+    Some(Retry(attempt~, max_attempts~, reason~)) =>
+      Retrying(attempt~, max_attempts~, reason~)
+    Some(SlotWait(in_use~, limit~, ahead~)) =>
+      WaitingForSlot(in_use~, limit~, ahead~)
+    None => stage
   }
   Some({
     stage,

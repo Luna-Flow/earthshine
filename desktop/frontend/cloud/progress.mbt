@@ -132,6 +132,11 @@ fn Conversation::live_progress(
         ..self.clear_streams(),
         retrying: Some(@transcript.Retrying(attempt~, max_attempts~, reason~)),
       }
+    ModelSlotWait(in_use~, limit~, ahead~) =>
+      {
+        ..self,
+        retrying: Some(@transcript.WaitingForSlot(in_use~, limit~, ahead~)),
+      }
     Usage(prompt_tokens~, completion_tokens~) =>
       {
         ..self,

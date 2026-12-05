@@ -127,6 +127,7 @@ pub(all) enum Event {
   AgentSetupFailed(error~ : String)
   AgentStep(step~ : Int32)
   StreamRetry(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  ModelSlotWait(endpoint~ : String, limit~ : Int32, in_use~ : Int32, ahead~ : Int32)
   AgentAborted(reason~ : String)
   AgentFinished(answer~ : String)
   MaxStepsExhausted
