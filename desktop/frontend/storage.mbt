@@ -26,7 +26,6 @@ fn load_saved_settings(
           font_size=load_setting(AppFontSizeStorageKey),
           minimal_transcript=load_setting(MinimalTranscriptStorageKey) !=
             Some("false"),
-          fps_overlay_enabled=load_setting(FpsOverlayStorageKey) == Some("true"),
           model=load_setting(ModelStorageKey),
           conversation_approvals=load_setting(ConversationApprovalsStorageKey),
           agent=load_setting(AgentStorageKey),
@@ -108,11 +107,6 @@ fn save_notification_corner(corner : NotificationCorner) -> @cmd.Cmd {
 ///|
 fn save_tree_layout(layout : @fileeditor.TreeLayout) -> @cmd.Cmd {
   @cmd.custom_cmd(_ => save_setting(TreeLayoutStorageKey, layout.wire()))
-}
-
-///|
-fn save_fps_overlay(enabled : Bool) -> @cmd.Cmd {
-  @cmd.custom_cmd(_ => save_setting(FpsOverlayStorageKey, enabled.to_string()))
 }
 
 ///|

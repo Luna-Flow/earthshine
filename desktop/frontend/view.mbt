@@ -1726,31 +1726,6 @@ fn settings_general_group(
 }
 
 ///|
-fn settings_diagnostics_group(
-  dispatch : @cmd.Emit[Msg],
-  locale : @i18n.Locale,
-  fps_overlay_enabled : Bool,
-) -> @html.Html {
-  @ui.form_section(
-    icon=@icons.icon_pulse,
-    @settings.text(locale, Diagnostics),
-    [
-      @ui.form_row(
-        @settings.text(locale, FpsOverlay),
-        [
-          @ui.switch_control(
-            enabled=fps_overlay_enabled,
-            label=@settings.text(locale, FpsOverlay),
-            on_click=dispatch(FpsOverlayChanged(!fps_overlay_enabled)),
-          ),
-        ],
-        desc=@settings.text(locale, FpsDescription),
-      ),
-    ],
-  )
-}
-
-///|
 fn settings_updates_group(
   dispatch : @cmd.Emit[Msg],
   locale : @i18n.Locale,

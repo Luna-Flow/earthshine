@@ -176,11 +176,8 @@ pub(all) enum Message {
   RightSidebar
   BottomPanel
   FileTreeDescription
-  Diagnostics
-  FpsOverlay
   On
   Off
-  FpsDescription
   RemoteAccess
   Updates
   CheckUpdates
@@ -1255,16 +1252,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
       "編輯器面板中檔案樹的停靠位置。"
     (Japanese, FileTreeDescription) =>
       "エディターパネル内のファイルツリーの配置。"
-    (English, Diagnostics) => "Diagnostics"
-    (Spanish, Diagnostics) => "Diagnóstico"
-    (SimplifiedChinese, Diagnostics) => "诊断"
-    (TraditionalChinese, Diagnostics) => "診斷"
-    (Japanese, Diagnostics) => "診断"
-    (English, FpsOverlay) => "FPS overlay"
-    (Spanish, FpsOverlay) => "Indicador de FPS"
-    (SimplifiedChinese, FpsOverlay) => "帧率浮层"
-    (TraditionalChinese, FpsOverlay) => "幀率浮層"
-    (Japanese, FpsOverlay) => "FPS 表示"
     (English, On) => "On"
     (Spanish, On) => "Activado"
     (SimplifiedChinese, On) => "开启"
@@ -1275,16 +1262,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, Off) => "关闭"
     (TraditionalChinese, Off) => "關閉"
     (Japanese, Off) => "オフ"
-    (English, FpsDescription) =>
-      "Show FPS and frame intervals at the top of the window. Off by default."
-    (Spanish, FpsDescription) =>
-      "Mostrar FPS e intervalos entre fotogramas en la parte superior de la ventana. Desactivado de forma predeterminada."
-    (SimplifiedChinese, FpsDescription) =>
-      "在窗口顶部显示帧率和帧间隔。默认关闭。"
-    (TraditionalChinese, FpsDescription) =>
-      "在視窗頂部顯示幀率和幀間隔。預設關閉。"
-    (Japanese, FpsDescription) =>
-      "ウィンドウ上部に FPS とフレーム間隔を表示します。既定ではオフです。"
     (English, RemoteAccess) => "Remote access"
     (Spanish, RemoteAccess) => "Acceso remoto"
     (SimplifiedChinese, RemoteAccess) => "远程访问"

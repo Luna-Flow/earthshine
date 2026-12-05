@@ -1814,7 +1814,6 @@ fn update_msg(
       tree_layout~,
       theme~,
       font_size~,
-      fps_overlay_enabled~,
       minimal_transcript~,
       model=stored,
       conversation_approvals~,
@@ -1890,7 +1889,6 @@ fn update_msg(
           app_font_size,
           minimal_transcript,
         },
-        fps_overlay_enabled,
         default_model,
         default_agent,
         conversation_approval_modes: conversation_approvals
@@ -3815,8 +3813,6 @@ fn update_msg(
         save_minimal_transcript(enabled),
         { ..model, display: { ..model.display, minimal_transcript: enabled, }, },
       )
-    FpsOverlayChanged(enabled) =>
-      (save_fps_overlay(enabled), { ..model, fps_overlay_enabled: enabled, })
     ThemeChanged(value) => {
       let theme = Theme::parse(value, model.display.theme)
       let model = { ..model, select_menu: None, }
@@ -13645,7 +13641,6 @@ test "loaded UI preferences parse their wire names" {
       tree_layout=None,
       theme=Some("dark"),
       font_size=Some("15"),
-      fps_overlay_enabled=true,
       minimal_transcript=false,
       model=Some("deepseek-v4-flash"),
       conversation_approvals=Some("[\"local/desktop-test\", 7]"),
@@ -13680,7 +13675,6 @@ test "loaded UI preferences parse their wire names" {
       tree_layout=None,
       theme=Some("broken"),
       font_size=Some("broken"),
-      fps_overlay_enabled=false,
       minimal_transcript=false,
       model=None,
       conversation_approvals=None,
@@ -14601,7 +14595,6 @@ test "the GLM provider aligns only a fresh chat to its model family" {
       tree_layout=None,
       theme=None,
       font_size=None,
-      fps_overlay_enabled=false,
       minimal_transcript=false,
       model=Some("deepseek-v4-pro"),
       conversation_approvals=None,

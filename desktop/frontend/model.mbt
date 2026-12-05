@@ -170,9 +170,6 @@ const WorkSidebarLayoutStorageKey : String = "openseek.work_sidebar_layout"
 const ThemeStorageKey : String = "openseek.theme"
 
 ///|
-const FpsOverlayStorageKey : String = "openseek.fps_overlay"
-
-///|
 const MinimalTranscriptStorageKey : String = "openseek.minimal_transcript"
 
 ///|
@@ -1459,7 +1456,6 @@ priv struct Model {
   system_dark : Bool
   display : DisplayPreferences
   locale : @i18n.Locale
-  fps_overlay_enabled : Bool
   // Whether the viewport is phone-narrow (at most `NarrowBreakpoint` wide).
   // Seeded from the window at startup and kept fresh by the resize
   // subscription; the value must agree with index.html's one mobile media
@@ -1792,7 +1788,6 @@ priv enum Msg {
     tree_layout~ : String?,
     theme~ : String?,
     font_size~ : String?,
-    fps_overlay_enabled~ : Bool,
     minimal_transcript~ : Bool,
     model~ : String?,
     conversation_approvals~ : String?,
@@ -1953,7 +1948,6 @@ priv enum Msg {
   LanguageChanged(String, Array[String])
   SystemLanguagesChanged(Array[String])
   LanguageStorageFailed(String)
-  FpsOverlayChanged(Bool)
   MinimalTranscriptChanged(Bool)
   // A Settings selection changes the shared app/editor/terminal type scale.
   FontSizeChanged(String)
@@ -2890,7 +2884,6 @@ fn initial_model(
       work_sidebar_layout: BrowseByProject,
     },
     locale: English,
-    fps_overlay_enabled: false,
     narrow,
     // An iPhone keeps its native drawer when rotation exposes a wide viewport.
     sidebar: { desktop_open: !native_sidebar, drawer_open: false, },
