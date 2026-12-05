@@ -5,7 +5,7 @@
         return location.origin === 'https://moonbit365.com' &&
             /^\/(cloud(?:\/|$)|device\/)/.test(location.pathname);
     }
-    if (!isConsole() || document.documentElement.hasAttribute('data-seekmoon-account')) return;
+    if (!isConsole() || document.documentElement.hasAttribute('data-earthshine-account')) return;
 
     const bridge = window.webkit.messageHandlers.consoleNavigation;
     const cloudGroup = 'aside .sidebar-group-content[id^="section:cloud.chats:"]';

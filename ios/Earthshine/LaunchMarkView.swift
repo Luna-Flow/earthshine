@@ -1,13 +1,17 @@
 import UIKit
 
-final class LaunchRabbitView: UIImageView {
+/// The Earthshine mark shown while the console opens. Its satellite circles
+/// the cut ring once every 2.4 seconds; with Reduce Motion it stays still.
+final class LaunchMarkView: UIImageView {
+    static let orbitKey = "launch.orbit"
+
     init() {
-        super.init(image: UIImage(resource: .launchRabbit))
+        super.init(image: UIImage(resource: .launchMark))
         contentMode = .scaleAspectFit
         tintColor = .label
         isAccessibilityElement = true
-        accessibilityIdentifier = "launch.rabbit"
-        accessibilityLabel = String(localized: "Opening MoonBit 365…")
+        accessibilityIdentifier = "launch.mark"
+        accessibilityLabel = String(localized: "Opening Earthshine…")
         NotificationCenter.default.addObserver(self, selector: #selector(updateMotion),
             name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
     }
@@ -24,32 +28,18 @@ final class LaunchRabbitView: UIImageView {
     }
 
     @objc private func updateMotion() {
-        let key = "launch.hop"
+        let key = Self.orbitKey
         guard window != nil, !isHidden, !UIAccessibility.isReduceMotionEnabled else {
             layer.removeAnimation(forKey: key)
             return
         }
         guard layer.animation(forKey: key) == nil else { return }
-        let height = intrinsicContentSize.height
-        // Squash around the feet. The top of the hop is 12% of the mark's height.
-        func pose(_ width: CGFloat, _ scale: CGFloat, lift: CGFloat = 0) -> NSValue {
-            let y = height * (0.48 * (1 - scale) - lift)
-            let translation = CATransform3DMakeTranslation(0, y, 0)
-            return NSValue(caTransform3D: CATransform3DScale(translation, width, scale, 1))
-        }
-        let rest = pose(1, 1)
-        let hop = CAKeyframeAnimation(keyPath: "transform")
-        hop.values = [rest, rest, pose(1.035, 0.955), pose(0.99, 1.013, lift: 0.12),
-                      pose(1.025, 0.969), rest, rest]
-        hop.keyTimes = [0, 0.22, 0.32, 0.53, 0.71, 0.83, 1]
-        hop.timingFunctions = [
-            CAMediaTimingFunction(name: .linear), CAMediaTimingFunction(name: .easeInEaseOut),
-            CAMediaTimingFunction(controlPoints: 0.17, 0.74, 0.27, 1),
-            CAMediaTimingFunction(controlPoints: 0.5, 0, 0.88, 0.44),
-            CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .linear),
-        ]
-        hop.duration = 1.9
-        hop.repeatCount = .infinity
-        layer.add(hop, forKey: key)
+        let orbit = CABasicAnimation(keyPath: "transform.rotation.z")
+        orbit.fromValue = 0
+        orbit.toValue = 2 * Double.pi
+        orbit.duration = 2.4
+        orbit.timingFunction = CAMediaTimingFunction(name: .linear)
+        orbit.repeatCount = .infinity
+        layer.add(orbit, forKey: key)
     }
 }

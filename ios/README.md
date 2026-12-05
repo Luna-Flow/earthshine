@@ -1,10 +1,10 @@
-# MoonBit 365 for iPhone
+# Earthshine for iPhone
 
-Install the repository’s Node.js and MoonBit build tools, then open `ios/MoonBit365.xcodeproj` in Xcode, select **MoonBit365** and an iPhone simulator (iOS 17.4 or newer), then press **⌘R**. No developer account is needed for the simulator. To run on your iPhone, select it as the destination and choose your development team in Signing & Capabilities.
+Install the repository’s Node.js and MoonBit build tools, then open `ios/Earthshine.xcodeproj` in Xcode, select **Earthshine** and an iPhone simulator (iOS 17.4 or newer), then press **⌘R**. No developer account is needed for the simulator. To run on your iPhone, select it as the destination and choose your development team in Signing & Capabilities.
 
 ## TestFlight
 
-The app uses bundle identifier `cn.lunaflow.earthshine`. The display name and the Apple team are not decided yet; the TestFlight steps below still describe the upstream MoonBit 365 setup.
+The app uses bundle identifier `cn.lunaflow.earthshine` and the display name Earthshine. The Apple team is not decided yet.
 
 Before the first TestFlight upload:
 
@@ -22,9 +22,9 @@ To upload manually from Xcode, select **Any iOS Device (arm64)**, run **Product 
 
 The Xcode build packages the shared Browser release as `Console.webarchive`. A persistent WKWebView loads its HTML, scripts, styles and other assets locally at the original HTTPS Cloud or device URL. Cloud chats need no computer; for Connect, turn on Remote access in the desktop app, sign in with the same account and open **Navigation → Workspaces** and choose the project. The shared MoonBit/Rabbita page owns conversation history, streaming, approvals, stop and reconnection. The iPhone does not run an agent. Sign-in and conversations require internet access. While a saved workspace opens, a native loading screen stays visible until the console renders. A slow or failed load offers Retry and Open Cloud.
 
-Find exported conversations and downloaded workspace files in **Files → Browse → On My iPhone → MoonBit 365**. Downloading the same filename again keeps both copies.
+Find exported conversations and downloaded workspace files in **Files → Browse → On My iPhone → Earthshine**. Downloading the same filename again keeps both copies.
 
-The shell appends `SeekMoonIOS/0.1.0` to the WebView user agent. The frontend ships from the same checkout as the shell. The shell hides the client-install promotion on iPhone. Swipe right from the left edge to open the native sidebar, which occupies 77% of the screen up to a maximum of 360 points. On a Cloud chat the top-left menu opens this sidebar too. Tap the magnifying glass to search recent Cloud conversations. Long titles end in an ellipsis. New Chat stays at the bottom of the sidebar. Import conversation accepts a MoonBit 365 share link or Cloud conversation JSON file.
+The shell appends `EarthshineIOS/0.1.0 SeekMoonIOS/0.1.0` to the WebView user agent; the shared frontend detects either token, and the legacy one keeps frontend bundles released before the rename working. The frontend ships from the same checkout as the shell. The shell hides the client-install promotion on iPhone. Swipe right from the left edge to open the native sidebar, which occupies 77% of the screen up to a maximum of 360 points. On a Cloud chat the top-left menu opens this sidebar too. Tap the magnifying glass to search recent Cloud conversations. Long titles end in an ellipsis. New Chat stays at the bottom of the sidebar. Import conversation accepts a Cloud share link or Cloud conversation JSON file.
 
 Choose **Workspaces** for the full-screen remote project list. The top-left menu in a remote conversation opens this list directly. Select **All** or a computer to filter its projects, tap a conversation to resume it, or use the pencil beside a project to start a draft there. Pull down to refresh the device list and reconnect to computers that have come back online. A computer with an incompatible host protocol shows the same status as **Settings → Device**. The top-left sidebar button opens the main menu and the close button returns to the current conversation.
 
@@ -43,7 +43,7 @@ Keep the authentication sheet in the foreground while signing in. A dedicated, s
 From the repository root, list installed devices with `xcrun simctl list devices available`. Substitute an installed iPhone name for `iPhone 17` if necessary:
 
 ```sh
-xcodebuild -project ios/MoonBit365.xcodeproj -scheme MoonBit365 \
+xcodebuild -project ios/Earthshine.xcodeproj -scheme Earthshine \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -derivedDataPath ios/.artifacts/simulator -parallel-testing-enabled NO test
 ```

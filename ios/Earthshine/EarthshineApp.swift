@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main struct MoonBit365App: App {
+@main struct EarthshineApp: App {
     var body: some Scene {
         WindowGroup { ConsoleScreen().ignoresSafeArea() }
     }

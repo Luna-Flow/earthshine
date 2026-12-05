@@ -1,4 +1,4 @@
-"Welcome to MoonBit 365" = "欢迎来到 MoonBit 365";
+"Welcome to Earthshine" = "欢迎来到 Earthshine";
 "Continue with email" = "使用邮箱登录";
 "Continue with GitHub" = "使用 GitHub 登录";
 "Workspaces" = "工作区";
@@ -28,9 +28,9 @@
 "Unable to start system sign-in. Please try again." = "无法打开系统登录窗口，请重试。";
 "Sign-in timed out. Please try again." = "登录超时，请重试。";
 "The sign-in service returned HTTP %lld." = "登录服务返回了 HTTP %lld。";
-"The sign-in service did not return a valid MoonBit 365 account." = "登录服务未返回有效的 MoonBit 365 账号。";
+"The sign-in service did not return a valid Cloud account." = "登录服务未返回有效的 Cloud 账号。";
 "Open Cloud" = "打开云端对话";
-"Couldn’t open MoonBit 365." = "无法打开 MoonBit 365。";
+"Couldn’t open Earthshine." = "无法打开 Earthshine。";
 "Close sidebar" = "收起侧边栏";
 "Navigation" = "导航";
 "Back" = "返回";
@@ -47,7 +47,7 @@
 "Expanded" = "已展开";
 "Collapsed" = "已收起";
 "On your Mac, open a project and turn on Remote access with the same account." = "在 Mac 上用同一账号打开项目，并开启远程访问。";
-"Opening MoonBit 365…" = "正在打开 MoonBit 365…";
+"Opening Earthshine…" = "正在打开 Earthshine…";
 "Loading is taking longer than usual. You can wait or retry." = "页面加载较慢，可以继续等待或重试。";
 "Touch and hold for conversation actions." = "长按可使用当前对话的操作。";
 "Settings" = "设置";

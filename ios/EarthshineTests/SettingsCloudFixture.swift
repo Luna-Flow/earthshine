@@ -1,6 +1,6 @@
 import WebKit
 import XCTest
-@testable import MoonBit365
+@testable import Earthshine
 
 /// The packaged console runs its own settings components against disposable Cloud records.
 enum SettingsCloudFixture {

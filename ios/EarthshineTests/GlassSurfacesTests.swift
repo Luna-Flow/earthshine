@@ -1,7 +1,7 @@
 import UIKit
 import WebKit
 import XCTest
-@testable import MoonBit365
+@testable import Earthshine
 
 @MainActor final class GlassSurfacesTests: XCTestCase {
     @available(iOS 26.0, *)

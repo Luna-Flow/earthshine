@@ -5,11 +5,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
 import XCTest
-@testable import MoonBit365
+@testable import Earthshine
 
-@MainActor final class MoonBit365Tests: XCTestCase {
+@MainActor final class EarthshineTests: XCTestCase {
     private lazy var pageDefaults: UserDefaults = {
-        let name = "MoonBit365Tests.routes." + UUID().uuidString
+        let name = "EarthshineTests.routes." + UUID().uuidString
         addTeardownBlock { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
         return UserDefaults(suiteName: name)!
     }()
@@ -50,24 +50,24 @@ import XCTest
         let web = try XCTUnwrap(controller.conversationView.subviews.compactMap { $0 as? WKWebView }.first)
         let cover = try XCTUnwrap(controller.view.subviews.first { $0.accessibilityIdentifier == "console.loading" })
         let status = try XCTUnwrap(cover.subviews.compactMap { $0 as? UIStackView }.first)
-        let rabbit = try XCTUnwrap(status.arrangedSubviews.compactMap { $0 as? LaunchRabbitView }.first)
+        let mark = try XCTUnwrap(status.arrangedSubviews.compactMap { $0 as? LaunchMarkView }.first)
         window.layoutIfNeeded()
-        XCTAssertEqual(status.arrangedSubviews.filter { !$0.isHidden }, [rabbit])
-        XCTAssertEqual(rabbit.bounds.height, 60, accuracy: 0.5)
-        XCTAssertEqual(rabbit.convert(rabbit.bounds, to: cover).midY, cover.bounds.midY, accuracy: 0.5)
-        XCTAssertEqual(rabbit.image?.renderingMode, .alwaysTemplate)
+        XCTAssertEqual(status.arrangedSubviews.filter { !$0.isHidden }, [mark])
+        XCTAssertEqual(mark.bounds.height, 60, accuracy: 0.5)
+        XCTAssertEqual(mark.convert(mark.bounds, to: cover).midY, cover.bounds.midY, accuracy: 0.5)
+        XCTAssertEqual(mark.image?.renderingMode, .alwaysTemplate)
         let reduced = UIAccessibility.isReduceMotionEnabled
         try XCTContext.runActivity(named: reduced ? "Static launch mark with Reduce Motion" : "Animated launch mark") { _ in
             if reduced {
-                XCTAssertNil(rabbit.layer.animation(forKey: "launch.hop"))
+                XCTAssertNil(mark.layer.animation(forKey: LaunchMarkView.orbitKey))
             } else {
-                let hop = try XCTUnwrap(rabbit.layer.animation(forKey: "launch.hop") as? CAKeyframeAnimation)
-                XCTAssertEqual(hop.duration, 1.9)
+                let orbit = try XCTUnwrap(mark.layer.animation(forKey: LaunchMarkView.orbitKey) as? CABasicAnimation)
+                XCTAssertEqual(orbit.duration, 2.4)
             }
         }
         let url = try await waitForWelcome(controller)
-        XCTAssertNil(rabbit.layer.animation(forKey: "launch.hop"))
-        let local = try await controller.accountWeb.evaluateJavaScript("document.documentElement.hasAttribute('data-seekmoon-account') && performance.getEntriesByType('resource').length === 0")
+        XCTAssertNil(mark.layer.animation(forKey: LaunchMarkView.orbitKey))
+        let local = try await controller.accountWeb.evaluateJavaScript("document.documentElement.hasAttribute('data-earthshine-account') && performance.getEntriesByType('resource').length === 0")
         XCTAssertEqual(local as? Bool, true)
         try await ConsoleController.installAccount("fixture", in: controller.accountWeb)
 
@@ -77,11 +77,11 @@ import XCTest
             !web.isLoading && !controller.conversationView.accessibilityElementsHidden && !cover.isHidden
         }, object: nil)
         await fulfillment(of: [waiting], timeout: 10)
-        XCTAssertTrue(rabbit.isHidden, "A later page load must not replay the launch mark")
+        XCTAssertTrue(mark.isHidden, "A later page load must not replay the launch mark")
         let stored = try await web.evaluateJavaScript("localStorage.getItem('seekmoon.account.v1')")
         XCTAssertEqual(stored as? String, "fixture")
         let loadingHeader = try await web.callAsyncJavaScript("""
-            document.querySelector('#app').innerHTML = '<div class="app"><aside>MoonBit 365</aside><div class="content"><main><div class="topbar">New chat</div><section class="navigation-notice" aria-busy="true">Loading…</section></main></div></div>';
+            document.querySelector('#app').innerHTML = '<div class="app"><aside>Earthshine</aside><div class="content"><main><div class="topbar">New chat</div><section class="navigation-notice" aria-busy="true">Loading…</section></main></div></div>';
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             return getComputedStyle(document.querySelector('.topbar')).visibility;
             """, arguments: [:], in: nil, contentWorld: .page)
@@ -846,7 +846,7 @@ import XCTest
         let bytes = try Data(contentsOf: file, options: .mappedIfSafe)
         var archive = try XCTUnwrap(PropertyListSerialization.propertyList(from: bytes, format: nil) as? [String: Any])
         var resources = try XCTUnwrap(archive["WebSubresources"] as? [[String: Any]])
-        let offline = URL(string: "https://seekmoon.invalid")!
+        let offline = URL(string: "https://earthshine.invalid")!
         for index in resources.indices {
             let original = try XCTUnwrap(resources[index]["WebResourceURL"] as? String)
             XCTAssertTrue(original.hasPrefix(Console.origin.absoluteString + "/"))
@@ -867,7 +867,7 @@ import XCTest
         let assetsLoaded = try await web.callAsyncJavaScript("""
             const viewer = await fetch('/assets/viz/index.html');
             const mermaid = await import('/assets/mermaid/mermaid.esm.min.mjs');
-            return (await viewer.text()).includes('OpenSeek session viewer') && typeof mermaid.default.render === 'function';
+            return (await viewer.text()).includes('session viewer') && typeof mermaid.default.render === 'function';
             """, arguments: [:], in: nil, contentWorld: .page)
         XCTAssertEqual(assetsLoaded as? Bool, true)
     }
@@ -892,7 +892,7 @@ import XCTest
 
     func testDistributionMetadataAndPrivacyManifestAreInAppBundle() throws {
         XCTAssertEqual(Bundle.main.bundleIdentifier, "cn.lunaflow.earthshine")
-        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, "MoonBit 365")
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, "Earthshine")
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool, false)
         let version = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         let build = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
@@ -963,7 +963,7 @@ import XCTest
     }
 
     func testLoginReturnsThroughOneTimeLoopbackAndUsesTheSameVerifierForExchange() async throws {
-        let flow = AccountFlow(scheme: "com.example.seekmoon.test")
+        let flow = AccountFlow(scheme: "com.example.earthshine.test")
         let listener = try CallbackListener(flow: flow)
         defer { listener.stop() }
         let port: UInt16 = try await withCheckedThrowingContinuation { continuation in
@@ -999,7 +999,7 @@ import XCTest
     }
 
     func testEmailAndGitHubReturnToTheSamePKCEAccountStart() throws {
-        let flow = AccountFlow(scheme: "com.example.seekmoon.test")
+        let flow = AccountFlow(scheme: "com.example.earthshine.test")
         let start = flow.startURL(port: 49152)
         for (method, path) in [(SignInMethod.email, "/v2/auth/login"), (.github, "/v2/auth/github")] {
             let url = flow.startURL(port: 49152, method: method)
@@ -1014,7 +1014,7 @@ import XCTest
     }
 
     func testDeclineAndUnrelatedCallbackNeverProduceAnAuthorizationCode() throws {
-        let flow = AccountFlow(scheme: "com.example.seekmoon.test")
+        let flow = AccountFlow(scheme: "com.example.earthshine.test")
         let denied = try XCTUnwrap(flow.browserReturn(target: "/cb?state=\(flow.state)&error=access_denied"))
         XCTAssertThrowsError(try flow.code(from: denied)) { XCTAssertEqual($0 as? SignInError, .denied) }
         XCTAssertNil(flow.browserReturn(target: "/cb?state=\(flow.state)&code=a&code=b"))

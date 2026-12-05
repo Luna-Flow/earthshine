@@ -27,7 +27,7 @@ enum SignInError: LocalizedError, Equatable {
         case .unavailable: return String(localized: "Unable to start system sign-in. Please try again.")
         case .timeout: return String(localized: "Sign-in timed out. Please try again.")
         case .exchange(let status): return String(localized: "The sign-in service returned HTTP \(status).")
-        case .account: return String(localized: "The sign-in service did not return a valid MoonBit 365 account.")
+        case .account: return String(localized: "The sign-in service did not return a valid Cloud account.")
         }
     }
 }

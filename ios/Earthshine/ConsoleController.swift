@@ -17,7 +17,7 @@ import WebKit
     private lazy var keyboardLimit = inputViewport.bottomAnchor.constraint(lessThanOrEqualTo: view.keyboardLayoutGuide.topAnchor)
     private lazy var resizeWebForKeyboard = web.bottomAnchor.constraint(equalTo: inputViewport.bottomAnchor)
     private lazy var webAboveComposer = web.bottomAnchor.constraint(equalTo: composer.topAnchor)
-    private let launchRabbit = LaunchRabbitView()
+    private let launchMark = LaunchMarkView()
     private var isLaunching = true
     private let indicator = UIActivityIndicatorView(style: .medium)
     private let statusCover = UIView()
@@ -54,7 +54,9 @@ import WebKit
         storage.websiteDataStore = config.websiteDataStore
         accountWeb = WKWebView(frame: .zero, configuration: storage)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
-        config.applicationNameForUserAgent = "SeekMoonIOS/\(version)"
+        // EarthshineIOS is the product token; SeekMoonIOS stays for frontend
+        // bundles released before the rename.
+        config.applicationNameForUserAgent = "EarthshineIOS/\(version) SeekMoonIOS/\(version)"
         web = WKWebView(frame: .zero, configuration: config)
         super.init(nibName: nil, bundle: nil)
     }
@@ -141,7 +143,7 @@ import WebKit
         statusText.textColor = .label
         statusText.font = .preferredFont(forTextStyle: .body)
         statusText.adjustsFontForContentSizeCategory = true
-        let status = UIStackView(arrangedSubviews: [launchRabbit, indicator, statusText, recovery])
+        let status = UIStackView(arrangedSubviews: [launchMark, indicator, statusText, recovery])
         status.axis = .vertical
         status.spacing = 12
         status.alignment = .center
@@ -221,7 +223,7 @@ import WebKit
     }
 
     static let accountDocument = """
-        <!doctype html><html data-seekmoon-account><head>
+        <!doctype html><html data-earthshine-account><head>
         <meta name="color-scheme" content="light dark">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'">
         </head><body></body></html>
@@ -321,7 +323,7 @@ import WebKit
         slowLoad?.cancel()
         recovery.isHidden = true
         statusText.isHidden = true
-        launchRabbit.isHidden = !isLaunching
+        launchMark.isHidden = !isLaunching
         if inline && !isLaunching {
             removePreviousScreen()
             indicator.stopAnimating()
@@ -377,11 +379,11 @@ import WebKit
             } completion: { [weak self] _ in
                 guard let self, statusCover.alpha == 0 else { return }
                 statusCover.isHidden = true
-                launchRabbit.isHidden = true
+                launchMark.isHidden = true
             }
         } else {
             statusCover.isHidden = true
-            launchRabbit.isHidden = true
+            launchMark.isHidden = true
         }
     }
 
@@ -391,9 +393,9 @@ import WebKit
         navigation.reset()
         if Console.isPage(url) { failedPage = url }
         isLaunching = false
-        launchRabbit.isHidden = true
+        launchMark.isHidden = true
         indicator.stopAnimating()
-        statusText.text = String(localized: "Couldn’t open MoonBit 365.") + "\n" + description
+        statusText.text = String(localized: "Couldn’t open Earthshine.") + "\n" + description
         statusText.isHidden = false
         recovery.isHidden = false
         presentStatusCover()
@@ -493,7 +495,7 @@ import WebKit
     static func startFrontend(in web: WKWebView, account: String?) async throws {
         if account != nil, !Console.isPage(web.url) { throw SignInError.callback }
         let started = try await web.callAsyncJavaScript("""
-            const entry = document.querySelector('link#seekmoon-entry');
+            const entry = document.querySelector('link#earthshine-entry');
             if (!entry || entry.getAttribute('href') !== '/assets/frontend.js') return false;
             if (account !== null) {
                 if (location.origin !== origin || !/^\\/(cloud(?:\\/|$)|device\\/)/.test(location.pathname)) return false;

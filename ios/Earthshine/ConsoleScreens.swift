@@ -10,9 +10,9 @@ struct WelcomeScreen: View {
                     VStack(spacing: 16) {
                         Image("WelcomeMark")
                             .resizable().frame(width: 64, height: 64)
-                            .clipShape(RoundedRectangle(cornerRadius: 15))
+                            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                             .accessibilityHidden(true)
-                        Text("Welcome to MoonBit 365")
+                        Text("Welcome to Earthshine")
                             .font(.largeTitle.bold()).multilineTextAlignment(.center)
                             .accessibilityAddTraits(.isHeader)
                     }
@@ -192,9 +192,9 @@ struct ConsoleNavigator: View {
         } else {
             HStack {
                 ViewThatFits(in: .horizontal) {
-                    Text(verbatim: "MoonBit 365").font(.title2.weight(.semibold)).fixedSize()
+                    Text(verbatim: "Earthshine").font(.title2.weight(.semibold)).fixedSize()
                     Image("WelcomeMark").resizable().frame(width: 32, height: 32)
-                        .clipShape(RoundedRectangle(cornerRadius: 8)).accessibilityLabel("MoonBit 365")
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)).accessibilityLabel("Earthshine")
                 }.accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 Button { showsSearch = true } label: {
