@@ -209,6 +209,7 @@ fn earlier_job(
       outcome,
       usage: None,
       report: None,
+      partial: None,
       workspace,
     }),
   }

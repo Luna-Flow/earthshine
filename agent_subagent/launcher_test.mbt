@@ -462,3 +462,99 @@ async test "closing a script asks its children to stop and returns at once" {
     assert_true(h.settled(job_id).outcome is Some(Stopped))
   })
 }
+
+///|
+/// A child that waits, after reading its request, until the test has written
+/// its transcript, then ends with `status`.
+fn waits_then(status : String) -> String {
+  (
+    $|touch "$RESULT.reading"
+    $|while [ ! -e "$RESULT.go" ]; do sleep 0.05; done
+    $|result '\{status},\{usage_fields}'
+  )
+}
+
+///|
+/// Write `items` as child `session`'s transcript, then let the child end.
+async fn Harness::record_then_end(
+  self : Harness,
+  session : String,
+  items : Array[@agent_session.SessionItem],
+) -> Unit {
+  let store = @store.SessionStore(self.root)
+  let mut current = @agent_session.Session(SessionId(session), system_prompt="")
+  for item in items {
+    current = store.append(current, item)
+  }
+  @fs.write_text("\{self.root}/results/\{session}.result.json.go", "")
+}
+
+///|
+#cfg(not(platform="windows"))
+async test "a child out of steps hands over its saved partial report and last message" {
+  @async.with_task_group(group => {
+    let h = harness(group, waits_then("\"status\":\"max_steps_exhausted\""))
+    let (job_id, session) = h.start()
+    h.reading()
+    h.record_then_end(session, [
+      User(UserMessage(Content([Text("q")]))),
+      Assistant(
+        AssistantMessage("", tool_calls=[
+          ToolCall(
+            id="c1",
+            name=@protocol.PartialReportTool,
+            arguments=({ "text": "f is called from a.mbt:3" } : Json).stringify(),
+          ),
+        ]),
+      ),
+      Assistant(AssistantMessage("checking b.mbt next")),
+    ])
+    let info = h.settled(job_id)
+    // Still not reported: the partial account rides beside the outcome.
+    assert_true(info.outcome is Some(MaxSteps))
+    assert_true(info.report is None)
+    assert_eq(
+      info.partial,
+      Some({
+        saved: Some("f is called from a.mbt:3"),
+        last_message: Some("checking b.mbt next"),
+        truncated: false,
+      }),
+    )
+    // The terminal record carries it, so the end notice and job_output do.
+    guard h.events is [.., last] else { fail("expected job events") }
+    assert_true(last.subagent is Some({ partial: Some(_), .. }))
+  })
+}
+
+///|
+#cfg(not(platform="windows"))
+async test "a child that reports carries no partial account" {
+  @async.with_task_group(group => {
+    let h = harness(
+      group,
+      waits_then("\"status\":\"completed\",\"output\":{\"answer\":\"42\"}"),
+    )
+    let (job_id, session) = h.start()
+    h.reading()
+    h.record_then_end(session, [
+      User(UserMessage(Content([Text("q")]))),
+      Assistant(AssistantMessage("found it")),
+    ])
+    let info = h.settled(job_id)
+    assert_true(info.outcome is Some(Captured))
+    assert_eq(info.partial, None)
+  })
+}
+
+///|
+#cfg(not(platform="windows"))
+async test "a child that left no transcript has no partial account" {
+  @async.with_task_group(group => {
+    let h = harness(group, "result '\"status\":\"no_report\",\{usage_fields}'")
+    let (job_id, _) = h.start()
+    let info = h.settled(job_id)
+    assert_true(info.outcome is Some(NoReport))
+    assert_eq(info.partial, None)
+  })
+}

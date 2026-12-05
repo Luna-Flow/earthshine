@@ -41,6 +41,7 @@ fn job(
         outcome: None,
         usage: None,
         report: None,
+        partial: None,
         workspace: InPlace,
       }),
     },

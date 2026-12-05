@@ -41,7 +41,8 @@ priv struct Owner {
 /// session is claimed for it first (`@agent_subrun.ChildSession::claim`), its
 /// one request line is written to its stdin, and the pipe is held open until
 /// the child is stopped, when closing it is the child's cue to wind down.
-/// What it achieved is read from its result file once it has ended.
+/// What it achieved is read from its result file once it has ended; one that
+/// ended without a report hands over what its transcript holds instead.
 ///
 /// A child is not reaped at the job runtime's wall-clock cap: it is bounded
 /// by its own step budget and context ceiling.
@@ -145,6 +146,7 @@ priv struct Child {
   mut outcome : @protocol.SubagentOutcome?
   mut usage : @protocol.SubagentUsage?
   mut report : @protocol.SubagentReport?
+  mut partial : @protocol.SubagentPartial?
   // The request could not be delivered, and that came first.
   mut delivery_failed : Bool
   mut workspace : @protocol.SubagentWorkspace
@@ -160,6 +162,7 @@ fn Child::info(self : Child) -> @protocol.SubagentInfo {
     outcome: self.outcome,
     usage: self.usage,
     report: self.report,
+    partial: self.partial,
     workspace: self.workspace,
   }
 }
@@ -346,6 +349,7 @@ pub async fn Launcher::start(
     outcome: None,
     usage: None,
     report: None,
+    partial: None,
     delivery_failed: false,
     workspace,
   }
@@ -549,6 +553,11 @@ async fn Launcher::settle(
       Some(Unreadable(_)) | None => Unavailable("the child left no result")
     },
   )
+  // A child that ended without a report still hands over what it found:
+  // its saved partial report and its last message, from its transcript.
+  if accepted is None {
+    child.partial = self.read_partial(child.session)
+  }
   if accepted is Some(report) {
     self.reports[child.session] = report
     child.report = Some(

@@ -24,6 +24,7 @@ async test "a recorded outcome stays running until its terminal record is publis
           outcome: Some(Captured),
           usage: None,
           report: None,
+          partial: None,
           workspace: InPlace,
         },
         on_end=_ => {

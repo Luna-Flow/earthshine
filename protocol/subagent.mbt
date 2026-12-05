@@ -22,6 +22,9 @@ pub(all) struct SubagentInfo {
   usage : SubagentUsage?
   /// Where its report is; `None` unless it ended `Captured`.
   report : SubagentReport?
+  /// What a child that ended without a report left in its transcript;
+  /// `None` while it is live, when it reported, or when it left nothing.
+  partial : SubagentPartial?
   /// The checkout the child works in.
   workspace : SubagentWorkspace
 }
@@ -84,6 +87,31 @@ pub(all) enum SubagentUsageSource {
   /// Summed from the child's transcript because it left no result: a lower
   /// bound when `unaccounted` says so.
   Transcript
+}
+
+///|
+/// The name of the tool a child saves a partial report with. Its last call's
+/// `text` is what `SubagentPartial::saved` carries.
+pub const PartialReportTool : String = "save_partial_report"
+
+///|
+/// The longest partial report or last message a `SubagentPartial` keeps, in
+/// characters.
+pub const PartialTextChars : Int32 = 4_000
+
+///|
+/// What a subagent that ended without a report had found, read from its
+/// transcript. Its outcome still says it did not report: this is the child's
+/// own unfinished account, not a report its kind validated.
+#derive(Eq, Debug)
+pub(all) struct SubagentPartial {
+  /// The text of its last `save_partial_report` call; `None` when it saved
+  /// none.
+  saved : String?
+  /// Its last non-blank assistant text; `None` when it wrote none.
+  last_message : String?
+  /// Whether either text was cut to `PartialTextChars` characters.
+  truncated : Bool
 }
 
 ///|
@@ -405,7 +433,35 @@ pub impl ToJson for SubagentInfo with fn to_json(self) {
   if self.report is Some(report) {
     fields["report"] = report.to_json()
   }
+  if self.partial is Some(partial) {
+    fields["partial"] = partial.to_json()
+  }
   Json::object(fields)
+}
+
+///|
+pub impl ToJson for SubagentPartial with fn to_json(self) {
+  let fields : Map[String, Json] = { "truncated": Json(self.truncated) }
+  if self.saved is Some(saved) {
+    fields["saved"] = Json(saved)
+  }
+  if self.last_message is Some(message) {
+    fields["last_message"] = Json(message)
+  }
+  Json::object(fields)
+}
+
+///|
+pub impl FromJson for SubagentPartial with fn from_json(json, path) {
+  guard json is Object(fields) else {
+    raise JsonDecodeError((path, "expected a subagent partial object"))
+  }
+  let saved : String? = job_optional(fields, "saved", path)
+  let last_message : String? = job_optional(fields, "last_message", path)
+  guard saved is Some(_) || last_message is Some(_) else {
+    raise JsonDecodeError((path, "a subagent partial carries some text"))
+  }
+  { saved, last_message, truncated: fields.get("truncated") is Some(True), }
 }
 
 ///|
@@ -426,6 +482,7 @@ pub impl FromJson for SubagentInfo with fn from_json(json, path) {
     outcome: job_optional(fields, "outcome", path),
     usage: job_optional(fields, "usage", path),
     report: job_optional(fields, "report", path),
+    partial: job_optional(fields, "partial", path),
     workspace: job_required(fields, "workspace", path),
   }
 }
@@ -444,6 +501,9 @@ pub extend SubagentUsage with ToJson::{to_json}
 
 ///|
 pub extend SubagentReport with ToJson::{to_json}
+
+///|
+pub extend SubagentPartial with ToJson::{to_json}
 
 ///|
 pub extend SubagentWorkspace with ToJson::{to_json}

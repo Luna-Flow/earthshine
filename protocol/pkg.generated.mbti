@@ -13,6 +13,10 @@ pub const MaxImageBytes : Int32 = 20971520
 
 pub const MaxJobRecordBytes : Int64 = 8388608
 
+pub const PartialReportTool : String = "save_partial_report"
+
+pub const PartialTextChars : Int32 = 4_000
+
 pub const RunRequestVersion : Int32 = 1
 
 pub const RunResultVersion : Int32 = 1
@@ -408,6 +412,7 @@ pub(all) struct SubagentInfo {
   outcome : SubagentOutcome?
   usage : SubagentUsage?
   report : SubagentReport?
+  partial : SubagentPartial?
   workspace : SubagentWorkspace
 }
 pub fn SubagentInfo::to_json(Self) -> @json.Json
@@ -436,6 +441,16 @@ pub(all) enum SubagentOutcome {
 pub fn SubagentOutcome::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SubagentOutcome
 pub impl @json.ToJson for SubagentOutcome
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SubagentPartial {
+  saved : String?
+  last_message : String?
+  truncated : Bool
+}
+pub fn SubagentPartial::to_json(Self) -> @json.Json
+pub impl @json.FromJson for SubagentPartial
+pub impl @json.ToJson for SubagentPartial
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SubagentReport {

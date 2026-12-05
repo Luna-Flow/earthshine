@@ -296,6 +296,9 @@ fn subagent_output(
         "ended: \{@agent_subagent.describe_outcome(outcome)}\n",
       )
   }
+  if info.partial is Some(partial) {
+    content.write_string(@agent_subagent.describe_partial(partial))
+  }
   match info.usage {
     Some(Known(steps~, prompt_tokens~, completion_tokens~, ..)) => {
       let steps = steps.map_or("", steps => "\{steps} steps, ")

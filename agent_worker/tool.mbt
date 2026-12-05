@@ -222,6 +222,7 @@ pub async fn run_child(
           write_scope~,
         ),
         submit_result_tool(captured),
+        @agent_kind.partial_report_tool(),
       ])
     },
     max_steps~,

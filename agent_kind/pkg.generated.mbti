@@ -15,6 +15,8 @@ pub fn[T] capture_tool(name~ : String, description~ : String, schema~ : @agent_t
 
 pub async fn[T] execute_kind(session_id~ : String, system_prompt~ : String, task~ : String, tools~ : (@ref.Ref[T?]) -> @agent_tool.Tools raise, max_steps~ : Int32, api_key~ : String, model~ : @deepseek.Model, thinking? : @deepseek.ThinkingMode, api_url? : String, retry_attempts? : Int32, retry_backoff_ms? : Int32, workspace_root? : String, append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session, instructions? : async () -> Array[@agent_runtime.SteerInput]) -> T?
 
+pub fn partial_report_tool() -> @agent_tool.AgentToolDefinition
+
 pub fn[T] validated(Result[T, String], (T) -> Array[String]) -> Result[T, Array[String]]
 
 // Errors

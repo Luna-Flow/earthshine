@@ -443,6 +443,13 @@ old generations from model tools.
   its path, with a button to copy it. The job record's state is final, since
   the engine tracks the worktree no further after the hand-off, so no live
   overlay or extra command is needed.
+- Partial reports: a child that ends without a report (out of steps, out of
+  context, stopped, no report) still hands over what it found. Its record
+  gets `partial: {saved?, last_message?, truncated}`, read from its
+  transcript when it ends: the text of its last `save_partial_report` call
+  (a tool explore and worker children have, which ends nothing) and its last
+  non-blank assistant text, each cut to 4,000 characters. The outcome still
+  says it did not report. `job_output`, `job_wait` and the end notice show it.
 
 ## Integrated testing
 

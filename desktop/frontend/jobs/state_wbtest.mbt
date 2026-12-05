@@ -504,6 +504,7 @@ fn subagent_job(
       outcome,
       usage,
       report: None,
+      partial: None,
       workspace: InPlace,
     }),
   }

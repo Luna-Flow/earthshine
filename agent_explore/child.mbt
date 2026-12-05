@@ -49,6 +49,7 @@ pub async fn run_child(
         [
           @mbtx.definition(workspace_root~, read_only=true, scratch_dir?),
           submit_answer_tool(captured),
+          @agent_kind.partial_report_tool(),
           ..extra_tools,
         ],
       )

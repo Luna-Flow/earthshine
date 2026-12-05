@@ -25,6 +25,7 @@ fn subagent_info(
     outcome,
     usage: None,
     report: None,
+    partial: None,
     workspace: InPlace,
   }
 }

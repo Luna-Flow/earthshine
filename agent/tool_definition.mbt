@@ -10,6 +10,11 @@ fn background_notice_text(snapshot : @bgjobs.BgJobSnapshot) -> String {
     let change = @agent_subagent.brief_workspace(info.workspace).map_or("", change => {
       "; \{change}"
     })
+    let ended = if info.partial is Some(_) {
+      "\{ended}; it left what it found so far"
+    } else {
+      ended
+    }
     return "subagent job \{snapshot.id} (\{info.kind}: \{info.label}) \{ended}\{change} — read its outcome, its report and what to do with its change with job_output (job_id=\"\{snapshot.id}\")."
   }
   let status = if snapshot.cleanup_error is Some(error) {
