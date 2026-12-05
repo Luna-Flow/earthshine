@@ -26,9 +26,10 @@ test "the catalogue lints clean" {
 test "the catalogue holds the architecture table" {
   let names = @toolspec.catalogue().map(fn(t) { t.name })
   let expected = [
-    "leave", "come_back", "farewell", "open", "send", "block", "unblock", "announce_held", "ask",
-    "note", "remember", "recall_details", "compact", "write_down", "remind", "confirm",
-    "seal", "limits", "run", "record", "propose", "report", "decline", "rescope",
+    "leave", "come_back", "farewell", "open", "send", "block", "unblock", "announce_held",
+    "ask", "note", "remember", "recall_details", "compact", "write_down", "remind",
+    "confirm", "seal", "limits", "run", "record", "propose", "report", "decline",
+    "rescope",
   ]
   assert_eq(names, expected)
 }

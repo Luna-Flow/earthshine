@@ -114,11 +114,7 @@ test "turn events belong to the harness, and only from fitting states" {
     assert_true(refused(try_apply(started, TurnEnded(at=t(3L)), who)))
   }
   // refused states
-  for
-    s in [
-      asleep(Contention),
-      LeftClosed(since=t(1L)),
-    ] {
+  for s in [asleep(Contention), LeftClosed(since=t(1L))] {
     assert_true(
       try_apply(personal(s), TurnStarted(at=t(2L), model=m), Harness)
       is Some(InvalidTransition(..)),
@@ -854,7 +850,11 @@ test "contention wording: resources, the framework's shortfall, the order" {
 test "an ajar session wakes for a look-again turn and can come back" {
   let me : @vocab.Actor = SessionTool(sid("s1"))
   let ajar = LeftAjar(look_again=[OnMessage], since=t(1L))
-  let turn = apply(personal(ajar), TurnStarted(at=t(2L), model=model("m")), Harness)
+  let turn = apply(
+    personal(ajar),
+    TurnStarted(at=t(2L), model=model("m")),
+    Harness,
+  )
   // the door stays ajar through the turn
   assert_eq(turn.state, ajar)
   assert_eq(turn.models, [model("m")])

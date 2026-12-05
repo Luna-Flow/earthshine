@@ -1059,18 +1059,24 @@ test "consolidate scrubs home directories and counterpart names from paths" {
     ),
   ])
   let l = @regolith.consolidate(s, sid("me"))[0]
-  assert_eq(l.shape, [Path("~/work/app/main.mbt"), Path("/srv/data/x"), Path("~")])
+  assert_eq(l.shape, [
+    Path("~/work/app/main.mbt"),
+    Path("/srv/data/x"),
+    Path("~"),
+  ])
 }
 
 ///|
 test "a fired intention no longer surfaces and a sealed one never fires" {
-  let mk = (id : String) => @regolith.Memory::new(
-    id=mid(id),
-    owner=sid("me"),
-    kind=Intention(when=OnPath("/a"), fired=false),
-    core="remind",
-    recorded=at(1),
-  )
+  let mk = (id : String) => {
+    @regolith.Memory::new(
+      id=mid(id),
+      owner=sid("me"),
+      kind=Intention(when=OnPath("/a"), fired=false),
+      core="remind",
+      recorded=at(1),
+    )
+  }
   let s = store_of([mk("t"), mk("z")])
   s.fire(mid("t"), at(2))
   let r = @regolith.surface(

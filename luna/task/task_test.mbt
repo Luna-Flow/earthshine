@@ -715,11 +715,10 @@ test "a declined, rescoped or withdrawn dependency strands, not releases" {
     Reported(task=tid("r"), gen=1, report=rep(NeedsRescope(proposal="x"))),
   )
   g.apply(
-    Reported(
-      task=tid("p"),
-      gen=1,
-      report={ ..rep(Partial), unfinished: ["rest"] },
-    ),
+    Reported(task=tid("p"), gen=1, report={
+      ..rep(Partial),
+      unfinished: ["rest"],
+    }),
   )
   g.apply(Reported(task=tid("ok"), gen=1, report=rep(Delivered)))
   g.apply(Withdrawn(task=tid("w"), by=Person(pid("p"))))
@@ -744,7 +743,9 @@ test "a person cannot move an open task that is not ready" {
   work(g, "b")
   g.apply(Depends(task=tid("b"), on=tid("a")))
   let r = refused(() => {
-    g.apply(Moved(task=tid("b"), to=sid("s1"), by=Person(pid("p")), reason=None))
+    g.apply(
+      Moved(task=tid("b"), to=sid("s1"), by=Person(pid("p")), reason=None),
+    )
   })
   assert_true(r is Some(NotLeased(..)))
   assert_true(g.status(tid("b")) is Some(Open))
@@ -763,7 +764,7 @@ test "only a person or the deciding session undepends" {
       contract=Some({
         task: tid("b"),
         asked_by: Session(sid("mom")),
-        rule: { done_when: "x", may_stop_early: None, step_budget: 5 },
+        rule: { done_when: "x", may_stop_early: None, step_budget: 5, },
         agreed: at(0L),
       }),
       at=at(0L),
@@ -792,12 +793,7 @@ test "pending proposals go to the person when the deciding session is gone" {
     Proposed(id=pr, by=sid("kid"), counterpart=Session(sid("mom")), changes=[]),
   )
   g.apply(
-    Proposed(
-      id=other,
-      by=sid("kid"),
-      counterpart=Session(sid("aunt")),
-      changes=[],
-    ),
+    Proposed(id=other, by=sid("kid"), counterpart=Session(sid("aunt")), changes=[]),
   )
   g.apply(DeciderGone(session=sid("mom"), person=pid("p")))
   assert_true(g.proposal_decider(pr) is Some(Person({ value: "p", })))
