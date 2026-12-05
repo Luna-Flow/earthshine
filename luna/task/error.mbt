@@ -16,7 +16,7 @@ pub(all) suberror TaskError {
   /// The task is not the kind the act is for.
   WrongKind(task~ : @vocab.TaskId, expected~ : String)
   DuplicateProposal(id~ : ProposalId)
-  /// The task still waits on a dependency that is not closed or answered.
+  /// The task still waits on a dependency that has not delivered or been answered.
   NotReady(task~ : @vocab.TaskId)
 }
 
@@ -75,7 +75,7 @@ pub impl @vocab.Explain for TaskError with fn constraint(self) {
     WrongKind(task~, expected~) =>
       "Task \{task.value} is not \{expected}, which this act is for."
     NotReady(task~) =>
-      "Task \{task.value} still waits on a dependency that is not closed or answered."
+      "Task \{task.value} still waits on a dependency that has not delivered or been answered."
     DuplicateProposal(id~) => "A proposal \{id.value} already exists."
   }
 }

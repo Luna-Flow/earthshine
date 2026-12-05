@@ -692,3 +692,122 @@ test "a task waiting on a withdrawn one is stranded until someone decides" {
   assert_eq(g.stranded(), [])
   assert_true(g.ready().contains(tid("b")))
 }
+
+///|
+test "a declined, rescoped or withdrawn dependency strands, not releases" {
+  let g = @task.TaskGraph::new()
+  for id in ["d", "r", "p", "ok", "w"] {
+    work(g, id)
+    work(g, "after-" + id)
+    g.apply(Depends(task=tid("after-" + id), on=tid(id)))
+  }
+  for id in ["d", "r", "p", "ok"] {
+    lease(g, id, "s1", 1)
+  }
+  g.apply(
+    Reported(
+      task=tid("d"),
+      gen=1,
+      report=rep(Declined(constraint="c", alternatives=[])),
+    ),
+  )
+  g.apply(
+    Reported(task=tid("r"), gen=1, report=rep(NeedsRescope(proposal="x"))),
+  )
+  g.apply(
+    Reported(
+      task=tid("p"),
+      gen=1,
+      report={ ..rep(Partial), unfinished: ["rest"] },
+    ),
+  )
+  g.apply(Reported(task=tid("ok"), gen=1, report=rep(Delivered)))
+  g.apply(Withdrawn(task=tid("w"), by=Person(pid("p"))))
+  let ready = g.ready()
+  assert_true(!ready.contains(tid("after-d")))
+  assert_true(!ready.contains(tid("after-r")))
+  assert_true(!ready.contains(tid("after-w")))
+  assert_true(ready.contains(tid("after-p")))
+  assert_true(ready.contains(tid("after-ok")))
+  let stranded = g.stranded().map(s => s.task)
+  assert_eq(stranded.length(), 3)
+  for id in ["after-d", "after-r", "after-w"] {
+    assert_true(stranded.contains(tid(id)))
+  }
+  assert_true(refused(() => lease(g, "after-d", "s2", 1)) is Some(NotReady(..)))
+}
+
+///|
+test "a person cannot move an open task that is not ready" {
+  let g = @task.TaskGraph::new()
+  work(g, "a")
+  work(g, "b")
+  g.apply(Depends(task=tid("b"), on=tid("a")))
+  let r = refused(() => {
+    g.apply(Moved(task=tid("b"), to=sid("s1"), by=Person(pid("p")), reason=None))
+  })
+  assert_true(r is Some(NotLeased(..)))
+  assert_true(g.status(tid("b")) is Some(Open))
+  // the ordinary lease path still checks readiness
+  assert_true(refused(() => lease(g, "b", "s1", 1)) is Some(NotReady(..)))
+}
+
+///|
+test "only a person or the deciding session undepends" {
+  let g = @task.TaskGraph::new()
+  work(g, "a")
+  g.apply(
+    Created(
+      id=tid("b"),
+      node=Work(title="b"),
+      contract=Some({
+        task: tid("b"),
+        asked_by: Session(sid("mom")),
+        rule: { done_when: "x", may_stop_early: None, step_budget: 5 },
+        agreed: at(0L),
+      }),
+      at=at(0L),
+    ),
+  )
+  g.apply(Depends(task=tid("b"), on=tid("a")))
+  let stranger = refused(() => {
+    g.apply(Undepends(task=tid("b"), on=tid("a"), by=SessionTool(sid("rando"))))
+  })
+  assert_true(stranger is Some(NotAllowed(..)))
+  assert_eq(g.dependencies(tid("b")), [tid("a")])
+  assert_true(
+    refused(() => g.apply(Undepends(task=tid("b"), on=tid("a"), by=Harness)))
+    is Some(NotAllowed(..)),
+  )
+  g.apply(Undepends(task=tid("b"), on=tid("a"), by=SessionTool(sid("mom"))))
+  assert_eq(g.dependencies(tid("b")), [])
+}
+
+///|
+test "pending proposals go to the person when the deciding session is gone" {
+  let g = @task.TaskGraph::new()
+  let pr : @task.ProposalId = { value: "pr", }
+  let other : @task.ProposalId = { value: "pr2", }
+  g.apply(
+    Proposed(id=pr, by=sid("kid"), counterpart=Session(sid("mom")), changes=[]),
+  )
+  g.apply(
+    Proposed(
+      id=other,
+      by=sid("kid"),
+      counterpart=Session(sid("aunt")),
+      changes=[],
+    ),
+  )
+  g.apply(DeciderGone(session=sid("mom"), person=pid("p")))
+  assert_true(g.proposal_decider(pr) is Some(Person({ value: "p", })))
+  // another session's proposals are left as they were
+  assert_true(g.proposal_decider(other) is Some(Parent({ value: "aunt", })))
+  // the gone parent can no longer decide; the person can
+  let late = refused(() => {
+    g.apply(Decided(id=pr, decision=Adopted(by=Parent(sid("mom")))))
+  })
+  assert_true(late is Some(NotAllowed(..)))
+  g.apply(Decided(id=pr, decision=Adopted(by=Person(pid("p")))))
+  assert_true(g.proposal_decision(pr) is Some(Adopted(..)))
+}

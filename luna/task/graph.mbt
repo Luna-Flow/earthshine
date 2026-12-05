@@ -253,13 +253,18 @@ pub fn TaskGraph::apply(
     Created(id~, node~, contract~, at=_) => self.create(id, node, contract)
     Depends(task~, on~) => self.add_dep(task, on)
     Undepends(task~, on~, by~) => {
-      if by is (Scheduler | Harness) {
+      let s = self.state(task)
+      let may = match by {
+        Person(_) => true
+        SessionTool(who) => task_decider(s) == Some(Parent(who))
+        Scheduler | Harness => false
+      }
+      if !may {
         raise NotAllowed(
           by~,
           who_can="a person, or the session that decides for this task",
         )
       }
-      let s = self.state(task)
       guard s.deps.search(on) is Some(i) else { raise UnknownTask(task=on) }
       s.deps.remove(i) |> ignore
     }
@@ -300,6 +305,11 @@ pub fn TaskGraph::apply(
       let s = self.work(task)
       if is_terminal(s.status) {
         raise AlreadyClosed(task~)
+      }
+      // A move hands over a lease that exists. Giving an open task to a session
+      // is a lease, which needs the task to be ready.
+      if s.status is Open {
+        raise NotLeased(task~)
       }
       let allowed = match (by, s.status) {
         (Person(_), _) => true
@@ -364,6 +374,22 @@ pub fn TaskGraph::apply(
       }
     }
     Decided(id~, decision~) => self.decide(id, decision)
+    DeciderGone(session~, person~) =>
+      for _, p in self.proposals {
+        if p.stage is Pending(Parent(parent)) && parent == session {
+          p.stage = Pending(Person(person))
+        }
+      }
+  }
+}
+
+///|
+/// Who decides for a task: the session that asked for it when a contract
+/// names one, otherwise no session. A person always may.
+fn task_decider(s : TaskState) -> Decider? {
+  match s.contract {
+    Some({ asked_by: Session(parent), .. }) => Some(Parent(parent))
+    _ => None
   }
 }
 
@@ -479,21 +505,34 @@ pub fn check_changes(
 }
 
 ///|
-/// Whether every dependency of `s` is closed or answered.
+/// Whether a task ended without delivering what others may build on: it was
+/// withdrawn, or closed as declined or as needing a rescope. `Delivered` and
+/// `Partial` count as delivered: a partial report lists what is unfinished, so
+/// the work done is there to build on.
+fn is_withdrawn(s : Status) -> Bool {
+  match s {
+    Withdrawn | Closed(Declined(..) | NeedsRescope(..)) => true
+    Open | Leased(..) | Closed(Delivered | Partial) | Answered(_) => false
+  }
+}
+
+///|
+/// Whether every dependency of `s` delivered or was answered.
 fn TaskGraph::resolved(self : TaskGraph, s : TaskState) -> Bool {
   s.deps
   .iter()
   .all(d => {
     match self.tasks.get(d) {
-      Some({ status: Closed(_) | Answered(_), .. }) => true
+      Some({ status: Closed(Delivered | Partial) | Answered(_), .. }) => true
       _ => false
     }
   })
 }
 
 ///|
-/// The tasks a session may take up: open work whose every dependency is closed
-/// or answered. Requests wait for a person and are not listed.
+/// The tasks a session may take up: open work whose every dependency delivered
+/// (closed as delivered or partial) or was answered. Requests wait for a person
+/// and are not listed.
 pub fn TaskGraph::ready(self : TaskGraph) -> Array[@vocab.TaskId] {
   let out = []
   for id, s in self.tasks {
@@ -637,7 +676,8 @@ pub fn account(
 }
 
 ///|
-/// Open tasks waiting on a withdrawn dependency. The scheduler raises an `ask`
+/// Open tasks waiting on a dependency that was withdrawn, declined or sent
+/// back for a rescope. The scheduler raises an `ask`
 /// for each, to whoever decides for the task; until then the task waits.
 pub fn TaskGraph::stranded(self : TaskGraph) -> Array[Stranded] {
   let out = []
@@ -646,7 +686,7 @@ pub fn TaskGraph::stranded(self : TaskGraph) -> Array[Stranded] {
       continue
     }
     let gone = s.deps.filter(d => {
-      self.tasks.get(d) is Some({ status: Withdrawn, .. })
+      self.tasks.get(d).map(t => is_withdrawn(t.status)).unwrap_or(false)
     })
     if !gone.is_empty() {
       out.push({ task: id, waits_on: gone, })

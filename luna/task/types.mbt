@@ -191,6 +191,10 @@ pub(all) enum TaskEvent {
     changes~ : Array[Change],
   )
   Decided(id~ : ProposalId, decision~ : Decision)
+  /// The session `session` died or left: the pending proposals it was to
+  /// decide go to `person`, the person behind it. The session layer appends
+  /// this; the graph knows no sessions' people.
+  DeciderGone(session~ : @vocab.SessionId, person~ : @vocab.PersonId)
 }
 
 ///|
@@ -254,7 +258,7 @@ pub(all) struct Stranded {
 pub fn Stranded::question(self : Stranded) -> (String, Array[String]) {
   let on = self.waits_on.map(t => t.value).join(", ")
   (
-    "Task \{self.task.value} is waiting on \{on}, which was withdrawn. Should it go ahead without it, wait on something else, or be withdrawn too?",
+    "Task \{self.task.value} is waiting on \{on}, which did not go ahead (withdrawn, declined or sent back for a rescope). Should it go ahead without it, wait on something else, or be withdrawn too?",
     ["go ahead without it", "wait on something else", "withdraw it too"],
   )
 }

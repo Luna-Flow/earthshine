@@ -172,6 +172,7 @@ pub(all) enum TaskEvent {
   Withdrawn(task~ : @vocab.TaskId, by~ : @vocab.Actor)
   Proposed(id~ : ProposalId, by~ : @vocab.SessionId, counterpart~ : @vocab.Counterpart, changes~ : Array[Change])
   Decided(id~ : ProposalId, decision~ : Decision)
+  DeciderGone(session~ : @vocab.SessionId, person~ : @vocab.PersonId)
 }
 
 pub struct TaskGraph {
