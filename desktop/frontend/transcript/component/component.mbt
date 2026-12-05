@@ -199,6 +199,9 @@ pub(all) struct Actions {
   /// keeps it per conversation and hands it back through `Input::scroll`.
   departed : @cmd.Emit[ScrollPosition]
   load_older : @cmd.Cmd
+  /// Answer one of the session's requests (`ask`, `decline`, `rescope`) by
+  /// its id, from the request's card.
+  answer_request : @cmd.Emit[(String, @wire.RequestAnswer)]
 }
 
 ///|
@@ -453,7 +456,6 @@ pub fn component(
   let rows = rows.map2(input.map(input => input.artifact_owner()), (rows, owner) => {
     rows.map(row => (row.0, row.1, row.2, owner))
   })
-  let clock = run_clock(input)
   let rendered = rows.assoc_by(
     (key, row) => {
       let renders = Ref(0)
@@ -467,20 +469,11 @@ pub fn component(
         _,
         _,
       ) => (!previewing, @cmd.none))
-      let block_clock = row
-        .map(row => row.1.has_live_minimal_process())
-        .switch_by(by=live => if live { "live" } else { "static" }, live => {
-          if live {
-            clock
-          } else {
-            @rabbita.Val::constant(0.0)
-          }
-        })
       let content = changes.map3(row, markdown, (changes, row, previewing) => {
         renders.val += 1
         (renders.val, changes, row, previewing)
       })
-      content.map2(block_clock, (content, clock_ms) => {
+      content.map(content => {
         let (content_version, changes, row, previewing) = content
         let (locale, block, editor, owner) = row
         renders.val += 1
@@ -491,7 +484,6 @@ pub fn component(
             block.render(
               locale~,
               actions,
-              clock_ms~,
               content_version~,
               live_version~,
               artifact_view=reference => {
@@ -510,19 +502,15 @@ pub fn component(
     },
     by=pair => pair.1.branch_key(),
   )
-  let status_clock = clock.map2(
-    blocks.map(blocks => {
-      blocks.iter().any(pair => pair.1.has_live_minimal_process())
-    }),
-    (clock_ms, live_in_process) => (clock_ms, live_in_process),
-  )
-  state.view4(input, rendered, status_clock, (
+  let live_in_process = blocks.map(blocks => {
+    blocks.iter().any(pair => pair.1.has_live_minimal_process())
+  })
+  state.view4(input, rendered, live_in_process, (
     state,
     input,
     rendered,
-    status_clock,
+    live_in_process,
   ) => {
-    let (clock_ms, live_in_process) = status_clock
     // Incremental input changes do not refresh local subscriptions.
     localization.set_language(transcript_editor_language(input.locale))
     let next_artifact_context = (
@@ -561,7 +549,7 @@ pub fn component(
             if streaming_prose && run.stage is (Starting | Thinking | Working) {
               None
             } else {
-              Some(run_status_row(input.locale, run, clock_ms))
+              Some(run_status_row(input.locale, run))
             }
           })
         },

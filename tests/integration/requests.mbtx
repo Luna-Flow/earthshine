@@ -1,0 +1,208 @@
+---
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/http",
+  "moonbitlang/async/process",
+  "moonbitlang/async/socket",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+---
+
+///|
+fn tool_delta(step : Int, name : String, args : Json) -> Json {
+  {
+    "tool_calls": [
+      {
+        "index": 0,
+        "id": "call-\{step}",
+        "type": "function",
+        "function": { "name": name, "arguments": args.stringify() },
+      },
+    ],
+  }
+}
+
+///|
+fn has_event(value : Json, name : String) -> Bool {
+  value is { "event": String(event), .. } && event == name
+}
+
+///|
+async fn send(writer : @process.WriteToProcess, value : Json) -> Unit {
+  writer.write(value.stringify() + "\n")
+}
+
+///|
+// A durable serve session with an offline model. The model declines the goal
+// with `decline`, naming the constraint and an alternative; the request is a
+// node of its task graph. The person answers it with `answer_request`, and the
+// next model request carries the decision and the person's words.
+fn main {
+  guard @env.args() is [_, executable] else {
+    fail("Usage: moon run tests/integration/requests.mbtx <native-earthshine>")
+  }
+  let executable = @fs.realpath(executable)
+  let directory = @fs.tmpdir(prefix="earthshine-requests-")
+  defer @fs.rmdir(directory, recursive=true)
+  let store_root = directory + "/store"
+  let session_id = "request-session"
+  let mut requests = 0
+  let mut finished = 0
+  let errors_seen : Array[String] = []
+  @async.with_timeout(60000, () => {
+    @async.with_task_group(group => {
+      let (child_stdin, writer) = @process.write_to_process()
+      defer writer.close()
+      let (reader, child_stdout) = @process.read_from_process()
+      defer reader.close()
+      let (errors, child_stderr) = @process.read_from_process()
+      defer errors.close()
+      let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+      group.spawn_bg(no_wait=true) <| () => {
+        server.run_forever(
+          (_, body, conn) => {
+            let request = @json.parse(body.read_all().text())
+            // A prediction after a finished turn: answer and ignore it.
+            if !(request is { "stream": True, .. }) {
+              conn.send_response(200, "OK", extra_headers={
+                "Content-Type": "application/json",
+              })
+              let response : Json = {
+                "choices": [{ "message": { "content": "{\"text\":null}" } }],
+              }
+              conn.write(response.stringify())
+              conn.end_response()
+              conn.close()
+              return
+            }
+            requests += 1
+            let step = requests
+            guard request is { "messages": Array(messages), "tools": Array(tools), .. } else {
+              fail("Missing messages or tools")
+            }
+            let names = tools.filter_map(tool => {
+              match tool {
+                { "function": { "name": String(name), .. }, .. } => Some(name)
+                _ => None
+              }
+            })
+            let all = Json::array(messages).stringify()
+            let delta : Json = match step {
+              1 => {
+                // decline, rescope and ask are always in the tool list.
+                assert_true(names.contains("decline"))
+                assert_true(names.contains("rescope"))
+                assert_true(names.contains("ask"))
+                tool_delta(step, "decline", {
+                  "constraint": "The repository has no write access for this session.",
+                  "alternatives": ["a read-only report", "a patch to apply by hand"],
+                })
+              }
+              2 => {
+                assert_true(all.contains("Request r1 is with your counterpart."))
+                { "content": "I declined; see the request." }
+              }
+              3 => {
+                // The decision and the person's words reach the model before
+                // the next message.
+                assert_true(all.contains("[request r1 accepted]"))
+                assert_true(all.contains("Their words: Send the patch instead."))
+                { "content": "Writing the patch." }
+              }
+              _ => fail("Unexpected model request \{step}: \{all}")
+            }
+            conn.send_response(200, "OK", extra_headers={
+              "Content-Type": "text/event-stream",
+            })
+            let payload : Json = { "choices": [{ "delta": delta }] }
+            conn.write("data: \{payload.stringify()}\n\ndata: [DONE]\n\n")
+            conn.end_response()
+            conn.close()
+          },
+          max_connections=8,
+          allow_failure=false,
+        )
+      }
+      let process = @process.spawn(
+        group,
+        executable,
+        [
+          "serve", "--dir", directory, "--api-key", "test", "--model", "deepseek-flash",
+          "--api-url", "http://127.0.0.1:\{server.addr.port()}/chat/completions",
+          "--max-steps", "8", "--mcp-config", "", "--session", session_id,
+          "--session-root", store_root,
+        ],
+        extra_env={ "DEEPSEEK": "test", "EARTHSHINE_RETRY_ATTEMPTS": "1" },
+        stdin=child_stdin,
+        stdout=child_stdout,
+        stderr=child_stderr,
+        cancel_handler=@process.hard_cancel(),
+      )
+      let stderr = group.spawn(() => errors.read_all().text())
+      send(writer, {
+        "command": "prompt",
+        "content": "Push the fix to main.",
+        "submission_id": "s1",
+      })
+      let mut waiting_prediction = false
+      while reader.read_until("\n") is Some(line) {
+        if !line.has_prefix("{") {
+          continue
+        }
+        let event = @json.parse(line)
+        if event is { "event": "command_error", "error": String(error), .. } {
+          errors_seen.push(error)
+        } else if has_event(event, "agent_finished") {
+          finished += 1
+          // A finished turn starts a prediction; let it complete before the
+          // next command, so the strict mock never sees a cut request.
+          waiting_prediction = true
+        } else if has_event(event, "prediction_result") && waiting_prediction {
+          waiting_prediction = false
+          if finished == 2 {
+            writer.close()
+            continue
+          }
+          // An unknown request is refused with the graph's own words.
+          send(writer, {
+            "command": "answer_request",
+            "id": "r9",
+            "answer": "accept",
+          })
+          send(writer, {
+            "command": "answer_request",
+            "id": "r1",
+            "answer": "accept",
+            "text": "Send the patch instead.",
+          })
+          send(writer, {
+            "command": "prompt",
+            "content": "Thanks.",
+            "submission_id": "s2",
+          })
+        }
+      }
+      let code = process.wait()
+      let diagnostics = stderr.wait()
+      guard code == 0 else { fail("CLI exit \{code}: \{diagnostics}") }
+    })
+  })
+  assert_eq(requests, 3)
+  assert_eq(errors_seen.length(), 1)
+  assert_true(errors_seen[0].contains("There is no task r9"))
+  let session_dir = store_root + "/sessions/" + session_id
+  let tasks = @fs.read_file(session_dir + "/tasks.jsonl").text()
+  assert_true(tasks.contains("\"Created\""))
+  assert_true(tasks.contains("\"Answered\""))
+  assert_true(tasks.contains("Send the patch instead."))
+  // The answer is in the session log as the notice every client reads.
+  let log = @fs.read_file(
+    session_dir + "/openseek_session-" + session_id + ".jsonl",
+  ).text()
+  assert_true(log.contains("[request r1 accepted]"))
+  println(
+    "requests: decline becomes request r1, answer_request records the answer, the next model request carries it",
+  )
+}

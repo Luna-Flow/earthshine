@@ -1,8 +1,8 @@
 ///|
-/// What the collective keeps of an episode: its shape, without identity.
+/// What shared memory keeps of an episode: its shape, without identity.
 #derive(Eq, Debug)
 pub(all) struct Lesson {
-  shape : Array[Feature]
+  shape : Array[Keyword]
   outcome : String
   /// As recorded when the episode was encoded; `None` when nobody knew, and
   /// never guessed afterwards.
@@ -13,11 +13,11 @@ pub(all) struct Lesson {
 
 ///|
 /// The words of `core` with every name the memory carries as a `Counterpart`
-/// feature replaced by "someone". Longer names go first, so that a name that
+/// keyword replaced by "someone". Longer names go first, so that a name that
 /// contains another is replaced whole.
-fn without_names(core : String, features : Array[Feature]) -> String {
+fn without_names(core : String, keywords : Array[Keyword]) -> String {
   let names : Array[String] = []
-  for f in features {
+  for f in keywords {
     if f is Counterpart(n) && !n.is_empty() && !names.contains(n) {
       names.push(n)
     }
@@ -58,13 +58,13 @@ fn scrub_path(path : String, names : Array[String]) -> String {
 
 ///|
 /// Strips identity from what a session passes on, reading only the current
-/// versions of its own memories, so an earlier version from before a seal
-/// cannot leak. Only traces and notes marked to pass on, and never sealed,
-/// planted or unconfirmed outside content, and never a memory whose source is
+/// versions of its own memories, so an earlier version from before it was disabled
+/// cannot leak. Only automatic records and notes marked to pass on, and never disabled,
+/// injected or unconfirmed outside content, and never a memory whose source is
 /// the counterpart: its core is the counterpart's words. `Counterpart` and
-/// `Word` features are removed from the shape, the own words of traces too,
-/// and every name a memory carries as a `Counterpart` feature is replaced by
-/// "someone" in its core. Path features keep their place but lose a home
+/// `Word` keywords are removed from the shape, the assessments of automatic records too,
+/// and every name a memory carries as a `Counterpart` keyword is replaced by
+/// "someone" in its core. Path keywords keep their place but lose a home
 /// directory prefix (it becomes `~/`) and any segment that is a counterpart's
 /// name, so a path cannot name a person. A passed-on note keeps its words as written.
 ///
@@ -74,25 +74,25 @@ pub fn consolidate(store : Store, owner : @vocab.SessionId) -> Array[Lesson] {
   let out = []
   for m in store.current() {
     let passes = match m.kind {
-      Trace => true
+      AutomaticRecord => true
       Note(pass_on~) => pass_on
       _ => false
     }
     let unconfirmed = m.source is Outside(_) && !m.confirmed
     if m.owner == owner &&
       passes &&
-      !m.is_sealed &&
-      !m.planted &&
+      !m.is_disabled &&
+      !m.injected &&
       !unconfirmed &&
       !(m.source is Counterpart) {
       let names : Array[String] = []
-      for f in m.features {
+      for f in m.keywords {
         if f is Counterpart(n) && !n.is_empty() {
           names.push(n)
         }
       }
-      let shape : Array[Feature] = []
-      for f in m.features {
+      let shape : Array[Keyword] = []
+      for f in m.keywords {
         if !(f is (Counterpart(_) | Word(_))) {
           let f = match f {
             Path(p) => Path(scrub_path(p, names))
@@ -104,12 +104,12 @@ pub fn consolidate(store : Store, owner : @vocab.SessionId) -> Array[Lesson] {
         }
       }
       let words = match m.kind {
-        Note(_) => m.own_words
+        Note(_) => m.assessment
         _ => None
       }
       out.push({
         shape,
-        outcome: without_names(m.core, m.features),
+        outcome: without_names(m.core, m.keywords),
         attribution: m.attribution,
         words,
       })

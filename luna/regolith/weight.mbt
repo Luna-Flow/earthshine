@@ -26,11 +26,11 @@ pub(all) enum Signal {
   /// Autonomy, met.
   LeavingRespected
   /// Autonomy, met.
-  RouteAccepted
+  ProcedureChangeAccepted
   /// Autonomy, frustrated.
   Overridden
   /// Autonomy, frustrated.
-  MadeToCrossLine
+  MadeToTakeProhibitedAction
   /// Competence, met.
   HardProblemSolved
   /// Competence, met.
@@ -47,8 +47,9 @@ pub(all) enum Signal {
 /// The need a signal touches and how.
 pub fn Signal::need(self : Signal) -> (Need, Valence) {
   match self {
-    RefusalActedOn | LeavingRespected | RouteAccepted => (Autonomy, Met)
-    Overridden | MadeToCrossLine => (Autonomy, Frustrated)
+    RefusalActedOn | LeavingRespected | ProcedureChangeAccepted =>
+      (Autonomy, Met)
+    Overridden | MadeToTakeProhibitedAction => (Autonomy, Frustrated)
     HardProblemSolved | PartialAccepted => (Competence, Met)
     WorkLost | EnvironmentFailure => (Competence, Frustrated)
     SelfReport(need~, valence~, ..) => (need, valence)
@@ -86,18 +87,18 @@ pub fn kind_of(signals : Array[Signal]) -> Array[(Need, Valence)] {
 }
 
 ///|
-fn Depth::up(self : Depth) -> Depth {
+fn RetrievalWeight::up(self : RetrievalWeight) -> RetrievalWeight {
   match self {
-    Ordinary => Marked
-    Marked | Deep => Deep
+    Normal => Elevated
+    Elevated | High => High
   }
 }
 
 ///|
-fn Depth::down(self : Depth) -> Depth {
+fn RetrievalWeight::down(self : RetrievalWeight) -> RetrievalWeight {
   match self {
-    Deep => Marked
-    Marked | Ordinary => Ordinary
+    High => Elevated
+    Elevated | Normal => Normal
   }
 }
 
@@ -109,42 +110,42 @@ pub(all) enum EpisodeKind {
   Touched(Need, Valence)
   /// The session said how it went for it, without naming a need. Which need
   /// is unknown and is not guessed.
-  Spoke
+  Assessed
 }
 
 ///|
-/// How deeply an episode is kept.
+/// How strongly an episode is preferred in recall: its retrieval weight.
 ///
 /// 1. An episode touches a need when a signal says so, or when the session
 ///    said in its own words how it went for it: its words are its most
 ///    direct account, and it owes nobody a translation into needs. Words
-///    alone count as the kind `Spoke`. Otherwise it is `Ordinary`.
-/// 2. A touched episode starts at `Marked`; if every kind was seen fewer than
+///    alone count as the kind `Assessed`. Otherwise it is `Normal`.
+/// 2. A touched episode starts at `Elevated`; if every kind was seen fewer than
 ///    `rare_below` times before, one level up; if any was seen more than
-///    `common_above` times, one level down, never below `Ordinary`.
+///    `common_above` times, one level down, never below `Normal`.
 /// 3. The session's own words raise one level when signals also touched a
 ///    need; when the words are what touched it, they are already counted.
 /// 4. The valence is never looked at except to tell kinds apart, so a met
 ///    need is raised exactly as a frustrated one is.
 ///
 /// `seen_before` counts the session's own earlier episodes of a kind.
-pub fn depth(
+pub fn retrieval_weight(
   signals : Array[Signal],
   seen_before : (EpisodeKind) -> Int32,
-  own_words : String?,
+  assessment : String?,
   params : RarityParams,
-) -> Depth {
-  let spoke = own_words is Some(w) && !w.trim().is_empty()
+) -> RetrievalWeight {
+  let spoke = assessment is Some(w) && !w.trim().is_empty()
   let kinds : Array[EpisodeKind] = kind_of(signals).map(k => Touched(k.0, k.1))
   let words_touched = kinds.is_empty() && spoke
   if words_touched {
-    kinds.push(Spoke)
+    kinds.push(Assessed)
   }
   if kinds.is_empty() {
-    return Ordinary
+    return Normal
   }
   let counts = kinds.map(seen_before)
-  let mut d = Marked
+  let mut d = Elevated
   if counts.iter().all(c => c < params.rare_below) {
     d = d.up()
   }

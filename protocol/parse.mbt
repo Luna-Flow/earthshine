@@ -215,6 +215,28 @@ pub fn parse(line : Json) -> Event? {
       let content : Content = @json.from_json(value) catch { _ => return None }
       Some(SteerDropped(content~, submission_id=text(fields, "submission_id")))
     }
+    // `resumable` is null unless left; `since_ms` and `reason` are null
+    // unless suspended.
+    "session_status" => {
+      guard text(fields, "status") is Some(status) else { return None }
+      let resumable = match fields.get("resumable") {
+        Some(True) => Some(true)
+        Some(False) => Some(false)
+        _ => None
+      }
+      let since_ms = match fields.get("since_ms") {
+        Some(Number(ms, ..)) => Some(ms)
+        _ => None
+      }
+      Some(
+        SessionStatus(
+          status~,
+          resumable~,
+          since_ms~,
+          reason=text(fields, "reason"),
+        ),
+      )
+    }
     "background_notice" =>
       text(fields, "content").map(content => BackgroundNotice(content~))
     // `goal` is null when the goal was cleared: absent and null are the same

@@ -126,10 +126,6 @@
   font-weight: 500;
 }
 
-.subrun-step {
-  flex: 0 0 auto;
-}
-
 .subrun-activity {
   min-width: 0;
   overflow: hidden;

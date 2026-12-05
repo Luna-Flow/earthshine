@@ -446,12 +446,12 @@ test('minimal live process absorbs the heartbeat row and keeps open state across
   const summary = tools.locator(':scope > summary');
   await expect(stream.locator(':scope > .transcript-run-status')).toHaveCount(0);
   await expect(tools).not.toHaveAttribute('open', '');
-  await expect(summary).toHaveAccessibleName('Working… Count lines (step 3)');
+  await expect(summary).toHaveAccessibleName('Working… Count lines');
   await summary.click();
   await expect(tools).toHaveAttribute('open', '');
   const original = await tools.elementHandle();
   app.notify('agent.event', { run_id: 'run-e2e', session: 'session-1', event: { event: 'reasoning_delta', content: 'Plan' } });
-  await expect(summary).toHaveAccessibleName('Thinking… Count lines (step 3)');
+  await expect(summary).toHaveAccessibleName('Thinking… Count lines');
   expect(await original.evaluate(node => node.isConnected)).toBe(true);
   app.notify('agent.event', { run_id: 'run-e2e', session: 'session-1', event: { event: 'assistant_delta', content: 'Streaming reply prose.' } });
   await expect(stream.getByText('Streaming reply prose.', { exact: true })).toBeVisible();

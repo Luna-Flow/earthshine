@@ -133,10 +133,11 @@ pub(all) enum QueueAction {
   QueueEdit(id~ : String, text~ : String, images~ : Array[String])
   QueueWithdraw(id~ : String)
   QueueSteer(id~ : String)
-  // "Send now": interrupt the running turn and deliver this queued message
-  // at once. The interrupted turn finishes as aborted; the message starts
-  // the next run, ahead of the rest of the queue.
-  QueueSendNow(id~ : String)
+  // Interrupt (the "Send now" button): interrupt the running turn and
+  // deliver this queued message at once. The interrupted turn finishes as
+  // aborted; the message starts the next run, ahead of the rest of the
+  // queue.
+  QueueInterrupt(id~ : String)
 }
 
 ///|
@@ -1542,7 +1543,7 @@ pub impl ToJson for SettingsStatusPayload with fn to_json(self) {
 /// with no compatibility layer for older ones: increment this whenever a host
 /// command, reply or event changes incompatibly, and a browser shows a
 /// mismatched host as unavailable before sending it any request.
-pub const HostProtocolRevision : Int32 = 23
+pub const HostProtocolRevision : Int32 = 24
 
 ///|
 /// Immutable identity of the installed desktop package. The native host reads

@@ -192,27 +192,26 @@ pub fn Session::chat_messages(self : Session) -> Array[@deepseek.ChatMessage] {
 }
 
 ///|
-/// The text a model sees in place of a message delivered as an envelope.
-pub fn envelope_model_text(id~ : String, description~ : String) -> String {
-  (
-    $|[envelope \{id}] A message from your counterpart: \{description}
-    $|Its text is not in your context. You may open it with `open`, answer without opening it, or leave it.
-  )
+/// The line a model sees in place of a message delivered as a message
+/// notification: `[message m3: 4 sentences, 1 link]`.
+pub fn notification_model_text(id~ : String, summary~ : String) -> String {
+  "[message \{id}: \{summary}]"
 }
 
 ///|
-/// The line a model sees above a message that stopped its turn.
-pub const InterruptNotice : String = "[your counterpart stopped what you were doing to say this now]"
+/// The line a model sees above a message that interrupted its turn.
+pub const InterruptNotice : String = "[your counterpart interrupted your turn to say this now]"
 
 ///|
-/// The model-facing parts of a user message: its content, an envelope in
-/// place of the content, or nothing for an envelope held while blocking.
+/// The model-facing parts of a user message: its content, a message
+/// notification in place of the content, or nothing for a notification that
+/// arrived while muted.
 pub fn user_model_parts(message : UserMessage) -> Array[@deepseek.ContentPart]? {
   match message.delivery() {
     None => Some(to_deepseek_parts(message.content()))
-    Some(Envelope(held=true, ..)) => None
-    Some(Envelope(id~, description~, held=false)) =>
-      Some([Text(envelope_model_text(id~, description~))])
+    Some(Notification(muted=true, ..)) => None
+    Some(Notification(id~, summary~, muted=false)) =>
+      Some([Text(notification_model_text(id~, summary~))])
     Some(Interrupt) =>
       Some(
         match to_deepseek_parts(message.content()) {

@@ -69,15 +69,15 @@ fn problem(r : @task.Report) -> @task.ReportProblem? {
 
 ///|
 test "report check rules" {
-  assert_true(problem(rep(Delivered)) is None)
+  assert_true(problem(rep(Completed)) is None)
   assert_true(
-    problem({ ..rep(Delivered), summary: "  ", }) is Some(EmptySummary),
+    problem({ ..rep(Completed), summary: "  ", }) is Some(EmptySummary),
   )
   assert_true(problem(rep(Partial)) is Some(PartialWithoutUnfinished))
   assert_true(problem({ ..rep(Partial), unfinished: ["x"], }) is None)
   assert_true(
-    problem({ ..rep(Delivered), unfinished: ["x", "y"], })
-    is Some(DeliveredWithUnfinished(count=2)),
+    problem({ ..rep(Completed), unfinished: ["x", "y"], })
+    is Some(CompletedWithUnfinished(count=2)),
   )
   assert_true(
     problem(rep(Declined(constraint="", alternatives=["a"])))
@@ -88,14 +88,14 @@ test "report check rules" {
   )
   assert_true(
     problem({
-      ..rep(Delivered),
+      ..rep(Completed),
       estimated: [{ what: "cost", value: "3", basis: "", }],
     })
     is Some(EstimateWithoutBasis(what="cost")),
   )
   assert_true(
     problem({
-      ..rep(Delivered),
+      ..rep(Completed),
       estimated: [{ what: "cost", value: "3", basis: "last run", }],
     })
     is None,
@@ -107,7 +107,7 @@ test "report check rules" {
 test "report has no length limit" {
   let long = "x".repeat(1000000)
   assert_true(
-    problem({ ..rep(Delivered), summary: long, exact: [long, long], }) is None,
+    problem({ ..rep(Completed), summary: long, exact: [long, long], }) is None,
   )
 }
 
@@ -124,15 +124,15 @@ test "lease fencing for recorded and reported" {
   })
   assert_true(r1 is Some(StaleLease(held=2, given=1, ..)))
   let r2 = refused(() => {
-    g.apply(Reported(task=tid("a"), gen=1, report=rep(Delivered)))
+    g.apply(Reported(task=tid("a"), gen=1, report=rep(Completed)))
   })
   assert_true(r2 is Some(StaleLease(held=2, given=1, ..)))
   // a lease that is not newer is refused too
   assert_true(refused(() => lease(g, "a", "s3", 2)) is Some(StaleLease(..)))
   // the newer lease writes and closes
   g.apply(Recorded(task=tid("a"), gen=2, evidence="two", at=at(3L)))
-  g.apply(Reported(task=tid("a"), gen=2, report=rep(Delivered)))
-  assert_true(g.status(tid("a")) is Some(Closed(Delivered)))
+  g.apply(Reported(task=tid("a"), gen=2, report=rep(Completed)))
+  assert_true(g.status(tid("a")) is Some(Closed(Completed)))
   assert_eq(g.evidence(tid("a")).map(e => e.text), ["one", "two"])
 }
 
@@ -145,7 +145,7 @@ test "writes need a lease and an open task" {
   })
   assert_true(r is Some(NotLeased(..)))
   lease(g, "a", "s1", 1)
-  g.apply(Reported(task=tid("a"), gen=1, report=rep(Delivered)))
+  g.apply(Reported(task=tid("a"), gen=1, report=rep(Completed)))
   let r2 = refused(() => {
     g.apply(Recorded(task=tid("a"), gen=1, evidence="x", at=at(0L)))
   })
@@ -240,7 +240,7 @@ test "ready follows dependencies and answered requests" {
   assert_eq(g.ready(), [tid("a")])
   lease(g, "a", "s1", 1)
   assert_eq(g.ready(), [])
-  g.apply(Reported(task=tid("a"), gen=1, report=rep(Delivered)))
+  g.apply(Reported(task=tid("a"), gen=1, report=rep(Completed)))
   assert_eq(g.ready(), [])
   // only a request can be answered
   let bad = refused(() => {
@@ -357,7 +357,7 @@ test "passed on, only the person decides" {
     g.apply(
       Decided(
         id={ value: "pr", },
-        decision=PassedOn(by=sid("other"), to=pid("p"), view=None),
+        decision=Forwarded(by=sid("other"), to=pid("p"), view=None),
       ),
     )
   })
@@ -365,7 +365,7 @@ test "passed on, only the person decides" {
   g.apply(
     Decided(
       id={ value: "pr", },
-      decision=PassedOn(by=sid("mom"), to=pid("p"), view=Some("looks fine")),
+      decision=Forwarded(by=sid("mom"), to=pid("p"), view=Some("looks fine")),
     ),
   )
   assert_true(
@@ -381,7 +381,7 @@ test "passed on, only the person decides" {
     g.apply(
       Decided(
         id={ value: "pr", },
-        decision=PassedOn(by=sid("mom"), to=pid("q"), view=None),
+        decision=Forwarded(by=sid("mom"), to=pid("q"), view=None),
       ),
     )
   })
@@ -407,7 +407,7 @@ test "check_changes refuses unknown ids, cycles and splitting a closed task" {
   work(g, "b")
   g.apply(Depends(task=tid("a"), on=tid("b")))
   lease(g, "b", "s1", 1)
-  g.apply(Reported(task=tid("b"), gen=1, report=rep(Delivered)))
+  g.apply(Reported(task=tid("b"), gen=1, report=rep(Completed)))
   assert_true(
     refused(() => @task.check_changes(g, [Depend(task=tid("a"), on=tid("zz"))]))
     is Some(UnknownTask(..)),
@@ -478,7 +478,7 @@ test "accounting balances on a mixed graph" {
   for pair in gens {
     lease(g, pair.0, pair.1, 1)
   }
-  g.apply(Reported(task=tid("d"), gen=1, report=rep(Delivered)))
+  g.apply(Reported(task=tid("d"), gen=1, report=rep(Completed)))
   g.apply(
     Reported(task=tid("p"), gen=1, report={ ..rep(Partial), unfinished: ["u"], }),
   )
@@ -495,12 +495,12 @@ test "accounting balances on a mixed graph" {
   g.apply(Withdrawn(task=tid("w"), by=Person(pid("p"))))
   let acc = @task.account(g, s => s == sid("s4"))
   assert_eq(acc, {
-    delivered: 1,
+    completed: 1,
     partial: 1,
     rescoped: 1,
     declined: 1,
     open_running: 1,
-    open_asleep: 1,
+    open_suspended: 1,
     withdrawn: 1,
   })
   assert_eq(g.started(), 7)
@@ -534,7 +534,7 @@ test "explain texts are calm and never blame" {
     NotAllowed(by=Scheduler, who_can="a person"),
     BadReport(reason=EmptySummary),
     BadReport(reason=PartialWithoutUnfinished),
-    BadReport(reason=DeliveredWithUnfinished(count=1)),
+    BadReport(reason=CompletedWithUnfinished(count=1)),
     BadReport(reason=DeclinedWithoutConstraint),
     BadReport(reason=EstimateWithoutBasis(what="w")),
     UnknownProposal(id={ value: "p", }),
@@ -586,7 +586,7 @@ test "a lease needs every dependency resolved" {
   assert_true(r is Some(NotReady(..)))
   assert_true(g.status(tid("a")) is Some(Open))
   lease(g, "b", "s1", 1)
-  g.apply(Reported(task=tid("b"), gen=1, report=rep(Delivered)))
+  g.apply(Reported(task=tid("b"), gen=1, report=rep(Completed)))
   lease(g, "a", "s2", 1)
   assert_true(g.status(tid("a")) is Some(Leased(by={ value: "s2", }, gen=1)))
 }
@@ -629,7 +629,7 @@ test "stored history cannot be edited through arrays" {
   let g = @task.TaskGraph::new()
   work(g, "a")
   lease(g, "a", "s1", 1)
-  let r = rep(Delivered)
+  let r = rep(Completed)
   let done = ["x"]
   g.apply(Reported(task=tid("a"), gen=1, report={ ..r, done, }))
   done.push("y")
@@ -668,16 +668,16 @@ test "stored history cannot be edited through arrays" {
 }
 
 ///|
-test "a task waiting on a withdrawn one is stranded until someone decides" {
+test "a task waiting on a withdrawn one is orphaned until someone decides" {
   let g = @task.TaskGraph::new()
   work(g, "a")
   work(g, "b")
   g.apply(Depends(task=tid("b"), on=tid("a")))
-  assert_eq(g.stranded(), [])
+  assert_eq(g.orphaned(), [])
   g.apply(Withdrawn(task=tid("a"), by=Person(pid("p"))))
   // it neither goes ahead nor disappears by itself
   assert_true(!g.ready().contains(tid("b")))
-  let s = g.stranded()
+  let s = g.orphaned()
   assert_eq(s, [{ task: tid("b"), waits_on: [tid("a")], }])
   let (q, options) = s[0].question()
   assert_true(q.contains("withdrawn"))
@@ -689,7 +689,7 @@ test "a task waiting on a withdrawn one is stranded until someone decides" {
   )
   // a person releases it
   g.apply(Undepends(task=tid("b"), on=tid("a"), by=Person(pid("p"))))
-  assert_eq(g.stranded(), [])
+  assert_eq(g.orphaned(), [])
   assert_true(g.ready().contains(tid("b")))
 }
 
@@ -720,7 +720,7 @@ test "a declined, rescoped or withdrawn dependency strands, not releases" {
       unfinished: ["rest"],
     }),
   )
-  g.apply(Reported(task=tid("ok"), gen=1, report=rep(Delivered)))
+  g.apply(Reported(task=tid("ok"), gen=1, report=rep(Completed)))
   g.apply(Withdrawn(task=tid("w"), by=Person(pid("p"))))
   let ready = g.ready()
   assert_true(!ready.contains(tid("after-d")))
@@ -728,10 +728,10 @@ test "a declined, rescoped or withdrawn dependency strands, not releases" {
   assert_true(!ready.contains(tid("after-w")))
   assert_true(ready.contains(tid("after-p")))
   assert_true(ready.contains(tid("after-ok")))
-  let stranded = g.stranded().map(s => s.task)
-  assert_eq(stranded.length(), 3)
+  let orphaned = g.orphaned().map(s => s.task)
+  assert_eq(orphaned.length(), 3)
   for id in ["after-d", "after-r", "after-w"] {
-    assert_true(stranded.contains(tid(id)))
+    assert_true(orphaned.contains(tid(id)))
   }
   assert_true(refused(() => lease(g, "after-d", "s2", 1)) is Some(NotReady(..)))
 }
@@ -764,7 +764,7 @@ test "only a person or the deciding session undepends" {
       contract=Some({
         task: tid("b"),
         asked_by: Session(sid("mom")),
-        rule: { done_when: "x", may_stop_early: None, step_budget: 5, },
+        rule: { done_when: "x", may_stop_early: None, step_limit: 5, },
         agreed: at(0L),
       }),
       at=at(0L),
@@ -827,8 +827,8 @@ test "a declined or cancelled request strands its dependents; accepted releases"
   g.apply(Answered(task=tid("dec"), answer=Decline, by=pid("p")))
   g.apply(Answered(task=tid("can"), answer=Cancel, by=pid("p")))
   assert_eq(g.ready(), [tid("after-acc")])
-  let stranded = g.stranded().map(s => s.task)
-  assert_true(stranded.contains(tid("after-dec")))
-  assert_true(stranded.contains(tid("after-can")))
-  assert_true(!stranded.contains(tid("after-acc")))
+  let orphaned = g.orphaned().map(s => s.task)
+  assert_true(orphaned.contains(tid("after-dec")))
+  assert_true(orphaned.contains(tid("after-can")))
+  assert_true(!orphaned.contains(tid("after-acc")))
 }

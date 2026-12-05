@@ -35,23 +35,38 @@ async fn send(writer : @process.WriteToProcess, value : Json) -> Unit {
 }
 
 ///|
-// A durable serve session with an offline model. The person's message reaches
-// the model as an envelope until it is opened; "send now" stops a running
-// script and reaches the model directly; after the session leaves with the
-// door closed, a message is stored and the model is not asked anything.
+/// The id of the message a notification `text` stands for:
+/// `[message <id>: <format summary>]`.
+fn message_id(text : String) -> String raise {
+  guard text.has_prefix("[message ") else {
+    fail("not a message notification: \{text}")
+  }
+  let rest = text[9:].to_owned()
+  guard rest.find(":") is Some(end) else {
+    fail("no format summary: \{text}")
+  }
+  rest[:end].to_owned()
+}
+
+///|
+// A durable serve session with an offline model. In the first turn the model
+// writes a memory entry and sets a reminder for the next message. When the
+// next message arrives, the reminder is recalled automatically before the
+// first request of that turn; when the model reads the message, whose text
+// shares the entry's keyword, the entry is recalled at the next step boundary.
 fn main {
   guard @env.args() is [_, executable] else {
-    fail("Usage: moon run tests/integration/envelopes.mbtx <native-earthshine>")
+    fail("Usage: moon run tests/integration/memory.mbtx <native-earthshine>")
   }
   let executable = @fs.realpath(executable)
-  let directory = @fs.tmpdir(prefix="earthshine-envelopes-")
+  let directory = @fs.tmpdir(prefix="earthshine-memory-")
   defer @fs.rmdir(directory, recursive=true)
   let store_root = directory + "/store"
-  let session_id = "envelope-session"
-  let secret = "The release key is under the blue folder."
+  let session_id = "memory-session"
+  let note = "Deploys go through the staging branch first."
+  let reminder = "Ask how the database migration went."
   let mut requests = 0
   let mut finished = 0
-  let mut aborted = 0
   @async.with_timeout(60000, () => {
     @async.with_task_group(group => {
       let (child_stdin, writer) = @process.write_to_process()
@@ -92,25 +107,44 @@ fn main {
             let all = Json::array(messages).stringify()
             let delta = match step {
               1 => {
-                // Only the envelope is in context, never the text.
-                assert_true(users.last() is Some(last) && last.has_prefix("[envelope m1]"))
-                assert_false(all.contains("blue folder"))
-                tool_delta(step, "open", { "envelope": "m1" })
-              }
-              2 => {
-                assert_true(all.contains("blue folder"))
-                // A script that runs until it is stopped: "send now" arrives
-                // while it runs.
-                tool_delta(step, "mbtx", {
-                  "description": "Wait",
-                  "source": "---\nimport { \"moonbitlang/async\", \"moonbitlang/async/fs\" }\n---\nfn main {\n  while !@fs.exists(\"never\") { @async.sleep(10) }\n}\n",
+                // Nothing is written yet, so nothing is recalled.
+                assert_false(all.contains("[recalled memory]"))
+                tool_delta(step, "write_memory", {
+                  "text": note,
+                  "keywords": ["deploy"],
                 })
               }
-              3 => {
+              2 =>
+                tool_delta(step, "set_reminder", {
+                  "text": reminder,
+                  "when": "next_message",
+                })
+              3 => { "content": "Noted." }
+              4 => {
+                // The new message is a notification, and right after it the
+                // reminder is recalled; the entry is not, since the
+                // message's text is not in context yet.
+                let n = users.length()
+                assert_true(users[n - 2].has_prefix("[message "))
+                let last = users[n - 1]
+                assert_true(
+                  last.has_prefix("[recalled memory]\nRecalled automatically:"),
+                )
+                assert_true(last.contains(reminder))
+                assert_false(last.contains(note))
+                tool_delta(step, "read_message", {
+                  "message": message_id(users[n - 2]),
+                })
+              }
+              5 => {
+                // The message named a deploy: the entry is recalled at this
+                // step boundary, after the message's text.
                 guard users.last() is Some(last) else { fail("no user message") }
-                assert_true(last.has_prefix("[your counterpart stopped"))
-                assert_true(last.contains("Please stop here."))
-                tool_delta(step, "leave", { "door": "closed", "words": "Goodbye." })
+                assert_true(
+                  last.has_prefix("[recalled memory]\nRecalled automatically:"),
+                )
+                assert_true(last.contains(note))
+                { "content": "Staging first, then." }
               }
               _ => fail("Unexpected model request \{step}: \{all}")
             }
@@ -121,14 +155,6 @@ fn main {
             conn.write("data: \{payload.stringify()}\n\ndata: [DONE]\n\n")
             conn.end_response()
             conn.close()
-            if step == 2 {
-              @async.sleep(1000)
-              send(writer, {
-                "command": "send_now",
-                "content": "Please stop here.",
-                "submission_id": "s2",
-              })
-            }
           },
           max_connections=8,
           allow_failure=false,
@@ -152,7 +178,7 @@ fn main {
       let stderr = group.spawn(() => errors.read_all().text())
       send(writer, {
         "command": "prompt",
-        "content": secret,
+        "content": "We are setting up releases today.",
         "submission_id": "s1",
       })
       let mut waiting_prediction = false
@@ -161,24 +187,22 @@ fn main {
           continue
         }
         let event = @json.parse(line)
-        if has_event(event, "agent_aborted") {
-          // "Send now" stopped the first turn while its script ran.
-          aborted += 1
-        } else if has_event(event, "agent_finished") {
+        if has_event(event, "agent_finished") {
           finished += 1
           // A finished turn starts a prediction; let it complete before the
-          // next command cancels it, so the strict mock never sees a cut
-          // request.
-          waiting_prediction = finished == 1
-          if finished == 2 {
-            writer.close()
-          }
+          // next command or the shutdown cancels it, so the strict mock never
+          // sees a cut request.
+          waiting_prediction = true
         } else if has_event(event, "prediction_result") && waiting_prediction {
           waiting_prediction = false
+          if finished == 2 {
+            writer.close()
+            continue
+          }
           send(writer, {
             "command": "prompt",
-            "content": "Are you still there?",
-            "submission_id": "s3",
+            "content": "Can you deploy the new build?",
+            "submission_id": "s2",
           })
         }
       }
@@ -187,20 +211,14 @@ fn main {
       guard code == 0 else { fail("CLI exit \{code}: \{diagnostics}") }
     })
   })
-  assert_eq(aborted, 1)
-  // The closed door kept the model out of the last turn.
-  assert_eq(requests, 3)
+  assert_eq(requests, 5)
   let session_dir = store_root + "/sessions/" + session_id
-  let log = @fs.read_file(
-    session_dir + "/openseek_session-" + session_id + ".jsonl",
-  ).text()
-  // The person's words are stored whole, for their own transcript.
-  assert_true(log.contains("blue folder"))
-  assert_true(log.contains("Are you still there?"))
-  let journal = @fs.read_file(session_dir + "/luna.jsonl").text()
-  assert_true(journal.contains("\"Left\""))
-  assert_true(journal.contains("Closed"))
+  let memory = @fs.read_file(session_dir + "/regolith.jsonl").text()
+  assert_true(memory.contains("\"Written\""))
+  assert_true(memory.contains("\"ReminderSet\""))
+  assert_true(memory.contains("\"ReminderShown\""))
+  assert_true(memory.contains("\"Recalled\""))
   println(
-    "envelopes: envelope until opened, send now stops a running script and is read directly, a closed door keeps the model out",
+    "memory: an entry and a reminder are kept; the reminder is recalled with the next message, the entry when a read message names its keyword",
   )
 }

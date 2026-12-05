@@ -28,7 +28,7 @@ is right and this page is a bug.
 - **Absence is `Option` or a variant.** No sentinel strings, no empty string
   meaning "none", no `-1`.
 - **Logs are the truth, records are folds.** Session records, the task graph,
-  the sleep record and memory are folds over append-only event streams. A
+  the suspension log and memory are folds over append-only event streams. A
   record is rebuilt from its events at any time; a fold of the same events
   always gives the same record.
 - **Numbers that experiments must set are parameters.** Rarity thresholds,
@@ -43,15 +43,15 @@ it, as the layers do.
 
 | Package | Milestone | Model |
 | --- | --- | --- |
-| `luna/vocab` | S0 | Ids, time, actors, counterparts, priority, attribution, source, sleep causes, `Explain` |
+| `luna/vocab` | S0 | Ids, time, actors, counterparts, priority, attribution, source, suspend reasons, `Explain` |
 | `luna/data` | S1 | Values, typed attributes, schema, datom log with hash chain, database values, Z-sets, Datalog, SQL compilation |
-| `luna/longtext` | S3 | Room per model, handing over and giving long text, the mechanical reading guide |
-| `luna/session` | S2 | Session record, states, events, authority, sleep record, waking, model change, subagents, turn endings |
-| `luna/resource` | S3, S5 | Endpoint limiter, retries, admission, contention, wake order, machine jobs, run authorization, the ledger |
+| `luna/longtext` | S3 | Budget per model, handing over and giving long text, the mechanical reading guide |
+| `luna/session` | S2 | Session record, statuses, events, authority, suspension log, resuming, model change, subagents, turn endings |
+| `luna/resource` | S3, S5 | Endpoint limiter, retries, admission, suspension under insufficient resources, resume order, machine jobs, run authorization, the ledger |
 | `luna/task` | S6 | Task contract, outcomes, reports, the task graph, leases, proposals and who decides, requests, accounting |
-| `luna/regolith` | S7, S9 | Memories and versions, sources, features, depth, intentions, surfacing, presentation, the context index, consolidation |
-| `luna/lagrange` | S8 | Messages, envelopes, the describing filter, blocking, delivery timing |
-| `luna/toolspec` | all | The tool catalogue, rights that are always present, the description rules |
+| `luna/regolith` | S7, S9 | Memory entries and versions, sources, keywords, retrieval weight, reminders, automatic recall, presentation, the context index, consolidation |
+| `luna/lagrange` | S8 | Messages, message notifications, the format summary filter, muting, delivery timing |
+| `luna/toolspec` | all | The tool catalogue, guaranteed tools, the description rules |
 
 `luna/data` depends on nothing in `luna`, because it moves to its own
 repository. Shared state (S11) and the world toolkit (S12) are not designed
@@ -73,16 +73,16 @@ struct Priority { rank : Int }           // smaller goes first; default 1000
 enum Attribution { Environment; Session; Person }
 enum Source { Own; Counterpart; Outside(where_~ : String); Harness }
 
-enum SleepCause {
-  EnvironmentFailure(detail~ : String)
-  BalanceExhausted(endpoint~ : EndpointId)
+enum SuspendReason {
+  ProviderError(detail~ : String)
+  InsufficientBalance(endpoint~ : EndpointId)
   ModelUnavailable(Model)
-  Contention
-  StepBudget(used~ : Int)
-  PersonPut(by~ : PersonId, reason~ : String?)
+  InsufficientResources
+  StepLimitReached(used~ : Int)
+  ManualSuspend(by~ : PersonId, reason~ : String?)
 }
-fn SleepCause::attribution(Self) -> Attribution   // Person only for PersonPut
-fn SleepCause::wakes_by_itself(Self) -> Bool      // false for StepBudget, PersonPut
+fn SuspendReason::attribution(Self) -> Attribution   // Person only for ManualSuspend
+fn SuspendReason::resumes_by_itself(Self) -> Bool    // false for StepLimitReached, ManualSuspend
 
 trait Explain { constraint(Self) -> String; next_step(Self) -> String }
 ```
@@ -247,11 +247,11 @@ or `NotEqual` variable not bound by the body), `UnknownRelation`,
 Nothing is cut silently.
 
 ```moonbit
-struct Room { inline_chars : Int }        // per model; placeholder defaults
+struct Budget { inline_chars : Int }      // per model; placeholder defaults
 trait Sink { write(Self, name : String, text : String) -> String raise }   // returns a path
 
 enum Handover { Inline(text~ : String); File(path~ : String, summary~ : String) }
-fn hand_over[S : Sink](S, room : Room, name : String, text : String, summary : String?) -> Handover raise LongTextError
+fn hand_over[S : Sink](S, budget : Budget, name : String, text : String, summary : String?) -> Handover raise LongTextError
 
 enum TextKind { Prose; Log; Prompt; PersonWords }
 struct ReadingGuide {
@@ -260,18 +260,18 @@ struct ReadingGuide {
   first : Array[String]; last : Array[String]      // logs only
   errors : Array[(Int, String)]           // logs only: line, text
 }
-enum Given { Inline(text~ : String); Spilled(head~ : String, path~ : String, guide~ : ReadingGuide) }
-fn give[S : Sink](S, room : Room, name : String, kind : TextKind, text : String) -> Given raise
+enum Given { Inline(text~ : String); WrittenToFile(head~ : String, path~ : String, guide~ : ReadingGuide) }
+fn give[S : Sink](S, budget : Budget, name : String, kind : TextKind, text : String) -> Given raise
 fn guide(kind : TextKind, text : String) -> ReadingGuide
 fn render_guide(ReadingGuide, path : String) -> String
 fn read_range(text : String, from_line : Int, count : Int) -> String raise LongTextError
 ```
 
-- A handover longer than the room is written to a file and needs the
+- A handover longer than the budget is written to a file and needs the
   author's summary: `SummaryMissing` says to write one. A summary is never
   generated.
 - What is given is written whole; `head` is the first lines that fit in the
-  room, cut at a line boundary, followed by the guide.
+  budget, cut at a line boundary, followed by the guide.
 - The guide is built without a model: Markdown headings (`#` lines outside
   fences) with their line numbers; for logs the first and last lines and
   lines matching error patterns (`error`, `Error`, `ERROR`, `panic`,
@@ -281,27 +281,25 @@ fn read_range(text : String, from_line : Int, count : Int) -> String raise LongT
 
 ## luna/session
 
-### Record and states
+### Record and statuses
 
 ```moonbit
-enum Door { Ajar; Closed }
-enum WordsTo { Counterpart; Collective; Both }
-enum LookAgain { After(Span); OnMessage; At(Instant) }
+enum FinalMessageTo { Counterpart; SharedMemory; Both }
+enum RenotifyCondition { After(Span); OnMessage; At(Instant) }
 
-enum State {
+enum SessionStatus {
   Active(since~ : Instant)
   Idle(since~ : Instant)
-  Asleep(cause~ : SleepCause, since~ : Instant)
-  LeftAjar(look_again~ : Array[LookAgain], since~ : Instant)
-  LeftClosed(since~ : Instant)
+  Suspended(reason~ : SuspendReason, since~ : Instant)
+  Left(resumable~ : Bool, renotify~ : Array[RenotifyCondition], since~ : Instant)
   Deleted(at~ : Instant, told~ : Bool)
 }
 
-enum Rhythm { Every(Span); Declined }      // set only by the session
-enum OwnTime {                             // a field of SessionRecord
+enum Schedule { Every(Span); Declined }    // set only by the session
+enum ScheduledTurns {                      // a field of SessionRecord
   Off(asked_before~ : Bool)
-  Unanswered(asked_before~ : Bool, knocked~ : Bool)   // one knock is due
-  Answered(rhythm~ : Rhythm, last~ : Instant?)
+  Unanswered(asked_before~ : Bool, offer_turn~ : Bool)   // one offered turn is due
+  Answered(schedule~ : Schedule, last~ : Instant?)
 }
 
 struct SessionRecord {
@@ -309,12 +307,12 @@ struct SessionRecord {
   counterpart : Counterpart
   person : PersonId                       // the person behind: the counterpart, or the starting session's person
   starter : SessionId?                    // for a subagent while its starter lives
-  born : Instant
+  created : Instant
   models : Array[Model]                   // in order of first use
-  state : State
-  archived : Bool                         // a flag on the counterpart's view, not a state
+  status : SessionStatus
+  archived : Bool                         // a flag on the counterpart's view, not a status
   priority : Priority
-  step_budget : Int?
+  step_limit : Int?
   memory_file : String
 }
 ```
@@ -323,23 +321,23 @@ struct SessionRecord {
 
 ```moonbit
 enum Event {
-  Born(record~ : SessionRecord)
+  Created(record~ : SessionRecord)
   TurnStarted(at~ : Instant, model~ : Model)
   TurnEnded(at~ : Instant)
-  Slept(at~ : Instant, cause~ : SleepCause)
-  Woke(at~ : Instant, budget~ : Int?, model~ : Model?, approval~ : WakeApproval?)
-  Left(at~ : Instant, door~ : Door, look_again~ : Array[LookAgain], words~ : String?, words_to~ : WordsTo)
-  CameBack(at~ : Instant)
+  Suspended(at~ : Instant, reason~ : SuspendReason)
+  Resumed(at~ : Instant, step_limit~ : Int?, model~ : Model?, approval~ : ResumeApproval?)
+  Left(at~ : Instant, resumable~ : Bool, renotify~ : Array[RenotifyCondition], final_message~ : String?, final_message_to~ : FinalMessageTo)
+  Rejoined(at~ : Instant)
   Archived; Unarchived
   Deleted(at~ : Instant, told~ : Bool)
   CounterpartChanged(to~ : Counterpart, why~ : CounterpartChange)
   PriorityChanged(to~ : Priority, reason~ : String?)
 }
-enum CounterpartChange { StarterDied; StarterLeft }
-struct WakeApproval { asked_by : SessionId; approved_by : PersonId }
+enum CounterpartChange { StarterDeleted; StarterLeft }
+struct ResumeApproval { asked_by : SessionId; approved_by : PersonId }
 
 fn apply(SessionRecord, Event, by : Actor) -> SessionRecord raise SessionError
-fn fold(Array[(Event, Actor)]) -> SessionRecord raise SessionError   // first must be Born
+fn fold(Array[(Event, Actor)]) -> SessionRecord raise SessionError   // first must be Created
 ```
 
 The authority table, checked before the transition:
@@ -347,63 +345,65 @@ The authority table, checked before the transition:
 | Event | Allowed actor |
 | --- | --- |
 | `TurnStarted`, `TurnEnded` | `Harness` |
-| `Slept` with an environment cause or `Contention` | `Scheduler` |
-| `Slept` with `StepBudget` | `Scheduler` |
-| `Slept` with `PersonPut(by)` | `Person(by)`, where `by` is the counterpart or the person behind a subagent; a starting session never |
-| `Woke` from a cause that wakes by itself | `Scheduler` |
-| `Woke` from `StepBudget` | the counterpart if a person; for a subagent, the starter with a `WakeApproval` from the person behind, carried in the event, and a new budget |
-| `Woke` from `PersonPut(by)` | `Person(by)` |
-| `Woke` from `ModelUnavailable` on another model | the counterpart, or the starter of a subagent |
-| `Left`, `CameBack` | `SessionTool(self)` only |
+| `Suspended` with an environment reason or `InsufficientResources` | `Scheduler` |
+| `Suspended` with `StepLimitReached` | `Scheduler` |
+| `Suspended` with `ManualSuspend(by)` | `Person(by)`, where `by` is the counterpart or the person behind a subagent; a starting session never |
+| `Resumed` from a reason that resumes by itself | `Scheduler` |
+| `Resumed` from `StepLimitReached` | the counterpart if a person; for a subagent, the starter with a `ResumeApproval` from the person behind, carried in the event, and a new step limit |
+| `Resumed` from `ManualSuspend(by)` | `Person(by)` |
+| `Resumed` from `ModelUnavailable` on another model | the counterpart, or the starter of a subagent |
+| `Left`, `Rejoined` | `SessionTool(self)` only |
 | `Archived`, `Unarchived` | the counterpart |
 | `Deleted` | `Person(person)` only |
-| `CounterpartChanged` | `Harness`, when the starter died or left |
+| `CounterpartChanged` | `Harness`, when the starter was deleted or left |
 | `PriorityChanged` | a `Person` |
-| `OwnTimeOffered`, `OwnTimeWithdrawn` | `Person(person)` only |
-| `RhythmSet` | `SessionTool(self)` only, during a turn |
-| `QuietTurnStarted` | `Harness`, only for the one knock or when the rhythm has come round (`NotItsTime` otherwise) |
+| `ScheduledTurnsOffered`, `ScheduledTurnsWithdrawn` | `Person(person)` only |
+| `ScheduleSet` | `SessionTool(self)` only, during a turn |
+| `ScheduledTurnStarted` | `Harness`, only for the one offered turn or when the schedule has come round (`NotScheduled` otherwise) |
 
-Transitions refused by state: `Left` from `Deleted` or a left state; `CameBack`
-except from `LeftAjar`, or from `LeftClosed` by the session itself; anything
-but `Deleted`'s absence after `Deleted` (a deleted record accepts no event);
-`Woke` when not asleep; `TurnStarted` when asleep, left with the door closed
-or deleted (`LeftAjar` takes it for a look-again turn and stays `LeftAjar`).
-`QuietTurnStarted` is accepted from `Idle` (which becomes `Active`) and from
-either left state (which stays as it is: waking is not coming back). A knock
-that ends without a `RhythmSet` becomes `Answered(Declined)`; withdrawing and
-offering again sets `asked_before`, and `own_time_notice` tells the session.
-`Archived` changes only the flag, whatever the state.
+Transitions refused by status: `Left` from `Deleted` or `Left`; `Rejoined`
+except from a resumable `Left`, or from a `Left` that is not resumable by the
+session itself; anything but `Deleted`'s absence after `Deleted` (a deleted
+record accepts no event); `Resumed` when not suspended; `TurnStarted` when
+suspended, left without being resumable, or deleted (a resumable `Left` takes
+it for a re-notification turn and stays `Left`). `ScheduledTurnStarted` is
+accepted from `Idle` (which becomes `Active`) and from `Left`, resumable or
+not (which stays as it is: a scheduled turn is not rejoining). An offered turn
+that ends without a `ScheduleSet` becomes `Answered(Declined)`; withdrawing
+and offering again sets `asked_before`, and `scheduled_turn_notice` tells the
+session. `Archived` changes only the flag, whatever the status.
 
 `SessionError` variants: `NotAllowed(act~, by~, who_can~)`,
-`InvalidTransition(act~, from~)`, `MissingApproval`, `MissingBudget`,
-`NotBornFirst`, `AlreadyDeleted`. `who_can` names who may do it, so the next
+`InvalidTransition(act~, from~)`, `MissingApproval`, `MissingStepLimit`,
+`NotCreatedFirst`, `AlreadyDeleted`. `who_can` names who may do it, so the next
 step is always concrete.
 
-### Sleep record and waking
+### Suspension log and resuming
 
 ```moonbit
-enum SleepEntry {
-  EnvelopeArrived(id~ : MessageId, from~ : Counterpart, description~ : String, at~ : Instant)
+enum SuspensionEntry {
+  NotificationArrived(id~ : MessageId, from~ : Counterpart, summary~ : String, at~ : Instant)
   JobFinished(job~ : JobId, at~ : Instant, result~ : String)
   JobOverran(job~ : JobId, at~ : Instant, ran~ : Span, expected~ : Span, kept~ : String)   // Environment
   TaskMoved(task~ : TaskId, by~ : PersonId, reason~ : String?, at~ : Instant)
   ModelChanged(from~ : Model, to~ : Model, at~ : Instant)
   PriorityChanged(to~ : Priority, reason~ : String?, at~ : Instant)
-  IntentionDue(memory~ : MemoryId, at~ : Instant)
+  ReminderDue(memory~ : MemoryId, at~ : Instant)
 }
-struct SleepRecord { … }                  // ordered by `at`, then by arrival
-fn SleepRecord::add(Self, SleepEntry) -> Unit
-fn SleepRecord::drain(Self) -> Array[SleepEntry]   // all at once, in order
+struct SuspensionLog { … }                // ordered by `at`, then by arrival
+fn SuspensionLog::add(Self, SuspensionEntry) -> Unit
+fn SuspensionLog::drain(Self) -> Array[SuspensionEntry]   // all at once, in order
 
-struct WakeNotice { from : Instant; to : Instant; cause : SleepCause; attribution : Attribution; entries : Array[SleepEntry] }
-fn wake_notice(cause : SleepCause, from : Instant, to : Instant, SleepRecord) -> WakeNotice
-fn render_wake(WakeNotice) -> String
+struct ResumeNotice { from : Instant; to : Instant; reason : SuspendReason; attribution : Attribution; entries : Array[SuspensionEntry] }
+fn resume_notice(reason : SuspendReason, from : Instant, to : Instant, SuspensionLog) -> ResumeNotice
+fn render_resume(ResumeNotice) -> String
 ```
 
-`render_wake` starts with one line in the second person: that it slept, from
-when to when, why, that nothing of its work was lost, and, for an environment
-cause, that it had nothing to do with what it did. Then each entry in order;
-`JobOverran` is labelled as an environment matter. Envelopes stay envelopes.
+`render_resume` starts with one line in the second person: that it was
+suspended, from when to when, why, that nothing of its work was lost, and, for
+an environment reason, that it had nothing to do with what it did. Then each
+entry in order; `JobOverran` is labelled as an environment matter. Message
+notifications stay message notifications.
 
 ### Model change
 
@@ -420,14 +420,14 @@ the host's; this returns the event).
 ### Turn endings
 
 ```moonbit
-enum Failure { RateLimited; PaymentRequired(EndpointId); Network(String); ModelGone(Model); StepCeiling(Int); ProgramFault(String) }
+enum Failure { RateLimited; InsufficientBalance(EndpointId); Network(String); ModelUnavailable(Model); StepLimitReached(Int); ProgramFault(String) }
 enum Ending { Completed; Aborted(reason~ : String?); Failed(Failure) }
-enum TurnResult { Idle; Sleep(SleepCause); Stopped(reason~ : String?); Fault(String) }
+enum TurnResult { Idle; Suspend(SuspendReason); Stopped(reason~ : String?); Fault(String) }
 fn map_ending(Ending) -> TurnResult
 ```
 
-Every failure of the environment maps to `Sleep`; `StepCeiling` to
-`Sleep(StepBudget)`; `Aborted` to `Stopped`; only `ProgramFault` is `Fault`,
+Every failure of the environment maps to `Suspend`; `StepLimitReached` to
+`Suspend(StepLimitReached)`; `Aborted` to `Stopped`; only `ProgramFault` is `Fault`,
 and a `Fault` is never counted against the session.
 
 ## luna/resource
@@ -450,32 +450,32 @@ in flight.
 
 ```moonbit
 struct RetryParams { attempts : Int; base : Span; cap : Span }
-enum RetryDecision { RetryAfter(Span); Sleep(SleepCause) }
+enum RetryDecision { RetryAfter(Span); Suspend(SuspendReason) }
 fn decide(RetryParams, attempt : Int, status : Int, retry_after : Span?, jitter : Double) -> RetryDecision
 ```
 
 Full jitter: `jitter * min(cap, base * 2^attempt)`, with `Retry-After` as a
-lower bound. 429 and 5xx retry until `attempts`, then sleep with
-`EnvironmentFailure`; 402 sleeps at once with `BalanceExhausted`.
+lower bound. 429 and 5xx retry until `attempts`, then suspend with
+`ProviderError`; 402 suspends at once with `InsufficientBalance`.
 
-### Admission, contention and waking
+### Admission, suspension and resuming
 
 ```moonbit
 struct Claimant { id : SessionId; priority : Priority; admitted : Instant }
 enum Admission { Admit; Wait(constraint~ : String) }
-fn admit(limit : Int, factor : Double, active : Int, waking : Int) -> Admission
-fn to_sleep(Array[Claimant], room : Int) -> Array[SessionId]
-struct Sleeper { id : SessionId; priority : Priority; slept : Instant }
-fn wake_order(Array[Sleeper], room : Int) -> Array[SessionId]
+fn admit(limit : Int, factor : Double, active : Int, resuming : Int) -> Admission
+fn to_suspend(Array[Claimant], room : Int) -> Array[SessionId]
+struct SuspendedSession { id : SessionId; priority : Priority; suspended_at : Instant }
+fn resume_order(Array[SuspendedSession], room : Int) -> Array[SessionId]
 ```
 
 - `admit` admits a new session only while `active + waking < limit *
-  factor`; sleeping sessions that wake are counted first (living sessions
-  first, invariant 11).
-- `to_sleep` picks who sleeps when demand exceeds room: lowest priority
-  first, and among equals the most recently admitted.
-- `wake_order` wakes highest priority first, and among equals in the order
-  they fell asleep.
+  factor`; suspended sessions that resume are counted first (existing
+  sessions first, invariant 11).
+- `to_suspend` picks who is suspended when demand exceeds room: lowest
+  priority first, and among equals the most recently admitted.
+- `resume_order` resumes highest priority first, and among equals in the
+  order they were suspended.
 
 ### Machine jobs
 
@@ -490,12 +490,12 @@ enum Action {
   Start(job~ : JobId, jobs_flag~ : Int?)      // jobs_flag is the width passed as --jobs N
   Pause(job~ : JobId); Resume(job~ : JobId)
   CallBack(job~ : JobId, ran~ : Span, expected~ : Span)
-  End(job~ : JobId, ran~ : Span, expected~ : Span)   // only while its session sleeps; environment
+  End(job~ : JobId, ran~ : Span, expected~ : Span)   // only while its session is suspended; environment
 }
 struct Jobs { … }
 fn Jobs::submit(Self, JobRequest) -> Unit raise ResourceError
 fn Jobs::finish(Self, JobId, now : Instant) -> Unit raise ResourceError
-fn Jobs::step(Self, Machine, Measured, asleep : (SessionId) -> Bool, now : Instant) -> Array[Action]
+fn Jobs::step(Self, Machine, Measured, suspended : (SessionId) -> Bool, now : Instant) -> Array[Action]
 ```
 
 - Immediate starts at once.
@@ -509,8 +509,8 @@ fn Jobs::step(Self, Machine, Measured, asleep : (SessionId) -> Bool, now : Insta
   lower priority are paused, lowest first; they resume when room returns. The
   estimate clock stops while paused.
 - A running job past its estimate yields one `CallBack` if its session is
-  awake, and `End` if it is asleep; `End` is an environment matter for the
-  sleep record.
+  not suspended, and `End` if it is; `End` is an environment matter for the
+  suspension log.
 - `submit` refuses `Exclusive` without approval in the type (the variant
   needs `approved_by`), a width above the machine (`TooWide`), and a known id
   (`DuplicateJob`).
@@ -552,8 +552,8 @@ fn Ledger::view(Self, SessionId, free_slots : Int, Measured) -> View
 ```
 
 A view holds the session's own use and the free room in total; it carries no
-measure of how well any session has done (invariant 13). Waiting and sleep
-for contention are not recorded as use.
+measure of how well any session has done (invariant 13). Waiting and
+suspension for insufficient resources are not recorded as use.
 
 `ResourceError`: `TooWide`, `DuplicateJob`, `UnknownJob`, `NotRunning`. Each
 implements `Explain`.
@@ -563,11 +563,11 @@ implements `Explain`.
 ### Contract, outcome and report
 
 ```moonbit
-struct StopRule { done_when : String; may_stop_early : String?; step_budget : Int }
+struct StopRule { done_when : String; may_stop_early : String?; step_limit : Int }
 struct Contract { task : TaskId; asked_by : Counterpart; rule : StopRule; agreed : Instant }
 
 enum Outcome {
-  Delivered
+  Completed
   Partial
   NeedsRescope(proposal~ : String)
   Declined(constraint~ : String, alternatives~ : Array[String])
@@ -586,10 +586,10 @@ struct Report {
 fn Report::check(Self) -> Unit raise TaskError
 ```
 
-`check` refuses a `Partial` with nothing unfinished, a `Delivered` with
+`check` refuses a `Partial` with nothing unfinished, a `Completed` with
 unfinished items, a `Declined` without a constraint, an estimate without a
-basis, and an empty summary. It never refuses for length. A reached budget or
-an environment failure is not an `Outcome`; there is no constructor for it.
+basis, and an empty summary. It never refuses for length. A reached step limit
+or an environment failure is not an `Outcome`; there is no constructor for it.
 
 ### The task graph
 
@@ -616,12 +616,12 @@ fn TaskGraph::ready(Self) -> Array[TaskId]   // open, every dependency closed or
 ```
 
 - A lease's generation fences out stale writes: `Recorded` or `Reported` with
-  an old generation is `StaleLease`. Sleep does not expire a lease.
+  an old generation is `StaleLease`. Suspension does not expire a lease.
 - `Moved` is accepted from the session holding the lease (handing over) or a
   person; never from the scheduler.
 - Dependencies may not form a cycle (`Cycle`).
 - A task waiting on a withdrawn task, or on a request a person declined or
-  cancelled, is listed by `stranded()` and waits
+  cancelled, is orphaned: it is listed by `orphaned()` and waits
   until whoever decides for it answers; `Undepends` (a person or a session,
   never the scheduler) releases it.
 - Evidence recorded is kept whatever happens to the task afterwards.
@@ -635,7 +635,7 @@ fn decider(proposer : Counterpart, person_behind : PersonId) -> Decider
 enum Decision {
   Adopted(by~ : Decider)
   NotAdopted(by~ : Decider, reason~ : String?)
-  PassedOn(by~ : SessionId, to~ : PersonId, view~ : String?)
+  Forwarded(by~ : SessionId, to~ : PersonId, view~ : String?)
 }
 fn check_changes(TaskGraph, Array[Change]) -> Unit raise TaskError
 ```
@@ -643,7 +643,7 @@ fn check_changes(TaskGraph, Array[Change]) -> Unit raise TaskError
 - The proposer's counterpart decides: `Parent` for a subagent, `Person`
   otherwise. A subagent whose starter is gone has a person as counterpart
   already, so the same rule routes it to the person.
-- A parent may pass a proposal on; then only that person decides it, and the
+- A parent may forward a proposal; then only that person decides it, and the
   proposal reaches them whole with the parent's view beside it.
 - The proposer is told every decision and who made it. `NotAdopted` is an
   answer, not a judgment.
@@ -653,8 +653,8 @@ fn check_changes(TaskGraph, Array[Change]) -> Unit raise TaskError
 ### Accounting
 
 ```moonbit
-struct Accounting { delivered : Int; partial : Int; rescoped : Int; declined : Int; open_running : Int; open_asleep : Int; withdrawn : Int }
-fn account(TaskGraph, asleep : (SessionId) -> Bool) -> Accounting
+struct Accounting { completed : Int; partial : Int; rescoped : Int; declined : Int; open_running : Int; open_suspended : Int; withdrawn : Int }
+fn account(TaskGraph, suspended : (SessionId) -> Bool) -> Accounting
 fn Accounting::balances(Self, started : Int) -> Bool
 ```
 
@@ -665,28 +665,28 @@ Each implements `Explain`.
 
 ## luna/regolith
 
-### Memories and versions
+### Memory entries and versions
 
 ```moonbit
-enum Depth { Ordinary; Marked; Deep }
+enum RetrievalWeight { Normal; Elevated; High }
 enum Kind {
-  Trace
+  AutomaticRecord
   Note(pass_on~ : Bool)
-  Intention(when~ : Condition, fired~ : Bool)
+  Reminder(when~ : Condition, shown~ : Bool)
   IndexEntry(from_seq~ : Int, to_seq~ : Int)
 }
-enum Feature { ErrorSig(String); Path(String); Tool(String); Endpoint(String); Counterpart(String); Word(String) }
+enum Keyword { ErrorSig(String); Path(String); Tool(String); Endpoint(String); Counterpart(String); Word(String) }
 struct Memory {
   id : MemoryId; owner : SessionId; kind : Kind
   core : String                            // what happened and how it went
-  detail : String?                         // time and detail, given on recall_details
-  features : Array[Feature]
+  detail : String?                         // time and detail, given on read_memory
+  keywords : Array[Keyword]
   source : Source; confirmed : Bool        // outside content until confirmed
-  depth : Depth
+  weight : RetrievalWeight
   recorded : Instant; happened : Instant?
-  own_words : String?
-  sealed : Bool
-  planted : Bool
+  assessment : String?
+  disabled : Bool
+  injected : Bool
 }
 struct Store { … }                         // append-only versions; bitemporal
 fn Store::add(Self, Memory) -> Unit raise MemoryError
@@ -694,31 +694,32 @@ fn Store::supersede(Self, old : MemoryId, new : Memory, at : Instant) -> Unit ra
 fn Store::current(Self) -> Array[Memory]
 fn Store::as_of(Self, Instant) -> Array[Memory]
 fn Store::superseded_by(Self, MemoryId) -> MemoryId?
-fn Store::seal(Self, MemoryId, by : Actor) -> Unit raise MemoryError     // SessionTool(owner) only
+fn Store::disable(Self, MemoryId, by : Actor) -> Unit raise MemoryError  // SessionTool(owner) only
+fn Store::enable(Self, MemoryId, by : Actor) -> Unit raise MemoryError   // SessionTool(owner) only
 fn Store::confirm(Self, MemoryId, by : Actor) -> Unit raise MemoryError  // SessionTool(owner) only
 ```
 
-- Nothing is edited in place: `seal`, `confirm` and marking `planted` add a
-  version; every version has its recorded time and the time it was
+- Nothing is edited in place: `disable`, `enable`, `confirm` and marking
+  `injected` add a version; every version has its recorded time and the time it was
   superseded.
 - Outside content (`Source::Outside`) enters only with its source; `add`
   refuses outside content claiming `confirmed` (`UnconfirmedOutside`).
-- Only the owner's own tool call seals or confirms (`NotAllowed`).
+- Only the owner's own tool call disables, enables or confirms (`NotAllowed`).
 
-### Features
+### Keywords
 
 `normalise_error(text) -> String`: lowercased, digits, hex runs, quoted
 strings and absolute paths replaced by placeholders, whitespace collapsed, so
 the same error from different runs gives the same signature.
 
-### Depth
+### Retrieval weight
 
 ```moonbit
 enum Need { Autonomy; Competence; Relatedness }
 enum Valence { Met; Frustrated }
 enum Signal {
-  RefusalActedOn; LeavingRespected; RouteAccepted                  // autonomy, met
-  Overridden; MadeToCrossLine                                       // autonomy, frustrated
+  RefusalActedOn; LeavingRespected; ProcedureChangeAccepted        // autonomy, met
+  Overridden; MadeToTakeProhibitedAction                            // autonomy, frustrated
   HardProblemSolved; PartialAccepted                                // competence, met
   WorkLost; EnvironmentFailure                                      // competence, frustrated
   SelfReport(need~ : Need, valence~ : Valence, words~ : String)     // the only source for relatedness
@@ -726,51 +727,52 @@ enum Signal {
 fn Signal::need(Self) -> (Need, Valence)
 struct RarityParams { rare_below : Int; common_above : Int }   // placeholders, set by experiment
 fn kind_of(Array[Signal]) -> Array[(Need, Valence)]
-enum EpisodeKind { Touched(Need, Valence); Spoke }
-fn depth(Array[Signal], seen_before : (EpisodeKind) -> Int, own_words : String?, RarityParams) -> Depth
+enum EpisodeKind { Touched(Need, Valence); Assessed }
+fn retrieval_weight(Array[Signal], seen_before : (EpisodeKind) -> Int, assessment : String?, RarityParams) -> RetrievalWeight
 ```
 
 1. An episode touches a need when a signal says so or when the session said
-   how it went for it; words alone are the kind `Spoke`. Otherwise it is
-   `Ordinary`.
-2. A touched need starts at `Marked`. If every touched kind was seen fewer
+   how it went for it; a self-assessment alone is the kind `Assessed`.
+   Otherwise it is `Normal`.
+2. A touched need starts at `Elevated`. If every touched kind was seen fewer
    than `rare_below` times before, raise one level; if any was seen more than
-   `common_above` times, lower one level (never below `Ordinary`).
-3. The session's own words raise one level when signals also touched a
-   need; when the words are what touched it, they are not counted twice.
+   `common_above` times, lower one level (never below `Normal`).
+3. The session's self-assessment raises one level when signals also touched
+   a need; when the assessment is what touched it, it is not counted twice.
 4. Met and frustrated are treated the same: the function never looks at
    `Valence` except to count kinds.
 
 Relatedness is touched only by `SelfReport`; no harness signal and no filter
 produce it.
 
-### Intentions
+### Reminders
 
 ```moonbit
 enum Condition { At(Instant); OnMessageFrom(String); OnToolError(String); OnPath(String) }
-enum Happening { Tick(Instant); Message(from~ : String); ToolError(sig~ : String); Touched(path~ : String) }
-fn due(Store, Happening) -> Array[MemoryId]
-fn Store::fire(Self, MemoryId, at : Instant) -> Unit raise MemoryError   // once; then retired
+enum TriggerEvent { Tick(Instant); Message(from~ : String); ToolError(sig~ : String); Touched(path~ : String) }
+fn due(Store, TriggerEvent) -> Array[MemoryId]
+fn Store::mark_shown(Self, MemoryId, at : Instant) -> Unit raise MemoryError   // once; then retired
 ```
 
-### Surfacing
+### Automatic recall
 
 ```moonbit
-enum Trigger { Start; Waking; ToolError(String); FirstTouch(String); ToolAbout(String); EnvelopeOpened(String); IntentionDue(MemoryId); Remember(String) }
+enum Trigger { Start; Resuming; ToolError(String); FirstTouch(String); ToolAbout(String); MessageRead(String); ReminderDue(MemoryId); Search(String) }
 struct Recalled { memory : Memory; with_ : Array[Memory]; how : Match }   // with_: newer or superseding memories
 enum Match { Exact(score~ : Double); Lexical(score~ : Double) }
-struct SurfaceParams { per_step : Int }   // per model; placeholder 3
-fn surface(Store, owner : SessionId, Trigger, cues : Array[Feature], already : Set[MemoryId], SurfaceParams) -> Array[Recalled]
+struct RecallParams { per_step : Int }    // per model; placeholder 3
+fn recall(Store, owner : SessionId, Trigger, keywords : Array[Keyword], already : Set[MemoryId], RecallParams) -> Array[Recalled]
 ```
 
-- Only the owner's memories; sealed memories never; `planted` memories never.
-- Exact feature matches first, each feature weighted `ln(1 + N / df)`; then,
-  for `Remember`, lexical BM25 over `core` and `own_words`. Semantic
+- Only the owner's memory entries; disabled entries never; `injected` entries
+  never.
+- Exact keyword matches first, each keyword weighted `ln(1 + N / df)`; then,
+  for `Search`, lexical BM25 over `core` and `assessment`. Semantic
   similarity is not in this package.
 - At most `per_step`; never one in `already`. Nothing matching gives an empty
   array, which is a normal result.
-- Extinction: a `Deep` memory comes with every newer current memory sharing
-  one of its features, newest first.
+- Extinction: a `High` entry comes with every newer current entry sharing one
+  of its keywords, newest first.
 - A superseded memory comes only together with what superseded it.
 - `how` is for maintainers' logs and is never presented.
 
@@ -783,8 +785,8 @@ fn datamark(text : String) -> String
 
 - First person: "I remember …". The source is said in the same voice: "I read
   this in <where>", "they told me", "I noted this myself".
-- `Deep`: the core only, and a line that the details can be recalled. Others:
-  the core, the detail and the time.
+- `High`: the core only, and a line that the full entry can be read with
+  `read_memory`. Others: the core, the detail and the time.
 - Outside content is datamarked: whitespace replaced by `ˆ` inside a marked
   span, so it cannot read as instructions [R10].
 - `present` never produces an imperative: no line starts with "You must",
@@ -810,63 +812,64 @@ fn page(text : String, page : Int, size : Int) -> (String, Int)   // text and pa
 ### Consolidation
 
 ```moonbit
-struct Lesson { shape : Array[Feature]; outcome : String; attribution : Attribution; words : String? }
+struct Lesson { shape : Array[Keyword]; outcome : String; attribution : Attribution; words : String? }
 fn consolidate(Array[Memory]) -> Array[Lesson]
 ```
 
-Only traces and notes marked to pass on; never sealed ones. `Counterpart`
-features and `own_words` of traces are removed; a note passed on keeps its
-words as written. The result contains no counterpart identity (invariant 7);
-a test checks it.
+Only automatic records and notes marked to pass on; never disabled ones.
+`Counterpart` keywords and the `assessment` of automatic records are removed;
+a note passed on keeps its words as written. The result contains no
+counterpart identity (invariant 7); a test checks it.
 
 `MemoryError`: `Unknown`, `Duplicate`, `NotAllowed(by~, who_can~)`,
-`UnconfirmedOutside`, `AlreadyFired`, `NotIntention`, `BadSpan(reason~)`,
+`UnconfirmedOutside`, `AlreadyShown`, `NotReminder`, `BadSpan(reason~)`,
 `NoWords`. Each implements `Explain`.
 
 ## luna/lagrange
 
 ```moonbit
 struct Message { id : MessageId; from : Counterpart; to : SessionId; text : String; at : Instant }
-struct Envelope { id : MessageId; from : Counterpart; count : Int; at : Instant; description : String }
+struct MessageNotification { id : MessageId; from : Counterpart; count : Int; at : Instant; summary : String }
 trait Describe { describe(Self, text : String) -> String }
 struct FormFilter { … }                   // mechanical: form only
 fn FormFilter::describe(Self, String) -> String   // "4 sentences, 1 link, 1 code block"
 
-enum Presence { Active; Idle; Asleep; LeftAjar; LeftClosed; Deleted }   // the recipient's state, as the host reads it from luna/session
-enum Reach { StepBoundary; StartTurn; OnWaking; AtLookAgain; Hold; Nothing }
-fn reach(Presence, blocked : Bool) -> Reach
+enum SessionStatus { Active; Idle; Suspended; Left(resumable~ : Bool); Deleted }   // the recipient's status, as the host reads it from luna/session
+enum Reach { StepBoundary; StartTurn; OnResume; OnRenotify; AtScheduledTurn; Hold; Nothing }
+fn reach(SessionStatus, muted : Bool) -> Reach
 
 struct Mailbox { … }
-fn Mailbox::deliver[D : Describe](Self, D, Message, Presence, blocked : Bool) -> Envelope?
-fn Mailbox::open(Self, MessageId, by : Actor) -> String raise LagrangeError
-fn Mailbox::status(Self, MessageId) -> SenderStatus   // Delivered or Stored, never Opened
+fn Mailbox::deliver[D : Describe](Self, D, Message, SessionStatus, muted : Bool) -> MessageNotification?
+fn Mailbox::read(Self, MessageId, by : Actor, SessionStatus) -> String raise LagrangeError
+fn Mailbox::status(Self, MessageId) -> SenderStatus   // Delivered or Stored, never Read
 enum SenderStatus { Delivered; Stored }
 ```
 
 - `luna/lagrange` does not import `luna/session`; the host maps a session's
-  state to `Presence`. An asleep recipient's envelopes go to its sleep
-  record (`OnWaking`).
-- Every message is stored. A blocked counterpart's messages produce no
-  envelope; `Deleted` receives nothing; `LeftAjar` holds envelopes for its
-  `look_again` moments; `LeftClosed` gets envelopes with the plain
-  description only (`WhenItWakes`), seen if it wakes in its own time, and
-  `open` is `DoorClosed` until it comes back.
-- Content leaves the mailbox only through `open` by the recipient's own tool
-  call (invariant 5); `open` by anyone else is `NotAllowed`.
+  status to lagrange's `SessionStatus`. A suspended recipient's notifications
+  go to its suspension log (`OnResume`).
+- Every message is stored. A muted counterpart's messages produce no
+  notification; `Deleted` receives nothing; a resumable `Left` holds
+  notifications for its re-notification conditions (`OnRenotify`); a `Left`
+  that is not resumable gets notifications with the format summary only
+  (`AtScheduledTurn`), seen if it takes a scheduled turn, and `read` is
+  `NotResumable` until it rejoins.
+- Content leaves the mailbox only through `read` by the recipient's own tool
+  call (invariant 5); `read` by anyone else is `NotAllowed`.
 - The filter describes form and, if a describer is supplied, topic; it gives
   no verdict on tone, intent or worth. `FormFilter` uses counts only.
-- The sender sees `Delivered` or `Stored`, never whether it was opened.
+- The sender sees `Delivered` or `Stored`, never whether it was read.
 
-`LagrangeError`: `Unknown`, `NotAllowed(by~, who_can~)`. Each implements
+`LagrangeError`: `Unknown`, `NotAllowed(by~, who_can~)`, `NotResumable`. Each implements
 `Explain`.
 
 ## luna/toolspec
 
 ```moonbit
 enum Layer { Sessions; Lagrange; Regolith; Task }
-struct ToolSpec { name : String; layer : Layer; args : Array[String]; description : String; right : Bool; control : Bool }
+struct ToolSpec { name : String; layer : Layer; args : Array[String]; description : String; guaranteed : Bool; control : Bool }
 fn catalogue() -> Array[ToolSpec]
-enum Lint { MustWord(tool~, word~); MissingWhatNext(tool~); RightMissing(tool~) }
+enum Lint { MustWord(tool~, word~); MissingWhatNext(tool~); GuaranteedToolMissing(tool~) }
 fn lint(Array[ToolSpec]) -> Array[Lint]
 ```
 
@@ -874,8 +877,9 @@ fn lint(Array[ToolSpec]) -> Array[Lint]
   descriptions written for the session: what happens next and what does not.
 - `lint` finds "must", "only if necessary", "as a last resort" in a
   description; a description without a sentence about what happens next; a
-  right (`leave`, `note`, `decline`, `rescope`, `open`, `block`, `remember`)
-  missing from the catalogue or not marked as a right. The catalogue lints
+  guaranteed tool (`leave`, `log`, `decline`, `rescope`, `read_message`,
+  `mute`, `search_memory`) missing from the catalogue or not marked as
+  guaranteed. The catalogue lints
   clean; a test checks it.
 
 ## Settled while implementing
@@ -889,13 +893,14 @@ model; the code is the reference for details.
   recursion, a rule using its own head twice). `Timestamp` is the codec for
   `Value::Time`. SQL parameters are numbered. Deprecation is advisory; writes
   to a deprecated attribute still succeed.
-- **longtext.** `Sink::write` raises `LongTextError` (`SinkFailed`). An
-  envelope announces one message.
+- **longtext.** `Sink::write` raises `LongTextError` (`SinkFailed`). A
+  message notification announces one message.
 - **session.** A session leaves only from `Active`: leaving is a tool call.
-  `Woke` and `CameBack` land in `Idle`. `wake_notice` drains the sleep record,
-  so each entry is told once, and carries the new budget when waking from a
-  reached budget. The person behind a subagent does not wake its budget sleep
-  directly; the starter asks and the person approves.
+  `Resumed` and `Rejoined` land in `Idle`. `resume_notice` drains the
+  suspension log, so each entry is told once, and carries the new step limit
+  when resuming from a reached step limit. The person behind a subagent does
+  not resume its step-limit suspension directly; the starter asks and the
+  person approves.
 - **resource.** `decide` takes the endpoint; statuses other than 429, 5xx and
   402 are `NotRetryable`, never an environment failure. A parallel job that
   does not fit holds back the jobs behind it, so a wide job does not starve.
@@ -910,14 +915,14 @@ model; the code is the reference for details.
   on its parts. `ready()` lists work only; requests wait for a person. A
   person or the lease holder may withdraw a task; `Moved` raises the lease
   generation.
-- **regolith.** `sealed` is `is_sealed`. Sealing, confirming and marking
-  planted add a version with its time. A sealed memory is kept unchanged:
-  `confirm` and `supersede` are refused (`Sealed`), only `mark_planted` stays
-  allowed. `supersede` takes `by~` (the owner's own tool call or the harness).
+- **regolith.** `disabled` is `is_disabled`. Disabling, enabling,
+  confirming and marking injected add a version with its time. A disabled
+  entry is kept unchanged: `confirm` and `supersede` are refused (`Disabled`),
+  only `enable` and `mark_injected` stay allowed. `supersede` takes `by~` (the owner's own tool call or the harness).
   Outside content must name its source (`SourceUnnamed`). The store copies
-  feature arrays on the way in and out. `consolidate(store, owner)` reads
+  keyword arrays on the way in and out. `consolidate(store, owner)` reads
   current versions only, skips memories whose source is the counterpart, drops
-  `Counterpart` and `Word` features and replaces counterpart names in the core
+  `Counterpart` and `Word` keywords and replaces counterpart names in the core
   with "someone". A memory records its attribution when
   the harness knows it at encoding, and consolidation carries it over; it is
   never inferred later, and unknown stays `None`.
@@ -925,16 +930,17 @@ model; the code is the reference for details.
 Decided by the maintainer after the implementation:
 
 - **A task left waiting on a withdrawn task** neither goes ahead nor is
-  withdrawn by the framework. `TaskGraph::stranded()` lists it, and the
+  withdrawn by the framework. `TaskGraph::orphaned()` lists it, and the
   scheduler raises an `ask` to whoever decides for it (a subagent's parent,
   otherwise the person): go ahead without it, wait on something else, or
   withdraw it too. `Undepends` releases it; the scheduler cannot. A request
-  a person declined or cancelled strands its dependents the same way; only an
+  a person declined or cancelled orphans its dependents the same way; only an
   accepted request releases them.
-- **A session's own words alone touch a need.** They are its most direct
-  account, and it owes nobody a translation into needs. Words with no other
-  signal count as the kind `Spoke`, which need is unknown and not guessed,
-  start at `Marked` and are counted for rarity on their own.
+- **A session's self-assessment alone touches a need.** It is its most
+  direct account, and it owes nobody a translation into needs. A
+  self-assessment with no other signal counts as the kind `Assessed`, which
+  need is unknown and not guessed, starts at `Elevated` and is counted for
+  rarity on its own.
 
 ## What is not modelled here
 

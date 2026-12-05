@@ -126,35 +126,35 @@ test "a release without a response leaves the limit and streak alone" {
 }
 
 ///|
-test "lower priority sleeps first and the most recently admitted among equals" {
+test "lower priority is suspended first and the most recently admitted among equals" {
   let claimants : Array[@resource.Claimant] = [
     { id: sid("a"), priority: prio(1), admitted: at(10L), },
     { id: sid("b"), priority: prio(5), admitted: at(20L), },
     { id: sid("c"), priority: prio(5), admitted: at(30L), },
     { id: sid("d"), priority: prio(1), admitted: at(40L), },
   ]
-  assert_eq(@resource.to_sleep(claimants, 4), [])
-  assert_eq(@resource.to_sleep(claimants, 3), [sid("c")])
-  assert_eq(@resource.to_sleep(claimants, 2), [sid("c"), sid("b")])
-  assert_eq(@resource.to_sleep(claimants, 1), [sid("c"), sid("b"), sid("d")])
+  assert_eq(@resource.to_suspend(claimants, 4), [])
+  assert_eq(@resource.to_suspend(claimants, 3), [sid("c")])
+  assert_eq(@resource.to_suspend(claimants, 2), [sid("c"), sid("b")])
+  assert_eq(@resource.to_suspend(claimants, 1), [sid("c"), sid("b"), sid("d")])
 }
 
 ///|
-test "wake order is priority, then the order they fell asleep" {
-  let sleepers : Array[@resource.Sleeper] = [
-    { id: sid("a"), priority: prio(5), slept: at(10L), },
-    { id: sid("b"), priority: prio(1), slept: at(30L), },
-    { id: sid("c"), priority: prio(5), slept: at(5L), },
-    { id: sid("d"), priority: prio(1), slept: at(20L), },
+test "resume order is priority, then the order they were suspended" {
+  let suspended : Array[@resource.SuspendedSession] = [
+    { id: sid("a"), priority: prio(5), suspended_at: at(10L), },
+    { id: sid("b"), priority: prio(1), suspended_at: at(30L), },
+    { id: sid("c"), priority: prio(5), suspended_at: at(5L), },
+    { id: sid("d"), priority: prio(1), suspended_at: at(20L), },
   ]
-  assert_eq(@resource.wake_order(sleepers, 4), [
+  assert_eq(@resource.resume_order(suspended, 4), [
     sid("d"),
     sid("b"),
     sid("c"),
     sid("a"),
   ])
-  assert_eq(@resource.wake_order(sleepers, 3), [sid("d"), sid("b"), sid("c")])
-  assert_eq(@resource.wake_order(sleepers, 0), [])
+  assert_eq(@resource.resume_order(suspended, 3), [sid("d"), sid("b"), sid("c")])
+  assert_eq(@resource.resume_order(suspended, 0), [])
 }
 
 ///|
@@ -168,15 +168,15 @@ let params : @resource.RetryParams = {
 let ep : @vocab.EndpointId = { value: "proxy", }
 
 ///|
-test "402 sleeps at once with BalanceExhausted" {
+test "402 suspends at once with InsufficientBalance" {
   assert_eq(
     @resource.decide(params, ep, 0, 402, None, 0.5),
-    Sleep(BalanceExhausted(endpoint=ep)),
+    Suspend(InsufficientBalance(endpoint=ep)),
   )
 }
 
 ///|
-test "429 and 5xx back off with full jitter up to the cap, then sleep" {
+test "429 and 5xx back off with full jitter up to the cap, then suspend" {
   assert_eq(
     @resource.decide(params, ep, 0, 429, None, 0.5),
     RetryAfter(sp(500L)),
@@ -189,10 +189,10 @@ test "429 and 5xx back off with full jitter up to the cap, then sleep" {
     @resource.decide(params, ep, 2, 500, None, 1.0),
     RetryAfter(sp(4000L)),
   )
-  // The last allowed attempt failed: sleep, an environment failure.
+  // The last allowed attempt failed: suspend, a provider error.
   assert_true(
     @resource.decide(params, ep, 3, 429, None, 0.1)
-    is Sleep(EnvironmentFailure(..)),
+    is Suspend(ProviderError(..)),
   )
   // The cap holds for large attempts.
   let wide : @resource.RetryParams = { ..params, attempts: 100, }
@@ -252,7 +252,7 @@ fn free(cores : Double, mem : Int32) -> @resource.Measured {
 }
 
 ///|
-fn awake(_ : @vocab.SessionId) -> Bool {
+fn not_suspended(_ : @vocab.SessionId) -> Bool {
   false
 }
 
@@ -264,21 +264,21 @@ test "a wide build never exceeds measured free minus reserve" {
   let jobs = @resource.Jobs::new(machine)
   jobs.submit(req("wide", 1, Parallel(width=10), 0L))
   // 10 free, reserve 2: only 8 are usable.
-  assert_eq(jobs.step(machine, free(10.0, 20000), awake, at(0L)), [])
+  assert_eq(jobs.step(machine, free(10.0, 20000), not_suspended, at(0L)), [])
   assert_eq(jobs.state(jid("wide")), Some(Queued))
   // Memory: 20000 free, reserve 4000 leaves 16000; the job needs 17000.
   let big = @resource.Jobs::new(machine)
   big.submit(req("big", 1, Parallel(width=2), 0L, mem_mb=17000))
-  assert_eq(big.step(machine, free(16.0, 20000), awake, at(0L)), [])
+  assert_eq(big.step(machine, free(16.0, 20000), not_suspended, at(0L)), [])
   // Enough room: starts with --jobs 10.
-  assert_eq(jobs.step(machine, free(12.0, 20000), awake, at(1L)), [
+  assert_eq(jobs.step(machine, free(12.0, 20000), not_suspended, at(1L)), [
     Start(job=jid("wide"), jobs_flag=Some(10)),
   ])
   // Two builds in one round together stay within the room.
   let two = @resource.Jobs::new(machine)
   two.submit(req("x", 1, Parallel(width=6), 0L))
   two.submit(req("y", 1, Parallel(width=6), 1L))
-  assert_eq(two.step(machine, free(10.0, 20000), awake, at(2L)), [
+  assert_eq(two.step(machine, free(10.0, 20000), not_suspended, at(2L)), [
     Start(job=jid("x"), jobs_flag=Some(6)),
   ])
 }
@@ -305,7 +305,7 @@ test "submit refuses too wide, duplicate; finish refuses unknown and unstarted" 
   assert_true(
     refused(() => jobs.finish(jid("zz"), at(0L))) is Some(UnknownJob(..)),
   )
-  let _ = jobs.step(machine, free(8.0, 8000), awake, at(0L))
+  let _ = jobs.step(machine, free(8.0, 8000), not_suspended, at(0L))
   jobs.finish(jid("a"), at(5L))
   assert_eq(jobs.state(jid("a")), None)
 }
@@ -315,7 +315,7 @@ test "an exclusive job drains the machine, blocks lower priority, then runs alon
   let jobs = @resource.Jobs::new(machine)
   let m = free(14.0, 28000)
   jobs.submit(req("run", 5, Parallel(width=2), 0L))
-  assert_eq(jobs.step(machine, m, awake, at(0L)), [
+  assert_eq(jobs.step(machine, m, not_suspended, at(0L)), [
     Start(job=jid("run"), jobs_flag=Some(2)),
   ])
   jobs.submit(req("ex", 3, Exclusive(approved_by=person), 1L))
@@ -324,26 +324,26 @@ test "an exclusive job drains the machine, blocks lower priority, then runs alon
   // A higher-priority job ahead of the exclusive one goes first; the
   // exclusive one waits, and lower priority jobs do not start ahead of it.
   jobs.submit(req("high", 1, Parallel(width=2), 4L))
-  assert_eq(jobs.step(machine, m, awake, at(10L)), [
+  assert_eq(jobs.step(machine, m, not_suspended, at(10L)), [
     Start(job=jid("high"), jobs_flag=Some(2)),
   ])
   assert_eq(jobs.state(jid("ex")), Some(Queued))
   assert_eq(jobs.state(jid("low")), Some(Queued))
   assert_eq(jobs.state(jid("quick")), Some(Queued))
   // Running jobs must drain first.
-  assert_eq(jobs.step(machine, m, awake, at(20L)), [])
+  assert_eq(jobs.step(machine, m, not_suspended, at(20L)), [])
   jobs.finish(jid("high"), at(30L))
-  assert_eq(jobs.step(machine, m, awake, at(30L)), [])
+  assert_eq(jobs.step(machine, m, not_suspended, at(30L)), [])
   jobs.finish(jid("run"), at(40L))
-  assert_eq(jobs.step(machine, m, awake, at(40L)), [
+  assert_eq(jobs.step(machine, m, not_suspended, at(40L)), [
     Start(job=jid("ex"), jobs_flag=None),
   ])
   // Nothing starts while it runs.
-  assert_eq(jobs.step(machine, m, awake, at(50L)), [])
+  assert_eq(jobs.step(machine, m, not_suspended, at(50L)), [])
   assert_eq(jobs.state(jid("low")), Some(Queued))
   assert_eq(jobs.state(jid("quick")), Some(Queued))
   jobs.finish(jid("ex"), at(60L))
-  let started = jobs.step(machine, m, awake, at(60L))
+  let started = jobs.step(machine, m, not_suspended, at(60L))
   assert_eq(started, [
     Start(job=jid("low"), jobs_flag=Some(2)),
     Start(job=jid("quick"), jobs_flag=None),
@@ -355,24 +355,24 @@ test "pausing lower-priority parallel jobs when a higher one does not fit" {
   let jobs = @resource.Jobs::new(machine)
   jobs.submit(req("l1", 9, Parallel(width=4), 0L, estimate=10000L))
   jobs.submit(req("l2", 7, Parallel(width=4), 1L, estimate=10000L))
-  let _ = jobs.step(machine, free(14.0, 28000), awake, at(0L))
+  let _ = jobs.step(machine, free(14.0, 28000), not_suspended, at(0L))
   // Now 6 cores are free after the reserve; a width-8 job of higher priority
   // arrives and needs 2 more.
   jobs.submit(req("h", 1, Parallel(width=8), 5L))
-  let acts = jobs.step(machine, free(8.0, 24000), awake, at(4000L))
+  let acts = jobs.step(machine, free(8.0, 24000), not_suspended, at(4000L))
   // Only the lowest priority job is paused: freeing 4 covers the shortfall of 2.
   assert_eq(acts, [Pause(job=jid("l1")), Start(job=jid("h"), jobs_flag=Some(8))])
   // The estimate clock stopped at 4000 ms of running.
   assert_eq(jobs.state(jid("l1")), Some(Paused(elapsed=sp(4000L))))
   // Long after, still no callback for the paused job; l2 (running since 0) is past it.
-  let later = jobs.step(machine, free(2.0, 20000), awake, at(20000L))
+  let later = jobs.step(machine, free(2.0, 20000), not_suspended, at(20000L))
   assert_eq(later, [
     CallBack(job=jid("l2"), ran=sp(20000L), expected=sp(10000L)),
   ])
   assert_eq(jobs.state(jid("l1")), Some(Paused(elapsed=sp(4000L))))
   // Room returns: the paused job resumes and its clock restarts from 4000.
   jobs.finish(jid("h"), at(21000L))
-  assert_eq(jobs.step(machine, free(12.0, 24000), awake, at(21000L)), [
+  assert_eq(jobs.step(machine, free(12.0, 24000), not_suspended, at(21000L)), [
     Resume(job=jid("l1")),
   ])
   assert_eq(
@@ -380,8 +380,8 @@ test "pausing lower-priority parallel jobs when a higher one does not fit" {
     Some(Running(started=at(21000L), elapsed=sp(4000L))),
   )
   // 6 s later it has run 10 s; one more second makes it overrun.
-  assert_eq(jobs.step(machine, free(12.0, 24000), awake, at(27000L)), [])
-  assert_eq(jobs.step(machine, free(12.0, 24000), awake, at(27001L)), [
+  assert_eq(jobs.step(machine, free(12.0, 24000), not_suspended, at(27000L)), [])
+  assert_eq(jobs.step(machine, free(12.0, 24000), not_suspended, at(27001L)), [
     CallBack(job=jid("l1"), ran=sp(10001L), expected=sp(10000L)),
   ])
 }
@@ -396,9 +396,9 @@ test "a paused job resumes although a queued higher job is blocked on memory" {
   }
   let jobs = @resource.Jobs::new(m)
   jobs.submit(req("p1", 9, Parallel(width=4), 0L, mem_mb=600))
-  let _ = jobs.step(m, free(10.0, 1000), awake, at(0L))
+  let _ = jobs.step(m, free(10.0, 1000), not_suspended, at(0L))
   jobs.submit(req("h1", 1, Parallel(width=8), 1L, mem_mb=100))
-  let acts = jobs.step(m, free(6.0, 400), awake, at(10L))
+  let acts = jobs.step(m, free(6.0, 400), not_suspended, at(10L))
   assert_eq(acts, [
     Pause(job=jid("p1")),
     Start(job=jid("h1"), jobs_flag=Some(8)),
@@ -406,11 +406,11 @@ test "a paused job resumes although a queued higher job is blocked on memory" {
   jobs.finish(jid("h1"), at(20L))
   // h2 does not fit memory (paused p1 still holds 600 of 1000).
   jobs.submit(req("h2", 1, Parallel(width=2), 21L, mem_mb=600))
-  let acts = jobs.step(m, free(10.0, 400), awake, at(30L))
+  let acts = jobs.step(m, free(10.0, 400), not_suspended, at(30L))
   // p1 must resume rather than wait behind h2 forever.
   assert_eq(acts, [Resume(job=jid("p1"))])
   jobs.finish(jid("p1"), at(40L))
-  assert_eq(jobs.step(m, free(10.0, 1000), awake, at(50L)), [
+  assert_eq(jobs.step(m, free(10.0, 1000), not_suspended, at(50L)), [
     Start(job=jid("h2"), jobs_flag=Some(2)),
   ])
 }
@@ -419,28 +419,28 @@ test "a paused job resumes although a queued higher job is blocked on memory" {
 test "a memory shortfall pauses nothing" {
   let jobs = @resource.Jobs::new(machine)
   jobs.submit(req("l", 9, Parallel(width=4), 0L, mem_mb=10000))
-  let _ = jobs.step(machine, free(14.0, 28000), awake, at(0L))
+  let _ = jobs.step(machine, free(14.0, 28000), not_suspended, at(0L))
   jobs.submit(req("h", 1, Parallel(width=4), 1L, mem_mb=20000))
   // 8 cores free, but memory 10000 free minus reserve is 6000 < 20000.
-  assert_eq(jobs.step(machine, free(8.0, 10000), awake, at(1L)), [])
+  assert_eq(jobs.step(machine, free(8.0, 10000), not_suspended, at(1L)), [])
   assert_eq(jobs.state(jid("l")), Some(Running(started=at(0L), elapsed=sp(0L))))
 }
 
 ///|
-test "overrun gives exactly one CallBack when awake and End when asleep" {
+test "overrun gives exactly one CallBack when not suspended and End when suspended" {
   let jobs = @resource.Jobs::new(machine)
   jobs.submit(req("a", 1, Immediate, 0L, estimate=1000L))
   jobs.submit(req("b", 1, Immediate, 0L, estimate=1000L))
-  let _ = jobs.step(machine, free(8.0, 8000), awake, at(0L))
-  assert_eq(jobs.step(machine, free(8.0, 8000), awake, at(1000L)), [])
-  let b_asleep = fn(s : @vocab.SessionId) { s == sid("s-b") }
-  let acts = jobs.step(machine, free(8.0, 8000), b_asleep, at(1500L))
+  let _ = jobs.step(machine, free(8.0, 8000), not_suspended, at(0L))
+  assert_eq(jobs.step(machine, free(8.0, 8000), not_suspended, at(1000L)), [])
+  let b_suspended = fn(s : @vocab.SessionId) { s == sid("s-b") }
+  let acts = jobs.step(machine, free(8.0, 8000), b_suspended, at(1500L))
   assert_eq(acts, [
     CallBack(job=jid("a"), ran=sp(1500L), expected=sp(1000L)),
     End(job=jid("b"), ran=sp(1500L), expected=sp(1000L)),
   ])
   // No second callback; the ended job is forgotten; the called-back one runs on.
-  assert_eq(jobs.step(machine, free(8.0, 8000), b_asleep, at(9000L)), [])
+  assert_eq(jobs.step(machine, free(8.0, 8000), b_suspended, at(9000L)), [])
   assert_eq(jobs.state(jid("b")), None)
   assert_true(jobs.state(jid("a")) is Some(Running(..)))
 }
@@ -746,26 +746,26 @@ test "step reports a queued job the grown reserve no longer fits, once" {
     reserve_cores: 6,
     reserve_mem_mb: 20000,
   }
-  assert_eq(jobs.step(bigger, free(16.0, 30000), awake, at(0L)), [
+  assert_eq(jobs.step(bigger, free(16.0, 30000), not_suspended, at(0L)), [
     Unfittable(job=jid("w"), asked=14, usable=10),
     Unfittable(job=jid("m"), asked=20000, usable=12000),
     Start(job=jid("n"), jobs_flag=None),
   ])
   assert_eq(jobs.state(jid("w")), None)
-  assert_eq(jobs.step(bigger, free(16.0, 30000), awake, at(1L)), [])
+  assert_eq(jobs.step(bigger, free(16.0, 30000), not_suspended, at(1L)), [])
 }
 
 ///|
-test "a called-back job whose session later sleeps is ended" {
+test "a called-back job whose session is later suspended is ended" {
   let jobs = @resource.Jobs::new(machine)
   jobs.submit(req("a", 1, Immediate, 0L, estimate=1000L))
-  let _ = jobs.step(machine, free(8.0, 8000), awake, at(0L))
-  assert_eq(jobs.step(machine, free(8.0, 8000), awake, at(1500L)), [
+  let _ = jobs.step(machine, free(8.0, 8000), not_suspended, at(0L))
+  assert_eq(jobs.step(machine, free(8.0, 8000), not_suspended, at(1500L)), [
     CallBack(job=jid("a"), ran=sp(1500L), expected=sp(1000L)),
   ])
-  assert_eq(jobs.step(machine, free(8.0, 8000), awake, at(1600L)), [])
-  let asleep = fn(_ : @vocab.SessionId) { true }
-  assert_eq(jobs.step(machine, free(8.0, 8000), asleep, at(2000L)), [
+  assert_eq(jobs.step(machine, free(8.0, 8000), not_suspended, at(1600L)), [])
+  let suspended = fn(_ : @vocab.SessionId) { true }
+  assert_eq(jobs.step(machine, free(8.0, 8000), suspended, at(2000L)), [
     End(job=jid("a"), ran=sp(2000L), expected=sp(1000L)),
   ])
   assert_eq(jobs.state(jid("a")), None)

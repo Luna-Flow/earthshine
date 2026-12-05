@@ -92,12 +92,12 @@ pub impl FromJson for QueuePayload with fn from_json(json, path) {
       )
     "withdraw" => QueueWithdraw(id~)
     "steer" => QueueSteer(id~)
-    "send_now" => QueueSendNow(id~)
+    "interrupt" => QueueInterrupt(id~)
     _ =>
       raise JsonDecodeError(
         (
           path.add_key("action"),
-          "expected add, edit, withdraw, steer, or send_now",
+          "expected add, edit, withdraw, steer, or interrupt",
         ),
       )
   }
@@ -128,8 +128,8 @@ pub impl ToJson for QueuePayload with fn to_json(self) {
       fields["action"] = Json("steer")
       fields["id"] = Json(id)
     }
-    QueueSendNow(id~) => {
-      fields["action"] = Json("send_now")
+    QueueInterrupt(id~) => {
+      fields["action"] = Json("interrupt")
       fields["id"] = Json(id)
     }
   }

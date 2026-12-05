@@ -13,7 +13,8 @@ import {
 ///|
 /// The real CLI starts an explore subagent and redirects it while it runs:
 /// `subagent_send` posts an instruction, the child takes it at its next step
-/// as an envelope (its text is not in that request), opens it, and answers
+/// as a message notification (its text is not in that request), reads it,
+/// and answers
 /// from it. One local
 /// server scripts the parent and the real child process.
 fn tool_call(index : Int, id : String, name : String, args : Json) -> Json {
@@ -51,10 +52,10 @@ fn job_of(messages : String) -> String? {
 }
 
 ///|
-/// The id of the envelope a request announces.
-fn envelope_of(messages : String) -> String? {
-  guard messages.split("[envelope ").nth(1) is Some(tail) else { return None }
-  tail.split("]").next().map(id => id.to_owned())
+/// The id of the message a request's notification stands for.
+fn notification_of(messages : String) -> String? {
+  guard messages.split("[message ").nth(1) is Some(tail) else { return None }
+  tail.split(":").next().map(id => id.to_owned())
 }
 
 ///|
@@ -72,7 +73,7 @@ fn main {
   let mut sent = false
   let mut child_steps = 0
   let mut instructed = false
-  let mut opened = false
+  let mut message_read = false
   let mut text_hidden = false
   @async.with_timeout(120000, () => {
     @async.with_task_group(group => {
@@ -106,15 +107,17 @@ fn main {
                   @async.sleep(25)
                 }
                 calls([tool_call(0, "early", "submit_answer", { "answer": "" })])
-              } else if !opened {
-                // The instruction arrives as an envelope: its text is not in
-                // the request until the child opens it.
-                match envelope_of(messages) {
+              } else if !message_read {
+                // The instruction arrives as a message notification: its
+                // text is not in the request until the child reads it.
+                match notification_of(messages) {
                   Some(id) => {
                     text_hidden = !messages.contains("MARK-SEND") &&
-                      tool_names(request).contains("open")
-                    opened = true
-                    calls([tool_call(0, "open", "open", { "envelope": id })])
+                      tool_names(request).contains("read_message")
+                    message_read = true
+                    calls([
+                      tool_call(0, "read", "read_message", { "message": id }),
+                    ])
                   }
                   None =>
                     calls([
@@ -157,7 +160,7 @@ fn main {
                       calls([tool_call(0, "wait", "job_wait", { "job_ids": [job] })])
                     }
                   } else {
-                    // Until the child has opened its inbox, a send is
+                    // Until the child has message_read its inbox, a send is
                     // refused as not ready; try again a moment later.
                     @async.sleep(100)
                     calls([
@@ -210,17 +213,21 @@ fn main {
     })
   })
   assert_true(sent)
-  assert_true(text_hidden, msg="the envelope showed the instruction's text")
-  assert_true(instructed, msg="opening the envelope did not show the instruction")
+  assert_true(text_hidden, msg="the notification showed the instruction's text")
+  assert_true(instructed, msg="reading the message did not show the instruction")
   let inbox = @fs.read_file(store_root + "/sessions/parent-sr-1/inbox.jsonl").text()
   assert_true(inbox.contains("MARK-SEND"))
-  // The child's transcript keeps the instruction whole, marked as an envelope.
+  // The child's transcript keeps the instruction whole, marked as a
+  // notification.
   let log = @fs.read_file(
     store_root + "/sessions/parent-sr-1/openseek_session-parent-sr-1.jsonl",
   ).text()
   assert_true(log.contains("MARK-SEND"))
-  assert_true(log.contains("[\"Envelope\""), msg="no envelope delivery in: \{log}")
+  assert_true(
+    log.contains("[\"Notification\""),
+    msg="no notification delivery in: \{log}",
+  )
   println(
-    "PASS: subagent_send redirects a running subagent, which receives the instruction as an envelope and opens it",
+    "PASS: subagent_send redirects a running subagent, which receives the instruction as a message notification and reads it",
   )
 }

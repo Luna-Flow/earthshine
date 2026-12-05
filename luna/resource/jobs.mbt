@@ -63,11 +63,11 @@ pub(all) enum Action {
   Pause(job~ : @vocab.JobId)
   /// SIGCONT.
   Resume(job~ : @vocab.JobId)
-  /// The job ran past its estimate while its session is awake: tell the
+  /// The job ran past its estimate while its session is not suspended: tell the
   /// session. The job keeps running.
   CallBack(job~ : @vocab.JobId, ran~ : @vocab.Span, expected~ : @vocab.Span)
-  /// The job ran past its estimate while its session sleeps: end it, keep its
-  /// output, and record an environment matter in the sleep record. The job is
+  /// The job ran past its estimate while its session is suspended: end it, keep its
+  /// output, and record an environment matter in the suspension log. The job is
   /// forgotten; do not `finish` it afterwards.
   End(job~ : @vocab.JobId, ran~ : @vocab.Span, expected~ : @vocab.Span)
   /// A queued job asks for more than the machine now leaves usable (its cores
@@ -213,8 +213,8 @@ fn Entry::order_before(a : Entry, b : Entry) -> Bool {
 ///
 /// 0. A queued job that exceeds `machine` minus its reserve yields one
 ///    `Unfittable` and leaves the queue.
-/// 1. A running job past its estimate yields one `CallBack` (session awake,
-///    at most once) or `End` (session asleep, also after a `CallBack`).
+/// 1. A running job past its estimate yields one `CallBack` (session not suspended,
+///    at most once) or `End` (session suspended, also after a `CallBack`).
 /// 2. While an exclusive job runs, nothing else starts.
 /// 3. Otherwise queued and paused jobs are considered in priority then
 ///    arrival order. An exclusive job starts only when nothing is running or
@@ -232,7 +232,7 @@ pub fn Jobs::step(
   self : Jobs,
   machine : Machine,
   measured : Measured,
-  asleep : (@vocab.SessionId) -> Bool,
+  suspended : (@vocab.SessionId) -> Bool,
   now : @vocab.Instant,
 ) -> Array[Action] {
   let actions : Array[Action] = []
@@ -259,7 +259,7 @@ pub fn Jobs::step(
     let ran = e.ran(now)
     if ran.ms > e.req.estimate.ms {
       let id = e.req.id
-      if asleep(e.req.session) {
+      if suspended(e.req.session) {
         ended.push(id)
         actions.push(End(job=id, ran~, expected=e.req.estimate))
       } else if !e.called_back {

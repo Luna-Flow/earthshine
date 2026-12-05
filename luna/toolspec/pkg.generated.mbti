@@ -8,9 +8,9 @@ import {
 // Values
 pub fn catalogue() -> Array[ToolSpec]
 
-pub fn lint(Array[ToolSpec]) -> Array[Lint]
+pub let guaranteed_tools : Array[String]
 
-pub let rights : Array[String]
+pub fn lint(Array[ToolSpec]) -> Array[Lint]
 
 // Errors
 
@@ -27,7 +27,7 @@ pub(all) enum Layer {
 pub(all) enum Lint {
   MustWord(tool~ : String, word~ : String)
   MissingWhatNext(tool~ : String)
-  RightMissing(tool~ : String)
+  GuaranteedToolMissing(tool~ : String)
 }
 
 #derive(Eq, @debug.Debug)
@@ -36,7 +36,7 @@ pub(all) struct ToolSpec {
   layer : Layer
   args : Array[String]
   description : String
-  right : Bool
+  guaranteed : Bool
   control : Bool
 }
 

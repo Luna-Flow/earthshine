@@ -27,11 +27,15 @@ pub fn job_storage_name(String) -> String
 
 pub fn parse(@json.Json) -> Event?
 
+pub fn parse_request_answer(String) -> (String, RequestAnswer)?
+
 pub fn parse_run_request(@json.Json) -> RunRequest raise RunRequestError
 
 pub fn parse_run_result(@json.Json) -> RunResult raise RunResultError
 
 pub fn question_receipt(String) -> @json.Json
+
+pub fn request_answer_line(String, RequestAnswer) -> String
 
 pub fn split_child_session_id(String) -> (String, Int32)?
 
@@ -75,7 +79,7 @@ pub impl @json.ToJson for AskUserPayload
 #derive(Eq, @debug.Debug)
 pub(all) enum Command {
   Prompt(content~ : Content, submission_id~ : String?)
-  SendNow(content~ : Content, submission_id~ : String?)
+  Interrupt(content~ : Content, submission_id~ : String?)
   Steer(content~ : Content, submission_id~ : String?)
   Compact
   Cancel
@@ -85,6 +89,7 @@ pub(all) enum Command {
   GoalClear
   ApprovalDecision(id~ : String, allow~ : Bool)
   AnswerQuestion(UserQuestionAnswer)
+  AnswerRequest(id~ : String, answer~ : RequestAnswer, text~ : String?)
 }
 pub fn Command::parse(@json.Json) -> Result[Self, String]
 pub fn Command::to_json(Self) -> @json.Json
@@ -156,6 +161,7 @@ pub(all) enum Event {
   WorkflowFinished(id~ : String)
   SessionStarted(session~ : String, session_root~ : String, workspace_root~ : String?)
   SessionError(error~ : String)
+  SessionStatus(status~ : String, resumable~ : Bool?, since_ms~ : Double?, reason~ : String?)
   WorkspaceCreated(dir~ : String)
   CommandError(error~ : String)
   McpStatus(status~ : McpStatus)
@@ -350,6 +356,15 @@ pub(all) struct QuestionInput {
   submission_id : String
   text : String
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RequestAnswer {
+  Accept
+  Decline
+  Cancel
+}
+pub fn RequestAnswer::from_wire(String) -> Self?
+pub fn RequestAnswer::wire(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RunRequest {

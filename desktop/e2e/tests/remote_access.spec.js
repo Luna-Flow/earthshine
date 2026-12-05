@@ -47,7 +47,7 @@ async function installDesktop(page, { managed = false } = {}) {
   return auth;
 }
 
-test('account sign-in remains independent of remote access and System FPS overlay persists across reload', async ({ page }) => {
+test('account sign-in remains independent of remote access', async ({ page }) => {
   const auth = await installDesktop(page);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Connections', exact: true }).click();
@@ -84,21 +84,6 @@ test('account sign-in remains independent of remote access and System FPS overla
   await page.getByRole('tab', { name: 'Connections', exact: true }).click();
   await expect(toggle).toBeDisabled();
 
-  // FPS overlay switch toggles with the keyboard and restores the saved preference.
-  await page.getByRole('tab', { name: 'System', exact: true }).click();
-  const fps = page.getByRole('switch', { name: 'FPS overlay', exact: true });
-  await expect(fps).toHaveAttribute('aria-checked', 'false');
-  await fps.focus();
-  await page.keyboard.press('Space');
-  await expect(fps).toHaveAttribute('aria-checked', 'true');
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('openseek.fps_overlay'))).toBe('true');
-  await page.reload();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('tab', { name: 'System', exact: true }).click();
-  await expect(fps).toHaveAttribute('aria-checked', 'true');
-  await fps.click();
-  await expect(fps).toHaveAttribute('aria-checked', 'false');
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('openseek.fps_overlay'))).toBe('false');
 });
 
 test('environment-managed remote access keeps its connection while the account logs out', async ({ page }) => {

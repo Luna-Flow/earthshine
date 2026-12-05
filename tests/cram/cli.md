@@ -594,6 +594,33 @@ $ sh <<'EOF'
 {"event":"mcp_status","status":{"configs":[{"path":"mcp.json","state":"loaded"}],"servers":[{"name":"notes","transport":"stdio","target":"openseek-no-such-mcp-server","state":"idle"}]}}
 ```
 
+`sessions list --format json` also reports each session's status, folded from
+its event log `luna.jsonl`, as `status`: `{status, resumable, since_ms,
+reason}` with `status` one of `active`, `suspended` or `left`. `resumable` is
+set only when the session left, and `since_ms` and `reason` only when it is
+suspended; the whole field is `null` for an unreadable event log. A turn the
+environment ended (a 429 after retries, a dropped connection, the step limit)
+suspends the session rather than failing it; its next turn resumes it. A serve
+engine for the session reports the same object live as a `session_status`
+event when it starts and whenever the status changes. An event log written
+before the glossary rename, as in this example (`Slept` with an
+`EnvironmentFailure` cause), is read as the current names.
+
+```mooncram
+$ sh <<'EOF'
+> set -eu
+> tmp=$(mktemp -d)
+> trap 'rm -rf "$tmp"' EXIT
+> mkdir -p "$tmp/sessions/demo"
+> printf '%s\n' '{"version":1,"id":"demo","system_prompt":"test"}' > "$tmp/sessions/demo/openseek_session-demo.jsonl"
+> printf '%s\n' '["Slept",{"at":1700000000000,"cause":["EnvironmentFailure",{"detail":"rate limited (429) after retries"}]}]' > "$tmp/sessions/demo/luna.jsonl"
+> openseek.exe sessions list --format json --session-root "$tmp" --dir "$tmp" | grep -o '"status":{[^}]*}'
+> env DEEPSEEK=test-key openseek.exe serve --session demo --session-root "$tmp" --dir "$tmp" --mcp-config '' </dev/null 2>/dev/null | grep '"event":"session_status"'
+> EOF
+"status":{"status":"suspended","resumable":null,"since_ms":1700000000000,"reason":"rate limited (429) after retries"}
+{"event":"session_status","status":"suspended","resumable":null,"since_ms":1700000000000,"reason":"rate limited (429) after retries"}
+```
+
 `serve` takes no positional; a stray task is rejected by the parser before
 anything runs.
 

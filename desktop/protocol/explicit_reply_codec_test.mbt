@@ -71,6 +71,18 @@ test "session groups codec preserves row tolerance inside strict envelopes" {
               42,
             ],
           },
+          { "id": "s4", "status": { "status": "left", "resumable": false } },
+          {
+            "id": "s5",
+            "status": {
+              "status": "suspended",
+              "since_ms": 1000,
+              "reason": "rate limited (429) after retries",
+            },
+          },
+          // A value that is not a status leaves the row without one.
+          { "id": "s6", "status": "suspended" },
+          { "id": "s7", "status": { "since_ms": 3 } },
         ],
         "future": true,
       },
@@ -91,6 +103,26 @@ test "session groups codec preserves row tolerance inside strict envelopes" {
           },
           // A record this build cannot read leaves the row on defaults.
           { "id": "s3", "pull_requests": ["https://github.com/o/r/pull/1"] },
+          {
+            "id": "s4",
+            "status": {
+              "status": "left",
+              "resumable": false,
+              "since_ms": null,
+              "reason": null,
+            },
+          },
+          {
+            "id": "s5",
+            "status": {
+              "status": "suspended",
+              "resumable": null,
+              "since_ms": 1000,
+              "reason": "rate limited (429) after retries",
+            },
+          },
+          { "id": "s6" },
+          { "id": "s7" },
         ],
       },
     ],

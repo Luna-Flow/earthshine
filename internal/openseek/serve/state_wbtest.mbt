@@ -309,27 +309,27 @@ test "serve forwards ordered prompt and steer content without splitting images" 
 }
 
 ///|
-test "send_now decodes as an interruption, with a prompt's field checks" {
+test "interrupt decodes as an interruption, with a prompt's field checks" {
   assert_true(
     decode_serve_command({
-      "command": "send_now",
+      "command": "interrupt",
       "text": "stop",
       "submission_id": "page-1-submission-3",
     })
     is Ok(
-      SendNow(
+      Interrupt(
         Content([Text("stop")]),
         submission_id=Some("page-1-submission-3"),
       ),
     ),
   )
   assert_true(
-    decode_serve_command({ "command": "send_now", "text": "stop" })
-    is Ok(SendNow(Content([Text("stop")]), submission_id=None)),
+    decode_serve_command({ "command": "interrupt", "text": "stop" })
+    is Ok(Interrupt(Content([Text("stop")]), submission_id=None)),
   )
   assert_true(
     decode_serve_command({
-      "command": "send_now",
+      "command": "interrupt",
       "text": "stop",
       "submission_id": 3,
     })

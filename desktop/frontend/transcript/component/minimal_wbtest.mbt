@@ -90,12 +90,7 @@ test "minimal user boundaries group recorded and streaming assistant content" {
     .minimal_blocks()
     .to_array()
   assert_eq(blocks[3].key.wire(), updated[3].key.wire())
-  let run : @transcript.RunHeartbeat = {
-    stage: Working,
-    step: Some(1),
-    started_ms: None,
-    tokens: 0,
-  }
+  let run : @transcript.RunHeartbeat = { stage: Working, }
   let active_input = minimal_test_input([input.items[0], input.items[1]], run~)
   let active_blocks = active_input.minimal_blocks().to_array()
   assert_true(
@@ -634,9 +629,9 @@ test "minimal mode shows a session leaving as a notice, not a tool call" {
           prose=None,
           calls=[
             {
-              call_id: "note",
+              call_id: "log",
               children: [],
-              name: "note",
+              name: "log",
               arguments: Some("{\"text\":\"remember\"}"),
               outcome: Pending(output=None),
             },
@@ -644,7 +639,7 @@ test "minimal mode shows a session leaving as a notice, not a tool call" {
               call_id: "leave",
               children: [],
               name: "leave",
-              arguments: Some("{\"door\":\"closed\"}"),
+              arguments: Some("{\"resumable\":false}"),
               outcome: Pending(output=None),
             },
           ],
@@ -674,6 +669,6 @@ test "minimal mode shows a session leaving as a notice, not a tool call" {
       }
     }
   }
-  assert_eq(notes, [ui(English, SessionLeftClosed)])
-  assert_eq(calls, ["note"])
+  assert_eq(notes, [ui(English, SessionLeftNotResumable)])
+  assert_eq(calls, ["log"])
 }

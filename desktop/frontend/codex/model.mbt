@@ -2237,7 +2237,7 @@ pub fn State::run_heartbeat(self : State) -> @transcript.RunHeartbeat? {
     }
     @transcript.Working
   }
-  Some({ stage, step: None, started_ms: None, tokens: 0, })
+  Some({ stage, })
 }
 
 ///|

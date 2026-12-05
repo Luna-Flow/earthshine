@@ -54,7 +54,6 @@ priv enum ShellMessage {
   StatusStarting
   StatusRunning
   StatusCancelling
-  StatusStep(Int32?)
   StatusFailed
   StatusErrored
   CannotLoadConversation
@@ -409,36 +408,6 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (SimplifiedChinese, StatusCancelling) => "正在取消"
     (TraditionalChinese, StatusCancelling) => "正在取消"
     (Japanese, StatusCancelling) => "キャンセル中"
-    (English, StatusStep(step)) =>
-      if step is Some(step) {
-        "Step \{step}"
-      } else {
-        "Step"
-      }
-    (Spanish, StatusStep(step)) =>
-      if step is Some(step) {
-        "Paso \{step}"
-      } else {
-        "Paso"
-      }
-    (SimplifiedChinese, StatusStep(step)) =>
-      if step is Some(step) {
-        "第 \{step} 步"
-      } else {
-        "执行步骤"
-      }
-    (TraditionalChinese, StatusStep(step)) =>
-      if step is Some(step) {
-        "第 \{step} 步"
-      } else {
-        "執行步驟"
-      }
-    (Japanese, StatusStep(step)) =>
-      if step is Some(step) {
-        "ステップ \{step}"
-      } else {
-        "実行ステップ"
-      }
     (English, StatusFailed) => "Failed"
     (Spanish, StatusFailed) => "Falló"
     (SimplifiedChinese, StatusFailed) => "失败"

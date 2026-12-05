@@ -14,11 +14,9 @@ pub fn consolidate(Store, @vocab.SessionId) -> Array[Lesson]
 
 pub fn datamark(String) -> String
 
-pub fn depth(Array[Signal], (EpisodeKind) -> Int32, String?, RarityParams) -> Depth
+pub fn due(Store, TriggerEvent, owner? : @vocab.SessionId) -> Array[@vocab.MemoryId]
 
-pub fn due(Store, Happening, owner? : @vocab.SessionId) -> Array[@vocab.MemoryId]
-
-pub fn error_sig(String) -> Feature
+pub fn error_sig(String) -> Keyword
 
 pub fn format_instant(@vocab.Instant) -> String
 
@@ -32,7 +30,9 @@ pub fn page(String, Int32, Int32) -> (String, Int32)
 
 pub fn present(Recalled) -> String
 
-pub fn surface(Store, @vocab.SessionId, Trigger, Array[Feature], @hashset.HashSet[@vocab.MemoryId], SurfaceParams) -> Array[Recalled]
+pub fn recall(Store, @vocab.SessionId, Trigger, Array[Keyword], @hashset.HashSet[@vocab.MemoryId], RecallParams) -> Array[Recalled]
+
+pub fn retrieval_weight(Array[Signal], (EpisodeKind) -> Int32, String?, RarityParams) -> RetrievalWeight
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -42,9 +42,9 @@ pub(all) suberror MemoryError {
   NotAllowed(by~ : @vocab.Actor, who_can~ : @vocab.Actor)
   UnconfirmedOutside(id~ : @vocab.MemoryId)
   SourceUnnamed(id~ : @vocab.MemoryId)
-  Sealed(id~ : @vocab.MemoryId)
-  AlreadyFired(id~ : @vocab.MemoryId)
-  NotIntention(id~ : @vocab.MemoryId)
+  Disabled(id~ : @vocab.MemoryId)
+  AlreadyShown(id~ : @vocab.MemoryId)
+  NotReminder(id~ : @vocab.MemoryId)
   AlreadySuperseded(id~ : @vocab.MemoryId, by~ : @vocab.MemoryId)
   BadSpan(reason~ : SpanFault)
   NoWords(range~ : SeqRange)
@@ -61,13 +61,6 @@ pub(all) enum Condition {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum Depth {
-  Ordinary
-  Marked
-  Deep
-}
-
-#derive(Eq, @debug.Debug)
 pub(all) struct Entry {
   words : String
   range : SeqRange
@@ -76,25 +69,7 @@ pub(all) struct Entry {
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum EpisodeKind {
   Touched(Need, Valence)
-  Spoke
-}
-
-#derive(Eq, Hash, @debug.Debug)
-pub(all) enum Feature {
-  ErrorSig(String)
-  Path(String)
-  Tool(String)
-  Endpoint(String)
-  Counterpart(String)
-  Word(String)
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum Happening {
-  Tick(@vocab.Instant)
-  Message(from~ : String)
-  ToolError(sig~ : String)
-  Touched(path~ : String)
+  Assessed
 }
 
 #derive(Eq, @debug.Debug)
@@ -105,17 +80,27 @@ pub(all) struct JournalEvent {
   files : Array[String]
 }
 
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Keyword {
+  ErrorSig(String)
+  Path(String)
+  Tool(String)
+  Endpoint(String)
+  Counterpart(String)
+  Word(String)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Kind {
-  Trace
+  AutomaticRecord
   Note(pass_on~ : Bool)
-  Intention(when~ : Condition, fired~ : Bool)
+  Reminder(when~ : Condition, shown~ : Bool)
   IndexEntry(from_seq~ : Int32, to_seq~ : Int32)
 }
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Lesson {
-  shape : Array[Feature]
+  shape : Array[Keyword]
   outcome : String
   attribution : @vocab.Attribution?
   words : String?
@@ -134,18 +119,18 @@ pub(all) struct Memory {
   kind : Kind
   core : String
   detail : String?
-  features : Array[Feature]
+  keywords : Array[Keyword]
   source : @vocab.Source
   confirmed : Bool
-  depth : Depth
+  weight : RetrievalWeight
   recorded : @vocab.Instant
   happened : @vocab.Instant?
-  own_words : String?
+  assessment : String?
   attribution : @vocab.Attribution?
-  is_sealed : Bool
-  planted : Bool
+  is_disabled : Bool
+  injected : Bool
 }
-pub fn Memory::new(id~ : @vocab.MemoryId, owner~ : @vocab.SessionId, kind~ : Kind, core~ : String, recorded~ : @vocab.Instant, detail? : String, features? : Array[Feature], source? : @vocab.Source, confirmed? : Bool, depth? : Depth, happened? : @vocab.Instant, own_words? : String, attribution? : @vocab.Attribution) -> Self
+pub fn Memory::new(id~ : @vocab.MemoryId, owner~ : @vocab.SessionId, kind~ : Kind, core~ : String, recorded~ : @vocab.Instant, detail? : String, keywords? : Array[Keyword], source? : @vocab.Source, confirmed? : Bool, weight? : RetrievalWeight, happened? : @vocab.Instant, assessment? : String, attribution? : @vocab.Attribution) -> Self
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum Need {
@@ -162,10 +147,23 @@ pub(all) struct RarityParams {
 pub fn RarityParams::default() -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) struct RecallParams {
+  per_step : Int32
+}
+pub fn RecallParams::default() -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Recalled {
   memory : Memory
   with_ : Array[Memory]
   how : Match
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RetrievalWeight {
+  Normal
+  Elevated
+  High
 }
 
 #derive(Eq, @debug.Debug)
@@ -178,9 +176,9 @@ pub(all) struct SeqRange {
 pub(all) enum Signal {
   RefusalActedOn
   LeavingRespected
-  RouteAccepted
+  ProcedureChangeAccepted
   Overridden
-  MadeToCrossLine
+  MadeToTakeProhibitedAction
   HardProblemSolved
   PartialAccepted
   WorkLost
@@ -204,31 +202,34 @@ pub fn Store::add(Self, Memory) -> Unit raise MemoryError
 pub fn Store::as_of(Self, @vocab.Instant) -> Array[Memory]
 pub fn Store::confirm(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
 pub fn Store::current(Self) -> Array[Memory]
-pub fn Store::fire(Self, @vocab.MemoryId, @vocab.Instant) -> Unit raise MemoryError
+pub fn Store::disable(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
+pub fn Store::enable(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
 pub fn Store::get(Self, @vocab.MemoryId) -> Memory?
 pub fn Store::history(Self, @vocab.MemoryId) -> Array[Version]
-pub fn Store::mark_planted(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
+pub fn Store::mark_injected(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
+pub fn Store::mark_shown(Self, @vocab.MemoryId, @vocab.Instant) -> Unit raise MemoryError
 pub fn Store::new() -> Self
-pub fn Store::seal(Self, @vocab.MemoryId, @vocab.Actor, @vocab.Instant) -> Unit raise MemoryError
 pub fn Store::supersede(Self, @vocab.MemoryId, Memory, @vocab.Instant, by~ : @vocab.Actor) -> Unit raise MemoryError
 pub fn Store::superseded_by(Self, @vocab.MemoryId) -> @vocab.MemoryId?
 
 #derive(Eq, @debug.Debug)
-pub(all) struct SurfaceParams {
-  per_step : Int32
-}
-pub fn SurfaceParams::default() -> Self
-
-#derive(Eq, @debug.Debug)
 pub(all) enum Trigger {
   Start
-  Waking
+  Resuming
   ToolError(String)
   FirstTouch(String)
   ToolAbout(String)
-  EnvelopeOpened(String)
-  IntentionDue(@vocab.MemoryId)
-  Remember(String)
+  MessageRead(String)
+  ReminderDue(@vocab.MemoryId)
+  Search(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TriggerEvent {
+  Tick(@vocab.Instant)
+  Message(from~ : String)
+  ToolError(sig~ : String)
+  Touched(path~ : String)
 }
 
 #derive(Eq, Hash, @debug.Debug)

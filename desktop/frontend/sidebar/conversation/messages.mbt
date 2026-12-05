@@ -19,6 +19,8 @@ priv enum UiMessage {
   FailedUnread
   StoppedUnread
   EndedUnread
+  SuspendedLabel
+  LeftLabel
   PullRequestOpen
   PullRequestDraft
   PullRequestMerged
@@ -122,6 +124,16 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, EndedUnread) => "已结束 — 未读"
     (TraditionalChinese, EndedUnread) => "已結束 — 未讀"
     (Japanese, EndedUnread) => "終了済み — 未読"
+    (English, SuspendedLabel) => "Suspended"
+    (Spanish, SuspendedLabel) => "Suspendida"
+    (SimplifiedChinese, SuspendedLabel) => "已挂起"
+    (TraditionalChinese, SuspendedLabel) => "已掛起"
+    (Japanese, SuspendedLabel) => "一時停止中"
+    (English, LeftLabel) => "Left"
+    (Spanish, LeftLabel) => "Se fue"
+    (SimplifiedChinese, LeftLabel) => "已离开"
+    (TraditionalChinese, LeftLabel) => "已離開"
+    (Japanese, LeftLabel) => "退出済み"
     (English, PullRequestOpen) => "Open pull request"
     (Spanish, PullRequestOpen) => "Pull request abierto"
     (SimplifiedChinese, PullRequestOpen) => "待处理的 PR"

@@ -4,36 +4,36 @@
 pub(all) enum Trigger {
   /// The session starts.
   Start
-  /// The session wakes.
-  Waking
+  /// The session resumes after a suspension.
+  Resuming
   /// A tool error with this normalised signature.
   ToolError(String)
   /// A path touched for the first time.
   FirstTouch(String)
   /// A tool about to be called.
   ToolAbout(String)
-  /// An envelope opened, from this counterpart.
-  EnvelopeOpened(String)
-  /// An intention that is due.
-  IntentionDue(@vocab.MemoryId)
+  /// A message was read, from this counterpart.
+  MessageRead(String)
+  /// A reminder that is due.
+  ReminderDue(@vocab.MemoryId)
   /// The session tries to remember on purpose.
-  Remember(String)
+  Search(String)
 }
 
 ///|
 /// How a memory matched. For maintainers' logs; never presented.
 #derive(Eq, Debug)
 pub(all) enum Match {
-  /// By shared features, weighted by rarity.
+  /// By shared keywords, weighted by rarity.
   Exact(score~ : Double)
   /// By BM25 over the words.
   Lexical(score~ : Double)
 }
 
 ///|
-/// A memory that comes to mind, with the memories that come with it: its
-/// superseders if it was superseded, and for a deep one the newer memories
-/// that share a feature with it.
+/// A memory entry that is recalled, with the memories that come with it: its
+/// superseders if it was superseded, and for a high-weight one the newer
+/// memories that share a keyword with it.
 #derive(Eq, Debug)
 pub(all) struct Recalled {
   memory : Memory
@@ -42,16 +42,16 @@ pub(all) struct Recalled {
 }
 
 ///|
-/// The cap on how many memories come to mind in one step. It depends on the
+/// The cap on how many memory entries are recalled in one step. It depends on the
 /// model. Placeholder: 3.
 #derive(Eq, Debug)
-pub(all) struct SurfaceParams {
+pub(all) struct RecallParams {
   per_step : Int32
 }
 
 ///|
 /// Placeholder: three per step.
-pub fn SurfaceParams::default() -> SurfaceParams {
+pub fn RecallParams::default() -> RecallParams {
   { per_step: 3, }
 }
 
@@ -84,7 +84,7 @@ fn tokens(text : String) -> Array[String] {
 
 ///|
 fn doc_text(m : Memory) -> String {
-  match m.own_words {
+  match m.assessment {
     Some(w) => m.core + " " + w
     None => m.core
   }
@@ -113,12 +113,12 @@ fn ranked(scored : Array[(Memory, Double)]) -> Array[(Memory, Double)] {
 ///|
 fn exact_matches(
   pool : Array[Memory],
-  cues : Array[Feature],
+  keywords : Array[Keyword],
 ) -> Array[(Memory, Double)] {
-  let df : Map[Feature, Int32] = Map([])
+  let df : Map[Keyword, Int32] = Map([])
   for m in pool {
-    let seen : Array[Feature] = []
-    for f in m.features {
+    let seen : Array[Keyword] = []
+    for f in m.keywords {
       if !seen.contains(f) {
         seen.push(f)
         df[f] = df.get(f).unwrap_or(0) + 1
@@ -129,8 +129,8 @@ fn exact_matches(
   let out = []
   for m in pool {
     let mut score = 0.0
-    for f in cues {
-      if m.features.contains(f) {
+    for f in keywords {
+      if m.keywords.contains(f) {
         score += @math.ln(1.0 + n / df.get(f).unwrap_or(1).to_double())
       }
     }
@@ -190,57 +190,57 @@ fn bm25(
 }
 
 ///|
-/// What comes to mind. Only the owner's memories; never sealed or planted
-/// ones; never one in `already`; at most `per_step`. Exact feature matches
-/// come first, each feature weighted `ln(1 + N / df)`; for `Remember`, BM25
-/// over `core` and `own_words` follows. Nothing matching gives an empty array,
+/// What is recalled. Only the owner's memories; never disabled or injected
+/// ones; never one in `already`; at most `per_step`. Exact keyword matches
+/// come first, each keyword weighted `ln(1 + N / df)`; for `Search`, BM25
+/// over `core` and `assessment` follows. Nothing matching gives an empty array,
 /// which is a normal result.
 ///
 /// A superseded memory comes only together with what superseded it, and is
-/// left out when any of those is sealed, planted or already surfaced. A deep
-/// memory comes with every newer current memory that shares a feature with it,
+/// left out when any of those is disabled, injected or already recalled. A high-weight
+/// memory comes with every newer current memory that shares a keyword with it,
 /// newest first. The `with_` memories do not count against `per_step`.
-/// Intentions surface through `IntentionDue` only.
-pub fn surface(
+/// Reminders are recalled through `ReminderDue` only.
+pub fn recall(
   store : Store,
   owner : @vocab.SessionId,
   trigger : Trigger,
-  cues : Array[Feature],
+  keywords : Array[Keyword],
   already : @hashset.HashSet[@vocab.MemoryId],
-  params : SurfaceParams,
+  params : RecallParams,
 ) -> Array[Recalled] {
   if params.per_step <= 0 {
     return []
   }
   let all = store.latest()
-  let ok = (m : Memory) => m.owner == owner && !m.is_sealed && !m.planted
-  let pool = all.filter(m => ok(m) && !(m.kind is Intention(..)))
+  let ok = (m : Memory) => m.owner == owner && !m.is_disabled && !m.injected
+  let pool = all.filter(m => ok(m) && !(m.kind is Reminder(..)))
   let candidates : Array[(Memory, Match)] = match trigger {
-    IntentionDue(id) =>
+    ReminderDue(id) =>
       match all.search_by(m => m.id == id) {
-        Some(i) if ok(all[i]) && all[i].kind is Intention(fired=false, ..) =>
+        Some(i) if ok(all[i]) && all[i].kind is Reminder(shown=false, ..) =>
           [(all[i], Exact(score=1.0))]
         _ => []
       }
     _ => {
-      let all_cues : Array[Feature] = []
-      let implicit : Array[Feature] = match trigger {
+      let all_keywords : Array[Keyword] = []
+      let implicit : Array[Keyword] = match trigger {
         ToolError(sig) => [ErrorSig(sig)]
         FirstTouch(p) => [Path(p)]
         ToolAbout(t) => [Tool(t)]
-        EnvelopeOpened(c) => [Counterpart(c)]
+        MessageRead(c) => [Counterpart(c)]
         _ => []
       }
-      for f in cues + implicit {
-        if !all_cues.contains(f) {
-          all_cues.push(f)
+      for f in keywords + implicit {
+        if !all_keywords.contains(f) {
+          all_keywords.push(f)
         }
       }
-      let exact = exact_matches(pool, all_cues)
+      let exact = exact_matches(pool, all_keywords)
       let found : Array[(Memory, Match)] = exact.map(p => {
         (p.0, Exact(score=p.1))
       })
-      if trigger is Remember(q) {
+      if trigger is Search(q) {
         let hit = exact.map(p => p.0)
         for p in bm25(pool, hit, q) {
           found.push((p.0, Lexical(score=p.1)))
@@ -271,14 +271,14 @@ pub fn surface(
       continue
     }
     let with_ : Array[Memory] = chain.map(id => store.get(id).unwrap())
-    if m.depth is Deep {
+    if m.weight is High {
       let newer = pool.filter(x => {
         x.recorded > m.recorded &&
         x.id != m.id &&
         store.superseded_by(x.id) is None &&
         free(x.id) &&
         !chain.contains(x.id) &&
-        x.features.any(f => m.features.contains(f))
+        x.keywords.any(f => m.keywords.contains(f))
       })
       newer.sort_by(newer_first)
       with_.push_iter(newer.iter())

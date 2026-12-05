@@ -138,10 +138,10 @@ pub fn decode_engine_event(event : @protocol.Event) -> EngineEvent? {
           completion_tokens=usage.completion_tokens,
         ),
       )
-    // A session's private mail tools have no presentation, live or durable:
-    // the person never learns whether an envelope was opened or whether
-    // they are blocked.
-    ToolResult(tool_name~, ..) | ToolCallDecodeError(tool_name~, ..) if is_private_session_tool(
+    // A session's hidden message tools have no presentation, live or
+    // durable: the person never learns whether a message was read or whether
+    // they are muted.
+    ToolResult(tool_name~, ..) | ToolCallDecodeError(tool_name~, ..) if is_hidden_session_tool(
         tool_name,
       ) => None
     ToolResult(tool_name~, is_error~, content~, brief~, ..) =>
@@ -247,7 +247,10 @@ pub fn decode_engine_event(event : @protocol.Event) -> EngineEvent? {
     | McpToolsRegistered(..)
     | McpToolDuplicate(..)
     | McpToolRenamed(..)
-    | McpNoTools(..) => None
+    | McpNoTools(..)
+    // `session_status` is session-list state (`engine_session`), not a
+    // transcript event.
+    | SessionStatus(..) => None
   }
 }
 

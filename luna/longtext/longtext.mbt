@@ -3,13 +3,13 @@
 /// placeholder for experiments to set. Lengths count UTF-16 code units, as
 /// `String::length` does.
 #derive(Eq, Debug)
-pub(all) struct Room {
+pub(all) struct Budget {
   inline_chars : Int32
 }
 
 ///|
-/// The placeholder room.
-pub fn Room::default() -> Room {
+/// The placeholder budget.
+pub fn Budget::default() -> Budget {
   { inline_chars: 8000, }
 }
 
@@ -62,7 +62,7 @@ pub(open) trait Sink {
 /// What travels when a session hands text over.
 #derive(Eq, Debug)
 pub(all) enum Handover {
-  /// The text itself, because it fits the room.
+  /// The text itself, because it fits the budget.
   Inline(text~ : String)
   /// A file path. `summary` is present only when its author wrote one; `guide`
   /// is the mechanical reading guide, built without a model.
@@ -70,7 +70,7 @@ pub(all) enum Handover {
 }
 
 ///|
-/// Hands `text` over. A text within the room travels as it is. A longer one is
+/// Hands `text` over. A text within the budget travels as it is. A longer one is
 /// written whole to the sink and travels as its path. It is never rejected for
 /// its length and never summarised for the author: with a summary the author
 /// wrote, the handover carries it; with none (or a blank one) it carries only
@@ -78,12 +78,12 @@ pub(all) enum Handover {
 /// a summary may be added.
 pub fn[S : Sink] hand_over(
   sink : S,
-  room : Room,
+  budget : Budget,
   name : String,
   text : String,
   summary : String?,
 ) -> Handover raise LongTextError {
-  if text.length() <= room.inline_chars {
+  if text.length() <= budget.inline_chars {
     return Inline(text~)
   }
   let path = sink.write(name, text)
@@ -100,7 +100,7 @@ pub fn[S : Sink] hand_over(
 /// may be added by handing the text over again with one.
 pub fn Handover::notice(self : Handover) -> String {
   match self {
-    Inline(..) => "The text fits the reader's room and travels as written."
+    Inline(..) => "The text fits the reader's budget and travels as written."
     File(path~, summary=Some(_), ..) =>
       "The text is stored whole in \{path} and travels as that path with your summary."
     File(path~, summary=None, guide~) =>
@@ -139,11 +139,11 @@ pub(all) struct ReadingGuide {
 /// What a session is given.
 #derive(Eq, Debug)
 pub(all) enum Given {
-  /// The text itself, because it fits the room.
+  /// The text itself, because it fits the budget.
   Inline(text~ : String)
   /// The text was written whole to `path`; `head` is the first lines that fit
-  /// the room, ending at a line boundary.
-  Spilled(head~ : String, path~ : String, guide~ : ReadingGuide)
+  /// the budget, ending at a line boundary.
+  WrittenToFile(head~ : String, path~ : String, guide~ : ReadingGuide)
 }
 
 ///|
@@ -279,18 +279,18 @@ pub fn render_guide(g : ReadingGuide, path : String) -> String {
 }
 
 ///|
-/// Gives `text` to a session. Within the room it is inline. Otherwise it is
+/// Gives `text` to a session. Within the budget it is inline. Otherwise it is
 /// written whole to the sink and the session gets the first lines that fit
 /// (cut at a line boundary), the path and the reading guide. Every kind,
 /// `PersonWords` included, goes this way and no other.
 pub fn[S : Sink] give(
   sink : S,
-  room : Room,
+  budget : Budget,
   name : String,
   kind : TextKind,
   text : String,
 ) -> Given raise LongTextError {
-  if text.length() <= room.inline_chars {
+  if text.length() <= budget.inline_chars {
     return Inline(text~)
   }
   let path = sink.write(name, text)
@@ -298,7 +298,7 @@ pub fn[S : Sink] give(
   let mut used = 0
   for line in lines_of(text) {
     let need = if used == 0 { line.length() } else { line.length() + 1 }
-    if used + need > room.inline_chars {
+    if used + need > budget.inline_chars {
       break
     }
     if used > 0 {
@@ -307,7 +307,7 @@ pub fn[S : Sink] give(
     head.write_string(line)
     used += need
   }
-  Spilled(head=head.to_string(), path~, guide=guide(kind, text))
+  WrittenToFile(head=head.to_string(), path~, guide=guide(kind, text))
 }
 
 ///|

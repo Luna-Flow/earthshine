@@ -90,7 +90,7 @@ pub struct AgentToolDefinition {
   /// Reject calls before execution when the current route cannot accept images.
   priv requires_image_input : Bool
   /// The counterpart must not learn this tool was called: a durable
-  /// session's envelope and blocking tools. A response whose only calls are
+  /// session's message and muting tools. A response whose only calls are
   /// such tools and which says nothing emits no reasoning message, since its
   /// reasoning would tell what the calls did.
   priv hidden_from_counterpart : Bool

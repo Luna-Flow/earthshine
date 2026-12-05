@@ -150,8 +150,6 @@ pub fn icon_preview() -> @html.Html
 
 pub fn icon_pull_request() -> @html.Html
 
-pub fn icon_pulse() -> @html.Html
-
 pub fn icon_question() -> @html.Html
 
 pub fn icon_region_capture() -> @html.Html

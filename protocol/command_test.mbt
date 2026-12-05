@@ -19,8 +19,8 @@ fn all_commands() -> Array[@openseek_protocol.Command] {
       submission_id=Some("page-1-submission-2"),
     ),
     Steer(content=Content([Text("also fix docs")]), submission_id=None),
-    SendNow(content=Content([Text("stop")]), submission_id=None),
-    SendNow(
+    Interrupt(content=Content([Text("stop")]), submission_id=None),
+    Interrupt(
       content=Content([Text("wrong branch, stop")]),
       submission_id=Some("page-1-submission-3"),
     ),
@@ -40,6 +40,9 @@ fn all_commands() -> Array[@openseek_protocol.Command] {
     AnswerQuestion({ id: "req", session: "s", answers: None, }),
     ApprovalDecision(id="ap-1", allow=true),
     ApprovalDecision(id="ap-1", allow=false),
+    AnswerRequest(id="r1", answer=Accept, text=None),
+    AnswerRequest(id="r2", answer=Decline, text=Some("not this week")),
+    AnswerRequest(id="r3", answer=Cancel, text=None),
   ]
 }
 
@@ -349,4 +352,45 @@ test "legacy command images decode to content while malformed content is rejecte
       is Err(_),
     )
   }
+}
+
+///|
+test "an answer to a request names the request and one of three answers" {
+  debug_inspect(
+    cmd(
+      (
+        #|{"command":"answer_request","id":"r1","answer":"maybe"}
+      ),
+    ),
+    content=(
+      #|Err("expected \"answer\" to be accept, decline or cancel")
+    ),
+  )
+  debug_inspect(
+    cmd(
+      (
+        #|{"command":"answer_request","answer":"accept"}
+      ),
+    ),
+    content=(
+      #|Err("expected a string \"id\" field")
+    ),
+  )
+}
+
+///|
+test "a request answer notice reads back as its id and answer" {
+  for answer in [@openseek_protocol.RequestAnswer::Accept, Decline, Cancel] {
+    let line = @openseek_protocol.request_answer_line("r7", answer)
+    assert_eq(
+      @openseek_protocol.parse_request_answer(line + "\nmore text"),
+      Some(("r7", answer)),
+    )
+  }
+  assert_eq(
+    @openseek_protocol.request_answer_line("r1", Accept),
+    "[request r1 accepted]",
+  )
+  assert_eq(@openseek_protocol.parse_request_answer("[request r1 maybe]"), None)
+  assert_eq(@openseek_protocol.parse_request_answer("[plan reminder]"), None)
 }
