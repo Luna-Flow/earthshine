@@ -257,6 +257,9 @@ fn ends_with_turn(command : @wire.Command) -> Bool {
     | SendNow(..)
     | Compact
     | AnswerQuestion(_)
+    // An answer to a session's request is recorded in its task graph whether
+    // or not a turn is running; it belongs to no turn.
+    | AnswerRequest(..)
     | GoalSet(..)
     | GoalClear
     | JobsSnapshot(..)

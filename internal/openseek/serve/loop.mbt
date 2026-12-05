@@ -213,6 +213,21 @@ async fn run_serve(
       }
     }
     report_life()
+    // The session's task graph (see `luna_tool`), beside its life journal:
+    // its plan, what it records, and its requests to the person.
+    let tasks = match store {
+      Some(store) =>
+        Some(
+          @luna_tool.Tasks::load(
+            @luna_tool.task_log_path(
+              store.luna_journal_path(initial_session.id()),
+            ),
+            session=initial_session.id().value(),
+            clock=() => @env.now().reinterpret_as_int64(),
+          ),
+        )
+      None => None
+    }
     // Submissions sent with "send now": they interrupt and are read directly.
     let urgent : Set[String] = Set([])
     let records = @async.Mutex()
@@ -306,6 +321,10 @@ async fn run_serve(
     )
     let extra_tools = match luna {
       Some(luna) => [..extra_tools, ..luna.tools()]
+      None => extra_tools
+    }
+    let extra_tools = match tasks {
+      Some(tasks) => [..extra_tools, ..tasks.tools()]
       None => extra_tools
     }
     // What this engine holds of its MCP servers goes out unasked: once now,
@@ -951,6 +970,29 @@ async fn run_serve(
               @emit.emit(QuestionSnapshot(state.snapshot()))
               @emit.emit(QuestionResolved(answer, input=state.input(answer.id)))
             }
+          }
+        }
+        // The person answers one of the session's requests. The answer is
+        // recorded in the task graph now; the session reads it in a runtime
+        // notice, at the running turn's next step boundary or, when idle,
+        // at the start of its next turn. It starts no turn by itself.
+        Wire(AnswerRequest(id~, answer~, text~)) => {
+          guard tasks is Some(tasks) else {
+            @emit.emit(
+              CommandError(error="requests are kept only by a durable session"),
+            )
+            continue serve~
+          }
+          let notice = tasks.answer(id, answer, text~) catch {
+            error => {
+              @emit.emit(CommandError(error=@luna_tool.explain_failure(error)))
+              continue serve~
+            }
+          }
+          if active_work is Some(_) {
+            runtime.queue_steer(Notice(notice))
+          } else {
+            append_background_notice(notice)
           }
         }
         // Never queued behind active work, and never queued at all: the tool

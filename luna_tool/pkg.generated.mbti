@@ -7,6 +7,7 @@ import {
   "moonbitlang/openseek/agent_session",
   "moonbitlang/openseek/agent_tool",
   "moonbitlang/openseek/luna/session",
+  "moonbitlang/openseek/luna/task",
   "moonbitlang/openseek/luna/vocab",
   "moonbitlang/openseek_protocol",
 }
@@ -18,9 +19,15 @@ pub async fn append_journal(String, LifeEvent) -> Unit
 
 pub fn describe(@openseek_protocol.Content) -> String
 
+pub fn explain_failure(Error) -> String
+
 pub async fn read_journal(String) -> Array[LifeEvent]
 
+pub async fn read_task_log(String) -> Array[TaskLine]
+
 pub async fn read_view(String) -> View
+
+pub fn task_log_path(String) -> String
 
 pub fn turn_ending(@agent_session.TurnTerminal?, error~ : Error?, steps~ : Int32, endpoint~ : String) -> @session.Ending
 
@@ -28,6 +35,16 @@ pub fn turn_ending(@agent_session.TurnTerminal?, error~ : Error?, steps~ : Int32
 #derive(@debug.Debug)
 pub(all) suberror JournalUnreadable {
   JournalUnreadable(path~ : String)
+}
+
+#derive(@debug.Debug)
+pub(all) suberror TaskLogUnreadable {
+  TaskLogUnreadable(path~ : String)
+}
+
+#derive(@debug.Debug)
+pub(all) suberror TaskRefused {
+  TaskRefused(@task.TaskError)
 }
 
 // Types and methods
@@ -97,6 +114,13 @@ pub(all) enum Presence {
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum RequestKind {
+  Ask
+  Decline
+  Rescope
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum SleepCause {
   EnvironmentFailure(detail~ : String)
   BalanceExhausted(endpoint~ : String)
@@ -108,6 +132,28 @@ pub(all) enum SleepCause {
 pub fn SleepCause::from_vocab(@vocab.SleepCause) -> Self
 pub fn SleepCause::label(Self) -> String
 pub fn SleepCause::to_vocab(Self) -> @vocab.SleepCause
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct TaskLine {
+  event : @task.TaskEvent
+  kind : RequestKind?
+  words : String?
+}
+
+pub struct Tasks {
+  path : String
+  session : @vocab.SessionId
+  person : @vocab.PersonId
+  clock : () -> Int64
+  lines : Array[TaskLine]
+  mut graph : @task.TaskGraph
+}
+pub async fn Tasks::answer(Self, String, @openseek_protocol.RequestAnswer, text~ : String?) -> String
+pub fn Tasks::graph(Self) -> @task.TaskGraph
+pub fn Tasks::listing(Self) -> String
+pub async fn Tasks::load(String, session~ : String, clock~ : () -> Int64) -> Self
+pub fn Tasks::request_kind(Self, String) -> RequestKind?
+pub fn Tasks::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 
 #derive(@debug.Debug)
 pub struct View {

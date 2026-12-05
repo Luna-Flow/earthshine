@@ -20,6 +20,14 @@ priv enum ServeCommand {
   /// from the loop but never queues behind active work.
   Approval(id~ : String, allow~ : Bool)
   AnswerQuestion(@protocol.UserQuestionAnswer)
+  /// The person's answer to one of the session's requests (`ask`, `decline`,
+  /// `rescope`). Recorded in the task graph at once, whether or not a turn
+  /// runs; the session learns it from a runtime notice.
+  AnswerRequest(
+    id~ : String,
+    answer~ : @protocol.RequestAnswer,
+    text~ : String?,
+  )
 }
 
 ///|
@@ -204,6 +212,7 @@ fn decode_serve_command(json : Json) -> Result[ServeCommand, String] {
       }
     GoalClear => Ok(Goal(ClearGoal))
     AnswerQuestion(answer) => Ok(AnswerQuestion(answer))
+    AnswerRequest(id~, answer~, text~) => Ok(AnswerRequest(id~, answer~, text~))
     ApprovalDecision(id~, allow~) => Ok(Approval(id~, allow~))
   }
 }

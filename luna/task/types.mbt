@@ -1,6 +1,6 @@
 ///|
 /// The id of a proposal of changes to the task graph.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) struct ProposalId {
   value : String
 }
@@ -8,7 +8,7 @@ pub(all) struct ProposalId {
 ///|
 /// What was agreed about when a task is done. The scheduler records the
 /// agreement and shows it back; it does not decide whether a task is done.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct StopRule {
   /// What counts as done.
   done_when : String
@@ -21,7 +21,7 @@ pub(all) struct StopRule {
 ///|
 /// The agreement between a session and whoever asked for the task, made
 /// before the work starts.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Contract {
   task : @vocab.TaskId
   asked_by : @vocab.Counterpart
@@ -33,7 +33,7 @@ pub(all) struct Contract {
 /// How a task ended, as the session reports it. A reached step budget and an
 /// environment failure put a session to sleep; they are not outcomes, so there
 /// is no constructor for them.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Outcome {
   /// The agreed work is done.
   Delivered
@@ -47,7 +47,7 @@ pub(all) enum Outcome {
 
 ///|
 /// A value that was estimated rather than measured, with its basis.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Estimate {
   what : String
   value : String
@@ -57,7 +57,7 @@ pub(all) struct Estimate {
 ///|
 /// What a session returns for a task. Exact and estimated values are kept
 /// apart, and so are done and unfinished items.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Report {
   outcome : Outcome
   summary : String
@@ -89,7 +89,7 @@ pub(all) enum ReportProblem {
 
 ///|
 /// What a task is: work for a session, or a question for a person.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Node {
   Work(title~ : String)
   Request(question~ : String, options~ : Array[String])
@@ -97,7 +97,7 @@ pub(all) enum Node {
 
 ///|
 /// A person's answer to a request.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Answer {
   Accept(String)
   Decline
@@ -126,7 +126,7 @@ pub(all) struct Evidence {
 
 ///|
 /// One change a session proposes to the graph.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Change {
   NewTask(id~ : @vocab.TaskId, title~ : String)
   Split(task~ : @vocab.TaskId, into~ : Array[@vocab.TaskId])
@@ -135,7 +135,7 @@ pub(all) enum Change {
 
 ///|
 /// Who decides a proposal.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Decider {
   Parent(@vocab.SessionId)
   Person(@vocab.PersonId)
@@ -143,7 +143,7 @@ pub(all) enum Decider {
 
 ///|
 /// What was decided about a proposal, and by whom.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum Decision {
   Adopted(by~ : Decider)
   /// An answer to the proposal, not a judgment of the proposer.
@@ -154,7 +154,7 @@ pub(all) enum Decision {
 
 ///|
 /// An event in the append-only log the task graph is folded from.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) enum TaskEvent {
   Created(
     id~ : @vocab.TaskId,

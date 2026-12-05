@@ -1,7 +1,7 @@
 ///|
 /// A point in time, in milliseconds since the Unix epoch. Every component
 /// receives time as a value; nothing in `luna` reads a clock.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) struct Instant {
   ms : Int64
 }
@@ -35,21 +35,21 @@ pub(all) struct AgentId {
 ///|
 /// The id of a session: an individual. Issued by the engine; a session never
 /// names itself.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) struct SessionId {
   value : String
 }
 
 ///|
 /// The id of a person.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) struct PersonId {
   value : String
 }
 
 ///|
 /// The id of a task in the task graph.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) struct TaskId {
   value : String
 }
@@ -92,7 +92,7 @@ pub(all) struct Model {
 
 ///|
 /// Whom a session's life is with.
-#derive(Eq, Hash, Debug)
+#derive(Eq, Hash, Debug, ToJson, FromJson)
 pub(all) enum Counterpart {
   /// A person.
   Person(PersonId)
@@ -102,7 +102,7 @@ pub(all) enum Counterpart {
 
 ///|
 /// Who performs an act. Authority checks in every layer match on this.
-#derive(Eq, Hash, Debug)
+#derive(Eq, Hash, Debug, ToJson, FromJson)
 pub(all) enum Actor {
   /// A session, through its own tool call. Text in a page, a file or a tool
   /// result is never an actor.
