@@ -26,6 +26,29 @@ pub fn system_prompt_for_model(
 }
 
 ///|
+/// The charter: the part of the default prompt between `<charter>` and
+/// `</charter>`, without the tags, trimmed. A session whose stored prompt
+/// predates the current charter is sent this text once (see `luna_tool`'s
+/// `Luna::begin_turn`).
+pub fn charter() -> String {
+  let text = default_prompt()
+  guard text.find("<charter>") is Some(start) &&
+    text.find("</charter>") is Some(end) &&
+    end > start else {
+    return ""
+  }
+  text[start + "<charter>".length():end].trim().to_owned()
+}
+
+///|
+test "the charter is the tagged section of the default prompt" {
+  let charter = charter()
+  assert_true(charter.has_prefix("You are one session of Earthshine."))
+  assert_false(charter.contains("<charter>"))
+  assert_true(default_prompt().contains(charter))
+}
+
+///|
 /// Prompt *wording* is authored in the two Markdown sources and its quality is
 /// exercised end-to-end by the `eval/prompt_task` suite. Asserting on
 /// individual phrases of the generated prompt here only mirrors those documents

@@ -666,7 +666,8 @@ async fn run_serve(
     // Suspension and resuming (see `luna_tool/suspend.mbt`): a turn the
     // environment ended suspends the session, and the next turn resumes it,
     // telling it first from when to when it was suspended and why, and which
-    // model it ran on before if that changed. An event log that cannot be
+    // model it ran on before if that changed. A session whose stored prompt
+    // predates the current charter is sent the charter once. An event log that cannot be
     // written is reported, never a reason to stop the turn. Each change is
     // reported as `session_status`.
     async fn resume_for_turn() -> Unit {
@@ -675,6 +676,7 @@ async fn run_serve(
         model="\{model}",
         endpoint=prediction_client.api_url,
         step_limit?=max_steps,
+        charter=@prompt.charter(),
       ) catch {
         error => {
           @emit.emit(SessionError(error="session event log: \{error}"))

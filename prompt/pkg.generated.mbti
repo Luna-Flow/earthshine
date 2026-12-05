@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn charter() -> String
+
 pub fn system_prompt_for_model(@deepseek.Model, prompt? : Prompt) -> String
 
 // Errors

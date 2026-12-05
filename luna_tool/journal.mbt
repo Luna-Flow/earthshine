@@ -17,6 +17,9 @@ pub(all) enum LunaEvent {
   MutedListed(at~ : Double, ids~ : Array[String])
   /// A work log entry.
   Logged(at~ : Double, text~ : String)
+  /// The current charter, whose fingerprint is `digest`, was sent to a
+  /// session whose stored prompt did not hold it (see `Luna::begin_turn`).
+  CharterDelivered(at~ : Double, digest~ : String)
   /// The session ended a turn without replying (`end_turn`). Recorded so that
   /// a turn with no reply is not mistaken for a failure.
   EndedTurn(at~ : Double)
@@ -58,6 +61,8 @@ pub struct StatusView {
   log_entries : Int32
   suspended : (Double, @vocab.SuspendReason)?
   model : (String, String)?
+  /// The fingerprint of the last charter sent to the session, if any.
+  charter_delivered : String?
   scheduled_turns : @session.ScheduledTurns
   scheduled_starts : Array[Double]
   scheduled_running : Bool
@@ -73,6 +78,7 @@ pub fn StatusView::new() -> StatusView {
     log_entries: 0,
     suspended: None,
     model: None,
+    charter_delivered: None,
     scheduled_turns: Off(asked_before=false),
     scheduled_starts: [],
     scheduled_running: false,
@@ -91,6 +97,8 @@ pub fn StatusView::apply(self : StatusView, event : LunaEvent) -> StatusView {
       { ..self, muted_listed: [..self.muted_listed, ..ids], }
     Logged(_) => { ..self, log_entries: self.log_entries + 1, }
     EndedTurn(_) => self
+    CharterDelivered(digest~, ..) =>
+      { ..self, charter_delivered: Some(digest), }
     Suspended(at~, reason~) => { ..self, suspended: Some((at, reason)), }
     Resumed(_) => { ..self, suspended: None, }
     ModelUsed(endpoint~, model~, ..) =>

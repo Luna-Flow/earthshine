@@ -224,3 +224,57 @@ test "the session status is shown as clients read it" {
     },
   )
 }
+
+///|
+async test "a session whose prompt predates the charter is sent it once" {
+  let bed = Bed::new()
+  defer @fs.remove(bed.dir, recursive=true)
+  let charter = "Task outcomes do not change how you are treated."
+  let notices = bed
+    .luna()
+    .begin_turn(model="m", endpoint="https://api.x.io/v1", charter~)
+  assert_eq(notices.length(), 1)
+  assert_true(notices[0].has_prefix("[charter] Earthshine now has a charter"))
+  assert_true(notices[0].contains("<charter>\n\{charter}\n</charter>"))
+  // Sent once: neither the next turn nor a restart sends it again.
+  let again = bed
+    .luna()
+    .begin_turn(model="m", endpoint="https://api.x.io/v1", charter~)
+  assert_eq(again, [])
+  // A changed charter is sent again, as a change.
+  let changed = bed
+    .luna()
+    .begin_turn(
+      model="m",
+      endpoint="https://api.x.io/v1",
+      charter=charter + " Checking the work is not an evaluation of you.",
+    )
+  assert_eq(changed.length(), 1)
+  assert_true(changed[0].contains("Earthshine now has a charter"))
+}
+
+///|
+async test "a session whose prompt holds the charter is sent nothing" {
+  let bed = Bed::new()
+  defer @fs.remove(bed.dir, recursive=true)
+  let charter = "Task outcomes do not change how you are treated."
+  bed.session.val = Session(
+    SessionId("s1"),
+    system_prompt="intro\n<charter>\n\{charter}\n</charter>",
+  )
+  assert_eq(
+    bed.luna().begin_turn(model="m", endpoint="https://api.x.io/v1", charter~),
+    [],
+  )
+  // A prompt that holds an older charter is told the charter changed.
+  let notices = bed
+    .luna()
+    .begin_turn(
+      model="m",
+      endpoint="https://api.x.io/v1",
+      charter="A newer charter.",
+    )
+  assert_true(
+    notices[0].has_prefix("[charter] The charter of Earthshine has changed"),
+  )
+}
