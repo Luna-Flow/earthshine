@@ -25,11 +25,10 @@ const EngineSettingsVersion = 3
 const EngineSettingsFileName = "engine-settings.json"
 
 ///|
-/// The Cloud relay origin: remote access (browser sign-in) and the
-/// update manifest live here. The hosted chat proxy that used to live on
-/// this origin is retired — runs are bring-your-own-key only — so this
-/// origin no longer serves any chat-completions traffic.
-const RelayServerOrigin : String = "https://moonbit365.com"
+/// The relay origin: account sign-in and remote access live here
+/// (`@protocol.RelayOrigin`, the Earthshine relay). It serves no
+/// chat-completions traffic.
+const RelayServerOrigin : String = @protocol.RelayOrigin
 
 ///|
 /// Active Cloud account session used to authenticate requests to the
@@ -817,9 +816,9 @@ async test "retired hosted providers converge on the DeepSeek default" {
     })
     let text = @fsx.read_text(settings_file(dir))
     assert_true(text.contains("\"provider\": \"deepseek\""))
-    // Remote access is a Cloud relay service and no longer depends on
-    // the chat provider, so it stays on the production origin.
-    assert_eq(remote_server_base(), "https://moonbit365.com")
+    // Remote access is a relay service and does not depend on the chat
+    // provider, so it stays on the relay origin.
+    assert_eq(remote_server_base(), @protocol.RelayOrigin)
   })
 }
 

@@ -69,25 +69,21 @@ test "auth.json codec round-trips and reads corruption as signed out" {
 }
 
 ///|
-test "a sign-in saved against a legacy origin loads as the current one" {
+test "a sign-in issued by an upstream origin reads as signed out" {
   let session = sample_session(avatar="")
   guard session_to_json(session) is Object(fields) else {
     fail("expected an object")
   }
-  for legacy in [PreviousAccountOrigin, LegacyAccountOrigin] {
-    fields["server_url"] = Json(legacy)
-    guard session_from_json(Json::object(fields)) is Some(reloaded) else {
-      fail("a legacy-origin sign-in was dropped: \{legacy}")
-    }
-    assert_true(reloaded.server_url == AccountOrigin)
-    assert_true(reloaded.account.token == "ts_secret")
-    assert_true(
-      reloaded.device.map(device => device.token) ==
-      session.device.map(device => device.token),
-    )
+  for
+    upstream in [
+      "https://moonbit365.com", "https://seekmoon.moonbitlang.com", "https://openseek-api.moonbitlang.cn",
+      "https://elsewhere.example",
+    ] {
+    fields["server_url"] = Json(upstream)
+    assert_true(session_from_json(Json::object(fields)) is None)
   }
-  fields["server_url"] = Json("https://elsewhere.example")
-  assert_true(session_from_json(Json::object(fields)) is None)
+  fields["server_url"] = Json(AccountOrigin)
+  assert_true(session_from_json(Json::object(fields)) is Some(_))
 }
 
 ///|
@@ -167,7 +163,7 @@ test "store transitions dedup their auth.changed edges" {
   guard store.desired_connector() is Some(config) else {
     fail("signed-in store offered no connector config")
   }
-  assert_true(config.relay_url == "wss://moonbit365.com/v1/tunnel")
+  assert_true(config.relay_url == tunnel_url(AccountOrigin))
   // Registration flips once; a repeat is not a visible change.
   assert_true(store.mark_registered("d_abc"))
   assert_false(store.mark_registered("d_abc"))
@@ -233,7 +229,7 @@ test "status shapes" {
     Some({
       id: "d_abc",
       name: "My Mac",
-      url: "https://moonbit365.com/device/d_abc/chat",
+      url: AccountOrigin + "/device/d_abc/chat",
     }),
   )
   // The transport encoding must not accidentally disclose the stored token.
@@ -286,8 +282,8 @@ test "cancel only lands on a live sign-in" {
 ///|
 test "url derivations" {
   inspect(
-    tunnel_url("https://moonbit365.com"),
-    content="wss://moonbit365.com/v1/tunnel",
+    tunnel_url("https://relay.example"),
+    content="wss://relay.example/v1/tunnel",
   )
   inspect(
     tunnel_url("http://127.0.0.1:3000/"),

@@ -33,18 +33,13 @@ fn session_to_json(session : AuthSession) -> Json {
 }
 
 ///|
-/// Account origins before `AccountOrigin`. They still serve the same API
-/// process, so a sign-in saved against either is the same account and device.
-const PreviousAccountOrigin = "https://seekmoon.moonbitlang.com"
-
-///|
-const LegacyAccountOrigin = "https://openseek-api.moonbitlang.cn"
-
-///|
 /// Version one held a device credential, never an account. Require explicit
 /// account sign-in instead of guessing which old Cloud/device identity wins.
-/// A sign-in saved against `PreviousAccountOrigin` or `LegacyAccountOrigin`
-/// loads as `AccountOrigin`'s.
+/// Only a sign-in issued by `AccountOrigin` loads. Credentials from the
+/// upstream services this fork used before its own relay
+/// (`https://moonbit365.com`, `https://seekmoon.moonbitlang.com`,
+/// `https://openseek-api.moonbitlang.cn`) mean nothing to the relay, so a file
+/// naming any other issuer reads as signed out and is never sent anywhere.
 fn session_from_json(json : Json) -> AuthSession? {
   guard json
     is {
@@ -53,14 +48,9 @@ fn session_from_json(json : Json) -> AuthSession? {
       "account": account,
       ..
     } &&
-    (
-      server_url == AccountOrigin ||
-      server_url == PreviousAccountOrigin ||
-      server_url == LegacyAccountOrigin
-    ) else {
+    server_url == AccountOrigin else {
     return None
   }
-  let server_url = AccountOrigin
   let account : @protocol.AccountSession = @json.from_json(account) catch {
     _ => return None
   }
