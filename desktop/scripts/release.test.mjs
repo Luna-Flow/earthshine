@@ -7,7 +7,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
-import { Release } from "./release.mjs";
+import { Channel, Release, channelNotes, notesManifest } from "./release.mjs";
 import { signWindowsUpdate, windowsManifest, windowsSignature } from "./windows-update.mjs";
 
 async function server(t, respond) {
@@ -20,20 +20,18 @@ async function server(t, respond) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-test("release verification reads a successful JSON response", async t => {
+test("public reads parse a successful JSON response", async t => {
   let requests = 0;
   const url = await server(t, (_request, response) => {
     requests++;
     response.writeHead(200, { "content-type": "application/json" });
     response.end(JSON.stringify({ version: "0.1.9" }));
   });
-  const release = new Release();
-  t.mock.method(release, "apiOrigin", () => url);
-  assert.deepEqual(await release.fetchJson("/latest.json", { auth: false }), { version: "0.1.9" });
+  assert.deepEqual(await new Release().publicJson(`${url}/latest.json`), { version: "0.1.9" });
   assert.equal(requests, 1);
 });
 
-for (const status of [401, 429, 503]) {
+for (const status of [404, 429, 503]) {
   test(`HTTP ${status} fails immediately without retrying`, async t => {
     let requests = 0;
     const url = await server(t, (_request, response) => {
@@ -41,9 +39,7 @@ for (const status of [401, 429, 503]) {
       response.writeHead(status, { "retry-after": "0" });
       response.end("request failed");
     });
-    const release = new Release();
-    t.mock.method(release, "apiOrigin", () => url);
-    await assert.rejects(release.fetchJson("/latest.json", { auth: false }), new RegExp(`HTTP ${status}\\nrequest failed`));
+    await assert.rejects(new Release().publicJson(`${url}/latest.json`), new RegExp(`HTTP ${status}\\nrequest failed`));
     assert.equal(requests, 1);
   });
 }
@@ -51,103 +47,16 @@ for (const status of [401, 429, 503]) {
 test("network failures propagate without retrying", async t => {
   const error = new TypeError("connection reset");
   const request = t.mock.method(globalThis, "fetch", async () => { throw error; });
-  const release = new Release();
-  t.mock.method(release, "apiOrigin", () => "http://localhost");
-  await assert.rejects(release.fetchJson("/latest.json", { auth: false }), actual => actual === error);
+  await assert.rejects(new Release().publicJson("http://localhost/latest.json"), actual => actual === error);
   assert.equal(request.mock.callCount(), 1);
 });
 
-test("response-body failures propagate without retrying", async t => {
-  const error = new TypeError("response stream interrupted");
-  const request = t.mock.method(globalThis, "fetch", async () => new Response(new ReadableStream({
-    start(controller) { controller.error(error); },
-  }), { status: 200 }));
-  const release = new Release();
-  t.mock.method(release, "apiOrigin", () => "http://localhost");
-  await assert.rejects(release.fetchJson("/latest.json", { auth: false }), actual => actual === error);
-  assert.equal(request.mock.callCount(), 1);
-});
-
-test("mutating requests fail without retrying", async t => {
-  let requests = 0;
-  const url = await server(t, (request, response) => {
-    assert.equal(request.method, "POST");
-    requests++;
-    response.writeHead(503);
-    response.end("unavailable");
-  });
-  const release = new Release();
-  t.mock.method(release, "apiOrigin", () => url);
-  await assert.rejects(release.fetchJson("/publish", { auth: false, method: "POST", body: "{}" }), /HTTP 503/);
-  assert.equal(requests, 1);
-});
-
-const browserPage = '<div id="app"></div><script type="module" src="/assets/frontend.js"></script>';
-
-test("verify checks the current Browser bundle the API serves", async t => {
-  const release = new Release();
-  t.mock.method(release, "verifyPublicWindowsUpdate", async () => {});
-  release.desktop = await fs.mkdtemp(join(tmpdir(), "earthshine-release-"));
-  release.dist = join(release.desktop, "dist");
-  await fs.mkdir(release.dist, { recursive: true });
-  t.after(() => fs.rm(release.desktop, { recursive: true, force: true }));
-  t.mock.method(release, "moduleVersion", async () => "0.1.9");
-  const files = {
-    "macos-arm64": "Earthshine.app.zip",
-    "macos-arm64-dmg": "Earthshine.dmg",
-    browser: "SeekMoon.browser.tar.gz", android: "Earthshine-android.apk",
-    "windows-x64": "Earthshine-windows-x64-setup.exe",
-  };
-  const bytes = Buffer.from("release artifact fixture");
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
-  for (const file of Object.values(files)) await fs.writeFile(join(release.dist, file), bytes);
-  await fs.mkdir(join(release.dist, "browser/assets"), { recursive: true });
-  const documents = new Map([
-    ["/cloud", '<div id="app"></div><script type="module">import("https://cdn.example/assets/frontend.js")</script>'],
-    ["/console/releases/v0.1.9/index.html", browserPage],
-    ["/assets/frontend.js", "packaged frontend"],
-  ]);
-  await fs.writeFile(join(release.dist, "browser/index.html"), browserPage);
-  await fs.writeFile(join(release.dist, "browser/assets/frontend.js"), "packaged frontend");
-  const manifest = { version: "0.1.9", platforms: {} };
-  let current = "0.1.8";
-  const url = await server(t, (request, response) => {
-    if (request.url === "/desktop/releases/latest.json") {
-      response.end(JSON.stringify(manifest));
-    } else if (request.url === "/browser/releases/current.json") {
-      response.end(JSON.stringify({ version: current }));
-    } else if (request.url.startsWith("/v0.1.9/")) {
-      response.end(bytes);
-    } else if (documents.has(request.url)) {
-      response.end(documents.get(request.url));
-    } else {
-      response.writeHead(404);
-      response.end();
-    }
-  });
-  for (const [platform, file] of Object.entries(files)) {
-    manifest.platforms[platform] = { url: `${url}/v0.1.9/${file}`, sha256, size: bytes.length };
-  }
-  t.mock.method(release, "apiOrigin", () => url);
-  await assert.rejects(release.verify("v0.1.9"), /browser current\.json version 0\.1\.8 is not 0\.1\.9/);
-  current = "0.1.9";
-  await release.verify("v0.1.9");
-  documents.set("/console/releases/v0.1.9/index.html", "previous document");
-  await assert.rejects(release.verify("v0.1.9"), /served index\.html does not match/);
-  documents.set("/console/releases/v0.1.9/index.html", browserPage);
-  documents.set("/assets/frontend.js", "previous frontend");
-  await assert.rejects(release.verify("v0.1.9"), /served assets\/frontend\.js does not match/);
-  documents.set("/assets/frontend.js", "packaged frontend");
-  documents.set("/cloud", documents.get("/cloud").replace('id="app"', 'id="wrong"'));
-  await assert.rejects(release.verify("v0.1.9"), /did not serve the Browser entry page/);
-  const cloudEntry = "<html>release-specific Cloud entry</html>";
-  await fs.writeFile(join(release.dist, "browser/cloud.html"), cloudEntry);
-  documents.set("/cloud", browserPage);
-  await assert.rejects(release.verify("v0.1.9"), /did not serve the packaged cloud entry/);
-  documents.set("/cloud", cloudEntry);
-  await release.verify("v0.1.9");
-  documents.delete("/cloud");
-  await assert.rejects(release.verify("v0.1.9"), /GET \/cloud failed: HTTP 404/);
+test("the channel notes carry the manifest the downloads page reads", () => {
+  const manifest = { version: "0.1.9", url: "https://example.com", platforms: { android: { url: "https://example.com/a.apk" } } };
+  const notes = channelNotes(manifest);
+  assert.deepEqual(notesManifest(notes), manifest);
+  assert.deepEqual(notesManifest(notes.replaceAll("\n", "\r\n")), manifest);
+  assert.equal(notesManifest("no manifest here"), undefined);
 });
 
 test("artifact checks preserve non-missing filesystem errors", async t => {
@@ -239,106 +148,117 @@ test("missing artifacts have a useful message and retain the filesystem cause", 
 const ReleaseFiles = {
   "macos-arm64": "Earthshine.app.zip",
   "macos-arm64-dmg": "Earthshine.dmg",
-  browser: "SeekMoon.browser.tar.gz",
+  browser: "Earthshine.browser.tar.gz",
   android: "Earthshine-android.apk",
   "windows-x64": "Earthshine-windows-x64-setup.exe",
 };
 const GithubFiles = [...Object.values(ReleaseFiles), windowsManifest, windowsSignature];
+const ChannelFiles = ["current.json", windowsManifest, windowsSignature, "latest.json"];
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" },
 });
 
-async function signFixture(release) {
-  const target = release.windowsTarget("v0.1.9");
+async function signFixture(release, version = "v0.1.9") {
+  const target = release.windowsTarget(version);
   await signWindowsUpdate({ ...target, privateKey, path: join(release.dist, ReleaseFiles["windows-x64"]) });
 }
-
-const LegacyReleaseFiles = {
-  "macos-arm64": "SeekMoon.app.zip",
-  "macos-arm64-dmg": "SeekMoon.dmg",
-  browser: "SeekMoon.browser.tar.gz",
-  android: "SeekMoon-android.apk",
-  "windows-x64": "SeekMoon-windows-x64-setup.exe",
-};
 
 function asset(name, bytes) {
   return { name, size: bytes.length, digest: `sha256:${createHash("sha256").update(bytes).digest("hex")}`, bytes };
 }
 
 // A release checkout with distinct bytes per artifact in dist/, publishing
-// against an in-memory GitHub repository that `gh` reads and writes.
-async function githubFixture(t, { published = false } = {}) {
+// against an in-memory GitHub repository that `gh` writes and that public
+// URLs (`fetch`) read the way clients do: only public releases serve assets.
+async function githubFixture(t, { version = "0.1.9" } = {}) {
   const release = new Release();
   release.desktop = await fs.mkdtemp(join(tmpdir(), "earthshine-release-github-"));
   release.dist = join(release.desktop, "dist");
   await fs.mkdir(release.dist, { recursive: true });
   t.after(() => fs.rm(release.desktop, { recursive: true, force: true }));
-  for (const file of Object.values(ReleaseFiles)) await fs.writeFile(join(release.dist, file), `built ${file}`);
-  t.mock.method(release, "moduleVersion", async () => "0.1.9");
+  const checkout = { version };
+  const build = async () => {
+    for (const file of Object.values(ReleaseFiles)) {
+      await fs.writeFile(join(release.dist, file), `built ${file} ${checkout.version}`);
+    }
+    await signFixture(release, `v${checkout.version}`);
+  };
+  t.mock.method(release, "moduleVersion", async () => checkout.version);
   t.mock.method(release, "repository", () => "owner/repo");
-  t.mock.method(release, "unpackBrowser", async () => {});
-  t.mock.method(release, "isPublished", async () => published);
   t.mock.method(release, "env", name => {
     if (name === "EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY") return publicKey;
     assert.equal(name, "GITHUB_SHA");
     return "0123456789abcdef";
   });
-  await signFixture(release);
+  await build();
   const releases = new Map();
-  const policies = new Map();
+  let latest;
   const github = args => {
     const [command, subcommand, tag] = args;
+    const option = name => args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
     if (command === "api") {
-      const endpoint = args.find(arg => typeof arg === "string" && arg.startsWith("repos/"));
-      if (endpoint?.includes("/contents/desktop/release-policy.json?ref=")) {
-        const ref = endpoint.split("?ref=")[1];
-        if (!policies.has(ref)) throw new Error("gh api failed: HTTP 404 Not Found");
-        return JSON.stringify(policies.get(ref));
-      }
       const wanted = JSON.parse(args.at(-1).match(/== (".*")\)$/)[1]);
       return [...releases.values()].filter(release => release.tag_name === wanted)
-        .map(release => `${JSON.stringify(release)}\n`).join("");
+        .map(({ assets, ...release }) => `${JSON.stringify({ ...release, assets: assets.map(({ bytes, ...asset }) => asset) })}\n`).join("");
     }
     const found = releases.get(tag);
     switch (subcommand) {
       case "create":
         assert.equal(found, undefined);
         releases.set(tag, {
-          tag_name: tag, target_commitish: args[args.indexOf("--target") + 1], draft: args.includes("--draft"), assets: [],
+          tag_name: tag, target_commitish: option("--target") ?? "main", draft: args.includes("--draft"),
+          prerelease: args.includes("--prerelease"), body: option("--notes"), assets: [],
         });
         return "";
       case "upload": {
-        assert.ok(found.draft, "public assets are never replaced");
         assert.ok(args.includes("--clobber"));
         const uploaded = asset(basename(args[3]), readFileSync(args[3]));
+        assert.ok(found.draft || tag === Channel || !found.assets.some(asset => asset.name === uploaded.name),
+          "a public release's assets are never replaced");
         found.assets = [...found.assets.filter(asset => asset.name !== uploaded.name), uploaded];
         return "";
       }
-      case "delete-asset": {
-        assert.ok(found.draft, "public assets are never deleted");
-        assert.ok(args.includes("--yes"));
-        const name = args[3];
-        found.assets = found.assets.filter(asset => asset.name !== name);
+      case "download": {
+        const patterns = args.flatMap((arg, i) => args[i - 1] === "--pattern" ? [arg] : []);
+        for (const asset of found.assets) {
+          if (patterns.length === 0 || patterns.includes(asset.name)) {
+            writeFileSync(join(option("--dir"), asset.name), asset.bytes);
+          }
+        }
         return "";
       }
-      case "download":
-        for (const asset of found.assets) writeFileSync(join(args[args.indexOf("--dir") + 1], asset.name), asset.bytes);
-        return "";
       case "edit":
-        if (args.includes("--target")) {
+        if (option("--target")) {
           assert.ok(found.draft, "a public release's tag already exists");
-          found.target_commitish = args[args.indexOf("--target") + 1];
-          return "";
+          found.target_commitish = option("--target");
         }
-        assert.ok(args.includes("--draft=false") && args.includes("--latest"));
-        found.draft = false;
+        if (args.includes("--draft=false")) found.draft = false;
+        if (args.includes("--latest")) {
+          assert.ok(!found.prerelease);
+          latest = tag;
+        }
+        if (option("--notes-file")) found.body = readFileSync(option("--notes-file"), "utf8");
         return "";
       default:
         assert.fail(`unexpected gh ${args.join(" ")}`);
     }
   };
   const gh = t.mock.method(release, "gh", github);
-  return { release, releases, policies, gh, github };
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    requests.push(url);
+    const api = url.match(/^https:\/\/api\.github\.com\/repos\/owner\/repo\/releases\/tags\/(.+)$/);
+    if (api) {
+      const found = releases.get(api[1]);
+      return found && !found.draft ? Response.json({ tag_name: found.tag_name, body: found.body }) : new Response("", { status: 404 });
+    }
+    const download = url.match(/^https:\/\/github\.com\/owner\/repo\/releases\/download\/([^/]+)\/(.+)$/);
+    assert.ok(download, url);
+    const found = releases.get(download[1]);
+    const served = found && !found.draft && found.assets.find(asset => asset.name === download[2]);
+    return served ? new Response(served.bytes) : new Response("Not Found", { status: 404 });
+  });
+  return { release, releases, gh, github, checkout, build, requests, latest: () => latest };
 }
 
 function publicRelease(tag, bytesFor = file => Buffer.from(`canonical ${file}`), files = ReleaseFiles) {
@@ -348,25 +268,26 @@ function publicRelease(tag, bytesFor = file => Buffer.from(`canonical ${file}`),
   };
 }
 
+function draftFromDist(release, tag = "v0.1.9") {
+  return { ...publicRelease(tag, file => readFileSync(join(release.dist, file)), GithubFiles), draft: true };
+}
+
 function ghCalls(gh, subcommand) {
   return gh.mock.calls.map(call => call.arguments[0]).filter(args => args[1] === subcommand);
 }
 
-test("upload attaches every artifact to a new draft tagged at the built commit, then stages the Browser", async t => {
+function channelAsset(releases, file) {
+  return JSON.parse(releases.get(Channel).assets.find(asset => asset.name === file).bytes);
+}
+
+test("upload attaches every artifact to a new draft tagged at the built commit", async t => {
   const { release, releases, gh } = await githubFixture(t);
-  const stage = t.mock.method(release, "fetchJson", async (path, options) => {
-    assert.equal(path, "/desktop/releases/v0.1.9/SeekMoon.browser.tar.gz?platform=browser");
-    assert.equal(options.method, "PUT");
-    assert.deepEqual(releases.get("v0.1.9").assets.map(asset => asset.name), GithubFiles,
-      "every asset is on GitHub before the API sees the Browser");
-    return { sha256: createHash("sha256").update(options.body).digest("hex") };
-  });
   await release.run("upload", "v0.1.9");
   const [create] = ghCalls(gh, "create");
   assert.equal(create[create.indexOf("--target") + 1], "0123456789abcdef");
   assert.deepEqual(releases.get("v0.1.9").assets.map(asset => asset.name), GithubFiles);
   assert.equal(releases.get("v0.1.9").draft, true, "upload never makes a release public");
-  assert.equal(stage.mock.callCount(), 1);
+  assert.equal(releases.has(Channel), false, "upload never touches the update channel");
 
   // A retry of an unpublished release replaces the draft's provisional assets.
   await fs.writeFile(join(release.dist, "Earthshine.dmg"), "rebuilt DMG");
@@ -375,7 +296,7 @@ test("upload attaches every artifact to a new draft tagged at the built commit, 
   assert.equal(releases.get("v0.1.9").assets.find(asset => asset.name === "Earthshine.dmg").bytes.toString(), "rebuilt DMG");
 });
 
-test("upload refuses assets GitHub reports differently before staging the Browser", async t => {
+test("upload refuses assets GitHub reports differently", async t => {
   const { release, releases, gh, github } = await githubFixture(t);
   releases.set("v0.1.9", { tag_name: "v0.1.9", draft: true, assets: [] });
   gh.mock.mockImplementation(args => {
@@ -385,16 +306,12 @@ test("upload refuses assets GitHub reports differently before staging the Browse
     }
     return result;
   });
-  const request = t.mock.method(release, "fetchJson", async () => assert.fail("must not stage the Browser"));
   await assert.rejects(release.upload("v0.1.9"), /GitHub asset does not match the built artifact: android/);
-  assert.equal(request.mock.callCount(), 0);
 });
 
 test("upload moves an earlier commit's draft to the built commit before replacing its assets", async t => {
   const { release, releases, gh } = await githubFixture(t);
   releases.set("v0.1.9", { tag_name: "v0.1.9", target_commitish: "fedcba9876543210", draft: true, assets: [] });
-  t.mock.method(release, "fetchJson", async (path, options) =>
-    ({ sha256: createHash("sha256").update(options.body).digest("hex") }));
   await release.upload("v0.1.9");
   const [edit] = ghCalls(gh, "edit");
   assert.equal(edit[edit.indexOf("--target") + 1], "0123456789abcdef");
@@ -404,41 +321,19 @@ test("upload moves an earlier commit's draft to the built commit before replacin
   assert.deepEqual(releases.get("v0.1.9").assets.map(asset => asset.name), GithubFiles);
 });
 
-test("upload removes superseded legacy assets when retrying a pre-rename draft", async t => {
-  const { release, releases, gh } = await githubFixture(t);
-  releases.set("v0.1.9", {
-    ...publicRelease("v0.1.9", file => Buffer.from(`legacy ${file}`), LegacyReleaseFiles),
-    target_commitish: "fedcba9876543210",
-    draft: true,
-  });
-  t.mock.method(release, "fetchJson", async (path, options) =>
-    ({ sha256: createHash("sha256").update(options.body).digest("hex") }));
-  await release.upload("v0.1.9");
-  const deleted = ghCalls(gh, "delete-asset").map(args => args[3]).sort();
-  assert.deepEqual(deleted, [
-    "SeekMoon-android.apk",
-    "SeekMoon-windows-x64-setup.exe",
-    "SeekMoon.app.zip",
-    "SeekMoon.dmg",
-  ]);
-  assert.deepEqual(releases.get("v0.1.9").assets.map(asset => asset.name).sort(), [...GithubFiles].sort());
-});
-
 test("upload refuses a public release built from another commit", async t => {
   const { release, releases, gh } = await githubFixture(t);
   releases.set("v0.1.9", { ...publicRelease("v0.1.9"), target_commitish: "fedcba9876543210" });
-  const request = t.mock.method(release, "fetchJson", async () => assert.fail("must not stage the Browser"));
   await assert.rejects(release.upload("v0.1.9"),
     /v0\.1\.9 is public on GitHub from fedcba9876543210, not 0123456789abcdef/);
   assert.deepEqual(gh.mock.calls.map(call => call.arguments[0][0]), ["api"], "nothing is downloaded or changed");
   for (const file of Object.values(ReleaseFiles)) {
-    assert.equal(await fs.readFile(join(release.dist, file), "utf8"), `built ${file}`);
+    assert.equal(await fs.readFile(join(release.dist, file), "utf8"), `built ${file} 0.1.9`);
   }
-  assert.equal(request.mock.callCount(), 0);
 });
 
 test("upload adopts a public release's assets instead of replacing them with a rebuild", async t => {
-  const { release, releases, gh } = await githubFixture(t, { published: true });
+  const { release, releases, gh } = await githubFixture(t);
   const canonical = publicRelease("v0.1.9");
   const setup = canonical.assets.find(asset => asset.name === ReleaseFiles["windows-x64"]);
   await fs.writeFile(join(release.dist, setup.name), setup.bytes);
@@ -449,56 +344,90 @@ test("upload adopts a public release's assets instead of replacing them with a r
   }
   await fs.writeFile(join(release.dist, setup.name), "rebuilt installer");
   releases.set("v0.1.9", canonical);
-  const request = t.mock.method(release, "fetchJson", async () => assert.fail("must not replace the published Browser"));
   await release.upload("v0.1.9");
   assert.equal(ghCalls(gh, "create").length + ghCalls(gh, "upload").length, 0);
   for (const file of Object.values(ReleaseFiles)) {
     assert.equal(await fs.readFile(join(release.dist, file), "utf8"), `canonical ${file}`);
   }
-  assert.equal(request.mock.callCount(), 0);
 });
 
-test("publish makes the release public and latest before the API publishes GitHub's metadata", async t => {
-  const { release, releases, gh } = await githubFixture(t);
-  const draft = publicRelease("v0.1.9", file => readFileSync(join(release.dist, file)), GithubFiles);
-  releases.set("v0.1.9", { ...draft, draft: true });
-  let published;
-  t.mock.method(release, "fetchJson", async (path, options) => {
-    if (path === "/desktop/releases/v0.1.9/publish") {
-      assert.equal(releases.get("v0.1.9").draft, false, "the API links only to public assets");
-      const { platforms } = JSON.parse(options.body);
-      published = { version: "0.1.9", platforms: Object.fromEntries(Object.entries(platforms).map(([platform, { file, sha256, size }]) =>
-        [platform, { url: `https://github.com/owner/repo/releases/download/v0.1.9/${file}`, sha256, size }])) };
-      return { published };
-    }
-    assert.equal(path, "/desktop/releases/latest.json");
-    return published;
-  });
+test("publish makes the release public, then points a new update channel at it", async t => {
+  const { release, releases, gh, latest } = await githubFixture(t);
+  await release.run("upload", "v0.1.9");
   await release.run("publish", "v0.1.9");
-  assert.deepEqual(Object.keys(published.platforms).sort(), Object.keys(ReleaseFiles).sort());
-  assert.equal(published.platforms.android.sha256,
-    createHash("sha256").update("built Earthshine-android.apk").digest("hex"));
-  assert.equal(published.platforms.android.size, Buffer.byteLength("built Earthshine-android.apk"));
-  assert.equal(ghCalls(gh, "edit").length, 1);
+  const published = releases.get("v0.1.9");
+  assert.equal(published.draft, false);
+  assert.equal(latest(), "v0.1.9", "the Desktop release is the repository's latest");
+  const edits = gh.mock.calls.map(call => call.arguments[0]);
+  assert.ok(edits.findIndex(args => args[1] === "edit" && args[2] === "v0.1.9") <
+    edits.findIndex(args => args[2] === Channel), "the channel names only public assets");
+
+  const channel = releases.get(Channel);
+  assert.equal(channel.prerelease, true, "the channel can never become the latest release");
+  assert.deepEqual(channel.assets.map(asset => asset.name), ChannelFiles, "the manifest goes last");
+  const manifest = channelAsset(releases, "latest.json");
+  const bytes = file => readFileSync(join(release.dist, file));
+  const sha = file => createHash("sha256").update(bytes(file)).digest("hex");
+  assert.deepEqual(manifest, {
+    version: "0.1.9",
+    url: "https://github.com/owner/repo/releases/tag/v0.1.9",
+    platforms: Object.fromEntries(Object.entries(ReleaseFiles).map(([platform, file]) => [platform, {
+      url: `https://github.com/owner/repo/releases/download/v0.1.9/${file}`, sha256: sha(file), size: bytes(file).length,
+    }])),
+  });
+  assert.deepEqual(channelAsset(releases, "current.json"), { version: "0.1.9", sha256: sha(ReleaseFiles.browser) });
+  assert.deepEqual(notesManifest(channel.body), manifest, "the downloads page reads the same manifest");
+  for (const file of [windowsManifest, windowsSignature]) {
+    assert.deepEqual(channel.assets.find(asset => asset.name === file).bytes, bytes(file));
+  }
+  // The version keeps its own copies, for a later rollback.
+  for (const file of ["latest.json", "current.json"]) {
+    assert.deepEqual(published.assets.find(asset => asset.name === file).bytes,
+      channel.assets.find(asset => asset.name === file).bytes);
+  }
+
+  await release.run("verify", "v0.1.9");
+
+  // A retried publish keeps the public release's assets and moves nothing else.
+  await release.run("publish", "v0.1.9");
+  assert.deepEqual(channelAsset(releases, "latest.json"), manifest);
+});
+
+test("verify refuses a channel that does not serve the checkout's release", async t => {
+  const { release, releases } = await githubFixture(t);
+  await release.run("upload", "v0.1.9");
+  await release.run("publish", "v0.1.9");
+  const channel = releases.get(Channel);
+  const notes = channel.body;
+  channel.body = channelNotes({});
+  await assert.rejects(release.verify("v0.1.9"), /notes do not repeat its latest\.json/);
+  channel.body = notes;
+  const current = channel.assets.find(asset => asset.name === "current.json");
+  const original = current.bytes;
+  current.bytes = Buffer.from(JSON.stringify({ version: "browser-3.1", sha256: "a".repeat(64) }));
+  await assert.rejects(release.verify("v0.1.9"), /current\.json version browser-3\.1 is not 0\.1\.9/);
+  current.bytes = original;
+  channel.assets = channel.assets.filter(asset => asset.name !== "latest.json");
+  await assert.rejects(release.verify("v0.1.9"), /latest\.json failed: HTTP 404/);
 });
 
 test("public Windows channel authenticates the exact manifest and versioned installer", async t => {
   const { release } = await githubFixture(t);
   const version = "v0.1.9";
   const target = release.windowsTarget(version);
-  const endpoint = "https://github.com/owner/repo/releases/latest/download/windows-update.json";
+  const endpoint = `https://github.com/owner/repo/releases/download/${Channel}/windows-update.json`;
   const setup = await fs.readFile(join(release.dist, ReleaseFiles["windows-x64"]));
   const expected = { size: setup.length, sha256: createHash("sha256").update(setup).digest("hex") };
   const document = await fs.readFile(join(release.dist, windowsManifest));
   const signature = await fs.readFile(join(release.dist, windowsSignature));
   const assets = new Map([[endpoint, document], [endpoint + ".sig", signature], [target.url, setup]]);
   const requests = [];
-  t.mock.method(globalThis, "fetch", async url => {
+  globalThis.fetch.mock.mockImplementation(async url => {
     requests.push(url);
     assert.ok(assets.has(url), url);
     return new Response(assets.get(url));
   });
-  const check = () => release.verifyPublicWindowsUpdate(version, "latest/download", expected);
+  const check = () => release.verifyPublicWindowsUpdate(version, `download/${Channel}`, expected);
   await check();
   assert.deepEqual(requests, [endpoint, endpoint + ".sig", target.url]);
   assets.set(endpoint, document.toString("utf8").trim());
@@ -527,100 +456,91 @@ for (const scenario of [
   { name: "a missing asset", change: assets => assets.filter(asset => asset.name !== "Earthshine-android.apk"), error: /has no Earthshine-android\.apk/ },
   { name: "an asset without a digest", change: assets => assets.map(asset => ({ ...asset, digest: null })), error: /no SHA-256 digest/ },
   { name: "an asset other than the built one", change: assets => assets.map(asset => asset.name === "Earthshine.dmg" ? { ...asset, size: 1 } : asset), error: /does not match the built artifact: macos-arm64-dmg/ },
-  { name: "a superseded legacy asset", change: assets => [...assets, asset("SeekMoon.dmg", Buffer.from("legacy"))], error: /superseded assets: SeekMoon\.dmg/ },
   { name: "a missing updater signature", change: assets => assets.filter(asset => asset.name !== windowsSignature), error: /has no windows-update\.json\.sig/ },
 ]) {
   test(`publish refuses ${scenario.name} before making the release public`, async t => {
     const { release, releases, gh } = await githubFixture(t);
-    const draft = { ...publicRelease("v0.1.9", file => readFileSync(join(release.dist, file)), GithubFiles), draft: true };
+    const draft = draftFromDist(release);
     releases.set("v0.1.9", { ...draft, assets: scenario.change(draft.assets) });
-    const request = t.mock.method(release, "fetchJson", async () => assert.fail("must not publish"));
-    await assert.rejects(release.publish("v0.1.9", { fromCheckout: true }), scenario.error);
+    await assert.rejects(release.publish("v0.1.9"), scenario.error);
     assert.equal(ghCalls(gh, "edit").length, 0);
-    assert.equal(request.mock.callCount(), 0);
+    assert.equal(releases.get("v0.1.9").draft, true);
+    assert.equal(releases.has(Channel), false);
   });
 }
 
-test("rollback republishes GitHub's metadata without local archives", async t => {
+test("publish carries the checkout's policy and rejects an invalid one before going public", async t => {
   const { release, releases, gh } = await githubFixture(t);
-  releases.set("v0.1.8", publicRelease("v0.1.8"));
-  const local = t.mock.method(release, "localArtifact", async () => assert.fail("rollback reads no local archives"));
-  let platforms, published;
-  t.mock.method(release, "fetchJson", async (path, options) => {
-    if (path === "/desktop/releases/v0.1.8/publish") {
-      platforms = JSON.parse(options.body).platforms;
-      published = { version: "0.1.8", platforms: Object.fromEntries(Object.entries(platforms).map(([platform, { file, sha256, size }]) =>
-        [platform, { url: `https://github.com/owner/repo/releases/download/v0.1.8/${file}`, sha256, size }])) };
-      return { published };
-    }
-    assert.equal(path, "/desktop/releases/latest.json");
-    return published;
-  });
-  await release.run("rollback", "v0.1.8");
-  assert.equal(local.mock.callCount(), 0);
-  assert.equal(platforms.browser.sha256, createHash("sha256").update("canonical SeekMoon.browser.tar.gz").digest("hex"));
-  assert.equal(platforms.browser.size, Buffer.byteLength("canonical SeekMoon.browser.tar.gz"));
-  assert.equal(ghCalls(gh, "edit")[0][2], "v0.1.8");
-});
-
-test("rollback republishes a pre-rename release using its legacy asset filenames", async t => {
-  const { release, releases, gh } = await githubFixture(t);
-  releases.set("v0.1.8", publicRelease("v0.1.8", file => Buffer.from(`legacy ${file}`), LegacyReleaseFiles));
-  const local = t.mock.method(release, "localArtifact", async () => assert.fail("rollback reads no local archives"));
-  let platforms, published;
-  t.mock.method(release, "fetchJson", async (path, options) => {
-    if (path === "/desktop/releases/v0.1.8/publish") {
-      platforms = JSON.parse(options.body).platforms;
-      published = { version: "0.1.8", platforms: Object.fromEntries(Object.entries(platforms).map(([platform, { file, sha256, size }]) =>
-        [platform, { url: `https://github.com/owner/repo/releases/download/v0.1.8/${file}`, sha256, size }])) };
-      return { published };
-    }
-    assert.equal(path, "/desktop/releases/latest.json");
-    return published;
-  });
-  await release.run("rollback", "v0.1.8");
-  assert.equal(local.mock.callCount(), 0);
-  assert.deepEqual(
-    Object.fromEntries(Object.entries(platforms).map(([platform, entry]) => [platform, entry.file])),
-    LegacyReleaseFiles,
+  releases.set("v0.1.9", draftFromDist(release));
+  await fs.writeFile(
+    join(release.desktop, "release-policy.json"),
+    JSON.stringify({ platforms: { "macos-arm64": { min_autoupdate_version: "v0.1.9" } } }),
   );
-  assert.equal(platforms["macos-arm64"].sha256, createHash("sha256").update("legacy SeekMoon.app.zip").digest("hex"));
-  assert.equal(platforms["macos-arm64"].size, Buffer.byteLength("legacy SeekMoon.app.zip"));
-  assert.equal(ghCalls(gh, "edit")[0][2], "v0.1.8");
+  await assert.rejects(release.publish("v0.1.9"), /invalid min_autoupdate_version/);
+  assert.equal(ghCalls(gh, "edit").length, 0);
+  await fs.writeFile(
+    join(release.desktop, "release-policy.json"),
+    JSON.stringify({ platforms: { "macos-arm64": { min_autoupdate_version: "0.1.9", message: " Reinstall. " } } }),
+  );
+  await release.publish("v0.1.9");
+  const entry = channelAsset(releases, "latest.json").platforms["macos-arm64"];
+  assert.equal(entry.min_autoupdate_version, "0.1.9");
+  assert.equal(entry.message, "Reinstall.");
 });
 
-test("rollback refuses a release with both current and legacy filenames for one platform", async t => {
-  const { release, releases, gh } = await githubFixture(t);
-  const mixed = publicRelease("v0.1.8");
-  mixed.assets.push(asset("SeekMoon.dmg", Buffer.from("legacy SeekMoon.dmg")));
-  releases.set("v0.1.8", mixed);
-  const request = t.mock.method(release, "fetchJson", async () => assert.fail("must not publish"));
-  await assert.rejects(release.publish("v0.1.8", { fromCheckout: false }), /has more than one of Earthshine\.dmg, MoonBit365\.dmg, SeekMoon\.dmg/);
-  assert.equal(ghCalls(gh, "edit").length, 0);
-  assert.equal(request.mock.callCount(), 0);
+test("rollback points the channel at an earlier release's own documents", async t => {
+  const { release, releases, gh, checkout, build, latest } = await githubFixture(t, { version: "0.1.8" });
+  await fs.writeFile(
+    join(release.desktop, "release-policy.json"),
+    JSON.stringify({ platforms: { "macos-arm64": { min_autoupdate_version: "0.1.8" } } }),
+  );
+  await release.run("upload", "v0.1.8");
+  await release.run("publish", "v0.1.8");
+  const earlier = releases.get(Channel).assets.map(asset => [asset.name, asset.bytes]);
+  checkout.version = "0.1.9";
+  await build();
+  await fs.writeFile(join(release.desktop, "release-policy.json"), "{}\n");
+  await release.run("upload", "v0.1.9");
+  await release.run("publish", "v0.1.9");
+  assert.equal(channelAsset(releases, "latest.json").version, "0.1.9");
+
+  const local = t.mock.method(release, "localArtifact");
+  await release.run("rollback", "v0.1.8");
+  assert.ok(local.mock.calls.every(call => call.arguments[1] !== undefined), "rollback reads no archives in dist/");
+  assert.deepEqual(releases.get(Channel).assets.map(asset => [asset.name, asset.bytes]), earlier);
+  assert.equal(channelAsset(releases, "latest.json").platforms["macos-arm64"].min_autoupdate_version, "0.1.8");
+  assert.deepEqual(notesManifest(releases.get(Channel).body), channelAsset(releases, "latest.json"));
+  assert.equal(latest(), "v0.1.8");
+  assert.equal(ghCalls(gh, "upload").filter(args => args[2] === "v0.1.8").length, GithubFiles.length + 2,
+    "the earlier release itself is not changed");
 });
 
-test("rollback refuses a version that has no GitHub release", async t => {
-  const { release, gh } = await githubFixture(t);
-  const request = t.mock.method(release, "fetchJson", async () => assert.fail("must not publish"));
-  await assert.rejects(release.publish("v0.1.7", { fromCheckout: false }), /v0\.1\.7 has no GitHub release/);
-  assert.equal(ghCalls(gh, "edit").length, 0);
-  assert.equal(request.mock.callCount(), 0);
+test("rollback refuses a release whose manifest names other bytes", async t => {
+  const { release, releases } = await githubFixture(t);
+  await release.run("upload", "v0.1.9");
+  await release.run("publish", "v0.1.9");
+  const target = releases.get("v0.1.9");
+  const manifest = JSON.parse(target.assets.find(asset => asset.name === "latest.json").bytes);
+  manifest.platforms.android.sha256 = "b".repeat(64);
+  target.assets = [...target.assets.filter(asset => asset.name !== "latest.json"), asset("latest.json", Buffer.from(JSON.stringify(manifest)))];
+  const before = releases.get(Channel).assets;
+  await assert.rejects(release.rollback("v0.1.9"), /manifest digest for android/);
+  assert.equal(releases.get(Channel).assets, before);
 });
 
-test("rollback refuses an unpublished draft even when it holds a complete legacy asset set", async t => {
-  const { release, releases, gh } = await githubFixture(t);
-  const draft = {
-    ...publicRelease("v0.1.8", file => Buffer.from(`legacy ${file}`), LegacyReleaseFiles),
-    draft: true,
-  };
-  releases.set("v0.1.8", draft);
-  const request = t.mock.method(release, "fetchJson", async () => assert.fail("must not publish"));
-  await assert.rejects(release.publish("v0.1.8", { fromCheckout: false }), /v0\.1\.8 is a draft and cannot be rolled back to/);
-  assert.equal(releases.get("v0.1.8").draft, true);
-  assert.equal(ghCalls(gh, "edit").length, 0);
-  assert.equal(request.mock.callCount(), 0);
-});
+for (const scenario of [
+  { name: "a version without a release", version: "v0.1.7", error: /v0\.1\.7 has no GitHub release/ },
+  { name: "an unpublished draft", version: "v0.1.9", draft: true, error: /v0\.1\.9 is a draft and cannot be rolled back to/ },
+  { name: "a release without update documents", version: "v0.1.9", error: /has no current\.json/ },
+  { name: "something other than a Desktop version", version: "vbrowser-3.1", error: /invalid rollback version/ },
+]) {
+  test(`rollback refuses ${scenario.name}`, async t => {
+    const { release, releases, gh } = await githubFixture(t);
+    releases.set("v0.1.9", { ...draftFromDist(release), draft: scenario.draft ?? false });
+    await assert.rejects(release.rollback(scenario.version), scenario.error);
+    assert.equal(ghCalls(gh, "edit").length + ghCalls(gh, "upload").length, 0);
+  });
+}
 
 test("release lookup finds drafts by tag and refuses ambiguous tags", t => {
   const release = new Release();
@@ -663,63 +583,28 @@ test("public verification follows redirects and hashes the downloaded bytes", as
   await assert.rejects(release.verifyDownloads(manifest), /download digest mismatch/);
 });
 
-test("browser releases dist/'s archive to the console alone, and a retry publishes the staged bytes again", async t => {
-  const release = new Release();
-  release.dist = await fs.mkdtemp(join(tmpdir(), "earthshine-release-browser-"));
-  t.after(() => fs.rm(release.dist, { recursive: true, force: true }));
-  const archive = Buffer.from("browser archive fixture");
-  const sha256 = createHash("sha256").update(archive).digest("hex");
-  await fs.writeFile(join(release.dist, "SeekMoon.browser.tar.gz"), archive);
-  t.mock.method(release, "unpackBrowser", async () => {
-    await fs.mkdir(join(release.dist, "browser/assets"), { recursive: true });
-    await fs.writeFile(join(release.dist, "browser/index.html"), browserPage);
-    await fs.writeFile(join(release.dist, "browser/assets/frontend.js"), "packaged frontend");
-  });
-  t.mock.method(release, "env", name => {
-    assert.equal(name, "EARTHSHINE_DEPLOY_TOKEN");
-    return "deploy-token";
-  });
-  let extracted = false;
-  let current;
-  const requests = [];
-  const url = await server(t, async (request, response) => {
-    const chunks = [];
-    for await (const chunk of request) chunks.push(chunk);
-    const body = Buffer.concat(chunks);
-    requests.push(`${request.method} ${request.url}`);
-    if (request.url === "/console/releases/vbrowser-3.1/index.html") {
-      response.writeHead(extracted ? 200 : 404);
-      response.end(extracted ? browserPage : undefined);
-    } else if (request.method === "PUT") {
-      assert.equal(request.url, "/desktop/releases/vbrowser-3.1/SeekMoon.browser.tar.gz?platform=browser");
-      response.end(JSON.stringify({ sha256: createHash("sha256").update(body).digest("hex") }));
-    } else if (request.method === "POST") {
-      assert.equal(request.url, "/browser/releases/vbrowser-3.1/publish");
-      assert.deepEqual(JSON.parse(body), { file: "SeekMoon.browser.tar.gz", sha256 });
-      extracted = true;
-      current = "browser-3.1";
-      response.end(JSON.stringify({ version: current }));
-    } else if (request.url === "/browser/releases/current.json") {
-      response.end(JSON.stringify({ version: current }));
-    } else if (request.url === "/cloud") {
-      response.end(browserPage);
-    } else if (request.url === "/assets/frontend.js") {
-      response.end("packaged frontend");
-    } else {
-      response.writeHead(404);
-      response.end();
-    }
-  });
-  t.mock.method(release, "apiOrigin", () => url);
+test("browser releases dist/'s archive alone, and a retry selects the same bytes again", async t => {
+  const { release, releases, gh } = await githubFixture(t);
+  await release.run("upload", "v0.1.9");
+  await release.run("publish", "v0.1.9");
+  const manifest = releases.get(Channel).assets.find(asset => asset.name === "latest.json");
+  await fs.writeFile(join(release.dist, ReleaseFiles.browser), "console-only archive");
+  const sha256 = createHash("sha256").update("console-only archive").digest("hex");
 
   await release.run("browser", "vbrowser-3.1");
-  assert.equal(requests.filter(line => line.startsWith("PUT ")).length, 1);
-  assert.ok(!requests.some(line => line.includes("latest.json")), "a console release never touches the Desktop manifest");
+  const browser = releases.get("vbrowser-3.1");
+  assert.equal(browser.draft, false);
+  assert.equal(browser.prerelease, true, "a console-only release never becomes the latest release");
+  assert.deepEqual(browser.assets.map(asset => asset.name), [ReleaseFiles.browser, "current.json"]);
+  assert.deepEqual(channelAsset(releases, "current.json"), { version: "browser-3.1", sha256 });
+  assert.equal(releases.get(Channel).assets.find(asset => asset.name === "latest.json"), manifest,
+    "a console release never touches the Desktop manifest");
 
-  requests.length = 0;
+  const uploads = ghCalls(gh, "upload").length;
   await release.run("browser", "vbrowser-3.1");
-  assert.equal(requests.filter(line => line.startsWith("PUT ")).length, 0, "an extracted version is not uploaded again");
-  assert.equal(requests.filter(line => line.startsWith("POST ")).length, 1);
+  assert.equal(ghCalls(gh, "upload").length, uploads + 1, "only the channel pointer is written again");
+  await fs.writeFile(join(release.dist, ReleaseFiles.browser), "rebuilt archive");
+  await assert.rejects(release.publishBrowser("vbrowser-3.1"), /does not match the built artifact: browser/);
 
   await assert.rejects(release.publishBrowser("v0.1.9"), /never a Desktop version/);
 });
@@ -761,49 +646,6 @@ test("releasePolicy validates thresholds and trims messages", async t => {
   }
 });
 
-test("rollback preserves the target tag's policy and publish rejects invalid policy before promoting", async t => {
-  const { release, releases, policies, gh } = await githubFixture(t);
-  releases.set("v0.1.8", publicRelease("v0.1.8"));
-  policies.set("v0.1.8", {
-    platforms: {
-      "macos-arm64": {
-        min_autoupdate_version: "0.1.8",
-        message: "Reinstall Earthshine.",
-      },
-    },
-  });
-  t.mock.method(release, "localArtifact", async () => assert.fail("rollback reads no local archives"));
-  let platforms, published;
-  t.mock.method(release, "fetchJson", async (path, options) => {
-    if (path === "/desktop/releases/v0.1.8/publish") {
-      platforms = JSON.parse(options.body).platforms;
-      published = {
-        version: "0.1.8",
-        platforms: Object.fromEntries(Object.entries(platforms).map(([platform, entry]) => [
-          platform,
-          { ...entry, url: `https://github.com/owner/repo/releases/download/v0.1.8/${entry.file}` },
-        ])),
-      };
-      return { published };
-    }
-    return published;
-  });
-  await release.run("rollback", "v0.1.8");
-  assert.equal(platforms["macos-arm64"].min_autoupdate_version, "0.1.8");
-  assert.equal(platforms["macos-arm64"].message, "Reinstall Earthshine.");
-
-  // Invalid policy fails before `gh release edit --latest`.
-  const badDraft = { ...publicRelease("v0.1.9", file => readFileSync(join(release.dist, file)), GithubFiles), draft: true };
-  releases.set("v0.1.9", badDraft);
-  await fs.writeFile(
-    join(release.desktop, "release-policy.json"),
-    JSON.stringify({ platforms: { "macos-arm64": { min_autoupdate_version: "v0.1.9" } } }),
-  );
-  const editCountBefore = ghCalls(gh, "edit").length;
-  await assert.rejects(release.publish("v0.1.9", { fromCheckout: true }), /invalid min_autoupdate_version/);
-  assert.equal(ghCalls(gh, "edit").length, editCountBefore);
-});
-
 test("verify checks checkout release policy against the live manifest", async t => {
   const release = new Release();
   release.desktop = await fs.mkdtemp(join(tmpdir(), "earthshine-release-verify-policy-"));
@@ -811,6 +653,7 @@ test("verify checks checkout release policy against the live manifest", async t 
   await fs.mkdir(release.dist, { recursive: true });
   t.after(() => fs.rm(release.desktop, { recursive: true, force: true }));
   t.mock.method(release, "moduleVersion", async () => "0.1.9");
+  t.mock.method(release, "repository", () => "owner/repo");
   const bytes = Buffer.from("artifact");
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   for (const file of Object.values(ReleaseFiles)) await fs.writeFile(join(release.dist, file), bytes);
@@ -825,7 +668,7 @@ test("verify checks checkout release policy against the live manifest", async t 
       { url: `https://example.com/v0.1.9/${file}`, sha256, size: bytes.length },
     ])),
   };
-  t.mock.method(release, "fetchJson", async () => manifest);
+  t.mock.method(release, "publicJson", async () => manifest);
   await assert.rejects(release.verify("v0.1.9"), /manifest min_autoupdate_version for macos-arm64 is absent, expected 0\.1\.9/);
   // Clearing the checkout policy must also catch stale thresholds left in the live manifest.
   await fs.writeFile(join(release.desktop, "release-policy.json"), "{}\n");
