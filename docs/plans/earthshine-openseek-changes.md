@@ -238,7 +238,8 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   earthshine is being built its developers read the work log; the tool says
   so.
 - **The event log.** `luna_tool` keeps `<session dir>/luna.jsonl`: leaving,
-  rejoining, muting, listed muted messages and work log entries. It does not
+  rejoining, muting, listed muted messages, work log entries and sent
+  messages. It does not
   yet use the `luna/session` record and its events; folding the two together
   comes with suspension and the host scheduler.
 - **Suspension and resuming.** When an error escapes a turn (a provider status
@@ -369,9 +370,41 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   host, not per session, and sets no resource budget; scheduled turns run
   only while the engine lives (the desktop stops engines idle for 12 hours,
   and a switch change stops the idle ones); `Blind` has no source yet; the
-  waiting messages are the unread ones, not the unanswered ones; there is no
-  messaging tool (`send`) yet; the TUI and `--no-session` runs do not offer
-  them.
+  waiting messages are the unread ones, not the unanswered ones; the TUI
+  and `--no-session` runs do not offer them. What a scheduled turn writes
+  is no reply; `send` (below) is how it can still tell the person
+  something, and its input says so.
+
+- **Sending a message, first version.** `send(text, to?, summary?)`
+  (`luna_tool/send.mbt`) gives a durable session's message to its
+  counterpart, the person; `to` is left out or `"counterpart"`, since there
+  is no directory of other sessions to address. In an ordinary turn the
+  reply already reaches the person, so it matters mainly in a scheduled
+  turn, whose words are no reply; the description says it is not expected
+  in any turn, and the charter mentions it once. The message lives in the
+  session log, as the call and its result: the result's first line is the
+  confirmation the session reads, and the lines after it are the message as
+  the person sees it, which every client shows (`sent_message`). The event
+  log records `MessageSent` (recipient, length, file) without the words,
+  which the session log holds once; the event log's fold counts the
+  messages a running scheduled turn sent. An empty text is refused. A text
+  longer than the long-text budget (`@longtext.Budget::default`, 8000
+  characters) is never refused for its length: it is written whole to
+  `<session dir>/messages/sent-N.md`, and the person sees the session's
+  `summary`, or its opening lines, with that path. A scheduled turn sends
+  at most `ScheduledTurnLimits.send_limit` (3) messages; the fourth is
+  refused, and the turn's input says so. A session that left sends nothing.
+  The desktop shows a sent message as a message bubble from the session
+  under "Sent as a message", in both views and inside a scheduled turn
+  (whose other content the minimal view collapses); in the minimal view it
+  stays when the turn's answer retires the work around it. A committed
+  `send` result is news as a finished run is: it marks a conversation not
+  on screen unread and posts a system notification, which opens the
+  session. The TUI shows the message as the session's response. Not built:
+  messages to other sessions, a separate unread mark for messages (the
+  sidebar's unread mark still names the last run's outcome), and a
+  notification for a commit that reaches a conversation the page must
+  first reload.
 
 - **The charter as a letter.** A session's system prompt is fixed when it
   is created, so a session created before the current charter does not hold
@@ -389,7 +422,7 @@ reasoning of a response that only called them (no read receipts), and
 still streams before the response's calls are known.
 
 Not yet: `send` between contemporary sessions (there is no directory of
-sessions to address).
+sessions to address); `send` reaches only the counterpart.
 
 ## What the tool calls of 2026-12-04 show
 

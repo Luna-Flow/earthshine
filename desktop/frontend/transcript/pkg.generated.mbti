@@ -188,6 +188,7 @@ pub(all) struct ToolCall {
 }
 pub fn ToolCall::presence_notice(Self) -> PresenceNotice?
 pub fn ToolCall::request_card(Self) -> RequestCard?
+pub fn ToolCall::sent_message(Self) -> String?
 
 #derive(Eq)
 pub(all) enum ToolOutcome {

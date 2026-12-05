@@ -44,7 +44,7 @@ fn tool_title(result : @event.ToolResultEvent) -> @doc.Text {
 }
 
 ///|
-fn tool_item(result : @event.ToolResultEvent) -> @ui.TranscriptItem {
+fn raw_tool_item(result : @event.ToolResultEvent) -> @ui.TranscriptItem {
   ToolCall(
     ToolCall(
       tool_title(result),
@@ -52,6 +52,31 @@ fn tool_item(result : @event.ToolResultEvent) -> @ui.TranscriptItem {
       details=detail_texts(compact_lines(result.content, ToolOutputLineLimit)),
     ),
   )
+}
+
+///|
+/// A message a durable session sent its person with `send`, shown as its
+/// response rather than as a raw tool result. The engine's `luna_tool`
+/// writes the session's confirmation on the result's first line and the
+/// message as the person sees it after it. A refused call sent nothing and
+/// stays an ordinary failed tool row.
+fn sent_message_item(result : @event.ToolResultEvent) -> @ui.TranscriptItem? {
+  guard result.name == "send" && !result.is_error else { return None }
+  guard result.content.find("\n") is Some(index) else { return None }
+  let message = result.content[index + 1:].trim().to_owned()
+  if message.is_empty() {
+    None
+  } else {
+    Some(Response(message))
+  }
+}
+
+///|
+fn tool_item(result : @event.ToolResultEvent) -> @ui.TranscriptItem {
+  match sent_message_item(result) {
+    Some(item) => item
+    None => raw_tool_item(result)
+  }
 }
 
 ///|

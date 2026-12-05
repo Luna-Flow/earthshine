@@ -2,8 +2,9 @@
 // its own memory (see the engine's `luna_tool` package). Two promises to the
 // person shape how the transcript shows them: they never learn whether a
 // message was read or whether they are muted, so those tools leave no trace
-// here at all; and a session leaving or rejoining is news for them, so those
-// calls read as a quiet notice rather than as a raw tool call.
+// here at all; a session leaving or rejoining is news for them, so those
+// calls read as a quiet notice rather than as a raw tool call; and a message
+// the session sent them with `send` reads as its message.
 
 ///|
 /// Whether a tool call by this name must never be shown: reading a message,
@@ -74,6 +75,38 @@ pub fn ToolCall::presence_notice(self : ToolCall) -> PresenceNotice? {
           Some(SessionRejoined)
         _ => None
       }
+    _ => None
+  }
+}
+
+///|
+/// The message a `send` call delivered to the person, as they see it: what
+/// follows the first line of its result (the engine's `luna_tool` writes the
+/// session's confirmation there and the message after it, so a long text
+/// reads as its summary with the path of the file that holds it). A call
+/// still waiting for its result reads as the text it asked to send. A refused
+/// call sent nothing and stays an ordinary failed call.
+pub fn ToolCall::sent_message(self : ToolCall) -> String? {
+  guard self.name == "send" else { return None }
+  match self.outcome {
+    Done(is_error=false, content~, ..) => {
+      let text = content.text()
+      guard text.find("\n") is Some(index) else { return None }
+      let message = text[index + 1:].to_owned()
+      if message.is_blank() {
+        None
+      } else {
+        Some(message)
+      }
+    }
+    Pending(..) => {
+      guard self.arguments is Some(arguments) else { return None }
+      let parsed = @json.parse(arguments) catch { _ => return None }
+      match parsed {
+        { "text": String(text), .. } if !text.is_blank() => Some(text)
+        _ => None
+      }
+    }
     _ => None
   }
 }

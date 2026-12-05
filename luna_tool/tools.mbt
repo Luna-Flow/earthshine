@@ -8,6 +8,7 @@ pub fn Luna::tools(self : Luna) -> Array[@agent_tool.AgentToolDefinition] {
     self.mute_tool(),
     self.unmute_tool(),
     self.list_muted_tool(),
+    self.send_tool(),
     self.log_tool(),
     self.end_turn_tool(),
     self.leave_tool(),

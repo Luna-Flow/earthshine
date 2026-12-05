@@ -25,6 +25,66 @@ priv struct ApprovalSystemNotification {
 }
 
 ///|
+/// A message a durable session sent its person with `send`, newly committed
+/// to the record. It notifies as a finished turn does: a session's message in
+/// a scheduled turn arrives with no run on the wire to finish. The payload is
+/// the session id, which a click opens.
+priv struct SentMessageSystemNotification {
+  payload : String
+  text : String
+}
+
+///|
+fn SentMessageSystemNotification::title(
+  locale~ : @i18n.Locale = English,
+  _self : SentMessageSystemNotification,
+) -> String {
+  match locale {
+    SimplifiedChinese => "新消息"
+    TraditionalChinese => "新訊息"
+    Japanese => "新しいメッセージ"
+    English => "New message"
+    Spanish => "Nuevo mensaje"
+  }
+}
+
+///|
+fn SentMessageSystemNotification::command(
+  locale~ : @i18n.Locale = English,
+  self : SentMessageSystemNotification,
+) -> @cmd.Cmd {
+  show_system_notification(
+    self.title(locale~),
+    truncate_notification_body(self.text),
+    self.payload,
+  )
+}
+
+///|
+/// The message a commit records the session sending, when `item` is the
+/// successful result of a `send` call held in `messages`.
+fn sent_message_commit(
+  messages : Array[@transcript.TranscriptItem],
+  item : @protocol.SessionItem,
+) -> String? {
+  guard item is ToolResult(result) &&
+    result.tool_name == "send" &&
+    !result.is_error else {
+    return None
+  }
+  for i = messages.length() - 1; i >= 0; i = i - 1 {
+    if messages[i].kind is Assistant(calls~, ..) {
+      for call in calls {
+        if call.call_id == result.tool_call_id {
+          return call.sent_message()
+        }
+      }
+    }
+  }
+  None
+}
+
+///|
 /// Keep a Unicode character boundary while fitting a system banner.
 fn truncate_notification_body(body : String) -> String {
   let out = StringBuilder()

@@ -199,3 +199,34 @@ test "a turn ended with end_turn leaves only the person's message" {
   assert_true(items[0].kind is @transcript.User(..))
   assert_true(items[1].kind is @transcript.TurnEnd)
 }
+
+///|
+test "a stored send in a scheduled turn projects to the message the person saw" {
+  let events =
+    #|{"sequence":1,"item":{"kind":"user","payload":{"content":"[scheduled turn]\nThis is a scheduled turn: time of your own."}}},
+    #|{"sequence":2,"item":{"kind":"assistant","payload":{"content":"","tool_calls":[{"id":"s1","name":"send","arguments":"{\"text\":\"The nightly job failed.\"}"}]}}},
+    #|{"sequence":3,"item":{"kind":"tool_result","payload":{"tool_call_id":"s1","tool_name":"send","content":"Sent to the person you work with; you are not told whether they read it. What they see follows.\nThe nightly job failed.","is_error":false,"brief":"sent"}}},
+    #|{"sequence":4,"item":{"kind":"terminal","payload":{"kind":"finished","message":""}}}
+  let items = transcript_from_session(session_reply(events))
+  assert_true(
+    items[0].kind
+    is @transcript.Notice(label=@transcript.ScheduledTurnNoticeLabel, ..),
+  )
+  guard items[1].kind is @transcript.Assistant(calls=[call], ..) else {
+    fail("expected the send call")
+  }
+  assert_eq(call.sent_message(), Some("The nightly job failed."))
+  // The live stream keeps a send's result: it is the person's to see.
+  assert_true(
+    @transcript.decode_engine_event(
+      event_fields({
+        "event": "tool_result",
+        "tool_call_id": "s1",
+        "tool_name": "send",
+        "is_error": false,
+        "content": "Sent.\nHello.",
+      }),
+    )
+    is Some(_),
+  )
+}

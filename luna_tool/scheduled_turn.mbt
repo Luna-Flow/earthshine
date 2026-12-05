@@ -181,6 +181,7 @@ pub async fn Luna::begin_scheduled_turn(
     every,
     daily_cap: limits.daily_cap,
     step_limit: limits.step_limit,
+    send_limit: limits.send_limit,
   })
   self.record(ScheduledTurnStarted(at=now.to_double(), offer~))
   { input: @openseek_protocol.scheduled_turn_input(body), memory, }

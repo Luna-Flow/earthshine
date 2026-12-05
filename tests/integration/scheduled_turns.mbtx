@@ -37,7 +37,8 @@ async fn send(writer : @process.WriteToProcess, value : Json) -> Unit {
 ///|
 // A durable serve session given scheduled turns, on a one-second clock, with
 // an offline model. After the person's first turn, the engine starts the
-// offer turn by itself; the session answers with set_schedule. The next
+// offer turn by itself; the session answers with set_schedule and sends the
+// person a message, which reaches the stored session but not the wire. The next
 // scheduled turn names the message still waiting, and the person's prompt
 // cuts it short and runs next. No run event of a scheduled turn reaches the
 // wire, and the event log records each one.
@@ -109,9 +110,15 @@ fn main {
               }
               3 => {
                 assert_true(all.contains("Your scheduled turns come about every"))
-                { "content": "A quiet thought." }
+                // The session tells the person something in its own time.
+                assert_true(all.contains("send delivers it to them as a message"))
+                tool_delta(step, "send", { "text": "A note from my own time." })
               }
               4 => {
+                assert_true(all.contains("What they see follows.\\nA note from my own time."))
+                { "content": "A quiet thought." }
+              }
+              5 => {
                 // A turn of the session's schedule. The message it never
                 // read is named as waiting, not presented as none.
                 assert_true(last.has_prefix("[scheduled turn]\nThis is a scheduled turn"))
@@ -124,7 +131,7 @@ fn main {
                   "source": "---\nimport { \"moonbitlang/async\", \"moonbitlang/async/fs\" }\n---\nfn main {\n  while !@fs.exists(\"never\") { @async.sleep(10) }\n}\n",
                 })
               }
-              5 => {
+              6 => {
                 assert_true(last.has_prefix("[message m"))
                 { "content": "Yes." }
               }
@@ -137,7 +144,7 @@ fn main {
             conn.write("data: \{payload.stringify()}\n\ndata: [DONE]\n\n")
             conn.end_response()
             conn.close()
-            if step == 4 {
+            if step == 5 {
               @async.sleep(1000)
               send(writer, {
                 "command": "prompt",
@@ -179,7 +186,8 @@ fn main {
         if !line.has_prefix("{") {
           continue
         }
-        if line.contains("A quiet thought") {
+        if line.contains("A quiet thought") ||
+          line.contains("A note from my own time") {
           leaked = true
         }
         let event = @json.parse(line)
@@ -197,7 +205,7 @@ fn main {
       guard code == 0 else { fail("CLI exit \{code}: \{diagnostics}") }
     })
   })
-  assert_eq(requests, 5)
+  assert_eq(requests, 6)
   // Only the person's two turns reached the wire: the scheduled turns'
   // answers, steps and the abort of the one cut short did not.
   assert_eq(finished, 2)
@@ -219,12 +227,13 @@ fn main {
         ("ScheduledTurnEnded", _, _) => Some("ended")
         ("ScheduledTurnsOffered", _, _) => Some("offered")
         ("ScheduleSet", _, _) => Some("schedule set")
+        ("MessageSent", _, _) => Some("sent")
         _ => None
       }
     })
     .collect()
   assert_eq(tags, [
-    "offered", "started offer", "schedule set", "ended", "started", "ended cut short",
+    "offered", "started offer", "schedule set", "sent", "ended", "started", "ended cut short",
   ])
   let log = @fs.read_file(
     session_dir + "/openseek_session-" + session_id + ".jsonl",
@@ -232,6 +241,9 @@ fn main {
   // The scheduled turns are in the durable conversation.
   assert_true(log.contains("[scheduled turn]"))
   assert_true(log.contains("A quiet thought."))
+  // The message it sent is in the stored session, for clients to show.
+  assert_true(log.contains("\"tool_name\":\"send\""))
+  assert_true(log.contains("What they see follows.\\nA note from my own time."))
   println(
     "scheduled turns: the engine starts them, keeps them off the wire, and the person comes first",
   )
