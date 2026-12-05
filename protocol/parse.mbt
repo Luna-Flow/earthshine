@@ -130,6 +130,15 @@ pub fn parse(line : Json) -> Event? {
       }
       Some(StreamRetry(attempt~, max_attempts~, reason~))
     }
+    "model_slot_wait" => {
+      guard text(fields, "endpoint") is Some(endpoint) &&
+        int(fields, "limit") is Some(limit) &&
+        int(fields, "in_use") is Some(in_use) &&
+        int(fields, "ahead") is Some(ahead) else {
+        return None
+      }
+      Some(ModelSlotWait(endpoint~, limit~, in_use~, ahead~))
+    }
     "agent_aborted" =>
       text(fields, "reason").map(reason => AgentAborted(reason~))
     "agent_finished" =>

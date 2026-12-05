@@ -6,6 +6,7 @@ test "a worker's output says where its change is and how to take it" {
     kind: "worker",
     label: "add b",
     session: "parent-sr-1",
+    queued: None,
     launch: Direct,
     max_steps: None,
     outcome: Some(Captured),
@@ -41,6 +42,7 @@ test "an unreported subagent's output shows its partial account" {
     kind: "explore",
     label: "callers",
     session: "parent-sr-2",
+    queued: None,
     launch: Direct,
     max_steps: None,
     outcome: Some(MaxSteps),
@@ -75,6 +77,7 @@ test "a running subagent's output shows its steps against its limit" {
     kind: "explore",
     label: "callers",
     session: "parent-sr-3",
+    queued: None,
     launch: Direct,
     max_steps: Some(300),
     outcome: None,
@@ -96,4 +99,32 @@ test "a running subagent's output shows its steps against its limit" {
     fail("expected a response")
   }
   assert_true(unread.content.contains("step limit: 300"), msg=unread.content)
+}
+
+///|
+/// A subagent waiting for room on its model endpoint reads as queued, with
+/// why, not as running.
+test "a queued subagent's output says it is queued and why" {
+  let info : @protocol.SubagentInfo = {
+    kind: "explore",
+    label: "callers",
+    session: "parent-sr-3",
+    queued: Some({ reason: "4 sessions fill the endpoint's room", ahead: 1, }),
+    launch: Direct,
+    max_steps: Some(40),
+    outcome: None,
+    usage: None,
+    report: None,
+    partial: None,
+    workspace: InPlace,
+  }
+  guard subagent_output("job-3", info, true, None) is Respond(output) else {
+    fail("expected a response")
+  }
+  let content = output.content
+  assert_true(
+    content.contains("queued (4 sessions fill the endpoint's room;"),
+    msg=content,
+  )
+  assert_false(content.contains("running:"), msg=content)
 }

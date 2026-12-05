@@ -158,6 +158,13 @@ fn TextRenderer::render(
       self.flush(progress)
       line(progress, "retrying (\{attempt}/\{max_attempts}): \{reason}")
     }
+    ModelSlotWait(endpoint~, limit~, in_use~, ahead~) => {
+      self.flush(progress)
+      line(
+        progress,
+        "waiting for a model slot on \{endpoint}: \{in_use} of \{limit} in use, \{ahead} waiting before this request",
+      )
+    }
     AgentFinished(answer=result) => {
       // The answer is `result` alone. A `finish`-tool answer arrives with no
       // message of its own, so a different latest message was intermediate;

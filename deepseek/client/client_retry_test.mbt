@@ -451,3 +451,54 @@ async test "chat gives up on 429 once its wait has run out" {
     assert_true(hits.val >= 2 && hits.val <= 4, msg="\{hits.val}")
   }
 }
+
+///|
+/// With request slots installed, each attempt holds a slot on the client's
+/// endpoint while it is in flight and gives it back with how it ended: the
+/// 429s as `TooMany`, the answer as `Succeeded`. Waiting for a slot is not
+/// an attempt.
+async test "each attempt holds a slot and reports how it ended" {
+  let log : Array[String] = []
+  @client.install_request_slots(
+    Some({
+      acquire: (url, on_wait) => {
+        on_wait({ endpoint: url, limit: 1, in_use: 1, ahead: 0, })
+        log.push("acquire")
+        {
+          release: outcome => {
+            log.push(
+              match outcome {
+                Succeeded => "Succeeded"
+                TooMany => "TooMany"
+                Failed => "Failed"
+                Abandoned => "Abandoned"
+              },
+            )
+          },
+        }
+      },
+    }),
+  )
+  defer @client.install_request_slots(None)
+  @async.with_task_group() <| group => {
+    guard flaky_server(group, failures=2, status=429, sse=true)
+      is Some((url, hits)) else {
+      return
+    }
+    let client = retry_client(url, attempts=3)
+    let waits : Array[@client.SlotWait] = []
+    let response = client.chat(
+      [ChatMessage(User, content=[Text("hello")])],
+      stream=StreamHandler(on_content_delta=_ => (), on_slot_wait=w => {
+        waits.push(w)
+      }),
+    )
+    assert_eq(response.content, "ok")
+    assert_eq(hits.val, 3)
+    assert_eq(log, [
+      "acquire", "TooMany", "acquire", "TooMany", "acquire", "Succeeded",
+    ])
+    assert_eq(waits.length(), 3)
+    assert_eq(waits[0].endpoint, url)
+  }
+}

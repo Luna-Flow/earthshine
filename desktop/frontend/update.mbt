@@ -1063,11 +1063,24 @@ fn apply_engine_event(
           ..cleared,
           turn: {
             ..cleared.turn,
-            retrying: Some({ attempt, max_attempts, reason, }),
+            retrying: Some(Retry(attempt~, max_attempts~, reason~)),
           },
         },
       )
     }
+    // The step's request waits for a free slot on its endpoint: nothing was
+    // streamed yet, so only the heartbeat changes.
+    ModelSlotWait(in_use~, limit~, ahead~) =>
+      (
+        None,
+        {
+          ..conv,
+          turn: {
+            ..conv.turn,
+            retrying: Some(SlotWait(in_use~, limit~, ahead~)),
+          },
+        },
+      )
     AssistantDelta(_)
     | ReasoningDelta(_)
     | ReasoningMessage(_)
@@ -9417,6 +9430,42 @@ test "a stream retry clears previews and shows the retry until a delta lands" {
     retrying,
   )
   assert_eq(streaming.active().turn.live.response, Some("again"))
+  assert_true(
+    streaming.active().run_heartbeat()
+    is Some({ stage: Working, step: Some(2), .. }),
+  )
+}
+
+///|
+test "a model slot wait shows in the heartbeat until the request makes progress" {
+  let dispatch = test_dispatch()
+  let model = running_model().replace_conversation({
+    ..running_conversation(),
+    run: Open(run_id="r7", stage=AtStep(Some(2))),
+  })
+  let (_, waiting) = update_dev(
+    dispatch,
+    Engine(
+      Some("r7"),
+      @wire.ModelSlotWait(endpoint="proxy-443", limit=4, in_use=4, ahead=2),
+      session="desktop-test",
+    ),
+    model,
+  )
+  assert_true(
+    waiting.active().run_heartbeat()
+    is Some({ stage: WaitingForSlot(in_use=4, limit=4, ahead=2), .. }),
+  )
+  // The request's first delta ends the wait.
+  let (_, streaming) = update_dev(
+    dispatch,
+    Engine(
+      Some("r7"),
+      @wire.AssistantDelta(content="go"),
+      session="desktop-test",
+    ),
+    waiting,
+  )
   assert_true(
     streaming.active().run_heartbeat()
     is Some({ stage: Working, step: Some(2), .. }),

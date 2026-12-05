@@ -91,7 +91,18 @@ pub async fn run_task_command(matches : @argparse.Matches) -> Unit {
         None
       }
       defer (if lease is Some(file) { file.close() })
-      async fn execute() -> Unit {
+      // A child a subagent launcher started waits for room on its model
+      // endpoint before its session starts, and holds its place until it
+      // ends.
+      let place = match (request.profile, claim_token(matches), result_file) {
+        (Preset(kind~, ..), Some(_), Some(file)) if delegated &&
+          admitted_kind(kind) =>
+          @setup.resolved_session_id(matches).map(id => {
+            (id.value(), admission_file(file))
+          })
+        _ => None
+      }
+      async fn execute_profile() -> Unit {
         match request.profile {
           General(task~) =>
             run_general(
@@ -125,6 +136,19 @@ pub async fn run_task_command(matches : @argparse.Matches) -> Unit {
               Echoed(value) => echoed = Some(value)
             }
           }
+        }
+      }
+      async fn execute() -> Unit {
+        let held = match place {
+          Some((holder, path)) => admit_child(matches, holder~, path~)
+          None => None
+        }
+        errdefer (if held is Some(place) {
+          @async.protect_from_cancel(() => place.leave())
+        })
+        execute_profile()
+        if held is Some(place) {
+          place.leave()
         }
       }
       guard delegated else {

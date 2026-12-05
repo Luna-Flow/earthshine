@@ -52,6 +52,7 @@ pub fn subrun_parent(String) -> String?
 pub(all) enum EngineEvent {
   AgentStep(Int32?)
   StreamRetry(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  ModelSlotWait(in_use~ : Int32, limit~ : Int32, ahead~ : Int32)
   AssistantDelta(String)
   ReasoningDelta(String)
   ReasoningMessage(String)
@@ -148,6 +149,7 @@ pub(all) enum RunStage {
   AwaitingApproval
   AwaitingAnswer
   Retrying(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  WaitingForSlot(in_use~ : Int32, limit~ : Int32, ahead~ : Int32)
   Working
   Stopping
 }

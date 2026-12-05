@@ -169,6 +169,18 @@ pub fn root_command() -> @argparse.Command {
         options=agent_options(),
       ),
       Command(
+        "slots",
+        about="Show each model endpoint's shared slots, admission queue and ledger.",
+        options=[
+          OptionArg(
+            "format",
+            long="format",
+            default_values=["text"],
+            about="Output format: text or json.",
+          ),
+        ],
+      ),
+      Command(
         "sessions",
         about="Manage durable sessions.",
         subcommand_required=true,

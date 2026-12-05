@@ -807,3 +807,54 @@ test "authorize: grouped short flags are read letter by letter" {
     is Allowed(..),
   )
 }
+
+///|
+test "a restored limiter continues from the saved limit, epoch and streak" {
+  let params : @resource.LimiterParams = {
+    start: 1,
+    ceiling: 4,
+    increase_after: 2,
+  }
+  let l = @resource.Limiter::restore(params, limit=3, epoch=5, streak=1)
+  assert_eq(l.limit, 3)
+  assert_eq(l.in_flight, 0)
+  // One more success completes the streak of two and grows the limit.
+  let t = l.try_acquire().unwrap()
+  l.release(t, Some(Ok))
+  assert_eq(l.limit, 4)
+  // A 429 from a call that started in an earlier epoch does not halve again.
+  l.release({ epoch: 4, }, Some(TooMany))
+  assert_eq(l.limit, 4)
+  l.release({ epoch: 5, }, Some(TooMany))
+  assert_eq((l.limit, l.epoch), (2, 6))
+  // Out-of-range saved values are clamped.
+  let wild = @resource.Limiter::restore(params, limit=99, epoch=0, streak=-3)
+  assert_eq((wild.limit, wild.streak), (4, 0))
+  let low = @resource.Limiter::restore(params, limit=0, epoch=0, streak=0)
+  assert_eq(low.limit, 1)
+}
+
+///|
+test "the slot ledger balances when every slot taken was given back or reclaimed" {
+  let events : Array[@resource.SlotEvent] = [
+    Admitted,
+    Acquired,
+    Acquired,
+    Released,
+    Admitted,
+    Acquired,
+    Reclaimed,
+    Left,
+    PlaceReclaimed,
+    Released,
+  ]
+  let balance = @resource.SlotBalance::of(events)
+  assert_eq(balance.slots_held(), 0)
+  assert_eq(balance.places_held(), 0)
+  assert_eq(balance.remainder(slots_in_use=0, places_in_use=0), (0, 0))
+  // One slot still held: the ledger and the observation agree on it.
+  let open = balance.add(Acquired)
+  assert_eq(open.remainder(slots_in_use=1, places_in_use=0), (0, 0))
+  // A slot the ledger lost track of shows up as a remainder.
+  assert_eq(open.remainder(slots_in_use=0, places_in_use=0), (1, 0))
+}

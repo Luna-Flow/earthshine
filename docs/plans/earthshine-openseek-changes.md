@@ -424,6 +424,82 @@ still streams before the response's calls are known.
 Not yet: `send` between contemporary sessions (there is no directory of
 sessions to address); `send` reaches only the counterpart.
 
+### Model slots and admission (S3)
+
+The second slice, on 2026-12-05, for milestone S3. It applies to every engine
+process started as `run` or `serve`, subagent children included, with or
+without the desktop.
+
+- **Shared slots through lock files.** `luna_slots` keeps one directory per
+  endpoint (`host-port`) under `~/.earthshine/endpoints`
+  (`EARTHSHINE_SLOTS_DIR`). A model request in flight holds an exclusive
+  `flock` on one `slot-<i>` file; a session admitted to run holds one on a
+  `place-<i>` file; a waiter holds one on its own file under `waiting/`,
+  which records its priority and since when it waits. Every decision is taken
+  under the lock on `state.lock`, and `state.json` keeps the limiter's
+  `limit`, `epoch` and `streak` (`@resource.Limiter::restore`). The kernel
+  drops a lock when its process exits or crashes, so a slot or place is never
+  lost: the next look finds the file free with a holder note beside it,
+  removes the note and records it as reclaimed. Chosen over a host-held
+  limiter because a CLI run and its subagent children have no desktop, and
+  over a socket or shared memory because lock files need no daemon and no
+  C stub (`moonbitlang/async/fs` already has `File::lock` and `try_lock`).
+- **The limiter.** Each attempt of a model request (`deepseek/client`
+  `Client::with_slot`) takes a slot before it is sent and gives it back when
+  the response has been read whole, failed or was cancelled. A 429, or a
+  refusal that says there are too many concurrent requests, halves the
+  limit once per window; `increase_after` successes in a row add one, up to
+  the ceiling. It starts at 2 with a ceiling of 16
+  (`EARTHSHINE_MODEL_SLOTS_START`, `_CEILING`, `_INCREASE_AFTER`;
+  `EARTHSHINE_MODEL_SLOTS=off` turns slots off). Waiting for a slot is no
+  attempt and spends none of the retry budget. Room that returns goes to the
+  waiters in `@resource.resume_order`: priority first, then the longest
+  waiting.
+- **Waiting is shown.** A request that waits emits `model_slot_wait`
+  (endpoint, limit, in use, ahead); the CLI prints "waiting for a model slot",
+  the desktop shows the turn as waiting for a slot rather than retrying, and
+  the TUI ignores the event.
+- **Admission of subagents.** A delegated `explore`, `review` or `worker`
+  child takes a place on its endpoint before its session starts:
+  `limit * factor` places (`EARTHSHINE_ADMISSION_FACTOR`, 1 by default,
+  `@resource.admit`). Until then it has made no model request and taken no
+  step, and it reports `{"state":"queued","reason","ahead"}` in
+  `<result file>.admission`. The launcher reads that file: the `subagent`
+  tool's result says the child is queued and why, `job_output` shows the
+  state as "queued (...)" and `job_wait` as "queued: ...", while the job's
+  state stays `running` for workflows that test it. A queued child is stopped
+  like a running one. Top-level sessions are not admitted, so a parent that
+  waits for its children never holds a place they need.
+- **The ledger.** `ledger.jsonl` records every slot acquired, released or
+  reclaimed and every place admitted, left or reclaimed, with how many were
+  held and the room the limit allowed when one was taken
+  (`@resource.SlotBalance`). `earthshine slots [--format json]` shows each
+  endpoint's limit, slots and places in use and waiting, and the remainder of
+  the ledger against the locks held now; both are 0 when the accounting
+  balances.
+- **The earlier stopgap.** The client's `rate_limit_wait_ms` window and the
+  subagent launcher's `ChildRateLimitWaitMs` (#13) stay as a fallback for a
+  429 that still arrives, from a provider shared with other machines or with
+  slots turned off. `luna/resource/retry.mbt` is not used by the client: it
+  decides on status codes alone, while the client's budget also covers
+  transport errors and a stream that stops.
+
+Checked by `tests/integration/model_slots.mbtx`: 16 explore subagents
+against a mock proxy that serves four requests at once and refuses the rest
+with 429. Every child reports, the run succeeds, the proxy never sees more
+than four in flight, children are queued while others run, every slot and
+place in the ledger was taken within its room, the limit learned from the
+429s, and `earthshine slots` finds nothing held and no remainder.
+
+Not built: suspension by priority as the architecture describes it
+(see [Resources](earthshine-architecture.md#resources)): a request that
+waits for a slot waits at its step boundary in priority order, but its
+session is not marked suspended, is not told it was, and admitted sessions
+are not suspended when the limit shrinks below the places in use. Also not
+built: admission of top-level sessions, priorities set by a person (every
+process waits at the default priority), and a queued state of its own in
+the desktop's task list (it shows the job as running).
+
 ## What the tool calls of 2026-12-04 show
 
 The session that started this plan made 713 tool calls across 39 sessions;

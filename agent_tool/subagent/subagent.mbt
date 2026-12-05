@@ -72,11 +72,18 @@ fn step_limits_line(kinds : Array[Kind]) -> String {
 }
 
 ///|
-/// What starting more children than the provider serves at once does, so the
-/// model need not guess at a concurrency limit the engine does not know.
-let rate_limit_line : String = {
-  let minutes = @agent_subrun.ChildRateLimitWaitMs / 60_000
-  "When the model provider refuses a child's request for a rate or concurrency limit, the child waits and retries for up to \{minutes} minutes before it fails, so children started beyond the provider's limit wait for the ones ahead of them. The engine does not know the provider's limit; the session's own limit is the number of subagents that may run at once."
+/// What starting more children than the model endpoint serves at once does,
+/// so the model need not guess at a concurrency limit.
+let rate_limit_line : String = "The model endpoint serves a limited number of requests at once, and the engine learns that limit as it goes. A child started beyond it is queued: it starts when room returns, in the order started, and makes no request and uses no steps while it waits. A queued child is not a failure; job_output shows it as queued and job_stop stops it."
+
+///|
+/// The sentence a start result adds when the child is queued.
+fn queued_note(queued : String?) -> String {
+  match queued {
+    Some(reason) =>
+      " It is queued: \{reason}. It starts by itself when room returns."
+    None => ""
+  }
 }
 
 ///|
@@ -210,20 +217,24 @@ async fn start(
   // delivered, and a start cut short before here reports it again.
   launcher.reported(recovered.map(found => found.0))
   match started {
-    Started(job_id~, session~) if launch is Script(_) =>
+    Started(job_id~, session~, queued~) if launch is Script(_) =>
       @agent_tool.respond(
-        "\{left}started subagent \{job_id} (\{name}: \{label})",
+        "\{left}started subagent \{job_id} (\{name}: \{label})\{queued_note(queued)}",
         data={
           "job_id": job_id,
           "session": session,
           "recovered": recovered_data,
           "max_steps": max_steps,
+          "queued": match queued {
+            Some(reason) => Json::string(reason)
+            None => Json::null()
+          },
         },
       )
-    Started(job_id~, session~) =>
+    Started(job_id~, session~, queued~) =>
       @agent_tool.respond(
         (
-          $|\{left}Started subagent job \{job_id} (\{name}: \{label}), recording to session \{session}.
+          $|\{left}Started subagent job \{job_id} (\{name}: \{label}), recording to session \{session}.\{queued_note(queued)}
           $|Step limit: \{max_steps} steps. Subagents running in this session: \{launcher.live()} of at most \{launcher.max_live()}.
           $|It runs in the background; you will get a notice when it ends.
           $|Wait for it: job_wait (job_ids=["\{job_id}"])
@@ -238,6 +249,10 @@ async fn start(
           "max_steps": max_steps,
           "running": launcher.live(),
           "max_running": launcher.max_live(),
+          "queued": match queued {
+            Some(reason) => Json::string(reason)
+            None => Json::null()
+          },
         },
       )
     Busy =>

@@ -596,6 +596,18 @@ async fn AgentLoop::chat(self : Self, step : Int32) -> @deepseek.ChatResponse {
       on_retry=(attempt, max_attempts, reason) => {
         @emit.emit(StreamRetry(attempt~, max_attempts~, reason~))
       },
+      // The request waits for a free slot on its endpoint before it is
+      // sent. Controllers show the wait; it is not a failure or a retry.
+      on_slot_wait=wait => {
+        @emit.emit(
+          ModelSlotWait(
+            endpoint=wait.endpoint,
+            limit=wait.limit,
+            in_use=wait.in_use,
+            ahead=wait.ahead,
+          ),
+        )
+      },
     ),
   )
   self.unrecorded_usage = Some(response.usage)

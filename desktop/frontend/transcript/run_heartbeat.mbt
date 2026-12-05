@@ -8,6 +8,9 @@ pub(all) enum RunStage {
   AwaitingApproval
   AwaitingAnswer
   Retrying(attempt~ : Int32, max_attempts~ : Int32, reason~ : String)
+  /// The step's model request waits for a free slot on its endpoint: `in_use`
+  /// of `limit` are held and `ahead` requests wait before it.
+  WaitingForSlot(in_use~ : Int32, limit~ : Int32, ahead~ : Int32)
   Working
   Stopping
 }
@@ -50,7 +53,7 @@ pub fn live_run_status(
         Stopping => Stopping
         _ if awaiting_approval => AwaitingApproval
         _ if awaiting_answer => AwaitingAnswer
-        Retrying(..) => run.stage
+        Retrying(..) | WaitingForSlot(..) => run.stage
         _ if compacting => Compacting
         _ if reasoning => Thinking
         _ => run.stage

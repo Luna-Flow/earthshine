@@ -37,6 +37,7 @@ fn job(
         kind: "explore",
         label: agent.1,
         session: agent.0,
+        queued: None,
         launch: Direct,
         max_steps: None,
         outcome: None,

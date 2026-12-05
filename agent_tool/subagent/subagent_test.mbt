@@ -84,9 +84,9 @@ async test "subagent starts a child and answers with its job at once" {
       tool.description.contains("explore 40, change 40"),
       msg=tool.description,
     )
-    // And what happens past the provider's limit, which it cannot know.
+    // And what happens past the endpoint's limit: the child is queued.
     assert_true(
-      tool.description.contains("retries for up to 10 minutes"),
+      tool.description.contains("A child started beyond it is queued"),
       msg=tool.description,
     )
     let output = call(tool, {

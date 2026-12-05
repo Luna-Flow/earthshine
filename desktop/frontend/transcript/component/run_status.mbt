@@ -28,6 +28,7 @@ fn run_clock(input : @rabbita.Val[Input]) -> @rabbita.Val[Double] {
 fn run_status_dots(stage : @transcript.RunStage) -> @html.Html {
   let dots = match stage {
     Thinking | Compacting | Retrying(..) => "transcript-run-dots working"
+    WaitingForSlot(..) => "transcript-run-dots paused"
     AwaitingApproval | AwaitingAnswer => "transcript-run-dots paused"
     Starting | Working | Stopping => "transcript-run-dots"
   }
@@ -193,6 +194,16 @@ fn run_stage_label(
       "正在重試 · 第 \{attempt}/\{max_attempts} 次 · \{reason}"
     (Japanese, Retrying(attempt~, max_attempts~, reason~)) =>
       "再試行中 · \{attempt}/\{max_attempts} 回目 · \{reason}"
+    (English, WaitingForSlot(in_use~, limit~, ahead~)) =>
+      "Waiting for a model slot · \{in_use}/\{limit} in use · \{ahead} ahead"
+    (Spanish, WaitingForSlot(in_use~, limit~, ahead~)) =>
+      "Esperando un hueco del modelo · \{in_use}/\{limit} en uso · \{ahead} antes"
+    (SimplifiedChinese, WaitingForSlot(in_use~, limit~, ahead~)) =>
+      "正在等待模型名额 · 已用 \{in_use}/\{limit} · 前面还有 \{ahead} 个"
+    (TraditionalChinese, WaitingForSlot(in_use~, limit~, ahead~)) =>
+      "正在等待模型名額 · 已用 \{in_use}/\{limit} · 前面還有 \{ahead} 個"
+    (Japanese, WaitingForSlot(in_use~, limit~, ahead~)) =>
+      "モデル枠を待っています · 使用中 \{in_use}/\{limit} · 先に \{ahead} 件"
     (_, Working) => working_label(locale, None)
     (English, Stopping) => "Stopping…"
     (Spanish, Stopping) => "Deteniendo…"

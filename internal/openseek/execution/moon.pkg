@@ -1,4 +1,6 @@
 import {
+  "moonbitlang/openseek/deepseek/client",
+  "moonbitlang/openseek/luna_slots",
   "moonbitlang/core/env",
   "moonbitlang/openseek/agent_approval",
   "moonbitlang/openseek/agent_explore",
