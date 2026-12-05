@@ -13,7 +13,7 @@ main:has(> .conv-overview) {
 .conv-overview {
   position: absolute;
   grid-column: 1;
-  z-index: 20;
+  z-index: var(--z-popover);
   box-sizing: border-box;
   overflow-y: auto;
   font-size: var(--font-size-sm);

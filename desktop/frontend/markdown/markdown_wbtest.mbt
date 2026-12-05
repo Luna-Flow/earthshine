@@ -148,3 +148,101 @@ test "only a completed explicitly marked file invokes the interactive renderer" 
   )
   assert_eq(rendered, ["scratch/artifact/page.html"])
 }
+
+///|
+let stream_documents : Array[String] = [
+  "# Title\n\nIntro paragraph with a [link](https://example.com) and `code`.\n\n## Lists\n\n- one\n- two\n  - nested a\n  - nested b\n\n- loose item\n\n- another loose\n\n1. first\n2. second\n\n   continued paragraph\n\n3. third\n\nAfter the list.\n\n> quoted line\n> second\n\n> another quote\n\nDone.",
+  "Before\n\n```moonbit\nfn main {\n\n  println(\"hi\")\n\n}\n```\n\nBetween\n\n~~~text\nplain\n\nwith blanks\n~~~\n\nAfter fence\n\n    indented code\n\n    still code\n\nEnd.",
+  "| a | b |\n| - | - |\n| 1 | 2 |\n\nText after table.\n\n---\n\nSetext\n======\n\n<div>\n\nhtml block\n\n</div>\n\nTail **bold** and *em* and https://example.com/x.",
+  "Refs [one][a] and [two].\n\nMore text\n\n[a]: https://example.com/a\n[two]: https://example.com/two\n\nFin.",
+  "Claim[^1] here.\n\nMore text.\n\n[^1]: Source [doc](https://example.com).\n\nEnd.",
+  "para\n\n```\nunterminated\n\nstill code", "a\r\n\r\nb\r\n\r\n- c\r\n\r\n- d\r\n\r\ne",
+  "intro\n\n$$\nx = 1\n\ny = 2\n$$\n\n```math\na\n\nb\n```\n\nend",
+]
+
+///|
+fn render_json(nodes : Array[@html.Html]) -> String {
+  @js.Value::cast_from(nodes).to_json_string() catch {
+    _ => "<unserialisable>"
+  }
+}
+
+///|
+test "stable chunks concatenate to the source and split at safe boundaries" {
+  for doc in stream_documents {
+    assert_eq(stable_chunks(doc).join(""), doc)
+  }
+  assert_true(stable_chunks(stream_documents[0]).length() > 3)
+  // Definitions, fences with blank lines, loose lists and html never split
+  // across the unsafe point.
+  assert_eq(stable_chunks(stream_documents[3]).length(), 1)
+  assert_eq(stable_chunks(stream_documents[4]).length(), 1)
+  assert_eq(stable_chunks("- a\n\n- b").length(), 1)
+  assert_eq(stable_chunks("```\na\n\nb\n```").length(), 1)
+  assert_eq(stable_chunks("a\n\n  b").length(), 1)
+  assert_eq(stable_chunks("<pre>\n\nx\n</pre>").length(), 1)
+}
+
+///|
+test "chunked rendering equals whole-document rendering for every prefix" {
+  for doc in stream_documents {
+    let units = doc.to_array()
+    let buf = StringBuilder()
+    for ch in units {
+      buf.write_char(ch)
+      let prefix = buf.to_string()
+      // Footnote fragment IDs come from a global counter; pin it so equal
+      // structure serialises equally.
+      next_footnote_scope.val = 0
+      let whole = render_json(
+        render_document(English, prefix, None, None, false, math_node, false),
+      )
+      // Render twice so the second pass is served from the chunk cache.
+      for _ in 0..<2 {
+        next_footnote_scope.val = 0
+        let got = render_json(markdown_nodes(prefix))
+        if got != whole {
+          fail("mismatch for prefix \{prefix.escape()}")
+        }
+      }
+    }
+  }
+}
+
+///|
+test "chunks rendered through a caller closure are not memoised" {
+  let doc = "first $x$ chunk\n\nsecond\n\nthird"
+  chunk_cache.clear()
+  let calls = Ref(0)
+  let counting = (tex : String, display : Bool) => {
+    calls.val += 1
+    math_node(tex, display)
+  }
+  // The closure's output depends on the caller, so the chunk that used it is
+  // never stored (only the closure-free "second" chunk is): every render asks
+  // the closure again.
+  markdown_nodes(doc, render_math=counting) |> ignore
+  let after_first = calls.val
+  assert_true(after_first > 0)
+  assert_eq(chunk_cache.entries.length(), 1)
+  markdown_nodes(doc, render_math=counting) |> ignore
+  assert_eq(calls.val, after_first * 2)
+  assert_eq(chunk_cache.entries.length(), 1)
+  // A render without a caller closure fills the same cache, but a chunk that
+  // renders math always goes through the renderer, so it is never served
+  // from there in place of the caller's closure.
+  markdown_nodes(doc) |> ignore
+  assert_eq(chunk_cache.entries.length(), 1)
+  markdown_nodes(doc, render_math=counting) |> ignore
+  assert_eq(calls.val, after_first * 3)
+}
+
+///|
+test "measured caches are dropped when fonts finish loading" {
+  chunk_cache.set("chunk", [])
+  uml_cache.set("@startuml\n@enduml", Some("<svg/>"))
+  invalidate_measured_caches()
+  assert_eq(chunk_cache.entries.length(), 0)
+  assert_eq(uml_cache.entries.length(), 0)
+  assert_eq(uml_cache.chars, 0)
+}

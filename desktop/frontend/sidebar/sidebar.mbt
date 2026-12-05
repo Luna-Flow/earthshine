@@ -405,7 +405,7 @@ fn Actions::account_menu(
     @rui.dropdown_menu_trigger(
       scope,
       variant=Ghost,
-      style=["font-size:var(--font-size-md)"],
+      class="sidebar-account-trigger",
       [
         @html.span(class="sidebar-label", menu.login.unwrap_or(account_title)),
         @icons.icon(@icons.icon_chevron_down),
@@ -417,7 +417,6 @@ fn Actions::account_menu(
       side_offset=6,
       aria_label=account_title,
       class="sidebar-account-menu",
-      style=["font-size:var(--font-size-md)"],
       entries,
     ),
   ])
@@ -447,9 +446,6 @@ pub fn component(
           src~,
           alt="",
           class="console-avatar",
-          // The image has its own circular crop; the fallback glyph doesn't need one.
-          style=["--rui-avatar-size:var(--icon-size);overflow:visible"],
-          fallback_style=["background:transparent;color:inherit"],
           @icons.icon(@icons.icon_account),
         )
       },

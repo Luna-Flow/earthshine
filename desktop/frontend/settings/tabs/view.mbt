@@ -67,9 +67,6 @@ fn settings_page(
         controls=panel_id,
         on_value_change=@cmd.Emit(_ => select(section)),
         class="settings-tab",
-        style=[
-          "flex:none;justify-content:flex-start;text-align:start;min-height:2.5em;padding:0.5em 0.75em;font-size:var(--font-size-md);white-space:var(--settings-tab-white-space,normal);overflow-wrap:anywhere",
-        ],
         label,
       ),
     )
@@ -81,7 +78,6 @@ fn settings_page(
         id=panel_id,
         labelledby=trigger_id,
         class="settings-tab-panel dialog-content",
-        style=["font-size:var(--font-size-md)"],
         [
           @html.div(
             class="form-layout",
@@ -105,17 +101,11 @@ fn settings_page(
     value=selected.id(),
     orientation~,
     class="settings-page settings-tabs",
-    style=[
-      "display:grid;grid-template-columns:var(--settings-columns);grid-template-rows:var(--settings-rows);gap:0;align-items:stretch;height:100%;min-height:0",
-    ],
     [
       @rui.tabs_list(
         orientation~,
         aria_label=@settings.text(locale, Preferences),
         class="settings-tab-list",
-        style=[
-          "width:auto;min-width:0;min-height:0;flex:none;gap:var(--space-2);border-radius:0;padding:var(--space-4);overflow:auto;background:transparent;align-items:stretch",
-        ],
         triggers,
       ),
       @html.div(class="settings-tab-panels", panels),

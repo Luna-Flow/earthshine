@@ -1114,6 +1114,11 @@ priv struct DeviceState {
   // overview mutations newer than the last `session.list` reply. Cleared on
   // BridgeReady before the fresh session list arrives.
   session_pull_requests : Map[String, Array[String]]
+  // Per-session request token for `session.artifacts.list` syncs. Each issued
+  // sync bumps its session's value and its reply carries it, so an older
+  // reply from the same connection cannot overwrite a newer one. Entries are
+  // never removed: a restarted count could re-admit an in-flight stale reply.
+  session_artifacts_generation : Map[String, Int32]
   // Registered project directories: the host registry's absolute paths in
   // registration order. The sidebar shows one section per entry.
   projects : Array[@common.Uri]
@@ -1161,6 +1166,7 @@ fn empty_device_state(channel : @interop.ChannelId) -> DeviceState {
     archived: [],
     archive_overrides: [],
     session_pull_requests: {},
+    session_artifacts_generation: {},
     projects: [],
     project_catalog: None,
     chat_root: None,
@@ -2615,6 +2621,7 @@ priv enum DeviceMsg {
   // Result of re-reading a session's attached artifacts for sidebar PR badges.
   SessionArtifactsSynced(
     session~ : String,
+    generation~ : Int32,
     Result[@protocol.SessionArtifacts, String],
   )
   Engine(String?, @wire.Event, session~ : String)

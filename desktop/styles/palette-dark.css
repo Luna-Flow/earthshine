@@ -1,26 +1,40 @@
+/* The night side: dark paper, light ink, the same accent lifted for contrast. */
 :root {
-  --dark-bg-canvas: #191919;
-  --dark-composer-bg: #303030;
-  --dark-composer-border: #434343;
-  --dark-composer-placeholder: #979797;
-  --dark-bg-select-option: #303030;
-  --dark-bg-surface: #1f1f1f;
-  --dark-bg-content: #252525;
-  --dark-bg-subtle: color-mix(in srgb, var(--dark-bg-surface) 94.8%, white);
-  --dark-conversation-selected: color-mix(in srgb, var(--dark-bg-subtle) 94.5%, white);
-  --dark-text-primary: #f1f1f1;
-  --dark-text-secondary: #a3a3a3;
-  --dark-text-muted: #969daa;
+  --dark-bg-canvas: #151418;
+  --dark-composer-bg: #211f26;
+  --dark-composer-border: #34313b;
+  --dark-composer-placeholder: #8d8895;
+  --dark-bg-select-option: #211f26;
+  --dark-bg-surface: #1a191e;
+  --dark-bg-content: #201e25;
+  --dark-bg-subtle: color-mix(in srgb, var(--dark-bg-surface) 95%, #ece9f0);
+  --dark-conversation-selected: color-mix(in srgb, var(--dark-bg-subtle) 95%, #ece9f0);
+  --dark-text-primary: #ece9f0;
+  --dark-text-secondary: #b4afba;
+  --dark-text-muted: #9a95a1;
   --dark-text-inline-code: var(--dark-text-primary);
-  --dark-border: #303030;
-  --dark-seam: #262b33;
-  --dark-accent: #257ddf;
-  --dark-accent-soft: #1e2740;
-  --dark-accent-border: #2f3e63;
-  --dark-text-selection: #344f6d;
-  --dark-success: #3fd089;
-  --dark-danger: #ff8a80;
-  --dark-danger-soft: #2a1b1b;
-  --dark-danger-border: #4a2f2f;
-  --dark-warning: #e3b341;
+  --dark-border: #2d2a33;
+  --dark-seam: #26232c;
+  --dark-accent: #e98ad6;
+  --dark-accent-soft: #2e1a2b;
+  --dark-accent-border: #4d2a47;
+  --dark-text-selection: #4a2b45;
+  --dark-success: #7fd19a;
+  --dark-danger: #ff8f86;
+  --dark-danger-soft: #2c1a1a;
+  --dark-danger-border: #4b2d2d;
+  --dark-warning: #e7b85c;
+  --dark-info: #9db8e0;
+
+  /* Syntax: the Tropical Punch gradient (#ffe14d, #ff9f1c, #ff4f79,
+     #b5179e, #5a189a), each stop moved along its own hue until it reads at
+     5:1 or better on the dark code surfaces. Comments, names and
+     punctuation stay in ink so the colour marks structure, not every word. */
+  --dark-syntax-keyword: #ff75e3;
+  --dark-syntax-type: #be96ff;
+  --dark-syntax-function: #ff9f1c;
+  --dark-syntax-string: #ff8196;
+  --dark-syntax-number: #ffe14d;
+  --dark-syntax-string-escape: #ffe14d;
+  --dark-syntax-regexp: #ff8196;
 }

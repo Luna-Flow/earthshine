@@ -12,21 +12,9 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  padding: var(--space-1) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-.composer-goal-action:hover:where(:not(:disabled)) {
-  background-image: var(--hover-layer);
-  color: var(--color-text-primary);
 }
 .composer-goal.editing .composer-goal-action {
-  color: var(--color-accent);
+  --button-color: var(--color-accent);
 }
 
 .composer-context {
@@ -110,7 +98,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--color-text-secondary);
-  animation: lane-pulse 1.6s ease-in-out infinite;
+  animation: luna-pulse 1.6s ease-in-out infinite;
 }
 
 .subrun-detail {
@@ -152,36 +140,14 @@
   font-size: var(--font-size-sm);
 }
 
-.composer-context :is(.composer-notice-btn, .composer-approval-action,
-  .composer-goal-action, .codex-request-action) {
-  min-height: 2rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-bg-surface);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  box-shadow: 0 1px 2px #0000000a;
-}
-
-.composer-context :is(.composer-notice-btn, .composer-approval-action,
-  .composer-goal-action, .codex-request-action):hover:not(:disabled) {
-  background-image: var(--hover-layer);
-  color: var(--color-text-primary);
-}
-
 .button.composer-context-action {
-  --button-color: var(--color-text-primary);
   --button-border-color: var(--color-border);
   --button-background: var(--color-bg-surface);
-  --button-hover-background: var(--hover-layer) var(--button-background);
-  box-shadow: 0 1px 2px #0000000a;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .composer-context :is(.composer-approval-allow, .codex-request-action-primary) {
-  color: var(--color-text-primary);
   font-weight: 600;
 }
 

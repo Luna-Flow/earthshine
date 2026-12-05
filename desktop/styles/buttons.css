@@ -1,13 +1,31 @@
 /* The base owns ordinary labeled-action geometry. Intent classes only paint a
    recognized action, so an icon control may use `danger` without inheriting
-   this component's dimensions. */
-.button {
+   this component's dimensions.
+
+   Feature buttons that cannot carry the `button` class (browser tests and
+   markup select their own names) join the same rule through the `button:where()`
+   lists below. They keep zero extra specificity, so a feature rule only has to
+   state what genuinely differs: layout, or a role colour set through the
+   `--button-*` properties. Compact: dense in-panel actions. */
+.button,
+button:where(
+  .composer-notice-btn,
+  .composer-approval-action,
+  .composer-goal-action,
+  .codex-request-action,
+  .jobs-action,
+  .github-action-button,
+  .github-more,
+  .github-review-composer-actions button,
+  .github-review-resolve,
+  .github-review-delete-confirm button
+) {
   --button-color: var(--color-text-primary);
   --button-border-color: transparent;
   --button-background: transparent;
   --button-hover-color: var(--button-color);
   --button-hover-border-color: var(--button-border-color);
-  --button-hover-background: var(--button-background);
+  --button-hover-background: var(--hover-layer) var(--button-background);
   --button-disabled-opacity: 0.5;
 
   padding: 0.5em 1em;
@@ -19,7 +37,20 @@
   line-height: var(--line-height-normal);
   cursor: pointer;
 
-  &:where(.compact) {
+  &:where(
+    .compact,
+    .small,
+    .composer-notice-btn,
+    .composer-approval-action,
+    .composer-goal-action,
+    .codex-request-action,
+    .jobs-action,
+    .github-more,
+    .github-review-composer-actions button,
+    .github-review-resolve,
+    .github-review-delete-confirm button,
+    .skill-copy-button
+  ) {
     min-height: 2.25em;
     padding: 0.25em 0.75em;
   }
@@ -40,16 +71,23 @@
     opacity: var(--button-disabled-opacity);
   }
 
-  &:where(.secondary, .primary, .danger) {
-    --button-hover-background: var(--hover-layer) var(--button-background);
-  }
-
-  &:where(.secondary) {
+  &:where(
+    .secondary,
+    .composer-notice-btn,
+    .composer-approval-action,
+    .composer-goal-action,
+    .codex-request-action,
+    .jobs-action,
+    .github-action-button,
+    .github-review-composer-actions button,
+    .github-review-resolve,
+    .github-review-delete-confirm button
+  ) {
     --button-border-color: var(--color-border);
     --button-background: var(--color-bg-surface);
   }
 
-  &:where(.primary) {
+  &:where(.primary, .codex-request-action-primary) {
     --button-color: var(--color-on-accent);
     --button-border-color: var(--color-accent);
     --button-background: var(--color-accent);
@@ -58,9 +96,76 @@
     --button-disabled-opacity: 0.7;
   }
 
-  &:where(.danger) {
+  &:where(.danger, .codex-request-action-danger) {
     --button-color: var(--color-danger);
     --button-border-color: var(--color-danger-border);
     --button-background: var(--color-danger-soft);
   }
+
+  /* Quiet text action: accent label, no box until hovered. */
+  &:where(.github-more) {
+    --button-color: var(--color-accent);
+  }
+}
+
+/* Icon controls come in two sizes, regular and compact, with one border,
+   hover, focus and disabled treatment. A feature sets its own size through
+   --icon-button-size and its colours through --icon-button-color. */
+.icon-button,
+button:where(
+  .panel-toggle,
+  .tab-action,
+  .browser-nav-button,
+  .review-nav-button,
+  .office-viewer-control,
+  .queued-input-action,
+  .sidebar-toggle
+) {
+  --icon-button-size: calc(var(--font-size-base) * 30 / 14);
+  --icon-button-color: var(--color-text-secondary);
+  --icon-button-hover-color: var(--color-text-primary);
+
+  display: grid;
+  place-items: center;
+  width: var(--icon-button-size);
+  min-width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--icon-button-color);
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 1px;
+  }
+
+  &:not(:disabled):hover {
+    background-image: var(--hover-layer);
+    color: var(--icon-button-hover-color);
+  }
+
+  &.active {
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.icon-button.icon-button-compact,
+button:where(
+  .tab-action,
+  .browser-nav-button,
+  .review-nav-button,
+  .office-viewer-control
+) {
+  --icon-button-size: calc(var(--font-size-base) * 24 / 14);
 }

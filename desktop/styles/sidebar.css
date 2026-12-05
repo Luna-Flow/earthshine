@@ -124,11 +124,20 @@
   overflow: clip;
 }
 
+/* RUI sizes the avatar from an inline --rui-avatar-size and clips it, so the
+   size and the overflow need an important declaration. The image has its own
+   circular crop; the fallback glyph needs no background. */
 .console-avatar {
+  --rui-avatar-size: var(--icon-size, var(--icon-md)) !important;
   flex: none;
   width: var(--icon-size, var(--icon-md));
   height: var(--icon-size, var(--icon-md));
   border-radius: 50%;
+  overflow: visible !important;
+}
+.console-avatar [data-slot="avatar-fallback"] {
+  background: transparent !important;
+  color: inherit !important;
 }
 .console-account-action {
   flex: none;
@@ -248,17 +257,12 @@
   border: 2px solid var(--color-border);
   border-top-color: var(--color-accent);
   border-radius: 50%;
-  animation: conversation-load-spin 0.8s linear infinite;
+  animation: luna-spin var(--spin-duration) linear infinite;
 }
 .conversation-load-failed {
   color: var(--color-danger);
   font-size: var(--font-size-sm);
   font-weight: 700;
-}
-@keyframes conversation-load-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .conversation-load-state {
@@ -349,7 +353,7 @@
 }
 .sidebar-run-status.running { color: var(--color-text-secondary); }
 .sidebar-run-status.running .icon {
-  animation: spinRunDot 0.9s linear infinite;
+  animation: luna-spin var(--spin-duration) linear infinite;
 }
 .sidebar-run-status.needs-input { color: var(--color-warning); }
 .sidebar-run-status.completed { color: var(--color-text-secondary); }
@@ -738,7 +742,7 @@
 .picker-list-heading {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: var(--z-raised);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1030,8 +1034,14 @@
   --rui-button-fg: var(--color-text-primary);
 }
 
+/* RUI paints the trigger and menu with inline styles. */
+.sidebar-account-trigger {
+  font-size: var(--font-size-md) !important;
+}
+
 .sidebar-account-menu {
   --rui-menu-min-width: 14rem;
+  font-size: var(--font-size-md) !important;
   border-color: var(--color-border) !important;
   padding: var(--space-2) !important;
   box-shadow: var(--shadow-surface) !important;

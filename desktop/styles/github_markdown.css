@@ -25,14 +25,14 @@
 :is(.github-detail .markdown, .github-review-markdown) kbd {
   padding: 2px 5px;
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   box-shadow: inset 0 -1px var(--color-border);
   background: var(--color-bg-subtle);
   font-size: .85em;
 }
 :is(.github-detail .markdown, .github-review-markdown) mark {
   color: inherit;
-  background: light-dark(#fff1a8, #635313);
+  background: color-mix(in srgb, var(--color-warning) 28%, transparent);
 }
 :is(.github-detail .markdown, .github-review-markdown) :is(img, video, picture) {
   max-width: 100%;
@@ -85,16 +85,16 @@
   font-weight: 600;
 }
 .github-html-body .markdown-alert-tip { --github-alert-color: var(--color-success); }
-.github-html-body .markdown-alert-important { --github-alert-color: light-dark(#8250df, #a371f7); }
+.github-html-body .markdown-alert-important { --github-alert-color: var(--color-pr-merged); }
 .github-html-body .markdown-alert-warning { --github-alert-color: var(--color-warning); }
 .github-html-body .markdown-alert-caution { --github-alert-color: var(--color-danger); }
 
 /* Use the syntax spans supplied by GitHub, without local tokenization. */
 .github-html-body .pl-c { color: var(--color-text-muted); }
-.github-html-body .pl-k { color: light-dark(#cf222e, #ff7b72); }
-.github-html-body :is(.pl-c1, .pl-s .pl-v) { color: light-dark(#0550ae, #79c0ff); }
-.github-html-body :is(.pl-e, .pl-en) { color: light-dark(#8250df, #d2a8ff); }
-.github-html-body :is(.pl-s, .pl-pds, .pl-sr) { color: light-dark(#0a3069, #a5d6ff); }
-.github-html-body :is(.pl-v, .pl-smw) { color: light-dark(#953800, #ffa657); }
-.github-html-body :is(.pl-ent, .pl-gi) { color: light-dark(#116329, #7ee787); }
-.github-html-body .pl-gd { color: light-dark(#82071e, #ffa198); }
+.github-html-body .pl-k { color: var(--color-danger); }
+.github-html-body :is(.pl-c1, .pl-s .pl-v) { color: var(--color-info); }
+.github-html-body :is(.pl-e, .pl-en) { color: var(--color-series-1); }
+.github-html-body :is(.pl-s, .pl-pds, .pl-sr) { color: var(--color-series-2); }
+.github-html-body :is(.pl-v, .pl-smw) { color: var(--color-series-3); }
+.github-html-body :is(.pl-ent, .pl-gi) { color: var(--color-success); }
+.github-html-body .pl-gd { color: var(--color-danger); }

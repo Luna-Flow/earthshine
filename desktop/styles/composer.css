@@ -315,7 +315,7 @@
   right: 0;
   bottom: calc(100% + 8px);
   overflow: hidden;
-  z-index: 20;
+  z-index: var(--z-popover);
 }
 .completion-hint {
   padding: var(--space-2) var(--space-4) var(--space-2);
@@ -363,15 +363,7 @@
 }
 .composer-notice-btn {
   flex: none;
-  border-color: var(--color-border);
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--font-size-sm);
   white-space: nowrap;
-}
-.composer-notice-btn:not(:disabled):hover {
-  background-image: var(--hover-layer);
 }
 
 .composer-approval-tool {
@@ -406,20 +398,11 @@
 }
 .composer-approval-action {
   flex: none;
-  padding: var(--space-2) var(--space-5);
-  background: var(--color-bg-surface);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
   white-space: nowrap;
-}
-.composer-approval-action:not(:disabled):hover {
-  background-image: var(--hover-layer);
-  color: var(--color-text-primary);
 }
 /* Refusing permission is not a destructive action; distinguish allow by weight
    rather than giving refusal a danger color. */
 .composer-approval-allow {
-  color: var(--color-text-primary);
   font-weight: 600;
 }
 .composer-approval-state {
@@ -478,33 +461,10 @@
 }
 .queued-input-action {
   --icon-size: var(--icon-lg);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  padding: 0;
-  color: var(--color-text-muted);
-  cursor: pointer;
 
   &.danger {
-    --queued-action-hover-color: var(--color-danger);
+    --icon-button-hover-color: var(--color-danger);
   }
-}
-.queued-input-action:hover:where(:not(:disabled)) {
-  background-image: var(--hover-layer);
-  color: var(--queued-action-hover-color, var(--color-text-primary));
-}
-.queued-input-action.active {
-  background-color: var(--color-hover-subtle);
-  color: var(--color-accent);
-}
-.queued-input-action:focus-visible {
-  outline: 1px solid var(--color-focus-ring);
-  outline-offset: 1px;
 }
 
 .composer textarea,
@@ -907,31 +867,6 @@ button.composer-worktree:hover:where(:not(:disabled)) {
   font-size: var(--font-size-sm);
 }
 
-.icon-button {
-  --icon-button-size: calc(var(--font-size-base) * 30 / 14);
-  display: grid;
-  place-items: center;
-  width: var(--icon-button-size);
-  min-width: var(--icon-button-size);
-  height: var(--icon-button-size);
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text-secondary);
-  padding: 0;
-  font-size: var(--font-size-lg);
-  line-height: var(--line-height-tight);
-  cursor: pointer;
-}
-.icon-button:not(:disabled):hover {
-  background-image: var(--hover-layer);
-}
-
-.icon-button.icon-button-compact {
-  --icon-button-size: calc(var(--font-size-base) * 24 / 14);
-  border-radius: var(--radius-control);
-}
-
 .composer-image {
   position: relative;
   width: 72px;
@@ -1010,6 +945,7 @@ button.composer-worktree:hover:where(:not(:disabled)) {
 
 .changes-chip .mention-jump {
   gap: var(--space-3);
+  text-decoration: none;
 }
 
 .changes-chevron {
@@ -1033,7 +969,7 @@ button.composer-worktree:hover:where(:not(:disabled)) {
 }
 
 .changes-popup {
-  z-index: 45;
+  z-index: var(--z-editor-overlay);
   display: flex;
   flex-direction: column;
   max-height: min(580px, 65vh);
@@ -1043,7 +979,7 @@ button.composer-worktree:hover:where(:not(:disabled)) {
   border-radius: var(--radius-surface);
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
-  box-shadow: var(--shadow-surface), 0 8px 30px #0002;
+  box-shadow: var(--shadow-overlay);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-md);
   line-height: var(--line-height-normal);
@@ -1228,10 +1164,6 @@ button.composer-worktree:hover:where(:not(:disabled)) {
   border-right: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
   transform: rotate(45deg);
-}
-
-.changes-chip .mention-jump {
-  text-decoration: none;
 }
 
 .composer-inner:has(> .composer-input.shell-mode) {

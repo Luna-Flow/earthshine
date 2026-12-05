@@ -43,6 +43,14 @@ pub fn user_markdown_nodes(
 }
 
 ///|
+/// Render `source`, reusing the rendering of stable leading chunks.
+///
+/// The text is split by `stable_chunks` at boundaries no later text can
+/// change; each complete chunk is rendered once and memoised by its exact
+/// string (plus the render options), so a streaming delta only parses the
+/// final chunk. A chunk is memoised only when none of the caller's closures
+/// ran while rendering it, because the rendered nodes would otherwise embed
+/// that caller's commands. The result equals the whole-text render.
 fn render_markdown(
   locale : @i18n.Locale,
   source : String,
@@ -53,34 +61,109 @@ fn render_markdown(
   user_preview~ : Bool = false,
 ) -> Array[@html.Html] {
   @js.Error_::wrap(() => {
-    let doc = @cmark.Doc::from_string(
-      source,
-      strict=false,
-      math_delimiters=Both,
-    )
-    let render = MarkdownRender::{
-      locale,
-      defs: doc.defs,
-      open_file,
-      artifact_view,
-      defer_artifacts,
-      render_math,
-      citations: [],
-      footnotes: Footnotes::new(),
-      in_sources: false,
-      user_preview,
-    }
-    let nodes = render.block_nodes(doc.block)
-    if !render.citations.is_empty() {
-      nodes.push(render.sources_node())
-    }
-    if !render.footnotes.notes.is_empty() {
-      nodes.push(render.footnotes_node())
+    let chunks = stable_chunks(source)
+    let nodes = if chunks.length() <= 1 {
+      render_document(
+        locale, source, open_file, artifact_view, defer_artifacts, render_math, user_preview,
+      )
+    } else {
+      let used = Ref(false)
+      let open_file = open_file.map(open => {
+        path => {
+          used.val = true
+          open(path)
+        }
+      })
+      let artifact_view = artifact_view.map(view => {
+        reference => {
+          used.val = true
+          view(reference)
+        }
+      })
+      let render_math = (tex, display) => {
+        used.val = true
+        render_math(tex, display)
+      }
+      let prefix = "\{locale_tag(locale)}\{defer_artifacts}\{user_preview}\{open_file is Some(_)}\{artifact_view is Some(_)}\n"
+      let out = []
+      let last = chunks.length() - 1
+      for i, chunk in chunks {
+        if i == last {
+          out.append(
+            render_document(
+              locale, chunk, open_file, artifact_view, defer_artifacts, render_math,
+              user_preview,
+            ),
+          )
+          continue
+        }
+        let key = prefix + chunk
+        match chunk_cache.get(key) {
+          Some(cached) => out.append(cached)
+          None => {
+            used.val = false
+            let rendered = render_document(
+              locale, chunk, open_file, artifact_view, defer_artifacts, render_math,
+              user_preview,
+            )
+            if !used.val {
+              chunk_cache.set(key, rendered)
+            }
+            out.append(rendered)
+          }
+        }
+      }
+      out
     }
     @js.Value::cast_from(nodes)
   }) catch {
     _ => [@html.pre(class="markdown-fallback", source)]
   }
+}
+
+///|
+fn locale_tag(locale : @i18n.Locale) -> Int32 {
+  match locale {
+    SimplifiedChinese => 0
+    TraditionalChinese => 1
+    Japanese => 2
+    English => 3
+    Spanish => 4
+  }
+}
+
+///|
+/// Parse and render one complete document (or independent chunk).
+fn render_document(
+  locale : @i18n.Locale,
+  source : String,
+  open_file : ((String) -> @cmd.Cmd)?,
+  artifact_view : ((@workspace_file_ref.WorkspaceFileRef) -> @html.Html)?,
+  defer_artifacts : Bool,
+  render_math : (String, Bool) -> @html.Html,
+  user_preview : Bool,
+) -> Array[@html.Html] {
+  let doc = @cmark.Doc::from_string(source, strict=false, math_delimiters=Both)
+  let render = MarkdownRender::{
+    locale,
+    defs: doc.defs,
+    open_file,
+    artifact_view,
+    defer_artifacts,
+    render_math,
+    citations: [],
+    footnotes: Footnotes::new(),
+    in_sources: false,
+    user_preview,
+  }
+  let nodes = render.block_nodes(doc.block)
+  if !render.citations.is_empty() {
+    nodes.push(render.sources_node())
+  }
+  if !render.footnotes.notes.is_empty() {
+    nodes.push(render.footnotes_node())
+  }
+  nodes
 }
 
 ///|
@@ -262,7 +345,16 @@ fn code_block_body(
     )
   }
   if language == "uml" || language == "plantuml" {
-    match @editor_viewer.render_uml_diagram_svg(source) {
+    let rendered = match uml_cache.get(source) {
+      Some(cached) => cached
+      None => {
+        watch_fonts_for_measured_caches()
+        let svg = @editor_viewer.render_uml_diagram_svg(source)
+        uml_cache.set(source, svg)
+        svg
+      }
+    }
+    match rendered {
       Some(svg) =>
         return @html.div(
           class="chat-markdown-diagram moonbit-viewer-markdown-diagram",
@@ -282,9 +374,17 @@ fn code_block_body(
   // block; the aliases mirror the editor markdown pipeline's `mbt`/`mbtx` →
   // `moonbit` mapping. Other languages keep their plain escaped rendering.
   if is_moonbit_fence(language) {
-    return @html.pre(class="moonbit-source", [
-      @syntax_html.moonbit_source_code(source),
-    ])
+    let highlighted = match highlight_cache.get(source) {
+      Some(cached) => cached
+      None => {
+        let html = @syntax_html.moonbit_source_code(source)
+        if code_block_is_closed(block) {
+          highlight_cache.set(source, html)
+        }
+        html
+      }
+    }
+    return @html.pre(class="moonbit-source", [highlighted])
   }
   let code_class = if language.is_empty() { "" } else { "language-" + language }
   @html.pre([@html.code(class=code_class, source)])

@@ -1,4 +1,71 @@
 ///|
+/// How many extra animation frames a focus request waits for its element after
+/// the patch that should have created it. A command emitted by an after-render
+/// effect lands one frame later, so a bounded retry covers the element that
+/// appears a frame behind its focus command; after that the request gives up
+/// quietly (the element is genuinely gone).
+const FocusRetryFrames = 3
+
+///|
+/// Focus the element found by id (`by_id`) or by CSS selector, now if it
+/// exists and otherwise on up to `retries` later animation frames. `mode` is
+/// 0 for a plain focus, 1 to also select the whole value, 2 to place the caret
+/// at the end of a text field. Missing `select` or `setSelectionRange` is
+/// tolerated.
+extern "js" fn focus_with_retry(
+  by_id : Bool,
+  key : String,
+  mode : Int32,
+  retries : Int32,
+) -> Unit =
+  #| (byId, key, mode, retries) => {
+  #|   const find = () => byId ? document.getElementById(key) : document.querySelector(key);
+  #|   // Focus the user already moved elsewhere since the request wins: a
+  #|   // retry gives up unless focus is still where it was, or fell back to
+  #|   // the body because the focused node left the page.
+  #|   const origin = document.activeElement;
+  #|   const attempt = (left) => {
+  #|     const active = document.activeElement;
+  #|     if (left < retries && active !== origin && active !== document.body) return;
+  #|     const element = find();
+  #|     if (!element) {
+  #|       if (left > 0) requestAnimationFrame(() => attempt(left - 1));
+  #|       return;
+  #|     }
+  #|     if (typeof element.focus === "function") element.focus();
+  #|     if (mode === 1 && typeof element.select === "function") element.select();
+  #|     if (mode === 2 && typeof element.setSelectionRange === "function") {
+  #|       const end = (element.value ?? "").length;
+  #|       element.setSelectionRange(end, end);
+  #|     }
+  #|   };
+  #|   attempt(retries);
+  #| }
+
+///|
+/// Focus the element with `id` on the render that should have created it. If
+/// the patch did not produce it yet, retry on the next animation frames a
+/// bounded number of times, then give up quietly. `select` also selects the
+/// field's whole value.
+fn focus_after_render(id : String, select~ : Bool = false) -> @cmd.Cmd {
+  @cmd.custom_cmd(
+    _ => {
+      focus_with_retry(true, id, if select { 1 } else { 0 }, FocusRetryFrames)
+    },
+    kind=@cmd.after_render,
+  )
+}
+
+///|
+/// `focus_after_render` for an element addressed by CSS selector.
+fn focus_selector_after_render(selector : String) -> @cmd.Cmd {
+  @cmd.custom_cmd(
+    _ => focus_with_retry(false, selector, 0, FocusRetryFrames),
+    kind=@cmd.after_render,
+  )
+}
+
+///|
 /// Bring the sidebar's active project row into view on the render that
 /// applies it: the row a fresh add just activated can sit below the fold
 /// of a long sidebar. `nearest` keeps everything still when the row is

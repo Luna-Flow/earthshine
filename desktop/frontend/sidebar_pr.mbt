@@ -56,6 +56,44 @@ fn DeviceState::with_session_pull_requests(
 }
 
 ///|
+/// Whether the sidebar lists the session, either as a durable item of this
+/// device or as an open conversation.
+fn Model::session_known_in_sidebar(
+  self : Model,
+  channel : @interop.ChannelId,
+  session : String,
+) -> Bool {
+  match self.device_state(channel) {
+    Some(dev) if dev.sessions.any(item => item.id == session) => true
+    _ => self.find_conversation(channel, session) is Some(_)
+  }
+}
+
+///|
+/// Issue the next artifacts-sync token for `session`.
+fn DeviceState::next_session_artifacts_generation(
+  self : DeviceState,
+  session : String,
+) -> (DeviceState, Int32) {
+  let generation = self.session_artifacts_generation.get(session).unwrap_or(0) +
+    1
+  let tokens = self.session_artifacts_generation.copy()
+  tokens[session] = generation
+  ({ ..self, session_artifacts_generation: tokens, }, generation)
+}
+
+///|
+/// A reply applies only while it carries the latest token issued for its
+/// session.
+fn DeviceState::accepts_session_artifacts(
+  self : DeviceState,
+  session : String,
+  generation : Int32,
+) -> Bool {
+  self.session_artifacts_generation.get(session) == Some(generation)
+}
+
+///|
 fn sidebar_pr_tone_rank(tone : @conversation.PullRequestTone) -> Int32 {
   match tone {
     Open => 4
@@ -142,6 +180,7 @@ fn sync_session_artifacts_cmd(
   dispatch : @cmd.Emit[Msg],
   channel : @interop.ChannelId,
   session : String,
+  generation : Int32,
 ) -> @cmd.Cmd {
   @cmd.attempt(
     result => {
@@ -150,6 +189,7 @@ fn sync_session_artifacts_cmd(
           channel,
           SessionArtifactsSynced(
             session~,
+            generation~,
             result.map_err(@interop.bridge_error_text),
           ),
         ),

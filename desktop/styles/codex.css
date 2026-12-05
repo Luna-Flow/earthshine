@@ -23,37 +23,9 @@
   flex: 0 1 auto;
   align-items: center;
   justify-content: center;
-  min-height: 2rem;
   max-width: 100%;
-  padding: var(--space-2) var(--space-4);
-  border-color: var(--color-border);
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-  line-height: 1.35;
   overflow-wrap: anywhere;
   text-align: left;
-}
-
-.codex-request-action:not(:disabled):hover {
-  background-image: var(--hover-layer);
-}
-
-.codex-request-action-primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.codex-request-action-primary:not(:disabled):hover {
-  border-color: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.codex-request-action-danger {
-  border-color: var(--color-danger-border);
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
 }
 
 .codex-topbar > button:not(.panel-toggle) {

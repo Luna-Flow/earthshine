@@ -95,15 +95,27 @@ fn ImageCache::begin_read(
 /// Apply cached results after Rabbita has reconciled transcript Markdown. The
 /// renderer intentionally keeps local image paths out of `src`; this command
 /// fills a recognized data URL or settles the node as alt text. Reapplying is
-/// cheap and repairs nodes replaced by a later streaming render.
-fn ImageCache::apply_after_render(self : ImageCache) -> @cmd.Cmd {
+/// cheap and repairs nodes replaced by a later streaming render. The pass
+/// reads only pending images inside the transcript owned by `session`, so a
+/// command queued by a departed conversation cannot touch the next one.
+fn ImageCache::apply_after_render(
+  self : ImageCache,
+  session : String,
+) -> @cmd.Cmd {
   @cmd.custom_cmd(
     _ => {
-      for path, state in self.0 {
-        match state {
-          ImageReady(source) => settle_transcript_image(path, Some(source))
-          ImageUnavailable => settle_transcript_image(path, None)
-          ImageLoading => ()
+      guard !self.0.is_empty() && owned_transcript(session) is Some(transcript) else {
+        return
+      }
+      for image in transcript.query_selector_all("img[data-transcript-image]") {
+        guard image.get_attribute("data-transcript-image") is Some(path) else {
+          continue
+        }
+        match self.0.get(path) {
+          Some(ImageReady(source)) =>
+            settle_transcript_image(image, Some(source))
+          Some(ImageUnavailable) => settle_transcript_image(image, None)
+          Some(ImageLoading) | None => ()
         }
       }
     },
@@ -113,18 +125,17 @@ fn ImageCache::apply_after_render(self : ImageCache) -> @cmd.Cmd {
 
 ///|
 /// Remove the pending marker after either a successful read or a failure so
-/// the viewport observer does not keep retrying an unavailable image.
-fn settle_transcript_image(path : String, source : String?) -> Unit {
-  for image in @dom.document().query_selector_all("img[data-transcript-image]") {
-    if image.get_attribute("data-transcript-image") != Some(path) {
-      continue
-    }
-    image.remove_attribute("data-transcript-image")
-    image_class_toggle(image, "pending", false)
-    match source {
-      Some(source) => image.set_attribute("src", source)
-      None => image_class_toggle(image, "unavailable", true)
-    }
+/// the viewport observer does not keep retrying an unavailable image. Only the
+/// pending node is written, once: a settled image has no marker left to match.
+fn settle_transcript_image(image : @dom.Element, source : String?) -> Unit {
+  image.remove_attribute("data-transcript-image")
+  image_class_toggle(image, "pending", false)
+  match source {
+    Some(source) =>
+      if image.get_attribute("src") != Some(source) {
+        image.set_attribute("src", source)
+      }
+    None => image_class_toggle(image, "unavailable", true)
   }
 }
 

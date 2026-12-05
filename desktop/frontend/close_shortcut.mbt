@@ -65,16 +65,5 @@ fn close_focused(dispatch : @cmd.Emit[Msg]) -> @cmd.Cmd {
 ///|
 /// Keep focus in the dock when its launcher or a closed tab loses focus.
 fn focus_dock_after_render() -> @cmd.Cmd {
-  @cmd.custom_cmd(
-    _ => {
-      if @dom.document()
-        .query_selector(".content.panel-open > .editor")
-        .to_option()
-        is Some(panel) &&
-        panel.to_html_element() is Some(element) {
-        element.focus()
-      }
-    },
-    kind=@cmd.after_render,
-  )
+  focus_selector_after_render(".content.panel-open > .editor")
 }

@@ -214,6 +214,9 @@ priv struct Model {
   images : ImageCache
   artifact_owner : ArtifactOwner
   artifact_files : ArtifactFileCache
+  // The restoring token of this mount (see `RestoringGate`). Effects queued
+  // by an earlier mount of the same conversation carry an older one.
+  restoring : Int32
 }
 
 ///|
@@ -242,6 +245,7 @@ fn Model::update(
   // The conversation is fixed for this component's lifetime, but its image
   // root can move (a worktree gets bound after the first send). Never project
   // the previous root's data URLs into a render for the new one.
+  let session = input.active_session
   let image_owner = input.image_owner()
   let artifact_owner = input.artifact_owner()
   let current_artifact_theme = artifact_theme(input.dark_mode)
@@ -262,8 +266,12 @@ fn Model::update(
       (
         { ..self, pinned: true, },
         @cmd.batch([
-          scroll_after_render(),
-          report_visible_turn_after_render(emit, current=self.overview.active),
+          scroll_after_render(session),
+          report_visible_turn_after_render(
+            emit,
+            session,
+            current=self.overview.active,
+          ),
         ]),
       )
     ContentRendered => {
@@ -271,16 +279,17 @@ fn Model::update(
       // tail; the overview re-reads which turn sits under the reading line.
       let commands : Array[@cmd.Cmd] = []
       if self.pinned {
-        commands.push(scroll_after_render())
+        commands.push(scroll_after_render(session))
       }
       commands.push(
         report_visible_turn_after_render(
           emit,
+          session,
           current=self.overview.active,
           unpinned=!self.pinned,
         ),
       )
-      commands.push(self.images.apply_after_render())
+      commands.push(self.images.apply_after_render(session))
       commands.push(discover_artifact_files(emit))
       commands.push(
         self.artifact_files.apply_after_render(
@@ -293,12 +302,15 @@ fn Model::update(
     }
     ImageRequested(path) => {
       let (images, command) = self.images.begin_read(image_owner, path, emit)
-      ({ ..self, images, }, @cmd.batch([command, images.apply_after_render()]))
+      (
+        { ..self, images, },
+        @cmd.batch([command, images.apply_after_render(session)]),
+      )
     }
     ImageResolved(owner, path, result) => {
       guard owner == image_owner else { return (self, @cmd.none) }
       let images = self.images.settle(path, result)
-      ({ ..self, images, }, images.apply_after_render())
+      ({ ..self, images, }, images.apply_after_render(session))
     }
     ArtifactRequested(reference) => {
       let (artifact_files, command) = self.artifact_files.begin_read(
@@ -338,7 +350,10 @@ fn Model::update(
         // The clicked tick is already under the pointer. Revealing it could
         // move the rail beneath the pointer and transfer hover to a neighbor.
         Clicked(key) =>
-          ({ ..next, pinned: false, }, scroll_turn_into_view(emit, key))
+          (
+            { ..next, pinned: false, },
+            scroll_turn_into_view(emit, session, key),
+          )
         // A transcript scroll may activate a tick outside the rail's visible
         // window. Reveal only an actual active-turn change so rail scrolling
         // itself cannot feed back into another write.
@@ -372,8 +387,13 @@ pub fn component(
   let (state, emit) = @rabbita.create_state_with_input(
     input~,
     init=(emit, input) => {
+      // Hide the scroller until the effects below have placed it; the init
+      // command runs a frame after the patch that paints the first frame.
+      let session = input.active_session
+      let restoring = begin_restoring(session)
       (
         {
+          restoring,
           pinned: input.scroll is Pinned,
           overview: @transcript_overview.State::empty(),
           image_owner: input.image_owner(),
@@ -383,10 +403,11 @@ pub fn component(
         },
         @cmd.batch([
           match input.scroll {
-            Pinned => scroll_after_render()
-            Unpinned(anchor) => restore_scroll_after_render(anchor)
+            Pinned => scroll_after_render(session, reveal=restoring)
+            Unpinned(anchor) =>
+              restore_scroll_after_render(session, anchor, restoring)
           },
-          report_visible_turn_after_render(emit, current=None),
+          report_visible_turn_after_render(emit, session, current=None),
         ]),
       )
     },
@@ -394,6 +415,7 @@ pub fn component(
     subscriptions=(model, input, emit) => {
       transcript_subscription(
         model,
+        input.active_session,
         emit,
         actions.departed,
         actions.artifact_context,
@@ -593,16 +615,31 @@ fn focus_empty_project_trigger_after_render() -> @cmd.Cmd {
 /// arrives, so early streamed work is immediately visible. The scroll it
 /// causes reaches the component's own listener, which records the pin.
 pub fn scroll_to_latest() -> @cmd.Cmd {
-  scroll_after_render()
-}
-
-///|
-fn scroll_after_render() -> @cmd.Cmd {
+  // The root issues this for the conversation on screen, whose session can
+  // still rotate (an unsent draft), so it is deliberately not owner scoped.
   @cmd.custom_cmd(
     _ => {
       if @dom.document().get_element_by_id("transcript").to_option()
         is Some(transcript) {
         transcript.set_scroll_top(transcript.get_scroll_height())
+      }
+    },
+    kind=@cmd.after_render,
+  )
+}
+
+///|
+/// Scroll the transcript owned by `session` to its tail after the next render.
+/// With `reveal`, also drop the first-frame hiding marker, even when the
+/// transcript is not there.
+fn scroll_after_render(session : String, reveal? : Int32) -> @cmd.Cmd {
+  @cmd.custom_cmd(
+    _ => {
+      if owned_transcript(session) is Some(transcript) {
+        transcript.set_scroll_top(transcript.get_scroll_height())
+      }
+      if reveal is Some(token) {
+        end_restoring(token)
       }
     },
     kind=@cmd.after_render,
@@ -689,14 +726,12 @@ fn visible_turn_anchor(transcript : @dom.Element) -> String? {
 /// was clamped and produced no scroll event.
 fn scroll_turn_into_view(
   emit : @cmd.Emit[Msg],
+  session : String,
   key : @transcript_overview.TurnKey,
 ) -> @cmd.Cmd {
   @cmd.custom_cmd(
     scheduler => {
-      guard @dom.document().get_element_by_id("transcript").to_option()
-        is Some(transcript) else {
-        return
-      }
+      guard owned_transcript(session) is Some(transcript) else { return }
       guard @dom.document().get_element_by_id(key.anchor()).to_option()
         is Some(bubble) else {
         return
@@ -718,15 +753,13 @@ fn scroll_turn_into_view(
 /// scrollTop, so no scroll event arrives to clear the jump-to-latest button.
 fn report_visible_turn_after_render(
   emit : @cmd.Emit[Msg],
+  session : String,
   current~ : @transcript_overview.TurnKey?,
   unpinned~ : Bool = false,
 ) -> @cmd.Cmd {
   @cmd.custom_cmd(
     scheduler => {
-      guard @dom.document().get_element_by_id("transcript").to_option()
-        is Some(transcript) else {
-        return
-      }
+      guard owned_transcript(session) is Some(transcript) else { return }
       let active = visible_turn(transcript)
       if unpinned && is_scroll_pinned(transcript) {
         scheduler.add(emit(Pinned(true)))
@@ -744,6 +777,10 @@ priv suberror TranscriptSubscription {
   TranscriptSubscription(
     emit~ : @cmd.Emit[Msg],
     departed~ : @cmd.Emit[ScrollPosition],
+    // The session stamped on the transcript this subscription may act on.
+    session~ : String,
+    // The mount whose first-frame hiding this subscription may lift.
+    restoring~ : Int32,
     artifact_owner~ : String,
     artifact_context~ : @cmd.Emit[ArtifactInteraction],
     load_older~ : @cmd.Cmd?,
@@ -762,6 +799,7 @@ priv suberror TranscriptSubscription {
 /// forwards a synthetic "content changed" message into child state.
 fn transcript_subscription(
   model : Model,
+  session : String,
   emit : @cmd.Emit[Msg],
   departed : @cmd.Emit[ScrollPosition],
   artifact_context : @cmd.Emit[ArtifactInteraction],
@@ -774,6 +812,8 @@ fn transcript_subscription(
     TranscriptSubscription(
       emit~,
       departed~,
+      session~,
+      restoring=model.restoring,
       artifact_owner=model.artifact_owner.key(),
       artifact_context~,
       load_older~,
@@ -794,6 +834,8 @@ fn transcript_sub_loader(
     TranscriptSubscription(
       emit~,
       departed~,
+      session~,
+      restoring~,
       artifact_owner~,
       artifact_context~,
       load_older~,
@@ -803,6 +845,7 @@ fn transcript_sub_loader(
     ) => {
       let mut emit = emit
       let mut departed = departed
+      let mut session = session
       let mut artifact_owner = artifact_owner
       let mut artifact_context = artifact_context
       let mut load_older = load_older
@@ -887,10 +930,7 @@ fn transcript_sub_loader(
       // resizes) keep a pinned reader at the tail and sync pin/overview state
       // directly without dispatching `ContentRendered` on every frame.
       let on_size_changed = () => {
-        guard @dom.document().get_element_by_id("transcript").to_option()
-          is Some(transcript) else {
-          return
-        }
+        guard owned_transcript(session) is Some(transcript) else { return }
         if pinned {
           transcript.set_scroll_top(transcript.get_scroll_height())
         } else if is_scroll_pinned(transcript) {
@@ -949,8 +989,8 @@ fn transcript_sub_loader(
           // step before Rabbita replaces the DOM, so the scroller still shows
           // this conversation. Report where the reader was so a return can
           // put them back there.
-          if @dom.document().get_element_by_id("transcript").to_option()
-            is Some(transcript) {
+          end_restoring(restoring)
+          if owned_transcript(session) is Some(transcript) {
             scheduler.add(departed(scroll_position(transcript)))
           }
         },
@@ -959,6 +999,8 @@ fn transcript_sub_loader(
             is TranscriptSubscription(
               emit=next,
               departed=left,
+              session=next_session,
+              restoring=_,
               artifact_owner=next_artifact_owner,
               artifact_context=next_artifact_context,
               load_older=next_load_older,
@@ -970,6 +1012,7 @@ fn transcript_sub_loader(
           }
           emit = next
           departed = left
+          session = next_session
           artifact_owner = next_artifact_owner
           artifact_context = next_artifact_context
           load_older = next_load_older
@@ -1153,6 +1196,7 @@ fn TranscriptObservers::install(
   localization : @localization.Localization,
 ) -> Self {
   let mount = TranscriptDomMount(on_size_changed, on_image, localization)
+  let attach_ref : Ref[() -> Unit] = Ref(() => ())
   let resize = @dom.ResizeObserver::new((_, _) => on_size_changed())
   let content = @dom.MutationObserver::new((_, observer) => {
     // Reconciliation itself moves the SVG and installs toolbar nodes. Pause
@@ -1166,23 +1210,56 @@ fn TranscriptObservers::install(
     mount.observe_resize(resize)
     on_change()
   })
+  // The document-wide observer only exists to find the scroller the first
+  // time (the subscription starts before Rabbita inserts it). Once found, it
+  // watches the direct child list of the scroller's parent and of every
+  // ancestor up to the document element. A child-list observation without
+  // `subtree` only fires when a node is added to or removed from that exact
+  // parent, so this stays cheap, yet replacing any ancestor (a layout swap
+  // that keeps this component alive) still reports on the replaced node's
+  // parent. Watching only the scroller's parent would miss that and leave
+  // the observers on a detached tree until the session changed. With no
+  // scroller it falls back to document scope until the next one appears.
+  let document = @dom.MutationObserver::new((_, _) => (attach_ref.val)())
+  let watch = () => {
+    document.disconnect()
+    let mut node = match mount.element {
+      Some(element) => element.get_parent_node().to_option()
+      None => None
+    }
+    if node is None {
+      if @dom.document().get_document_element() is Some(root) {
+        document.observe(root.as_node(), child_list=true, subtree=true)
+      }
+      return
+    }
+    while node is Some(current) {
+      document.observe(current, child_list=true)
+      node = current.get_parent_node().to_option()
+    }
+  }
   let attach = () => {
     let next = @dom.document().get_element_by_id("transcript").to_option()
-    guard !mount.is_same_element(next) else { return }
+    guard !mount.is_same_element(next) else {
+      // The scroller may have been re-parented without being replaced.
+      if next is Some(_) {
+        watch()
+      }
+      return
+    }
     content.disconnect()
     resize.disconnect()
     mount.replace(next)
     mount.observe_content(content)
     mount.observe_resize(resize)
+    watch()
     if next is Some(element) {
       on_mount(element)
       on_change()
     }
   }
-  let document = @dom.MutationObserver::new((_, _) => attach())
-  if @dom.document().get_document_element() is Some(root) {
-    document.observe(root.as_node(), child_list=true, subtree=true)
-  }
+  attach_ref.val = attach
+  watch()
   // The component may already be mounted when its subscription starts.
   attach()
   { document, content, resize, mount, }

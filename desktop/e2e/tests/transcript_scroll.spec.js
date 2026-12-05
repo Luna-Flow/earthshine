@@ -158,3 +158,37 @@ test('returning to a conversation restores scroll position and sending re-pins a
     .toBeGreaterThan(heightBeforeStream);
   await expect.poll(() => distanceFromBottom(transcript)).toBeLessThanOrEqual(4);
 });
+
+test('the transcript observers follow the scroller when an ancestor is replaced', async ({ page }) => {
+  const app = new DesktopBrowserHarness(page);
+  const events = longSessionEvents('Ancestor fixture:');
+  app.onRpc('session.load', request => ({
+    session: { version: 1, id: request.params?.session, events },
+    prediction: null,
+    watermark: events.at(-1).sequence,
+  }));
+  await app.install();
+  await app.goto();
+  await openConversation(page, 'Rabbita browser fixture', /^Ancestor fixture: question 1$/);
+
+  const transcript = page.locator('#transcript');
+  await waitUntilScrollable(transcript);
+  await expect.poll(() => distanceFromBottom(transcript)).toBeLessThanOrEqual(4);
+
+  // Swap the scroller's parent for a clone of itself, as a layout change that
+  // rebuilds an ancestor would, leaving the original observers on a detached tree.
+  await page.evaluate(() => {
+    const parent = document.getElementById('transcript').parentElement;
+    parent.replaceWith(parent.cloneNode(true));
+  });
+  await page.waitForTimeout(100);
+
+  // Content added to the replacement scroller must still reach the component,
+  // which keeps a pinned reader at the tail.
+  await page.evaluate(() => {
+    const filler = document.createElement('div');
+    filler.style.height = '3000px';
+    document.querySelector('#transcript #stream').appendChild(filler);
+  });
+  await expect.poll(() => distanceFromBottom(transcript)).toBeLessThanOrEqual(4);
+});

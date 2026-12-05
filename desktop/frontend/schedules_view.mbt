@@ -9,9 +9,7 @@ fn schedule_status(
     Failed(message) =>
       @rui.badge(
         variant=Destructive,
-        style=[
-          "height:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere",
-        ],
+        class="schedule-status-failure",
         "\{ui(locale, FailedLabel)}\{message}",
       )
     Stopped => @rui.badge(variant=Outline, ui(locale, StoppedLabel))
@@ -345,7 +343,6 @@ fn schedule_form_view(
       @rui.native_select(
         id="schedule-workspace",
         value=workspace,
-        wrapper_style=["width:100%"],
         attrs=@html.Attrs::build().data_set("focus-owner", ""),
         on_change=emit.map(value => {
           Field(Workspace(if value == "auto" { None } else { Some(value) }))
@@ -359,7 +356,7 @@ fn schedule_form_view(
       @rui.textarea(
         id="schedule-task",
         value=form.task,
-        style=["min-height:100px"],
+        class="schedule-task-input",
         attrs=@html.Attrs::build().data_set("focus-owner", ""),
         on_input=emit.map(value => Field(Task(value))),
       ),
@@ -371,7 +368,6 @@ fn schedule_form_view(
         @rui.native_select(
           id="schedule-timing",
           value=if form.once { "once" } else { "every" },
-          wrapper_style=["width:100%"],
           attrs=@html.Attrs::build().data_set("focus-owner", ""),
           on_change=emit.map(value => Field(OneTime(value == "once"))),
           [
