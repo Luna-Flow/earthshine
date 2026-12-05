@@ -47,10 +47,10 @@ fn main {
   let root = @fs.realpath(root)
   @fs.mkdir(root + "/bin")
   @fs.mkdir(root + "/workspace")
-  @fs.write_file(root + "/bin/openseek-app-server", @fs.read_file(executable))
-  @fs.chmod(root + "/bin/openseek-app-server", 0o755)
+  @fs.write_file(root + "/bin/earthshine-app-server", @fs.read_file(executable))
+  @fs.chmod(root + "/bin/earthshine-app-server", 0o755)
   @fs.write_file(
-    root + "/bin/openseek",
+    root + "/bin/earthshine",
     (
       #|#!/bin/sh
       #|set -eu
@@ -63,11 +63,11 @@ fn main {
       #|
     ),
   )
-  @fs.chmod(root + "/bin/openseek", 0o755)
+  @fs.chmod(root + "/bin/earthshine", 0o755)
   let moon_home = @env.get_env_var("MOON_HOME").unwrap_or(
     @env.get_env_var("HOME").unwrap_or("") + "/.moon",
   )
-  for program in ["./bin/openseek-app-server", "openseek-app-server"] {
+  for program in ["./bin/earthshine-app-server", "earthshine-app-server"] {
     @async.with_timeout(15000, () => {
       @async.with_task_group(group => {
         let (input, writer) = @process.write_to_process()
