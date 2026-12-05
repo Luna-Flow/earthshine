@@ -19,6 +19,42 @@ async test "job_stop cancels a running job" {
 
 ///|
 #cfg(not(platform="windows"))
+async test "job_stop reports a job that already finished instead of stopping it" {
+  @async.with_task_group(group => {
+    let bg = @bgjobs.BgJobRuntime(AgentTaskScope(group))
+    let id = bg.start(program="sh", args=["-c", "exit 3"], command="exit 3")
+    for _ in 0..<200 {
+      if bg.snapshot(id).unwrap().status is Exited(_) {
+        break
+      }
+      @async.sleep(20)
+    }
+    assert_true(bg.snapshot(id).unwrap().status is Exited(3))
+    let action = match @job_stop.definition(bg).execute {
+      Async(execute) => execute({ "job_id": id })
+      Sync(_) => fail("job_stop should be async")
+    }
+    guard action is Respond(output) else { fail("expected a Respond action") }
+    assert_false(output.is_error)
+    assert_eq(
+      output.content,
+      "background job \{id} already finished (exit=3); nothing to stop",
+    )
+    // A second stop of a stopped job says so too.
+    let sleeper = bg.start(program="sleep", args=["30"], command="sleep 30")
+    @async.sleep(50)
+    assert_true(bg.stop(sleeper))
+    let again = match @job_stop.definition(bg).execute {
+      Async(execute) => execute({ "job_id": sleeper })
+      Sync(_) => fail("job_stop should be async")
+    }
+    guard again is Respond(again) else { fail("expected a Respond action") }
+    assert_true(again.content.contains("had already stopped"))
+  })
+}
+
+///|
+#cfg(not(platform="windows"))
 async test "job_stop errors on an unknown job id" {
   @async.with_task_group(group => {
     let bg = @bgjobs.BgJobRuntime(AgentTaskScope(group))
