@@ -24,7 +24,7 @@ test "the live stream drops results of the hidden message tools" {
   for
     name in [
       "read_message", "mute", "unmute", "list_muted", "write_memory", "search_memory",
-      "read_memory", "set_reminder",
+      "read_memory", "set_reminder", "set_schedule",
       // Names stored before the glossary rename.
        "open", "block", "unblock", "announce_held", "remember", "recall", "remind_me",
     ] {

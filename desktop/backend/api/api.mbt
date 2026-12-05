@@ -694,11 +694,12 @@ pub fn endpoints(
       // shielded linearization point. `update_settings` invokes the callback
       // while its manager-owned lock is still held, preserving revision order
       // across concurrent clients even if the requester disconnects.
-      @async.protect_from_cancel(() => {
+      let status = @async.protect_from_cancel(() => {
         let status = @engine.update_settings(
           state.manager,
           payload.to_patch(),
           followup_behavior?=payload.followup_behavior,
+          scheduled_turns?=payload.scheduled_turns,
           prompt_source?=payload.prompt_source,
           custom_prompt?=payload.custom_prompt,
           models?=payload.models,
@@ -708,6 +709,12 @@ pub fn endpoints(
         )
         status
       })
+      // Engines read `--scheduled-turns` once, at start: stop the idle ones
+      // so the change holds now, and taken-back turns start no more.
+      if payload.scheduled_turns is Some(_) {
+        ignore(@engine.stop_idle_engines(state.manager))
+      }
+      status
     }),
     Endpoint(@commands.workspace_list, _ => {
       let chat_root = Some(@host.chat_workspace_root())

@@ -334,7 +334,28 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
   let descriptions : Map[String, String] = Map([])
   let answered = self.answered_requests()
   let mut previous_turn : String? = None
+  // Inside a scheduled turn: the session's own time, shown here as one note.
+  // Its steps and words are no reply to the person, so they stay in the
+  // detailed view; the turn's end or the person's next message closes it.
+  let mut scheduled_turn = false
   for index, row in self.items {
+    if scheduled_turn {
+      match row.item.kind {
+        User(..) => scheduled_turn = false
+        // A final answer marks its response finished in place.
+        Assistant(finished=true, ..)
+        | Answer(_)
+        | TurnEnd
+        | Failure(_)
+        | Stopped(_) => {
+          scheduled_turn = false
+          continue
+        }
+        Notice(label~, ..) if label == @transcript.ScheduledTurnNoticeLabel =>
+          ()
+        _ => continue
+      }
+    }
     // A later Codex answer only retires the process in its own turn.
     if previous_turn is Some(prev) && row.turn != previous_turn {
       builder.finish(locale~, answered=false)
@@ -476,6 +497,16 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
           "stopped\u{0}\{identity}",
           Note(text=ui(locale, ShellStopped), error=false),
         )
+      }
+      Notice(label~, ..) if label == @transcript.ScheduledTurnNoticeLabel => {
+        // A turn of its own, not part of the person's last turn's process:
+        // it stands alone, like a stop, so a later answer does not retire it.
+        builder.finish(locale~, answered=false)
+        builder.push_terminal(
+          "scheduled\u{0}\{identity}",
+          Note(text=ui(locale, ScheduledTurnTaken), error=false),
+        )
+        scheduled_turn = true
       }
       Notice(label~, brief~, is_error~, body~) => {
         let text = tool_display_label(

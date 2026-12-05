@@ -169,6 +169,8 @@ pub(all) enum Message {
   Steer
   Queue
   FollowupDescription
+  ScheduledTurns
+  ScheduledTurnsDescription
   Theme
   Light
   Dark

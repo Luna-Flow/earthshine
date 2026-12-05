@@ -30,6 +30,7 @@ fn HostSettings::from_status(
     models: payload.models,
     prompt_source: payload.prompt_source,
     custom_prompt: payload.custom_prompt,
+    scheduled_turns: payload.scheduled_turns,
   }
 }
 
@@ -221,6 +222,7 @@ fn provider_settings_patch(
     prompt_source: None,
     custom_prompt: None,
     models: None,
+    scheduled_turns: None,
   }
 }
 
@@ -235,6 +237,7 @@ fn custom_url_settings_patch(url : String) -> @protocol.SettingsSetPayload {
     prompt_source: None,
     custom_prompt: None,
     models: None,
+    scheduled_turns: None,
   }
 }
 
@@ -252,6 +255,7 @@ fn api_key_settings_patch(
     prompt_source: None,
     custom_prompt: None,
     models: None,
+    scheduled_turns: None,
   }
 }
 
@@ -272,6 +276,7 @@ test "Cloud proxy provider parses and projects account readiness" {
     followup_behavior: "steer",
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
+    scheduled_turns: false,
   })
   assert_true(status.endpoint.provider is MoonBit365)
   assert_true(status.endpoint.key_saved())
@@ -305,7 +310,32 @@ fn followup_behavior_patch(
     prompt_source: None,
     custom_prompt: None,
     models: None,
+    scheduled_turns: None,
   }
+}
+
+///|
+/// Give or take back scheduled turns for every session on the host.
+fn scheduled_turns_patch(enabled : Bool) -> @protocol.SettingsSetPayload {
+  {
+    provider: None,
+    providers: None,
+    followup_behavior: None,
+    prompt_source: None,
+    custom_prompt: None,
+    models: None,
+    scheduled_turns: Some(enabled),
+  }
+}
+
+///|
+test "the scheduled turns switch sends only its own field" {
+  json_inspect(scheduled_turns_patch(true).to_json(), content={
+    "scheduled_turns": true,
+  })
+  json_inspect(scheduled_turns_patch(false).to_json(), content={
+    "scheduled_turns": false,
+  })
 }
 
 ///|

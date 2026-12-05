@@ -1472,6 +1472,21 @@ fn engine_preferences_section(
       settings.map_or(FollowupSteer, s => s.endpoint.followup_behavior),
       disabled=!settings_loaded,
     ),
+    {
+      let enabled = settings is Some({ scheduled_turns: true, .. })
+      @ui.form_row(
+        @settings.text(locale, ScheduledTurns),
+        [
+          @ui.switch_control(
+            enabled~,
+            label=@settings.text(locale, ScheduledTurns),
+            on_click=dispatch(ScheduledTurnsChanged(!enabled)),
+            disabled=!settings_loaded || (host is Some(h) && h.saves > 0),
+          ),
+        ],
+        desc=@settings.text(locale, ScheduledTurnsDescription),
+      )
+    },
   ]
   @ui.form_section(
     icon=@icons.icon_chip,

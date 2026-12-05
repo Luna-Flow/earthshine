@@ -20,6 +20,7 @@ fn balance_moonbit365_settings(
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
     models: [],
+    scheduled_turns: false,
   })
 }
 

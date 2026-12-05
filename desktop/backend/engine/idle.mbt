@@ -185,3 +185,13 @@ async fn EngineManager::reap_idle_engines_forever(self : EngineManager) -> Unit 
     )
   }
 }
+
+///|
+/// Stop every engine that is between turns now, as the reaper would after its
+/// deadline. Used when a setting an engine reads once at start changes: giving
+/// or taking back scheduled turns. A taken-back setting then holds at once
+/// instead of once the engine is next prompted or reaped; an engine in a turn
+/// keeps running and takes the new setting with its next start.
+pub async fn stop_idle_engines(manager : EngineManager) -> Array[String] {
+  manager.reap_idle_engines(now=@async.now(), idle_ms=0L)
+}

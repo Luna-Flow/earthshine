@@ -14,6 +14,8 @@ import {
 // Values
 pub const RequestNoticeLabel : String = "request"
 
+pub const ScheduledTurnNoticeLabel : String = "scheduled turn"
+
 pub fn answered_requests(Array[TranscriptItem]) -> Map[String, @openseek_protocol.RequestAnswer]
 
 pub fn apply_goal_marker(GoalStanding?, GoalMarker) -> GoalStanding?

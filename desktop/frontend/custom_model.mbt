@@ -203,6 +203,7 @@ fn save_custom_models(
       prompt_source: None,
       custom_prompt: None,
       models: Some(models),
+      scheduled_turns: None,
     },
     connection_generation,
   )
