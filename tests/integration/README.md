@@ -22,6 +22,16 @@ A second real `serve` scenario clears the goal through stdin while `job_wait`
 observes a gated job. The next model request must report `user_input` before the
 job is released, proving that the command dispatcher wakes the active turn.
 
+`just test-turn-finish` also runs the durable-session scenarios
+`messages.mbtx`, `requests.mbtx`, `suspend.mbtx` and `scheduled_turns.mbtx`.
+The last starts `serve` with `--scheduled-turns` on a one-second clock
+(`EARTHSHINE_SCHEDULED_TURN_CLOCK_MS`, for tests only): after the person's
+first turn the engine starts the offer turn by itself, the session answers
+with `set_schedule`, and the next scheduled turn names the message it never
+read as waiting. The person's prompt cuts that turn short and runs next. The
+script checks that no run event of a scheduled turn reaches stdout and that
+`luna.jsonl` records each offer, answer, start and end.
+
 # Subagents
 
 `just test-subagents` runs `tests/integration/subagents.mbtx` against the native

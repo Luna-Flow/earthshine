@@ -84,7 +84,7 @@ Columns: **Term** (English, code form) · **中文** · **Definition** ·
 | suspension log | 挂起期间记录 | What happened while the session was suspended. | sleep record, `SleepEntry` |
 | model used (`ModelUsed`) | 使用的模型 | The model and endpoint a turn ran on; a change is announced. | `RanOn` |
 | failure attribution | 责任归属 | Whether a failure counts against the environment, the session or a person. | `Attribution` (unchanged) |
-| scheduled turn | 定时回合 | A turn started by a schedule with no new message. Not built. | own time, knock, `Rhythm`, quiet turn |
+| scheduled turn | 定时回合 | A turn started by a schedule with no new message. First version built for durable serve sessions; see [Implemented](earthshine-openseek-changes.md#implemented). | own time, knock, `Rhythm`, quiet turn |
 
 ## 5. Tasks
 
