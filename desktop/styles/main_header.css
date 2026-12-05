@@ -67,14 +67,16 @@ main {
   background: var(--color-bg-canvas);
 }
 
-/* Both ends of the titlebar share one control grid, overriding RUI's inline
-   dimensions. Panel buttons elsewhere keep their own geometry. */
+/* Both ends of the titlebar share one control grid. The shared icon-button
+   rule (buttons.css) gives the look; the size is fixed here because RUI sets
+   inline dimensions and the native titlebar measures these controls. */
 .sidebar-toggle,
 .topbar > .panel-toggle,
 .editor-tabsbar > .panel-toggle,
 .editor-tabsbar > .tab-action,
 .right-panel-toggle {
   --icon-size: var(--titlebar-icon-size);
+  --icon-button-size: var(--titlebar-control-size);
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -82,24 +84,15 @@ main {
   min-inline-size: var(--titlebar-control-size);
   block-size: var(--titlebar-control-size) !important;
   padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
   line-height: var(--line-height-tight);
 }
 
 .sidebar-toggle {
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
   position: fixed;
   inset-block-start: var(--titlebar-control-block-inset);
   inset-inline-start: var(--sidebar-toggle-inline-inset);
   z-index: var(--z-titlebar-control);
   -webkit-app-region: no-drag;
-}
-.sidebar-toggle:hover {
-  background-image: var(--hover-layer);
-  color: var(--color-text-primary);
 }
 
 .editor-tabsbar {
@@ -184,10 +177,10 @@ main {
   border: 2px solid var(--color-text-secondary);
   border-right-color: transparent;
   background: transparent;
-  animation: spinRunDot 0.9s linear infinite;
+  animation: luna-spin var(--spin-duration) linear infinite;
 }
 .run-dot.pulse {
-  animation: pulseDot 1.6s ease-out infinite;
+  animation: luna-pulse 1.6s ease-in-out infinite;
 }
 
 /* The shell owns one panel control across both headers. Reserve its space

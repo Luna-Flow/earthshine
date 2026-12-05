@@ -1,6 +1,9 @@
 /* esbuild bundles the UI font faces and application styles into app.css. */
-@import "@fontsource-variable/google-sans";
-@import "@fontsource-variable/noto-sans-sc";
+@import "@fontsource-variable/ibm-plex-sans/wght.css";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/source-serif-4/opsz-italic.css";
+@import "@fontsource-variable/google-sans/index.css";
+@import "@fontsource-variable/noto-sans-sc/index.css";
 @import url("./styles/palette-light.css");
 @import url("./styles/palette-dark.css");
 @import url("./styles/tokens.css");

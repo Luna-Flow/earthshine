@@ -1,23 +1,38 @@
+/* Luna-Flow paper and ink, with one accent. The accent marks only what the
+   reader can act on or where they are. */
 :root {
-  --light-bg-canvas: #ffffff;
+  --light-bg-canvas: #fbfaf7;
   --light-bg-select-option: var(--light-bg-canvas);
-  --light-bg-surface: #fafafa;
-  --light-bg-content: #f2f2f2;
-  --light-bg-subtle: color-mix(in srgb, var(--light-bg-surface) 94.8%, black);
-  --light-conversation-selected: color-mix(in srgb, var(--light-bg-subtle) 94.5%, black);
-  --light-text-primary: #191919;
-  --light-text-secondary: #3f444d;
-  --light-text-muted: #565d68;
+  --light-bg-surface: #f6f4ef;
+  --light-bg-content: #f1eee8;
+  --light-bg-subtle: color-mix(in srgb, var(--light-bg-surface) 95%, #1d1b18);
+  --light-conversation-selected: color-mix(in srgb, var(--light-bg-subtle) 95%, #1d1b18);
+  --light-text-primary: #1d1b18;
+  --light-text-secondary: #45413b;
+  --light-text-muted: #6b665e;
   --light-text-inline-code: var(--light-text-primary);
-  --light-border: #e5e5e5;
-  --light-seam: #f0efea;
-  --light-accent: #315fe5;
-  --light-accent-soft: #eef2fe;
-  --light-accent-border: #d6e0fd;
-  --light-text-selection: #accff7;
-  --light-success: #176b46;
-  --light-danger: #c0453b;
-  --light-danger-soft: #fcefed;
-  --light-danger-border: #f2d4cf;
-  --light-warning: #875a16;
+  --light-border: #e4e0d8;
+  --light-seam: #ece8e0;
+  --light-accent: #9e1084;
+  --light-accent-soft: #f7eaf4;
+  --light-accent-border: #ebc8e3;
+  --light-text-selection: #efd6ea;
+  --light-success: #2f6b3a;
+  --light-danger: #b3261e;
+  --light-danger-soft: #fbecea;
+  --light-danger-border: #f0d0cc;
+  --light-warning: #8a5a00;
+  --light-info: #3d5a80;
+
+  /* Syntax: the Tropical Punch gradient (#ffe14d, #ff9f1c, #ff4f79,
+     #b5179e, #5a189a), each stop moved along its own hue until it reads at
+     5:1 or better on the paper code surfaces. Comments, names and
+     punctuation stay in ink so the colour marks structure, not every word. */
+  --light-syntax-keyword: #b5179e;
+  --light-syntax-type: #5a189a;
+  --light-syntax-function: #905704;
+  --light-syntax-string: #c7004d;
+  --light-syntax-number: #7c5f01;
+  --light-syntax-string-escape: #7c5f01;
+  --light-syntax-regexp: #c7004d;
 }

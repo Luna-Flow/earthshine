@@ -259,16 +259,18 @@ test('Windows caption row follows the app font and theme and clears in fullscree
   expect(backdrop).toEqual(['rgba(0, 0, 0, 0.5)', '0s']);
 
   // Nested SSH editor dims the caption further and restores the outer dialog color on close.
+  // Derived from the palette's canvas, not written down, so a palette change keeps it.
+  const dimmed = underBackdrop(undimmed.background_color);
   const settingsDialog = page.getByRole('dialog', { name: 'Settings', exact: true });
   const initialTab = (await settingsDialog.locator('[role="tab"][aria-selected="true"]').textContent()).trim();
   await settingsDialog.getByRole('tab', { name: 'Connections', exact: true }).click();
-  await expect.poll(() => lastStyle()?.background_color).toBe('#7f7f7f');
+  await expect.poll(() => lastStyle()?.background_color).toBe(dimmed);
   await page.locator('#ssh-settings-add-host').click();
-  await expect.poll(() => lastStyle()?.background_color).toBe('#3f3f3f');
+  await expect.poll(() => lastStyle()?.background_color).toBe(underBackdrop(dimmed));
   await page.keyboard.press('Escape');
   await expect(page.locator('#ssh-modal')).toBeHidden();
   await expect(page.locator('#management-dialog:modal')).toBeVisible();
-  await expect.poll(() => lastStyle()?.background_color).toBe('#7f7f7f');
+  await expect.poll(() => lastStyle()?.background_color).toBe(dimmed);
   await settingsDialog.getByRole('tab', { name: initialTab, exact: true }).click();
 
   await page.getByRole('button', { name: 'Font size', exact: true }).click();

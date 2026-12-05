@@ -46,6 +46,9 @@
   --rui-sidebar-ring: var(--color-focus-ring) !important;
 }
 
+/* RUI writes its theme, radii, shadows and paddings as inline styles, so every
+   declaration below that names one of them stays important: a class cannot
+   outrank an inline style any other way. */
 /* These RUI slots calculate their radius inline from a single scale. Map
    their painted edges here so native, custom and RUI controls agree. */
 [data-slot="select-trigger"],

@@ -86,8 +86,45 @@ h2 {
   --settings-rows: minmax(0, 1fr);
 }
 
+/* RUI paints tabs with inline styles, so each property it sets inline is
+   overridden here with an important declaration; the rest are plain. */
+.settings-tabs {
+  display: grid !important;
+  grid-template-columns: var(--settings-columns);
+  grid-template-rows: var(--settings-rows);
+  gap: 0 !important;
+  align-items: stretch !important;
+  height: 100%;
+  min-height: 0;
+}
+
 .settings-tab-list {
+  flex: none !important;
+  align-items: stretch !important;
+  gap: var(--space-2) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: var(--space-4) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: auto !important;
   border-inline-end: 1px solid var(--color-border);
+}
+
+.settings-tab {
+  flex: none !important;
+  justify-content: flex-start !important;
+  min-height: 2.5em !important;
+  padding: 0.5em 0.75em !important;
+  font-size: var(--font-size-md) !important;
+  text-align: start !important;
+  white-space: var(--settings-tab-white-space, normal) !important;
+  overflow-wrap: anywhere;
+}
+
+.settings-tab-panel {
+  font-size: var(--font-size-md) !important;
 }
 
 .settings-tab-panels {
@@ -441,6 +478,7 @@ button.archived-chat-open:hover .archived-chat-title {
 
 .skill-detail-header .skill-title {
   flex: 1;
+  flex-basis: 12rem;
 }
 
 .skill-name {
@@ -705,8 +743,6 @@ button.archived-chat-open:hover .archived-chat-title {
 
 .skill-copy-button {
   flex-shrink: 0;
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--font-size-xs);
 }
 
 .skill-file-status {
@@ -808,7 +844,6 @@ button.archived-chat-open:hover .archived-chat-title {
 .skill-detail-page { overflow-wrap: anywhere; }
 .skill-detail-description { color: var(--color-text-secondary); }
 .skill-detail-header .skill-header, .skill-detail-header .skill-actions { flex-wrap: wrap; }
-.skill-detail-header .skill-title { flex-basis: 12rem; }
 
 .pill {
   border: 1px solid transparent;
@@ -827,6 +862,16 @@ button.archived-chat-open:hover .archived-chat-title {
 .schedule-task { white-space: pre-wrap; overflow-wrap: anywhere; }
 .schedule-field { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-5) 0; }
 .schedule-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+/* RUI paints these controls with inline styles, which only an important
+   declaration in a class can override. */
+.schedule-field > [data-slot="native-select-wrapper"] { width: 100% !important; }
+.schedule-task-input { min-height: 100px !important; }
+.schedule-status-failure {
+  height: auto !important;
+  max-width: 100%;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
 .schedule-history-title { margin-top: 2.25rem; }
 @media (max-width: 640px) { .schedule-form-grid { grid-template-columns: 1fr; gap: 0; } }
 

@@ -12,13 +12,14 @@
  * dependency; shell-only variables the bundled viewer never reads (sideBar,
  * titleBar, tree, list focus) are deliberately omitted.
  *
- * Syntax highlighting is the exception: the app palette has no token colors,
- * so the `--vscode-token-*` block starts from VS Code's Dark Modern / Light
- * Modern themes (MIT licensed), with contrast adjustments for app surfaces:
+ * Syntax highlighting reads the app palette's `--light-syntax-*` and
+ * `--dark-syntax-*` stops (palette-light.css, palette-dark.css) and its ink
+ * colors. The data-theme blocks pick the light or dark stop because the
+ * editor follows its own theme attribute, not the color scheme. The literal
+ * fallbacks are VS Code's Dark Modern / Light Modern values (MIT licensed),
+ * kept for a host that loads the viewer without the app palette:
  *   - extensions/theme-defaults/themes/dark_modern.json, light_modern.json
  *   - src/vs/platform/theme/common/colors/*.ts
- * Those are the only values that still need the [data-theme="light"] block;
- * everything token-bound flips with the app theme on its own.
  */
 
 .editor-shell,
@@ -219,23 +220,21 @@
   --vscode-shadow-lg: var(--shadow-overlay);
   --vscode-editorUnnecessaryCode-opacity: 1;
 
-  /* `editor.foreground` (color id 1, the Plain token) is a theme color, so it
-     lives here with the other syntax values rather than in the app palette:
-     Dark Modern's default foreground. The light block below carries Light
-     Modern's. */
-  --vscode-editor-foreground: #cccccc;
+  /* `editor.foreground` (color id 1, the Plain token) is the dark ink; the
+     light block below carries the light ink. */
+  --vscode-editor-foreground: var(--dark-text-primary, #cccccc);
 
-  --vscode-token-keyword: #569cd6;
-  --vscode-token-variable: #9cdcfe;
-  --vscode-token-string: #ce9178;
-  --vscode-token-number: #b5cea8;
-  --vscode-token-comment: #6a9955;
-  --vscode-token-punctuation: #cccccc;
-  --vscode-token-function: #dcdcaa;
-  --vscode-token-type: #4ec9b0;
-  --vscode-token-string-escape: #d7ba7d;
-  --vscode-token-regexp: #df8585;
-  --vscode-token-invalid: #ff7272;
+  --vscode-token-keyword: var(--dark-syntax-keyword, #569cd6);
+  --vscode-token-variable: var(--dark-text-primary, #9cdcfe);
+  --vscode-token-string: var(--dark-syntax-string, #ce9178);
+  --vscode-token-number: var(--dark-syntax-number, #b5cea8);
+  --vscode-token-comment: var(--dark-text-muted, #6a9955);
+  --vscode-token-punctuation: var(--dark-text-secondary, #cccccc);
+  --vscode-token-function: var(--dark-syntax-function, #dcdcaa);
+  --vscode-token-type: var(--dark-syntax-type, #4ec9b0);
+  --vscode-token-string-escape: var(--dark-syntax-string-escape, #d7ba7d);
+  --vscode-token-regexp: var(--dark-syntax-regexp, #df8585);
+  --vscode-token-invalid: var(--dark-danger, #ff7272);
 
   /* VS Code editor defaults on macOS: 12px Menlo, 1.5x line height. The app
      stylesheet loads after this one and rebinds the fonts to the app tokens
@@ -269,7 +268,7 @@
 :root[data-theme="light"] .moonbit-source,
 :root[data-theme="light"] .composer-approval-body,
 :root[data-theme="light"] .changes-preview {
-  /* Light Modern syntax palette plus the highlight and shadow literals whose
+  /* The light syntax stops plus the highlight and shadow literals whose
      light values differ; the token-bound variables above follow the app
      theme by themselves. */
   --vscode-editor-rangeHighlightBackground: #fdff0033;
@@ -282,17 +281,17 @@
   --vscode-widget-shadow: rgb(0 0 0 / 16%);
   --vscode-shadow-hover: rgb(0 0 0 / 16%);
 
-  --vscode-editor-foreground: #3b3b3b;
+  --vscode-editor-foreground: var(--light-text-primary, #3b3b3b);
 
-  --vscode-token-keyword: #0000ff;
-  --vscode-token-variable: #001080;
-  --vscode-token-string: #a31515;
-  --vscode-token-number: #086b45;
-  --vscode-token-comment: #008000;
-  --vscode-token-punctuation: #3b3b3b;
-  --vscode-token-function: #795e26;
-  --vscode-token-type: #1c647c;
-  --vscode-token-string-escape: #c00000;
-  --vscode-token-regexp: #811f3f;
-  --vscode-token-invalid: #cd3131;
+  --vscode-token-keyword: var(--light-syntax-keyword, #0000ff);
+  --vscode-token-variable: var(--light-text-primary, #001080);
+  --vscode-token-string: var(--light-syntax-string, #a31515);
+  --vscode-token-number: var(--light-syntax-number, #086b45);
+  --vscode-token-comment: var(--light-text-muted, #008000);
+  --vscode-token-punctuation: var(--light-text-secondary, #3b3b3b);
+  --vscode-token-function: var(--light-syntax-function, #795e26);
+  --vscode-token-type: var(--light-syntax-type, #1c647c);
+  --vscode-token-string-escape: var(--light-syntax-string-escape, #c00000);
+  --vscode-token-regexp: var(--light-syntax-regexp, #811f3f);
+  --vscode-token-invalid: var(--light-danger, #cd3131);
 }

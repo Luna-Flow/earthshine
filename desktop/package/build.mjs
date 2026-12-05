@@ -136,6 +136,8 @@ const WebArchives = {
 const UiFontArchives = [
   ["google-sans", "5.3.2", "b48b54bd077e5e9cdebbd5898c0e038e825cee78f54d68a2ff1730a4c2c871cf"],
   ["noto-sans-sc", "5.3.1", "95a11c5bbacd9995d94fc8cf964ee687307aacf20957ca6a4a16077519388163"],
+  ["ibm-plex-sans", "5.3.0", "0cdf43f91e27c4dcc53ffee829fd1ebe45c810c24684766bc1e5f5609d3ffc16"],
+  ["source-serif-4", "5.3.1", "8c452853c74be1e43e9fbfe76321c26f4678a2d431e93209ff1d9faec03fd96f"],
 ].map(([name, version, sha]) => {
   const path = `@fontsource-variable/${name}`;
   const filename = `${name}-${version}.tgz`;
@@ -294,8 +296,10 @@ class Build {
 
     // The weights and Unicode ranges come from Fontsource's CSS; emit only
     // the WOFF2 subsets it references, alongside the other staged fonts.
+    // Each package aliases to its extracted directory, so app.css names the
+    // stylesheet it wants (wght.css, opsz-italic.css, ...).
     const uiFontAliases = UiFontArchives.map(({ path }) =>
-      `--alias:${path}=${join(work, path, "index.css")}`);
+      `--alias:${path}=${join(work, path)}`);
     for (const [entry, name] of [
       [join(this.desktop, "app.css"), "app.css"],
       [join(this.desktop, "frontend/build/viewer.css"), "viewer.css"],

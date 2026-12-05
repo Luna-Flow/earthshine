@@ -5,19 +5,19 @@
 @property --color-bg-surface {
   syntax: "<color>";
   inherits: true;
-  initial-value: #ffffff;
+  initial-value: #fbfaf7;
 }
 
 @property --color-text-primary {
   syntax: "<color>";
   inherits: true;
-  initial-value: #121418;
+  initial-value: #1d1b18;
 }
 
 @property --color-text-selection {
   syntax: "<color>";
   inherits: true;
-  initial-value: #a3c4f5;
+  initial-value: #efd6ea;
 }
 
 /* xterm reads this size through CSSOM when a terminal opens. Register the
@@ -34,8 +34,12 @@
   /* Typography */
   --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
-  --font-family-sans: "Google Sans Variable", "Noto Sans SC Variable", ui-sans-serif,
-    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-sans: "IBM Plex Sans Variable", "IBM Plex Sans", "Google Sans Variable", "Noto Sans SC Variable",
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Reading text (the agent's and the person's words) is set in a serif. */
+  --font-family-serif: "Source Serif 4 Variable", "Source Serif 4", "TeX Gyre Pagella", "Palatino Linotype",
+    Palatino, "Iowan Old Style", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-family-reading: var(--font-family-serif);
   /* Keep this root default in sync with DefaultEditorFontSize in
      desktop/frontend/fileeditor/editor_panel.mbt (the pre-settings fallback). */
   --font-size-base: 15px;
@@ -68,6 +72,8 @@
   --drawer-duration: 180ms;
   --drawer-easing: cubic-bezier(0.2, 0, 0, 1);
   --disclosure-duration: 350ms;
+  /* One rotation period for every spinner. */
+  --spin-duration: 0.9s;
 
   /* Controls pass this scale to .icon through --icon-size. */
   --icon-xs: calc(var(--font-size-base) * 10 / 14);
@@ -114,8 +120,8 @@
 
   --color-accent: light-dark(var(--light-accent), var(--dark-accent));
   --color-switch-on: var(--color-accent);
-  --color-region-selection: #1677ff;
-  --color-on-accent: #ffffff;
+  --color-region-selection: var(--color-accent);
+  --color-on-accent: light-dark(#ffffff, var(--dark-bg-canvas));
   --color-accent-soft: light-dark(var(--light-accent-soft), var(--dark-accent-soft));
   --color-accent-border: light-dark(
     var(--light-accent-border),
@@ -128,8 +134,8 @@
     var(--dark-text-selection)
   );
 
-  --color-moonbit-logo-primary: light-dark(#2c2932, #a5a1ad);
-  --color-moonbit-logo-primary-hover: light-dark(#514b5a, #d9d5e1);
+  --color-moonbit-logo-primary: var(--color-text-secondary);
+  --color-moonbit-logo-primary-hover: var(--color-text-primary);
   --color-moonbit-logo-secondary: color-mix(in srgb, var(--color-text-primary) 20%, transparent);
 
   /* Status colors */
@@ -141,7 +147,19 @@
     var(--dark-danger-border)
   );
   --color-warning: light-dark(var(--light-warning), var(--dark-warning));
-  --color-pr-merged: light-dark(#8250df, #a371f7);
+  --color-info: light-dark(var(--light-info), var(--dark-info));
+  --color-neutral: var(--color-text-muted);
+  --color-pr-merged: var(--color-accent);
+  /* Distinguishable series (git graph lanes, file kinds), muted to sit on
+     paper; never used for meaning that the accent or a status carries. */
+  --color-series-1: light-dark(#7a4f9a, #c3a3dc);
+  --color-series-2: light-dark(#3d6e7a, #8fc3cf);
+  --color-series-3: light-dark(#8a6420, #dcb86d);
+  --color-series-4: light-dark(#3f6b3f, #9bcf9b);
+  --color-series-5: light-dark(#9a4a4a, #e3a0a0);
+  --color-series-6: light-dark(#4f5a8a, #a8b3e3);
+  /* Code and output blocks. */
+  --color-code-bg: var(--color-bg-content);
 
   --color-focus-ring: color-mix(
     in srgb,
@@ -168,21 +186,20 @@
   );
 
   /* Shape and elevation */
-  --radius-inline: 4px;
-  --radius-control: 6px;
-  --radius-control-lg: 9px;
-  --radius-surface: 9px;
-  --radius-composer: 1rem;
-  --radius-modal: 14px;
+  /* Geometric: small radii, structure from space and hairlines. */
+  --radius-inline: 3px;
+  --radius-control: 4px;
+  --radius-control-lg: 6px;
+  --radius-surface: 6px;
+  --radius-composer: 10px;
+  --radius-modal: 8px;
+  --hairline: 1px solid var(--color-border);
   --radius-pill: 999px;
-  --shadow-surface:
-    0 1px 2px light-dark(rgba(20, 23, 26, 0.04), rgba(0, 0, 0, 0.3)),
-    0 6px 22px -10px light-dark(
-      rgba(20, 23, 26, 0.1),
-      rgba(0, 0, 0, 0.5)
-    );
-  --shadow-overlay: 0 8px 30px -8px light-dark(
-      rgba(20, 23, 26, 0.22),
+  /* Surfaces are separated by hairlines, not shadows. Only what floats
+     above the page (menus, dialogs) keeps a faint shadow. */
+  --shadow-surface: none;
+  --shadow-overlay: 0 6px 24px -10px light-dark(
+      rgba(29, 27, 24, 0.18),
       rgba(0, 0, 0, 0.6)
     );
 
@@ -190,6 +207,9 @@
      context stay local because they do not compete with these surfaces.
      Controls that escape an overlay sit on the named layer immediately above
      the surface they control. */
+  --z-raised: 1;
+  --z-sticky: 2;
+  --z-popover: 20;
   --z-menu: 31;
   --z-editor-overlay: 45;
   --z-sidebar-backdrop: 51;
@@ -199,6 +219,7 @@
   --z-modal: 60;
   --z-quick-open: 70;
   --z-connection-lost: 80;
+  --z-debug-overlay: 2147483647;
 }
 
 /* Keep CSS and the measured code view supplied through ViewerOptions on the

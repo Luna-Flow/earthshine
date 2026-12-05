@@ -36,3 +36,32 @@ test('packaged assets stay under /assets/ across navigation and reload: host bas
     expect(asset.status).toBe(200);
   }
 });
+
+test('the bundled UI and reading faces load instead of a system fallback', async ({ page }) => {
+  const app = new DesktopBrowserHarness(page);
+  app.sessionEvents = [
+    { sequence: 1, item: { kind: 'user', payload: { content: 'Show the browser fixture in the reading face' } } },
+    { sequence: 2, item: { kind: 'assistant', payload: { content: 'Roman and *italic* reading text.' } } },
+  ];
+  await app.install();
+  const fonts = [];
+  page.on('response', response => {
+    if (response.request().resourceType() === 'font') {
+      fonts.push({ path: new URL(response.url()).pathname, status: response.status() });
+    }
+  });
+  await page.goto('/index.html?device=device-a');
+  await app.openSession();
+  await expect(page.locator('.msg-content em')).toHaveText('italic');
+  await page.evaluate(() => document.fonts.ready);
+  const loaded = await page.evaluate(() => [...document.fonts]
+    .filter(face => face.status === 'loaded')
+    .map(face => `${face.family.replace(/["']/g, '')} ${face.style}`));
+  expect(loaded).toContain('IBM Plex Sans Variable normal');
+  expect(loaded).toContain('Source Serif 4 Variable normal');
+  expect(loaded).toContain('Source Serif 4 Variable italic');
+  for (const font of fonts.filter(font => /ibm-plex-sans|source-serif-4/.test(font.path))) {
+    expect(font.path).toMatch(/^\/assets\/fonts\/ui\//);
+    expect(font.status).toBe(200);
+  }
+});
