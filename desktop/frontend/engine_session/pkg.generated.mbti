@@ -15,8 +15,6 @@ pub fn composer_action(@composer.Action) -> Action?
 
 pub fn is_idle_event(@openseek_protocol.Event) -> Bool
 
-pub fn life_of(@openseek_protocol.Event) -> Life?
-
 pub fn merge_prediction(@openseek_protocol.PredictionRecord?, @openseek_protocol.PredictionRecord?, Int32) -> @openseek_protocol.PredictionRecord?
 
 pub fn prediction_source(@openseek_protocol.PredictionRecord?, Int32, completed~ : Bool) -> Int32?
@@ -24,6 +22,8 @@ pub fn prediction_source(@openseek_protocol.PredictionRecord?, Int32, completed~
 pub fn refreshes_history(@openseek_protocol.Event) -> Bool
 
 pub fn slash_action(String) -> Action?
+
+pub fn status_of(@openseek_protocol.Event) -> SessionStatus?
 
 // Errors
 
@@ -70,19 +70,18 @@ pub(all) enum GoalRequest {
 }
 
 #derive(Eq, @debug.Debug)
-pub(all) enum Life {
-  Awake
-  Asleep(since_ms~ : Double?, cause~ : String?)
-  LeftAjar
-  LeftClosed
-}
-pub fn Life::parse(String, since_ms~ : Double?, cause~ : String?) -> Self?
-
-#derive(Eq, @debug.Debug)
 pub(all) struct Reasoning {
   content : String
   complete : Bool
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionStatus {
+  Active
+  Suspended(since_ms~ : Double?, reason~ : String?)
+  Left(resumable~ : Bool)
+}
+pub fn SessionStatus::parse(String, resumable~ : Bool?, since_ms~ : Double?, reason~ : String?) -> Self?
 
 #derive(Eq)
 pub(all) struct State {
@@ -92,7 +91,7 @@ pub(all) struct State {
   compaction : CompactionPhase
   compact_request : String?
   automatic_compacting : Bool
-  life : Life?
+  status : SessionStatus?
 }
 pub fn State::act(Self, Action, String, Int32, running~ : Bool) -> (Self, @openseek_protocol.Command?)
 pub fn State::awaits(Self, @openseek_protocol.Command, String) -> Bool
@@ -103,10 +102,10 @@ pub fn State::host_failed(Self) -> Self
 pub fn State::input(Self) -> @composer.GoalInput
 pub fn State::is_compact_queued(Self) -> Bool
 pub fn State::is_compacting(Self) -> Bool
-pub fn State::life(Self) -> Life?
 pub fn State::observe_compaction(Self, queued~ : Bool, compacting~ : Bool, baseline~ : Bool) -> Self
 pub fn State::restore_goal(Self, @transcript.GoalStanding?, Array[(Int32, @transcript.GoalMarker)]) -> Self
 pub fn State::seed(Self) -> String
+pub fn State::status(Self) -> SessionStatus?
 
 #derive(Eq)
 pub(all) struct Stream {

@@ -83,14 +83,14 @@ test "queue payloads expose only valid operation-specific data" {
     "run_id": "run-1",
   })
 
-  let send_now : @protocol.QueuePayload = @json.from_json({
-    "action": "send_now",
+  let interrupt : @protocol.QueuePayload = @json.from_json({
+    "action": "interrupt",
     "id": "queue-1",
     "run_id": "run-1",
   })
-  assert_true(send_now.action is QueueSendNow(id="queue-1"))
-  @debug.assert_eq(send_now.to_json(), {
-    "action": "send_now",
+  assert_true(interrupt.action is QueueInterrupt(id="queue-1"))
+  @debug.assert_eq(interrupt.to_json(), {
+    "action": "interrupt",
     "id": "queue-1",
     "run_id": "run-1",
   })

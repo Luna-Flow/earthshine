@@ -1,19 +1,20 @@
 ///|
-/// The status a session's stored journal had when the host last listed it,
+/// The status a session's stored event log had when the host last listed it,
 /// for a row whose session has no engine reporting on this page.
-fn Model::listed_life(
+fn Model::listed_status(
   self : Model,
   channel : @interop.ChannelId,
   session : String,
-) -> @engine_session.Life? {
+) -> @engine_session.SessionStatus? {
   guard self.device_state(channel) is Some(dev) else { return None }
   for item in dev.sessions {
     if item.id == session {
-      return item.life.bind(life => {
-        @engine_session.Life::parse(
-          life.state,
-          since_ms=life.since_ms,
-          cause=life.cause,
+      return item.status.bind(status => {
+        @engine_session.SessionStatus::parse(
+          status.status,
+          resumable=status.resumable,
+          since_ms=status.since_ms,
+          reason=status.reason,
         )
       })
     }

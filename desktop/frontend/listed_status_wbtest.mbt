@@ -1,7 +1,7 @@
 ///|
-fn listed_life_item(
+fn listed_status_item(
   id : String,
-  life : @protocol.SessionLife?,
+  status : @protocol.SessionStatus?,
 ) -> @transcript.SessionListItem {
   {
     id,
@@ -11,51 +11,55 @@ fn listed_life_item(
     updated_at_ms: Some(1.0),
     model_settings: None,
     pull_requests: [],
-    life,
+    status,
   }
 }
 
 ///|
-/// A session with no engine on the page shows the status its stored journal
-/// had when the host listed it, so a session that left or sleeps is marked
+/// A session with no engine on the page shows the status its stored event log
+/// had when the host listed it, so a session that left or is suspended is marked
 /// without opening it.
 test "a listed session shows its stored status without an engine" {
   let (_, loaded) = update_dev(
     test_dispatch(),
     SessionsLoaded(
       [
-        listed_life_item(
+        listed_status_item(
           "s-left",
-          Some(@protocol.SessionLife::{
-            state: "left_closed",
+          Some(@protocol.SessionStatus::{
+            status: "left",
+            resumable: Some(false),
             since_ms: None,
-            cause: None,
+            reason: None,
           }),
         ),
-        listed_life_item(
-          "s-asleep",
-          Some(@protocol.SessionLife::{
-            state: "asleep",
+        listed_status_item(
+          "s-suspended",
+          Some(@protocol.SessionStatus::{
+            status: "suspended",
+            resumable: None,
             since_ms: Some(1000.0),
-            cause: Some("rate limited (429) after retries"),
+            reason: Some("rate limited (429) after retries"),
           }),
         ),
-        listed_life_item(
-          "s-awake",
-          Some(@protocol.SessionLife::{
-            state: "awake",
+        listed_status_item(
+          "s-active",
+          Some(@protocol.SessionStatus::{
+            status: "active",
+            resumable: None,
             since_ms: None,
-            cause: None,
+            reason: None,
           }),
         ),
-        // Unreadable journal, or a state this build does not know.
-        listed_life_item("s-unread", None),
-        listed_life_item(
+        // Unreadable event log, or a status this build does not know.
+        listed_status_item("s-unread", None),
+        listed_status_item(
           "s-future",
-          Some(@protocol.SessionLife::{
-            state: "elsewhere",
+          Some(@protocol.SessionStatus::{
+            status: "elsewhere",
+            resumable: None,
             since_ms: None,
-            cause: None,
+            reason: None,
           }),
         ),
       ],
@@ -69,27 +73,28 @@ test "a listed session shows its stored status without an engine" {
   }
 
   assert_true(mark("s-left") is LeftMark)
-  assert_true(mark("s-asleep") is AsleepMark)
-  assert_true(mark("s-awake") is NoRunMark)
+  assert_true(mark("s-suspended") is SuspendedMark)
+  assert_true(mark("s-active") is NoRunMark)
   assert_true(mark("s-unread") is NoRunMark)
   assert_true(mark("s-future") is NoRunMark)
 }
 
 ///|
-/// The engine's live report is newer than the list: a session that woke on
-/// this page is not shown asleep from a list read before it woke.
+/// The engine's live report is newer than the list: a session that resumed on
+/// this page is not shown suspended from a list read before it resumed.
 test "a live status report wins over the listed one" {
   let dispatch = test_dispatch()
   let (_, listed) = update_dev(
     dispatch,
     SessionsLoaded(
       [
-        listed_life_item(
+        listed_status_item(
           "desktop-test",
-          Some(@protocol.SessionLife::{
-            state: "asleep",
+          Some(@protocol.SessionStatus::{
+            status: "suspended",
+            resumable: None,
             since_ms: Some(1.0),
-            cause: None,
+            reason: None,
           }),
         ),
       ],
@@ -100,19 +105,24 @@ test "a live status report wins over the listed one" {
   )
   assert_true(
     session_component_input(listed, Local, "desktop-test", "Task").run_mark
-    is AsleepMark,
+    is SuspendedMark,
   )
-  let (_, awake) = update_dev(
+  let (_, active) = update_dev(
     dispatch,
     Engine(
       None,
-      @wire.SessionLife(state="awake", since_ms=None, cause=None),
+      @wire.SessionStatus(
+        status="active",
+        resumable=None,
+        since_ms=None,
+        reason=None,
+      ),
       session="desktop-test",
     ),
     listed,
   )
   assert_true(
-    session_component_input(awake, Local, "desktop-test", "Task").run_mark
+    session_component_input(active, Local, "desktop-test", "Task").run_mark
     is NoRunMark,
   )
 }

@@ -5346,7 +5346,7 @@ fn update_device_msg(
                 dispatch,
                 channel,
                 session,
-                @protocol.QueueSendNow(id~),
+                @protocol.QueueInterrupt(id~),
                 run_id,
               ),
               model.replace_conversation({
@@ -5441,11 +5441,11 @@ fn update_device_msg(
         }
         // The row stays until the run it starts is Started: that boundary,
         // not this reply, is when the message stops being queued.
-        @protocol.QueueSendNow(..) => conv
+        @protocol.QueueInterrupt(..) => conv
       }
       (@cmd.none, model.replace_conversation(next))
     }
-    QueueSendNowRejected(session~, submission_id~, run_id~, message~) => {
+    QueueInterruptRejected(session~, submission_id~, run_id~, message~) => {
       guard model.find_conversation(channel, session) is Some(conv) &&
         conv.sending_now == Some(submission_id) else {
         return (@cmd.none, model)
@@ -6488,7 +6488,7 @@ fn update_device_msg(
           updated_at_ms: None,
           model_settings: None,
           pull_requests: [],
-          life: None,
+          status: None,
         }
         for live in dev.sessions {
           if key.matches(live) {
@@ -8171,7 +8171,7 @@ fn Model::with_listed(self : Model, ids : Array[String]) -> Model raise {
           updated_at_ms: None,
           model_settings: None,
           pull_requests: [],
-          life: None,
+          status: None,
         } : @transcript.SessionListItem)
     }),
   })
@@ -9623,7 +9623,7 @@ test "sessions loaded replaces the sidebar list" {
       updated_at_ms: None,
       model_settings: None,
       pull_requests: [],
-      life: None,
+      status: None,
     },
   ]
   let (_, once) = update(dispatch, sessions_loaded(items), test_model())
@@ -9676,7 +9676,7 @@ test "session list assigns a commit-first conversation to its durable workspace"
           updated_at_ms: None,
           model_settings: None,
           pull_requests: [],
-          life: None,
+          status: None,
         },
       ],
       request_generation=committed.dev().sessions_request_generation,
@@ -9802,7 +9802,7 @@ test "a commit for an unlisted store refreshes past a same-id row" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
       {
         id: "desktop-listed-only",
@@ -9812,7 +9812,7 @@ test "a commit for an unlisted store refreshes past a same-id row" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
     ],
   })
@@ -9872,7 +9872,7 @@ test "a commit for an unlisted store refreshes past a same-id watermark" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
     ],
   })
@@ -9956,7 +9956,7 @@ test "a background session list updates only its channel's same-id workspace" {
             updated_at_ms: None,
             model_settings: None,
             pull_requests: [],
-            life: None,
+            status: None,
           },
         ],
         connection_generation=0,
@@ -10020,7 +10020,7 @@ test "session list assigns a Started-first conversation to its durable workspace
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
     ]),
     started,
@@ -10884,7 +10884,7 @@ test "a restored session keeps the placement its listing named" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
     ]),
     test_model(),
@@ -11035,7 +11035,7 @@ test "reselecting a synced active session reloads idle external writes" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
     ],
   })
@@ -11544,7 +11544,7 @@ test "session loaded swaps the active conversation onto the stored session" {
           updated_at_ms: None,
           model_settings: None,
           pull_requests: [],
-          life: None,
+          status: None,
         },
       ],
     })
@@ -14208,7 +14208,7 @@ test "Codex threads share the Projects section's project rows" {
         updated_at_ms: Some(3_000_000.0),
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
       {
         id: "desktop-older",
@@ -14218,7 +14218,7 @@ test "Codex threads share the Projects section's project rows" {
         updated_at_ms: Some(1_000_000.0),
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
     ],
   })
@@ -16029,7 +16029,7 @@ fn archived_item(
     updated_at_ms: None,
     model_settings: None,
     pull_requests: [],
-    life: None,
+    status: None,
   }
 }
 
@@ -16045,7 +16045,7 @@ fn placed_archived_item(id : String) -> @transcript.SessionListItem {
     updated_at_ms: None,
     model_settings: None,
     pull_requests: [],
-    life: None,
+    status: None,
   }
 }
 
@@ -17439,7 +17439,7 @@ test "an older same-connection live list cannot replace a newer reply" {
     updated_at_ms: None,
     model_settings: None,
     pull_requests: [],
-    life: None,
+    status: None,
   }
   let current = { ..old, title: Some("current title"), }
   let model = test_model().with_dev(dev => {
@@ -17471,7 +17471,7 @@ test "an older same-connection archived list cannot replace a newer reply" {
     updated_at_ms: None,
     model_settings: None,
     pull_requests: [],
-    life: None,
+    status: None,
   }
   let current = { ..old, title: Some("current title"), }
   let model = test_model().with_dev(dev => {
@@ -20473,7 +20473,7 @@ test "a late commit cannot resurrect a locally known archived session" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
     ],
   })

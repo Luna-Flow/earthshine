@@ -119,17 +119,17 @@ fn session_component_input(
   }
   // The engine's live report wins; a session with no engine on this page
   // shows the status its stored journal had when the list was read.
-  let life = match conv.bind(conv => conv.controls.life()) {
-    Some(life) => Some(life)
-    None => model.listed_life(channel, session_id)
+  let status = match conv.bind(conv => conv.controls.status()) {
+    Some(status) => Some(status)
+    None => model.listed_status(channel, session_id)
   }
   let run_mark = @conversation.RunMark::for_task(
     running~,
     needs_input=conv is Some(conv) &&
       conv.pending_approval is Some({ answered: false, .. }),
     unseen_outcome~,
-    asleep=life is Some(Asleep(..)),
-    left=life is Some(LeftAjar | LeftClosed),
+    suspended=status is Some(Suspended(..)),
+    left=status is Some(Left(..)),
   )
   // The row's own tooltip carries the worktree name, joined from the
   // registry (or the local binding while the first turn is still on its way
@@ -246,7 +246,7 @@ fn Model::push_group_component_inputs(
       updated_at_ms: None,
       model_settings: None,
       pull_requests: [],
-      life: None,
+      status: None,
     })
   }
   // Sub-run transcripts are omitted from the left sidebar; they remain
@@ -2852,7 +2852,7 @@ test "project component receives the complete conversation list" {
       updated_at_ms: None,
       model_settings: None,
       pull_requests: [],
-      life: None,
+      status: None,
     })
   }
   let model = test_model().with_dev(dev => {
@@ -2947,7 +2947,7 @@ test "same-id records in two project stores keep distinct row keys" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
       {
         id: "desktop-shared",
@@ -2957,7 +2957,7 @@ test "same-id records in two project stores keep distinct row keys" {
         updated_at_ms: None,
         model_settings: None,
         pull_requests: [],
-        life: None,
+        status: None,
       },
     ],
   })

@@ -109,7 +109,7 @@ fn Model::finish_fork(
           thinking: pending.reasoning,
         }),
         pull_requests: [],
-        life: None,
+        status: None,
       })
       let mut model = model
         .replace_device({ ..dev, sessions, })

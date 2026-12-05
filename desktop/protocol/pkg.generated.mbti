@@ -12,7 +12,7 @@ pub const CloudOrigin : String = "https://cloud.moonbit365.com"
 
 pub const DefaultCustomModelContextWindow : Int32 = 1_000_000
 
-pub const HostProtocolRevision : Int32 = 23
+pub const HostProtocolRevision : Int32 = 24
 
 pub const MaxCustomModelContextWindow : Int32 = 10_000_000
 
@@ -34,9 +34,9 @@ pub fn goal_clear() -> @openseek_protocol.Command
 
 pub fn goal_set(String, auto~ : Bool) -> @openseek_protocol.Command
 
-pub fn prompt(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
+pub fn interrupt(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
 
-pub fn send_now(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
+pub fn prompt(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
 
 pub fn side_chat_id(String, String) -> String
 
@@ -1785,7 +1785,7 @@ pub(all) enum QueueAction {
   QueueEdit(id~ : String, text~ : String, images~ : Array[String])
   QueueWithdraw(id~ : String)
   QueueSteer(id~ : String)
-  QueueSendNow(id~ : String)
+  QueueInterrupt(id~ : String)
 }
 
 #derive(Eq, @debug.Debug)
@@ -2485,21 +2485,13 @@ pub impl @json.FromJson for SessionItem
 pub impl @json.ToJson for SessionItem
 
 #derive(Eq, @debug.Debug)
-pub(all) struct SessionLife {
-  state : String
-  since_ms : Double?
-  cause : String?
-}
-pub impl @json.ToJson for SessionLife
-
-#derive(Eq, @debug.Debug)
 pub(all) struct SessionListEntry {
   id : String
   title : String?
   updated_at_ms : Double?
   model_settings : SessionModelSettings?
   pull_requests : Array[String]
-  life : SessionLife?
+  status : SessionStatus?
 }
 pub fn SessionListEntry::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionListEntry
@@ -2646,6 +2638,15 @@ pub(all) struct SessionSnapshot {
 pub fn SessionSnapshot::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionSnapshot
 pub impl @json.ToJson for SessionSnapshot
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionStatus {
+  status : String
+  resumable : Bool?
+  since_ms : Double?
+  reason : String?
+}
+pub impl @json.ToJson for SessionStatus
 
 #derive(Eq, @debug.Debug)
 pub struct SessionSummary {

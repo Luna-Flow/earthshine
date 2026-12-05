@@ -360,7 +360,7 @@
 .sidebar-run-status.needs-input { color: var(--color-warning); }
 .sidebar-run-status.completed { color: var(--color-text-secondary); }
 .sidebar-run-status.failed { color: var(--color-danger); }
-.sidebar-run-status.asleep,
+.sidebar-run-status.suspended,
 .sidebar-run-status.left { color: var(--color-text-secondary); }
 
 /* Compact PR status indicator placed inside `.row-status` so it stays in flow

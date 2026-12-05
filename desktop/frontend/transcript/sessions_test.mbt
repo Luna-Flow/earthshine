@@ -23,7 +23,7 @@ test "session list projection preserves grouping and skips empty ids" {
               updated_at_ms: Some(2.0),
               model_settings: None,
               pull_requests: [],
-              life: None,
+              status: None,
             },
             {
               id: "",
@@ -31,7 +31,7 @@ test "session list projection preserves grouping and skips empty ids" {
               updated_at_ms: None,
               model_settings: None,
               pull_requests: [],
-              life: None,
+              status: None,
             },
           ],
         },
@@ -47,7 +47,7 @@ test "session list projection preserves grouping and skips empty ids" {
               updated_at_ms: None,
               model_settings: None,
               pull_requests: [],
-              life: None,
+              status: None,
             },
           ],
         },
@@ -85,7 +85,7 @@ test "a group naming no readable workspace contributes no rows" {
               updated_at_ms: None,
               model_settings: None,
               pull_requests: [],
-              life: None,
+              status: None,
             },
           ],
         },
@@ -679,7 +679,7 @@ fn listed(ids : Array[String]) -> Array[@transcript.SessionListItem] {
     updated_at_ms: None,
     model_settings: None,
     pull_requests: [],
-    life: None,
+    status: None,
   })
 }
 

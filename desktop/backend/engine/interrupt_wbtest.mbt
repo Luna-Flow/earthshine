@@ -1,16 +1,16 @@
 ///|
-/// "Send now" on a queued message: the host writes `send_now` while the old
+/// "Send now" on a queued message: the host writes `interrupt` while the old
 /// turn is open, the engine aborts that turn and starts the message's turn in
 /// the same process. The aborted run closes as aborted, and the host opens the
 /// message's pre-minted run on that close, so every event of the new turn —
 /// through its own finish — is tracked under the new run.
 #cfg(not(platform="windows"))
-async test "send now closes the interrupted run and tracks the turn it starts" {
+async test "an interrupt closes the interrupted run and tracks the turn it starts" {
   let manager = new_engine_manager("/bin/sh")
   let emitted : Array[EngineEvent] = []
   let sink = EventSink(event => emitted.push(event))
   @async.with_task_group(group => {
-    // What serve prints after reading a send_now mid-turn.
+    // What serve prints after reading an interrupt mid-turn.
     let process = @process.spawn(
       group,
       "/bin/sh",
@@ -43,23 +43,23 @@ async test "send now closes the interrupted run and tracks the turn it starts" {
       content: Content([Text("afterwards")]),
     })
     let reply = queue_run(manager, {
-      action: QueueSendNow(id="queue-1"),
+      action: QueueInterrupt(id="queue-1"),
       run_id: "r-old",
     })
     assert_true(reply.accepted)
-    // The first "send now" owns the next turn; a second one is refused.
+    // The first interrupt owns the next turn; a second one is refused.
     let second = queue_run(manager, {
-      action: QueueSendNow(id="queue-2"),
+      action: QueueInterrupt(id="queue-2"),
       run_id: "r-old",
     })
     assert_false(second.accepted)
     guard engine.commands.try_get() is Some(written) else {
-      fail("expected the send_now command to be queued for the engine")
+      fail("expected the interrupt command to be queued for the engine")
     }
     assert_true(
       written.command.to_json()
       is {
-        "command": "send_now",
+        "command": "interrupt",
         "content": "stop, read this",
         "submission_id": "queue-1",
         ..
@@ -94,10 +94,10 @@ async test "send now closes the interrupted run and tracks the turn it starts" {
 }
 
 ///|
-/// With a turn open, a `send_now` session command must target that run; it
+/// With a turn open, an `interrupt` session command must target that run; it
 /// is never forwarded raw, which would start a turn no run tracks.
 #cfg(not(platform="windows"))
-async test "a send now session command needs its open run" {
+async test "an interrupt session command needs its open run" {
   let manager = new_engine_manager("/bin/sh")
   let sink = EventSink(_ => ())
   let settings : @protocol.SessionCommandSettings = {
@@ -113,7 +113,7 @@ async test "a send now session command needs its open run" {
   let refused = try {
     ignore(
       session_command(sink, manager, {
-        command: SendNow(
+        command: Interrupt(
           content=Content([Text("now")]),
           submission_id=Some("s-1"),
         ),

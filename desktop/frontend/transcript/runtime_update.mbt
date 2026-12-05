@@ -3,8 +3,9 @@
 /// rather than news for the reader: the goal family (markers, the baseline
 /// pairing record, reminders, checks) and the plan cadence's turn-boundary
 /// reminder. Such text is durable transport, not something to card in the
-/// transcript. What came to mind from a durable session's own memory
-/// (`[memory]`) is the session's alone and is never shown either.
+/// transcript. What a durable session recalled from its own memory
+/// (`[recalled memory]`, `[memory]` before the glossary rename) is the
+/// session's alone and is never shown either.
 ///
 /// The live event path already drops these — `decode_engine_event` has no
 /// `plan_reminder` case — and the durable path has to agree, or a model
@@ -15,6 +16,7 @@
 fn is_model_directed_notice(content : String) -> Bool {
   content.has_prefix("[goal") ||
   content.has_prefix("[plan reminder]") ||
+  content.has_prefix("[recalled memory]") ||
   content.has_prefix("[memory]")
 }
 

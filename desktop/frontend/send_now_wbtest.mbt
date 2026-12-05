@@ -98,7 +98,7 @@ test "a refused send now hands the running turn back" {
   )
   let (_, refused) = update_dev(
     dispatch,
-    QueueSendNowRejected(
+    QueueInterruptRejected(
       session="desktop-test",
       submission_id="q1",
       run_id="r7",

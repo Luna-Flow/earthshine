@@ -31,7 +31,7 @@ fn sidebar_pr_item(
     updated_at_ms: Some(1.0),
     model_settings: None,
     pull_requests,
-    life: None,
+    status: None,
   }
 }
 

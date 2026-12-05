@@ -629,9 +629,9 @@ test "minimal mode shows a session leaving as a notice, not a tool call" {
           prose=None,
           calls=[
             {
-              call_id: "note",
+              call_id: "log",
               children: [],
-              name: "note",
+              name: "log",
               arguments: Some("{\"text\":\"remember\"}"),
               outcome: Pending(output=None),
             },
@@ -639,7 +639,7 @@ test "minimal mode shows a session leaving as a notice, not a tool call" {
               call_id: "leave",
               children: [],
               name: "leave",
-              arguments: Some("{\"door\":\"closed\"}"),
+              arguments: Some("{\"resumable\":false}"),
               outcome: Pending(output=None),
             },
           ],
@@ -669,6 +669,6 @@ test "minimal mode shows a session leaving as a notice, not a tool call" {
       }
     }
   }
-  assert_eq(notes, [ui(English, SessionLeftClosed)])
-  assert_eq(calls, ["note"])
+  assert_eq(notes, [ui(English, SessionLeftNotResumable)])
+  assert_eq(calls, ["log"])
 }

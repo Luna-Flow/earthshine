@@ -62,8 +62,9 @@ pub(all) struct State {
   compaction : CompactionPhase
   compact_request : String?
   automatic_compacting : Bool
-  // The session's life as its engine last reported it (see `life.mbt`).
-  life : Life?
+  // The session's status as its engine last reported it (see
+  // `session_status.mbt`).
+  status : SessionStatus?
 }
 
 ///|
@@ -241,8 +242,8 @@ pub fn State::event(
       { ..self, automatic_compacting: false, }
     _ => self
   }
-  let self = match life_of(event) {
-    Some(life) => { ..self, life: Some(life), }
+  let self = match status_of(event) {
+    Some(status) => { ..self, status: Some(status), }
     None => self
   }
   let self = match @transcript.decode_engine_event(event) {
@@ -304,7 +305,7 @@ pub fn is_idle_event(event : @wire.Event) -> Bool {
   | @wire.CompactionFailed(..)
   | @wire.CommandError(..)
   | @wire.SessionError(..)
-  | @wire.SessionLife(..))
+  | @wire.SessionStatus(..))
 }
 
 ///|
@@ -350,7 +351,7 @@ pub fn State::empty() -> State {
     compaction: NotCompacting,
     compact_request: None,
     automatic_compacting: false,
-    life: None,
+    status: None,
   }
 }
 

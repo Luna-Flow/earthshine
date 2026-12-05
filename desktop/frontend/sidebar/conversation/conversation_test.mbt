@@ -1,24 +1,24 @@
 ///|
-test "a sleeping session is not marked failed" {
-  let mark = (asleep : Bool, left : Bool) => {
+test "a suspended session is not marked failed" {
+  let mark = (suspended : Bool, left : Bool) => {
     @conversation.RunMark::for_task(
       running=false,
       needs_input=false,
       unseen_outcome=Some(Failed),
-      asleep~,
+      suspended~,
       left~,
     )
   }
-  assert_true(mark(true, false) is AsleepMark)
+  assert_true(mark(true, false) is SuspendedMark)
   assert_true(mark(false, true) is LeftMark)
   assert_true(mark(false, false) is FailedMark)
-  // A run in flight still shows as running while the session wakes.
+  // A run in flight still shows as running while the session resumes.
   assert_true(
     @conversation.RunMark::for_task(
       running=true,
       needs_input=false,
       unseen_outcome=None,
-      asleep=true,
+      suspended=true,
     )
     is RunningMark,
   )

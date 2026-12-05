@@ -71,18 +71,18 @@ test "session groups codec preserves row tolerance inside strict envelopes" {
               42,
             ],
           },
-          { "id": "s4", "life": { "state": "left_closed" } },
+          { "id": "s4", "status": { "status": "left", "resumable": false } },
           {
             "id": "s5",
-            "life": {
-              "state": "asleep",
+            "status": {
+              "status": "suspended",
               "since_ms": 1000,
-              "cause": "rate limited (429) after retries",
+              "reason": "rate limited (429) after retries",
             },
           },
           // A value that is not a status leaves the row without one.
-          { "id": "s6", "life": "asleep" },
-          { "id": "s7", "life": { "since_ms": 3 } },
+          { "id": "s6", "status": "suspended" },
+          { "id": "s7", "status": { "since_ms": 3 } },
         ],
         "future": true,
       },
@@ -105,14 +105,20 @@ test "session groups codec preserves row tolerance inside strict envelopes" {
           { "id": "s3", "pull_requests": ["https://github.com/o/r/pull/1"] },
           {
             "id": "s4",
-            "life": { "state": "left_closed", "since_ms": null, "cause": null },
+            "status": {
+              "status": "left",
+              "resumable": false,
+              "since_ms": null,
+              "reason": null,
+            },
           },
           {
             "id": "s5",
-            "life": {
-              "state": "asleep",
+            "status": {
+              "status": "suspended",
+              "resumable": null,
               "since_ms": 1000,
-              "cause": "rate limited (429) after retries",
+              "reason": "rate limited (429) after retries",
             },
           },
           { "id": "s6" },

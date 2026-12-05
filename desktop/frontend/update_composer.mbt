@@ -738,7 +738,7 @@ fn update_host_composer_action(
           dispatch,
           conv.device,
           conv.session_id,
-          @protocol.QueueSendNow(id~),
+          @protocol.QueueInterrupt(id~),
           run_id,
         ),
         model.replace_conversation({

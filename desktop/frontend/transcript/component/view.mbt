@@ -295,15 +295,15 @@ fn tool_run_views(
 }
 
 ///|
-/// The person-facing words for a session leaving or coming back.
+/// The person-facing words for a session leaving or rejoining.
 fn presence_notice_text(
   locale : @i18n.Locale,
   notice : @transcript.PresenceNotice,
 ) -> String {
   match notice {
-    SessionLeft(Ajar) => ui(locale, SessionLeftAjar)
-    SessionLeft(Closed) => ui(locale, SessionLeftClosed)
-    SessionCameBack => ui(locale, SessionCameBack)
+    SessionLeft(resumable=true) => ui(locale, SessionLeftResumable)
+    SessionLeft(resumable=false) => ui(locale, SessionLeftNotResumable)
+    SessionRejoined => ui(locale, SessionRejoined)
   }
 }
 

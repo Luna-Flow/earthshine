@@ -2352,7 +2352,7 @@ priv enum DeviceMsg {
   )
   // "Send now" did not reach the host, or the host refused it: the run keeps
   // going and the message stays queued.
-  QueueSendNowRejected(
+  QueueInterruptRejected(
     session~ : String,
     submission_id~ : String,
     run_id~ : String,

@@ -118,10 +118,10 @@ pub(all) enum RunMark {
   FailedMark
   StoppedMark
   EndedMark
-  AsleepMark
+  SuspendedMark
   LeftMark
 }
-pub fn RunMark::for_task(running~ : Bool, needs_input~ : Bool, unseen_outcome~ : RunOutcome?, asleep? : Bool, left? : Bool) -> Self
+pub fn RunMark::for_task(running~ : Bool, needs_input~ : Bool, unseen_outcome~ : RunOutcome?, suspended? : Bool, left? : Bool) -> Self
 
 #derive(Eq)
 pub(all) enum RunOutcome {

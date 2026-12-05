@@ -1,38 +1,64 @@
 ///|
-test "the engine's session_life event sets the session's life" {
+test "the engine's session_status event sets the session's status" {
   let state = @engine_session.State::empty()
-  assert_true(state.life() is None)
-  let asleep = state.event(
-    @wire.SessionLife(
-      state="asleep",
+  assert_true(state.status() is None)
+  let suspended = state.event(
+    @wire.SessionStatus(
+      status="suspended",
+      resumable=None,
       since_ms=Some(5.0),
-      cause=Some("rate limited (429) after retries"),
+      reason=Some("rate limited (429) after retries"),
     ),
   )
   assert_true(
-    asleep.life()
+    suspended.status()
     is Some(
-      Asleep(since_ms=Some(5.0), cause=Some("rate limited (429) after retries")),
+      Suspended(
+        since_ms=Some(5.0),
+        reason=Some("rate limited (429) after retries"),
+      ),
     ),
   )
   assert_true(
     @engine_session.is_idle_event(
-      @wire.SessionLife(state="awake", since_ms=None, cause=None),
+      @wire.SessionStatus(
+        status="active",
+        resumable=None,
+        since_ms=None,
+        reason=None,
+      ),
     ),
   )
-  let left = asleep.event(
-    @wire.SessionLife(state="left_closed", since_ms=None, cause=None),
+  let left = suspended.event(
+    @wire.SessionStatus(
+      status="left",
+      resumable=Some(false),
+      since_ms=None,
+      reason=None,
+    ),
   )
-  assert_true(left.life() is Some(LeftClosed))
-  // A state this client does not know keeps the last one it knew.
+  assert_true(left.status() is Some(Left(resumable=false)))
+  // A status this client does not know keeps the last one it knew.
   let unknown = left.event(
-    @wire.SessionLife(state="dreaming", since_ms=None, cause=None),
+    @wire.SessionStatus(
+      status="dreaming",
+      resumable=None,
+      since_ms=None,
+      reason=None,
+    ),
   )
-  assert_true(unknown.life() is Some(LeftClosed))
+  assert_true(unknown.status() is Some(Left(resumable=false)))
   assert_true(
     unknown
-    .event(@wire.SessionLife(state="awake", since_ms=None, cause=None))
-    .life()
-    is Some(Awake),
+    .event(
+      @wire.SessionStatus(
+        status="active",
+        resumable=None,
+        since_ms=None,
+        reason=None,
+      ),
+    )
+    .status()
+    is Some(Active),
   )
 }

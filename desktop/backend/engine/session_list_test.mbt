@@ -60,11 +60,11 @@ async test "live and archived listings read stores without an engine executable"
     " ",
     create_mode=CreateOrTruncate,
   )
-  // A session that left is listed as left without an engine; one with a
-  // journal this build cannot read keeps its row, with no status.
+  // A session that left is listed as left without an engine; one with an
+  // event log this build cannot read keeps its row, with no status.
   @luna_tool.append_journal(
     store.luna_journal_path(SessionId("prompt")),
-    Left(at=1.0, door=Closed, words=None),
+    Left(at=1.0, resumable=false, final_message=None),
   )
   @fs.write_text(
     store.luna_journal_path(SessionId("shell")),
@@ -81,16 +81,27 @@ async test "live and archived listings read stores without an engine executable"
   assert_eq(titles.get("prompt"), Some(Some("first line")))
   assert_eq(titles.get("shell"), Some(Some("$ git status")))
   assert_eq(titles.get("husk"), Some(Some("")))
-  let lives = Map::from_array(group.sessions.map(row => (row.id, row.life)))
-  assert_eq(
-    lives.get("prompt"),
-    Some(Some({ state: "left_closed", since_ms: None, cause: None, })),
+  let statuses = Map::from_array(
+    group.sessions.map(row => (row.id, row.status)),
   )
   assert_eq(
-    lives.get("renamed"),
-    Some(Some({ state: "awake", since_ms: None, cause: None, })),
+    statuses.get("prompt"),
+    Some(
+      Some({
+        status: "left",
+        resumable: Some(false),
+        since_ms: None,
+        reason: None,
+      }),
+    ),
   )
-  assert_eq(lives.get("shell"), Some(None))
+  assert_eq(
+    statuses.get("renamed"),
+    Some(
+      Some({ status: "active", resumable: None, since_ms: None, reason: None, }),
+    ),
+  )
+  assert_eq(statuses.get("shell"), Some(None))
   assert_eq(group.sessions[3].id, "husk")
   assert_eq(group.sessions[3].updated_at_ms, None)
   for row in group.sessions[:3] {
