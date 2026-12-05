@@ -114,6 +114,10 @@ test('mounted GitHub comments, draft failures and focus follow live language cha
 test('inline Review comments render HTML and media and preserve disclosure state across edits', async ({ page }) => {
   const requests = [];
   await page.route('https://**/*', route => {
+    // The console's own download-manifest lookup is not comment media.
+    if (route.request().url().startsWith('https://api.github.com/repos/Luna-Flow/earthshine/releases/')) {
+      return route.fulfill({ status: 404, body: '' });
+    }
     requests.push(route.request().url());
     return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"/>' });
   });
