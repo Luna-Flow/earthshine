@@ -577,6 +577,35 @@ async fn run_serve(
       [..inputs[:boundary]]
     }
 
+    // Sleep and waking (see `luna_tool/sleep.mbt`): a turn the environment
+    // ended puts the session to sleep, and the next turn wakes it, telling it
+    // first how long it slept and why, and which model it ran on before if
+    // that changed. A journal that cannot be written is reported, never a
+    // reason to stop the turn. Clients read the state from `sessions list
+    // --format json` (`life`); the turn's own terminal event says when to.
+    async fn wake_for_turn() -> Unit {
+      guard luna is Some(luna) else { return }
+      let notices = luna.begin_turn(
+        model="\{model}",
+        endpoint=prediction_client.api_url,
+        budget?=max_steps,
+      ) catch {
+        error => {
+          @emit.emit(SessionError(error="life journal: \{error}"))
+          []
+        }
+      }
+      for notice in notices {
+        let _ = append_session_item(Runtime(RuntimeNotice(notice)))
+      }
+    }
+    async fn sleep_after_turn(error : Error?) -> Unit {
+      guard luna is Some(luna) else { return }
+      ignore(luna.turn_ended(error~)) catch {
+        error => @emit.emit(SessionError(error="life journal: \{error}"))
+      }
+    }
+
     fn start_turn(
       content : @agent_session.Content,
       submission_id : String?,
@@ -605,6 +634,7 @@ async fn run_serve(
           ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
           return
         }
+        wake_for_turn()
         let _ = @agent.run_turn_in_scope(
           runtime~,
           scope~,
@@ -629,6 +659,7 @@ async fn run_serve(
             // the run. (A cancelled turn never gets here — cancellation
             // bypasses catch and the errdefer above reports it.)
             @emit.emit(TurnFailed(error="\{error}"))
+            sleep_after_turn(Some(error))
             ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
             return
           }
@@ -636,6 +667,7 @@ async fn run_serve(
         // The auto-continue policy keys off a cleanly finished turn; the live
         // `session` var already holds every append this turn made.
         let finished = turn_finished(session)
+        sleep_after_turn(None)
         ignore(steps.try_put(TurnDone(finished~)) catch { _ => false })
       }
     }

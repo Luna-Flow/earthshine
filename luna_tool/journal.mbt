@@ -13,6 +13,14 @@ pub(all) enum LifeEvent {
   Unblocked(at~ : Double)
   Announced(at~ : Double, ids~ : Array[String])
   Noted(at~ : Double, text~ : String)
+  /// The environment ended a turn (see `sleep.mbt`): the session is asleep,
+  /// not failed, until its next turn wakes it.
+  Slept(at~ : Double, cause~ : SleepCause)
+  /// The next turn woke the session.
+  Woke(at~ : Double)
+  /// A turn started on `model` at `endpoint`, which differs from the last
+  /// model recorded (or none was).
+  RanOn(at~ : Double, endpoint~ : String, model~ : String)
 }
 
 ///|
@@ -37,19 +45,29 @@ pub(all) enum Presence {
 
 ///|
 /// The journal folded: the session's presence, whether it blocks its
-/// counterpart, and which held envelopes it asked for.
+/// counterpart, which held envelopes it asked for, since when and why it
+/// sleeps, and the model its last turn ran on (`(endpoint, model)`).
 #derive(Debug)
 pub struct View {
   presence : Presence
   blocked : Bool
   announced : Array[String]
   notes : Int32
+  asleep : (Double, SleepCause)?
+  model : (String, String)?
 }
 
 ///|
 /// The view of an empty journal: present, not blocking, no notes.
 pub fn View::new() -> View {
-  { presence: Present, blocked: false, announced: [], notes: 0, }
+  {
+    presence: Present,
+    blocked: false,
+    announced: [],
+    notes: 0,
+    asleep: None,
+    model: None,
+  }
 }
 
 ///|
@@ -62,6 +80,9 @@ pub fn View::apply(self : View, event : LifeEvent) -> View {
     Unblocked(_) => { ..self, blocked: false, }
     Announced(ids~, ..) => { ..self, announced: [..self.announced, ..ids], }
     Noted(_) => { ..self, notes: self.notes + 1, }
+    Slept(at~, cause~) => { ..self, asleep: Some((at, cause)), }
+    Woke(_) => { ..self, asleep: None, }
+    RanOn(endpoint~, model~, ..) => { ..self, model: Some((endpoint, model)), }
   }
 }
 

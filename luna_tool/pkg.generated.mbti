@@ -6,6 +6,8 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/openseek/agent_session",
   "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek/luna/session",
+  "moonbitlang/openseek/luna/vocab",
   "moonbitlang/openseek_protocol",
 }
 
@@ -15,6 +17,10 @@ pub async fn append_journal(String, LifeEvent) -> Unit
 pub fn describe(@openseek_protocol.Content) -> String
 
 pub async fn read_journal(String) -> Array[LifeEvent]
+
+pub async fn read_view(String) -> View
+
+pub fn turn_ending(@agent_session.TurnTerminal?, error~ : Error?, steps~ : Int32, endpoint~ : String) -> @session.Ending
 
 // Errors
 #derive(@debug.Debug)
@@ -29,6 +35,14 @@ pub(all) enum Door {
   Closed
 }
 
+#derive(Eq, @debug.Debug)
+pub struct Life {
+  state : String
+  since_ms : Double?
+  cause : String?
+}
+pub impl @json.ToJson for Life
+
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum LifeEvent {
   Left(at~ : Double, door~ : Door, words~ : String?)
@@ -37,6 +51,9 @@ pub(all) enum LifeEvent {
   Unblocked(at~ : Double)
   Announced(at~ : Double, ids~ : Array[String])
   Noted(at~ : Double, text~ : String)
+  Slept(at~ : Double, cause~ : SleepCause)
+  Woke(at~ : Double)
+  RanOn(at~ : Double, endpoint~ : String, model~ : String)
 }
 
 pub struct Luna {
@@ -45,10 +62,12 @@ pub struct Luna {
   session : () -> @agent_session.Session
   clock : () -> Int64
 }
+pub async fn Luna::begin_turn(Self, model~ : String, endpoint~ : String, budget? : Int32) -> Array[String]
 pub fn Luna::delivery(Self, @openseek_protocol.Content, sequence~ : Int32, urgent~ : Bool) -> @agent_session.Delivery
 pub async fn Luna::load(String, session~ : () -> @agent_session.Session, clock~ : () -> Int64) -> Self
 pub fn Luna::mail_tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub fn Luna::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
+pub async fn Luna::turn_ended(Self, error~ : Error?) -> SleepCause?
 pub fn Luna::view(Self) -> View
 
 #derive(Eq, @debug.Debug)
@@ -57,16 +76,32 @@ pub(all) enum Presence {
   Left(Door)
 }
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum SleepCause {
+  EnvironmentFailure(detail~ : String)
+  BalanceExhausted(endpoint~ : String)
+  ModelUnavailable(endpoint~ : String, model~ : String)
+  Contention
+  StepBudget(used~ : Int32)
+  PersonPut(by~ : String, reason~ : String?)
+}
+pub fn SleepCause::from_vocab(@vocab.SleepCause) -> Self
+pub fn SleepCause::label(Self) -> String
+pub fn SleepCause::to_vocab(Self) -> @vocab.SleepCause
+
 #derive(@debug.Debug)
 pub struct View {
   presence : Presence
   blocked : Bool
   announced : Array[String]
   notes : Int32
+  asleep : (Double, SleepCause)?
+  model : (String, String)?
 }
 pub fn View::announced(Self, String) -> Bool
 pub fn View::apply(Self, LifeEvent) -> Self
 pub fn View::blocked(Self) -> Bool
+pub fn View::life(Self) -> Life
 pub fn View::new() -> Self
 pub fn View::presence(Self) -> Presence
 

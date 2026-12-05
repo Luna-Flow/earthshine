@@ -594,6 +594,27 @@ $ sh <<'EOF'
 {"event":"mcp_status","status":{"configs":[{"path":"mcp.json","state":"loaded"}],"servers":[{"name":"notes","transport":"stdio","target":"openseek-no-such-mcp-server","state":"idle"}]}}
 ```
 
+`sessions list --format json` also reports where each session stands in its
+own life, folded from its `luna.jsonl`, as `life`: `{state, since_ms, cause}`
+with `state` one of `awake`, `asleep`, `left_ajar` or `left_closed`, and
+`since_ms` and `cause` set only when asleep (`null` for an unreadable
+journal). A turn the environment ended (a 429 after retries, a dropped
+connection, the step budget) puts the session to sleep rather than failing it;
+its next turn wakes it.
+
+```mooncram
+$ sh <<'EOF'
+> set -eu
+> tmp=$(mktemp -d)
+> trap 'rm -rf "$tmp"' EXIT
+> mkdir -p "$tmp/sessions/demo"
+> printf '%s\n' '{"version":1,"id":"demo","system_prompt":"test"}' > "$tmp/sessions/demo/openseek_session-demo.jsonl"
+> printf '%s\n' '["Slept",{"at":1700000000000,"cause":["EnvironmentFailure",{"detail":"rate limited (429) after retries"}]}]' > "$tmp/sessions/demo/luna.jsonl"
+> openseek.exe sessions list --format json --session-root "$tmp" --dir "$tmp" | grep -o '"life":{[^}]*}'
+> EOF
+"life":{"state":"asleep","since_ms":1700000000000,"cause":"rate limited (429) after retries"}
+```
+
 `serve` takes no positional; a stray task is rejected by the parser before
 anything runs.
 

@@ -235,6 +235,22 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   coming back, blocking, asked-for envelopes and notes. It does not yet use the
   `luna/session` record and its events; folding the two together comes with
   sleep and the host scheduler.
+- **Sleep and waking.** When an error escapes a turn (a provider status after
+  retries, such as a 429, 402 or 5xx, a dropped stream, a store that refused a
+  write), its tool setup fails, or it reaches `--max-steps`, the journal
+  records `Slept` with the cause (`luna_tool/sleep.mbt`, through
+  `luna/session` `map_ending`). The wire still reports `turn_failed` or
+  `max_steps_exhausted` and the log keeps its terminal; the session's own
+  view is asleep. The next turn, which only a prompt can start after such a
+  turn, records `Woke` and first appends a runtime notice saying from when to
+  when it slept, why, that it was the environment's doing and that nothing
+  was lost (`render_wake`). The sleep record is empty: messages that arrived
+  meanwhile reach it as envelopes. Each turn records the model and endpoint
+  host it runs on (`RanOn`); a turn on another model than the last one gets
+  the `model_notice`. `sessions list --format json` reports `life`
+  (`{state, since_ms, cause}`, `state` one of `awake`, `asleep`,
+  `left_ajar`, `left_closed`). Nothing wakes a session by itself yet: there
+  is no host scheduler.
 - **The charter**, limited to what is true today, opens the system prompt.
 
 - **Envelopes for subagents.** An `explore` subagent's counterpart is the
