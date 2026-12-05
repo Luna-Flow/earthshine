@@ -1,10 +1,15 @@
-# Earthshine glossary (draft for review)
+# Earthshine glossary
 
 One name per concept, used the same way in the design docs, the charter and
 tool descriptions the model reads, code identifiers, wire fields and UI
 strings. Names are literal and follow common software and messaging usage;
-figurative names are replaced. Rows marked **decide** need a choice before
-anything is renamed.
+figurative names are replaced.
+
+Framework code names stay: `luna/` is the framework layer, and each package
+under it (`lagrange`, `regolith`, `longtext`, ...) is a framework kept under
+its code name, like a product name. Everything a framework exposes (tool
+names, types and constructors, wire fields, UI strings, the charter) uses the
+terms below. Section 7 says what each code name is.
 
 Columns: **Term** (English, code form) · **中文** · **Definition** ·
 **Replaces** (current names, all layers).
@@ -18,7 +23,7 @@ Columns: **Term** (English, code form) · **中文** · **Definition** ·
 | session lifetime | 会话生命周期 | The span from creation to deletion. | "your life" (docs, charter) |
 | durable session | 持久会话 | A session run with `serve --session`, whose state survives between turns. | (unchanged; add to docs) |
 | created / deleted | 已创建 / 已删除 | Creation and permanent erasure of a session and its memory. | born, death, `Born` |
-| counterpart | 对话方 | Whoever sends the session messages: a person, or for a subagent the session that started it. **decide**: keep, or "requester (请求方)". | counterpart (also `Source`, `Feature`, `WordsTo` variants) |
+| counterpart | 对话方 | Whoever sends the session messages: a person, or for a subagent the session that started it. | counterpart (also `Source`, `Feature`, `WordsTo` variants) |
 | leave (`leave`) | 离开 | The session stops taking turns for this counterpart. Messages are still stored. | leave, `Left` |
 | resumable (`resumable: Bool`) | 可恢复 | Whether a new message can bring a session that left back. `left` + `resumable` replaces the two door states. | door: ajar / closed, `Door` (defined twice), left_ajar, left_closed, "door open" |
 | rejoin (`rejoin`) | 重新加入 | Undo `leave`: the session takes turns again. | come_back, `CameBack`, "会话回来了" |
@@ -36,7 +41,7 @@ Columns: **Term** (English, code form) · **中文** · **Definition** ·
 | read (`read_message`) | 阅读消息 | Put a message's full text into the model's context. | open |
 | mute / unmute (`mute`, `unmute`) | 静音 / 取消静音 | Stop or resume notifications for the counterpart's messages; messages are still stored. | block, unblock, `Blocked`, `Unblocked` |
 | muted messages (`list_muted`) | 静音期间的消息 | Messages that arrived while muted; listing them creates their notifications. | held, `held`, announce_held, `Announced` |
-| interrupt (`Interrupt`, command `interrupt`) | 中断发送 | Cancel the running turn and give the message text to the model directly. UI label stays "Send now / 立即发送". **decide**: rename the wire command `send_now` → `interrupt`. | send now, `SendNow`, `send_now`, `urgent`, `QueueSendNow` |
+| interrupt (`Interrupt`, command `interrupt`) | 中断发送 | Cancel the running turn and give the message text to the model directly. The wire command is `interrupt`; the UI label stays "Send now / 立即发送". | send now, `SendNow`, `send_now`, `urgent`, `QueueSendNow` |
 | cancel | 取消 | A person stops the current turn without sending a message. | stop, `Stopped`, `Cancel`, `Interrupted` (when a person did it) |
 | abort | 中止 | The session ends its own turn. | `Aborted` (when the session did it) |
 | step boundary | 步骤边界 | The point between two model calls in one turn. | (unchanged) |
@@ -57,7 +62,7 @@ Columns: **Term** (English, code form) · **中文** · **Definition** ·
 | keywords / trigger | 关键词 / 触发条件 | Words saved with an entry for matching / the condition that fires a reminder. | cue, cue words, `Cue`, `Feature`, `Happening` |
 | self-assessment (`assessment`) | 自评 | The session's own words on how something went. | felt, own words, `Spoke` |
 | retrieval weight | 召回权重 | How strongly an entry is preferred: `normal`, `elevated`, `high`. | depth, Ordinary / Marked / Deep |
-| disabled (on leave) | 停用 | Entries written before `leave` are no longer recalled or returned. **decide**: should `rejoin` re-enable them (the docs say yes; the code says no)? | seal, `Sealed`, `seal_all` (leave meaning) |
+| disabled (on leave) | 停用 | Entries written before `leave` are no longer recalled or returned until the session rejoins; `rejoin` enables them again. | seal, `Sealed`, `seal_all` (leave meaning) |
 | hidden (on request) | 隐藏 | One entry excluded at the counterpart's request. Not built. | `seal(memory)` (doc meaning) |
 | superseded / injected | 已被取代 / 注入 | An entry replaced by a newer one / an entry written by someone other than the session. | superseded, planted |
 | shared memory | 共享记忆 | Memory shared by all sessions of one agent. Not built. | collective memory |
@@ -108,17 +113,24 @@ Columns: **Term** (English, code form) · **中文** · **Definition** ·
 | actor | 执行方 | Who performs an act: session tool, person, scheduler, harness. | (unchanged) |
 | priority / reserve | 优先级 / 保留份额 | Ordering set by people / the machine share kept for the person. | (unchanged) |
 
-## 7. Packages and files
+## 7. Frameworks and files
 
-| Now | Proposed | Contents |
-| --- | --- | --- |
-| `luna/lagrange` | `luna/messaging` | Message storage and notification model. |
-| `luna/regolith`, `regolith.jsonl` | `luna/memory`, `memory.jsonl` | Memory store. |
-| `luna.jsonl` ("life journal") | `session_events.jsonl` (会话事件日志) | Leave/rejoin, mute, suspension and model events. Distinct from the session log (会话记录), the OpenSeek transcript. |
-| struct `Luna` | `SessionRuntime` | Per-session handle for events, messages and memory. **decide** |
-| `luna/` namespace, `luna_tool` | **decide**: keep as the project namespace, or `core/` and `session_tools` | Pure models / runtime tools. |
-| `luna/longtext` (`Room`, `Spilled`) | keep package; `Room` → `Budget`, `Spilled` → `WrittenToFile` | Long text written to a file with a reading guide. |
-| `View` (luna_tool) | `StatusView` | The folded event-log state (the ledger keeps `View`). |
+Code names are kept. Each is listed with what it is.
+
+| Code name | What it is |
+| --- | --- |
+| `luna/` | The framework layer: the pure models below. |
+| `luna/lagrange` | Messaging framework: message storage, notifications, muting. |
+| `luna/regolith` | Memory framework: memory entries, search, automatic recall, reminders. |
+| `luna/longtext` | Long-text framework: writes long text to a file and returns a reading guide (`Room` → `Budget`, `Spilled` → `WrittenToFile`). |
+| `luna/resource` | Resource framework: limits, admission, jobs. |
+| `luna/session`, `luna/task`, `luna/toolspec`, `luna/vocab`, `luna/data` | Session status model, task graph, tool catalogue and lint, shared ids and enums, datom log and queries. |
+| `luna_tool` | The runtime tools that expose the frameworks to a session. |
+| struct `Luna` | Per-session handle for the event log, messages and memory. |
+| `luna.jsonl` | Session event log (会话事件日志): leave/rejoin, mute, suspension and model events. Distinct from the session log (会话记录), the transcript. |
+| `regolith.jsonl` | The session's memory file. |
+| `tasks.jsonl` | The session's task log. |
+| `View` (luna_tool) | → `StatusView`: the folded event-log state (the ledger keeps `View`). |
 
 ## 8. Names used for unrelated things
 
