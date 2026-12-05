@@ -7269,25 +7269,41 @@ fn update_device_msg(
       // When the overview is already watching this conversation, its own
       // `Listed` reply updates the sidebar too; otherwise sync any session
       // shown in the sidebar so its PR badge stays live without extra RPCs.
-      let known_in_sidebar = dev.sessions.any(item => item.id == session) ||
-        model.find_conversation(channel, session) is Some(_)
-      let sync_cmd = if !owned_by_overview && known_in_sidebar {
-        sync_session_artifacts_cmd(dispatch, channel, session)
+      let known_in_sidebar = model.session_known_in_sidebar(channel, session)
+      let (sync_cmd, model) = if !owned_by_overview && known_in_sidebar {
+        let (dev, generation) = dev.next_session_artifacts_generation(session)
+        (
+          sync_session_artifacts_cmd(dispatch, channel, session, generation),
+          model.replace_device(dev),
+        )
       } else {
-        @cmd.none
+        (@cmd.none, model)
       }
       (@cmd.batch([cmd, sync_cmd]), { ..model, changes, })
     }
-    SessionArtifactsSynced(session~, result) =>
-      match result {
-        Ok(artifacts) => {
-          let urls = extract_pull_request_urls(artifacts.artifacts)
-          let next = model.replace_device(
-            dev.with_session_pull_requests(session, urls),
-          )
-          batch_lookup_pull_requests(dispatch, channel, urls, force=false, next)
+    SessionArtifactsSynced(session~, generation~, result) =>
+      // Drop a reply that a newer sync superseded and one for a session the
+      // sidebar no longer knows (removed or archived while it was in flight).
+      if !dev.accepts_session_artifacts(session, generation) ||
+        !model.session_known_in_sidebar(channel, session) {
+        (@cmd.none, model)
+      } else {
+        match result {
+          Ok(artifacts) => {
+            let urls = extract_pull_request_urls(artifacts.artifacts)
+            let next = model.replace_device(
+              dev.with_session_pull_requests(session, urls),
+            )
+            batch_lookup_pull_requests(
+              dispatch,
+              channel,
+              urls,
+              force=false,
+              next,
+            )
+          }
+          Err(_) => (@cmd.none, model)
         }
-        Err(_) => (@cmd.none, model)
       }
     JobsChanged(session) => {
       let (jobs_cmd, model) = if model.jobs.owner is Some(Host(host, scope)) &&

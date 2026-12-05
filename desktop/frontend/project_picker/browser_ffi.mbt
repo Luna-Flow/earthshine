@@ -8,10 +8,18 @@ extern "js" fn clipboard_text(event : @dom.Event) -> @js.Nullable[String] =
 ///|
 extern "js" fn focus_path_input(select_all : Bool) -> Unit =
   #| (selectAll) => {
-  #|   const input = document.getElementById("project-picker-path-input");
-  #|   if (!input) return;
-  #|   input.focus();
-  #|   if (selectAll) return input.select();
-  #|   const end = input.value.length;
-  #|   input.setSelectionRange(end, end);
+  #|   // Retry on later frames when the patch has not produced the input yet,
+  #|   // as `focus_after_render` in the main package does (3 extra frames).
+  #|   const attempt = (left) => {
+  #|     const input = document.getElementById("project-picker-path-input");
+  #|     if (!input) {
+  #|       if (left > 0) requestAnimationFrame(() => attempt(left - 1));
+  #|       return;
+  #|     }
+  #|     input.focus();
+  #|     if (selectAll) return input.select();
+  #|     const end = input.value.length;
+  #|     input.setSelectionRange(end, end);
+  #|   };
+  #|   attempt(3);
   #| }

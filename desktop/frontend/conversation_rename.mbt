@@ -66,41 +66,14 @@ fn ConversationRename::row_input(
 ///|
 /// Put the caret in the row's title field with the whole title selected.
 fn focus_conversation_rename() -> @cmd.Cmd {
-  @cmd.custom_cmd(
-    _ => {
-      if @dom.document()
-        .get_element_by_id(@conversation.RenameFieldId)
-        .to_option()
-        is Some(input) {
-        if input.to_html_element() is Some(element) {
-          element.focus()
-        }
-        let _ : @js.Value = @js.Value::cast_from(input).apply_with_string(
-          "select",
-          ([] : FixedArray[@js.Value]),
-        )
-      }
-    },
-    kind=@cmd.after_render,
-  )
+  focus_after_render(@conversation.RenameFieldId, select=true)
 }
 
 ///|
 /// Hand focus from the closing title field back to the row's title, for an
 /// edit that ended with focus still in the field.
 fn ConversationRename::focus_title(self : ConversationRename) -> @cmd.Cmd {
-  @cmd.custom_cmd(
-    _ => {
-      if @dom.document()
-        .get_element_by_id(@conversation.open_id(self.id, scope?=self.scope))
-        .to_option()
-        is Some(title) &&
-        title.to_html_element() is Some(title) {
-        title.focus()
-      }
-    },
-    kind=@cmd.after_render,
-  )
+  focus_after_render(@conversation.open_id(self.id, scope?=self.scope))
 }
 
 ///|

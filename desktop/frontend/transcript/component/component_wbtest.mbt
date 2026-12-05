@@ -291,3 +291,13 @@ test "ScrollPosition compares logical anchors by value" {
   assert_true(a != Unpinned(PixelOffset(1200.0)))
   assert_true(a != Pinned)
 }
+
+///|
+test "scoped effects act only on the transcript stamped with their owner" {
+  assert_true(owner_matches(Some("chat-a"), "chat-a"))
+  assert_false(owner_matches(Some("chat-b"), "chat-a"))
+  // An unstamped element belongs to nobody.
+  assert_false(owner_matches(None, "chat-a"))
+  assert_false(owner_matches(None, ""))
+  assert_true(owner_matches(Some(""), ""))
+}

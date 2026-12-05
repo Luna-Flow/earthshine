@@ -158,6 +158,39 @@ priv struct ViewerHost {
   // the Rabbita model.
   view_states : Map[String, @viewer.ViewerViewState]
   markdown_view_states : Map[String, @viewer.MarkdownViewerViewState]
+  // The newest document show that found the viewers unmounted. The mount
+  // completion path runs it, so a fast `read_file` reply can settle before the
+  // mount's after-render without the document being lost.
+  pending_show : PendingSlot[(@viewer.Viewer, @viewer.MarkdownViewer) -> Unit]
+}
+
+///|
+/// A single latest-wins slot: offering replaces whatever waits, taking empties
+/// it. Models the "keep the newest pending document" handoff as pure state.
+priv struct PendingSlot[T] {
+  mut value : T?
+}
+
+///|
+fn[T] PendingSlot::new() -> PendingSlot[T] {
+  { value: None, }
+}
+
+///|
+fn[T] PendingSlot::offer(self : PendingSlot[T], value : T) -> Unit {
+  self.value = Some(value)
+}
+
+///|
+fn[T] PendingSlot::take(self : PendingSlot[T]) -> T? {
+  let value = self.value
+  self.value = None
+  value
+}
+
+///|
+fn[T] PendingSlot::clear(self : PendingSlot[T]) -> Unit {
+  self.value = None
 }
 
 ///|
@@ -198,6 +231,7 @@ let viewer_state : ViewerHost = {
   font_size: DefaultEditorFontSize,
   view_states: Map([]),
   markdown_view_states: Map([]),
+  pending_show: PendingSlot::new(),
 }
 
 ///|
@@ -595,9 +629,24 @@ fn request_viewer_mount(dispatch : @cmd.Emit[Msg]) -> @cmd.Cmd {
         |> ignore
         viewer_state.diff_editor = Some(diff_editor)
       }
+      flush_pending_show()
     },
     kind=@cmd.after_render,
   )
+}
+
+///|
+/// Show the document that arrived before the viewers were mounted, if both
+/// surfaces exist now. Called at the end of every mount attempt, so the reply
+/// and the mount can finish in either order.
+fn flush_pending_show() -> Unit {
+  guard viewer_state.viewer is Some(viewer) &&
+    viewer_state.markdown_viewer is Some(markdown_viewer) else {
+    return
+  }
+  if viewer_state.pending_show.take() is Some(show) {
+    show(viewer, markdown_viewer)
+  }
 }
 
 ///|
@@ -1362,15 +1411,10 @@ fn show_file_in_viewer(
   diff? : (String, String),
   search_highlights? : @grep_search.EditorHighlights,
 ) -> @cmd.Cmd {
-  let show = after_render_effect(() => {
-    // A fast host (including the browser fixture) may settle `read_file`
-    // before the mount command from the open action reaches its after-render
-    // phase. Commit the document in that same phase so the stable hosts and
-    // their widgets exist before either the source model or MBTI SVG is set.
-    guard viewer_state.viewer is Some(viewer) &&
-      viewer_state.markdown_viewer is Some(markdown_viewer) else {
-      return
-    }
+  let apply = (
+    viewer : @viewer.Viewer,
+    markdown_viewer : @viewer.MarkdownViewer,
+  ) => {
     let show_markdown = uses_markdown_presentation(name)
     // The URI is the file's absolute path and host identity. The hover
     // provider pairs it with the active navigation root. A notice document
@@ -1620,6 +1664,19 @@ fn show_file_in_viewer(
         viewer.reveal_range_in_center(range)
       }
     }
+  }
+  // A fast host (including the browser fixture) may settle `read_file` before
+  // the mount command from the open action reaches its after-render phase.
+  // When the widgets do not exist yet, the newest document waits in the
+  // pending slot and the mount completion shows it, so order does not matter.
+  let show = after_render_effect(() => {
+    if viewer_state.viewer is Some(viewer) &&
+      viewer_state.markdown_viewer is Some(markdown_viewer) {
+      viewer_state.pending_show.clear()
+      apply(viewer, markdown_viewer)
+    } else {
+      viewer_state.pending_show.offer(apply)
+    }
   })
   @cmd.batch([clear_office_surface(), show, request_viewer_remeasure()])
 }
@@ -1701,6 +1758,8 @@ fn clear_document() -> @cmd.Cmd {
 /// parked first so they survive the disposal.
 fn detach_viewer_models() -> Unit {
   park_cloud_view_state()
+  // A document still waiting for the mount is older than this detach.
+  viewer_state.pending_show.clear()
   if viewer_state.viewer is Some(viewer) {
     if viewer_state.point_range_highlight is Some(highlight) {
       highlight.clear()

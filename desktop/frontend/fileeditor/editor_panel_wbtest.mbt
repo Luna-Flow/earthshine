@@ -68,3 +68,16 @@ test "workspace Search decorates every match with one readable style" {
   assert_eq(decorations[1].options.z_index, 10)
   assert_eq(decorations[2].options.class_name, "findMatch")
 }
+
+///|
+test "pending slot keeps only the newest offer and empties on take" {
+  let slot : PendingSlot[String] = PendingSlot::new()
+  assert_true(slot.take() is None)
+  slot.offer("first")
+  slot.offer("second")
+  assert_eq(slot.take(), Some("second"))
+  assert_true(slot.take() is None)
+  slot.offer("third")
+  slot.clear()
+  assert_true(slot.take() is None)
+}

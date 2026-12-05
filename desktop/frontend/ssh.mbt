@@ -1152,15 +1152,7 @@ fn update_ssh(
 
 ///|
 fn ssh_focus(id : String) -> @cmd.Cmd {
-  @cmd.custom_cmd(
-    _ => {
-      if @dom.document().get_element_by_id(id).to_option() is Some(element) &&
-        element.to_html_element() is Some(input) {
-        input.focus()
-      }
-    },
-    kind=@cmd.after_render,
-  )
+  focus_after_render(id)
 }
 
 ///|
@@ -1941,14 +1933,13 @@ fn ssh_restore_focus() -> @cmd.Cmd {
         @dom.document().get_element_by_id(id).to_option() is Some(element) &&
         element.to_html_element() is Some(element) {
         element.focus()
-      } else if @dom.document()
-        .query_selector(
+      } else {
+        focus_with_retry(
+          false,
           ".ssh-context button, #project-picker-dialog .icon-button, .sidebar button",
+          0,
+          FocusRetryFrames,
         )
-        .to_option()
-        is Some(element) &&
-        element.to_html_element() is Some(element) {
-        element.focus()
       }
       ssh_focus_origin.val = None
     },

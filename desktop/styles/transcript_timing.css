@@ -1,0 +1,7 @@
+/* A freshly mounted transcript stays laid out but invisible until its scroll
+   position is applied, so the first painted frame is never at scrollTop 0.
+   The component sets the marker while it is created and removes it in the
+   restore effect (or after a short fallback timer), never leaving it behind. */
+html[data-transcript-restoring] #transcript {
+  visibility: hidden;
+}

@@ -189,6 +189,10 @@ fn ArtifactFileCache::settle(
 }
 
 ///|
+/// Settle the artifact frames of the transcript this owner mounted. One query
+/// inside that transcript names the references actually present, so entries
+/// without a node cost nothing and a departed conversation's queued pass
+/// finds no matching transcript.
 fn ArtifactFileCache::apply_after_render(
   self : ArtifactFileCache,
   owner : ArtifactOwner,
@@ -197,16 +201,29 @@ fn ArtifactFileCache::apply_after_render(
 ) -> @cmd.Cmd {
   @cmd.custom_cmd(
     _ => {
+      guard !self.0.is_empty() &&
+        owned_transcript(owner.session) is Some(transcript) else {
+        return
+      }
+      let present : Map[String, Unit] = Map([])
+      for node in transcript.query_selector_all("[data-transcript-artifact]") {
+        if node.get_attribute("data-transcript-artifact") is Some(reference) {
+          present[reference] = ()
+        }
+      }
+      guard !present.is_empty() else { return }
       let key = owner.key()
       for reference, state in self.0 {
-        settle_artifact_frames(
-          reference,
-          state,
-          key,
-          followup_enabled=owner.followup_enabled,
-          theme~,
-          locale~,
-        )
+        if present.contains(reference) {
+          settle_artifact_frames(
+            reference,
+            state,
+            key,
+            followup_enabled=owner.followup_enabled,
+            theme~,
+            locale~,
+          )
+        }
       }
     },
     kind=@cmd.after_render,

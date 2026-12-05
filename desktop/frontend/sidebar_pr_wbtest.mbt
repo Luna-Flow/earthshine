@@ -120,10 +120,11 @@ test "synced artifact changes update a sidebar row live and ignore branch-only a
   }) catch {
     error => abort(error.to_string())
   }
+  let (_, requested) = update_dev(dispatch, ArtifactsChanged("s-live"), loaded)
   let (_, synced) = update_dev(
     dispatch,
-    SessionArtifactsSynced(session="s-live", Ok(mixed)),
-    loaded,
+    SessionArtifactsSynced(session="s-live", generation=1, Ok(mixed)),
+    requested,
   )
   assert_eq(
     synced
@@ -154,6 +155,7 @@ test "synced artifact changes update a sidebar row live and ignore branch-only a
     dispatch,
     SessionArtifactsSynced(
       session="s-live",
+      generation=1,
       Ok(@protocol.SessionArtifacts::empty()),
     ),
     resolved,
@@ -185,5 +187,60 @@ test "session_component_input wires PR badge for conversations" {
   assert_eq(
     row.pull_request.map(b => (b.tone, b.count)),
     Some((@conversation.Open, 1)),
+  )
+}
+
+///|
+test "artifacts sync replies are fenced by a per-session generation" {
+  let dispatch = test_dispatch()
+  let pr_url = "https://github.com/moonbitlang/openseek/pull/205"
+  let (_, loaded) = update_dev(
+    dispatch,
+    SessionsLoaded(
+      [sidebar_pr_item("s-live", [])],
+      connection_generation=0,
+      request_generation=0,
+    ),
+    test_model(),
+  )
+  let with_pr : @protocol.SessionArtifacts = @json.from_json({
+    "artifacts": [{ "type": "pull_request", "url": pr_url }],
+  }) catch {
+    error => abort(error.to_string())
+  }
+  let (_, first) = update_dev(dispatch, ArtifactsChanged("s-live"), loaded)
+  let (_, second) = update_dev(dispatch, ArtifactsChanged("s-live"), first)
+  // The older reply arrives after the newer request was issued: dropped.
+  let (_, stale) = update_dev(
+    dispatch,
+    SessionArtifactsSynced(session="s-live", generation=1, Ok(with_pr)),
+    second,
+  )
+  assert_true(stale.sidebar_pull_request_badge(Local, "s-live") is None)
+  let (_, fresh) = update_dev(
+    dispatch,
+    SessionArtifactsSynced(session="s-live", generation=2, Ok(with_pr)),
+    stale,
+  )
+  assert_true(fresh.sidebar_pull_request_badge(Local, "s-live") is Some(_))
+  // A reply for a session this device never requested, or no longer lists.
+  let (_, unknown) = update_dev(
+    dispatch,
+    SessionArtifactsSynced(session="gone", generation=1, Ok(with_pr)),
+    fresh,
+  )
+  assert_true(unknown.sidebar_pull_request_badge(Local, "gone") is None)
+  let (_, removed) = update_dev(
+    dispatch,
+    SessionsLoaded([], connection_generation=0, request_generation=0),
+    second,
+  )
+  let (_, orphan) = update_dev(
+    dispatch,
+    SessionArtifactsSynced(session="s-live", generation=2, Ok(with_pr)),
+    removed,
+  )
+  assert_true(
+    orphan.device_state(Local).unwrap().session_pull_requests.is_empty(),
   )
 }

@@ -32,6 +32,68 @@ pub(all) enum ScrollPosition {
 }
 
 ///|
+/// Attribute the transcript element carries to name its conversation. The view
+/// stamps it with the active session.
+const OwnerAttribute : String = "data-transcript-session"
+
+///|
+/// Marker on the document element while a freshly mounted transcript has not
+/// yet been placed. Its value is the owner that set it. A stylesheet hides
+/// `#transcript` while it is present (see `desktop/styles/transcript_timing.css`)
+/// so the first painted frame never shows the pre-restore position.
+const RestoringAttribute : String = "data-transcript-restoring"
+
+///|
+/// How long a hidden transcript may wait for its restore effect before the
+/// marker is dropped regardless.
+const RestoringFallbackMs : Int32 = 600
+
+///|
+extern "js" fn set_timeout(callback : () -> Unit, ms : Int32) -> Unit =
+  #| (callback, ms) => { setTimeout(callback, ms); }
+
+///|
+/// Whether a stamped owner names `owner`. An element without a stamp belongs
+/// to nobody, so no scoped effect may act on it.
+fn owner_matches(stamp : String?, owner : String) -> Bool {
+  stamp is Some(stamped) && stamped == owner
+}
+
+///|
+/// The mounted transcript, but only when it belongs to `owner`. An effect
+/// queued by a departed conversation resolves to `None` once the next one
+/// has mounted.
+fn owned_transcript(owner : String) -> @dom.Element? {
+  guard @dom.document().get_element_by_id("transcript").to_option()
+    is Some(transcript) &&
+    owner_matches(transcript.get_attribute(OwnerAttribute), owner) else {
+    return None
+  }
+  Some(transcript)
+}
+
+///|
+/// Hide the transcript `owner` is about to mount until its position is
+/// applied. Runs while the component is created, before Rabbita patches the
+/// DOM that the first frame paints. A timer drops the marker if no effect does.
+fn begin_restoring(owner : String) -> Unit {
+  guard @dom.document().get_document_element() is Some(root) else { return }
+  root.set_attribute(RestoringAttribute, owner)
+  set_timeout(() => end_restoring(owner), RestoringFallbackMs)
+}
+
+///|
+/// Reveal the transcript. Only the owner that hid it can reveal it, so a
+/// late effect cannot unhide a newer conversation that is still waiting.
+fn end_restoring(owner : String) -> Unit {
+  guard @dom.document().get_document_element() is Some(root) &&
+    owner_matches(root.get_attribute(RestoringAttribute), owner) else {
+    return
+  }
+  root.remove_attribute(RestoringAttribute)
+}
+
+///|
 const ScrollRestoreTolerance : Double = 0.5
 
 ///|
@@ -245,33 +307,38 @@ fn apply_scroll_anchor(
 ///|
 /// Restore a returning conversation to its saved row or Markdown block without
 /// laying out offscreen rows on mount.
-fn restore_scroll_after_render(anchor : ScrollAnchor) -> @cmd.Cmd {
+fn restore_scroll_after_render(
+  owner : String,
+  anchor : ScrollAnchor,
+) -> @cmd.Cmd {
   @cmd.custom_cmd(
     _ => {
-      guard @dom.document().get_element_by_id("transcript").to_option()
-        is Some(transcript) else {
-        return
+      match owned_transcript(owner) {
+        None => ()
+        Some(transcript) =>
+          match anchor {
+            PixelOffset(top) => transcript.set_scroll_top(top)
+            Element(row_id~, row~, block~, offset~, fallback_top~) =>
+              apply_scroll_anchor(
+                transcript,
+                () => {
+                  guard transcript.query_selector("#stream") is Some(stream) else {
+                    return None
+                  }
+                  let row_el = if resolve_row_by_id(stream, row_id) is Some(el) {
+                    Some(el)
+                  } else {
+                    stream.get_children().item(row.to_double()).to_option()
+                  }
+                  row_el.map(el => refine_to_block(el, block))
+                },
+                offset,
+                () => transcript.set_scroll_top(fallback_top),
+              )
+          }
       }
-      match anchor {
-        PixelOffset(top) => transcript.set_scroll_top(top)
-        Element(row_id~, row~, block~, offset~, fallback_top~) =>
-          apply_scroll_anchor(
-            transcript,
-            () => {
-              guard transcript.query_selector("#stream") is Some(stream) else {
-                return None
-              }
-              let row_el = if resolve_row_by_id(stream, row_id) is Some(el) {
-                Some(el)
-              } else {
-                stream.get_children().item(row.to_double()).to_option()
-              }
-              row_el.map(el => refine_to_block(el, block))
-            },
-            offset,
-            () => transcript.set_scroll_top(fallback_top),
-          )
-      }
+      // Reveal even when nothing could be restored.
+      end_restoring(owner)
     },
     kind=@cmd.after_render,
   )
@@ -291,8 +358,11 @@ pub fn preserve_prepend_scroll() -> @cmd.Cmd {
   let (anchor, live_el) = capture_anchor(transcript)
   @cmd.custom_cmd(
     _ => {
+      // Act only on the scroller that was captured: a different conversation
+      // may have mounted since.
       guard @dom.document().get_element_by_id("transcript").to_option()
-        is Some(current) else {
+        is Some(current) &&
+        current.is_same_node(transcript.as_node()) else {
         return
       }
       let fallback = () => {
