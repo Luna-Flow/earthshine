@@ -229,13 +229,22 @@ pub fn Store::current(self : Store) -> Array[Memory] {
 /// What was known at `t`: for each memory the version in force then, leaving
 /// out memories already superseded by `t`.
 pub fn Store::as_of(self : Store, t : @vocab.Instant) -> Array[Memory] {
+  // The version in force at `t` is the one with the latest time not after
+  // `t`, whatever order the versions were pushed in; of equal times, the one
+  // pushed last.
   let index : Map[@vocab.MemoryId, Int32] = Map([])
   let out : Array[Memory] = []
+  let times : Array[@vocab.Instant] = []
   for v in self.versions {
     if v.at <= t {
       match index.get(v.memory.id) {
-        Some(i) => out[i] = v.memory
+        Some(i) =>
+          if v.at >= times[i] {
+            out[i] = v.memory
+            times[i] = v.at
+          }
         None => {
+          times.push(v.at)
           index[v.memory.id] = out.length()
           out.push(v.memory)
         }
@@ -363,13 +372,17 @@ pub fn Store::mark_planted(
 }
 
 ///|
-/// Fires an intention. It fires once; the version added is the retired one.
+/// Fires an intention. It fires once; the version added is the retired one. A
+/// sealed intention never fires (`Sealed`).
 pub fn Store::fire(
   self : Store,
   id : @vocab.MemoryId,
   at : @vocab.Instant,
 ) -> Unit raise MemoryError {
   guard self.get(id) is Some(m) else { raise Unknown(id~) }
+  if m.is_sealed {
+    raise Sealed(id~)
+  }
   match m.kind {
     Intention(when~, fired~) => {
       if fired {

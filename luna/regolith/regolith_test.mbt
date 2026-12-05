@@ -1039,3 +1039,66 @@ fn refused_compact(
 ) -> @regolith.MemoryError? {
   refused(() => ignore(@regolith.compact(es, len, keep)))
 }
+
+///|
+test "consolidate scrubs home directories and counterpart names from paths" {
+  let s = store_of([
+    @regolith.Memory::new(
+      id=mid("t"),
+      owner=sid("me"),
+      kind=Trace,
+      core="c",
+      recorded=at(1),
+      features=[
+        Path("/Users/kim/work/app/main.mbt"),
+        Path("/home/kim/work/app/main.mbt"),
+        Path("/srv/ada/data/x"),
+        Path("/Users/kim"),
+        Counterpart("ada"),
+      ],
+    ),
+  ])
+  let l = @regolith.consolidate(s, sid("me"))[0]
+  assert_eq(l.shape, [Path("~/work/app/main.mbt"), Path("/srv/data/x"), Path("~")])
+}
+
+///|
+test "a fired intention no longer surfaces and a sealed one never fires" {
+  let mk = (id : String) => @regolith.Memory::new(
+    id=mid(id),
+    owner=sid("me"),
+    kind=Intention(when=OnPath("/a"), fired=false),
+    core="remind",
+    recorded=at(1),
+  )
+  let s = store_of([mk("t"), mk("z")])
+  s.fire(mid("t"), at(2))
+  let r = @regolith.surface(
+    s,
+    sid("me"),
+    IntentionDue(mid("t")),
+    [],
+    none(),
+    p(),
+  )
+  assert_eq(ids(r), [])
+  s.seal(mid("z"), me(), at(3))
+  assert_true(refused(() => s.fire(mid("z"), at(4))) is Some(Sealed(..)))
+  assert_eq(s.history(mid("z")).length(), 2)
+}
+
+///|
+test "as_of takes the version with the latest time, not the last pushed" {
+  let s = store_of([trace("a", "x", [], 5)])
+  s.mark_planted(mid("a"), me(), at(20))
+  // pushed after, but valid before
+  s.seal(mid("a"), me(), at(10))
+  // at 25 the version valid at 20 is in force, the seal pushed last is not
+  let m = s.as_of(at(25))[0]
+  assert_true(m.planted)
+  assert_true(!m.is_sealed)
+  // at 15 only the earlier ones count
+  let n = s.as_of(at(15))[0]
+  assert_true(n.is_sealed)
+  assert_eq(s.as_of(at(3)).length(), 0)
+}

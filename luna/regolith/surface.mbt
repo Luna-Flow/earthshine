@@ -218,7 +218,7 @@ pub fn surface(
   let candidates : Array[(Memory, Match)] = match trigger {
     IntentionDue(id) =>
       match all.search_by(m => m.id == id) {
-        Some(i) if ok(all[i]) && all[i].kind is Intention(..) =>
+        Some(i) if ok(all[i]) && all[i].kind is Intention(fired=false, ..) =>
           [(all[i], Exact(score=1.0))]
         _ => []
       }
