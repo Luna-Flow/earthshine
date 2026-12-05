@@ -83,6 +83,18 @@ test "queue payloads expose only valid operation-specific data" {
     "run_id": "run-1",
   })
 
+  let send_now : @protocol.QueuePayload = @json.from_json({
+    "action": "send_now",
+    "id": "queue-1",
+    "run_id": "run-1",
+  })
+  assert_true(send_now.action is QueueSendNow(id="queue-1"))
+  @debug.assert_eq(send_now.to_json(), {
+    "action": "send_now",
+    "id": "queue-1",
+    "run_id": "run-1",
+  })
+
   let missing_text : @protocol.QueuePayload? = Some(
     @json.from_json({ "action": "edit", "id": "queue-1", "run_id": "run-1" }),
   ) catch {

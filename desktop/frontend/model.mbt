@@ -774,6 +774,11 @@ priv struct Conversation {
   queued_inputs : Array[QueuedInput]
   // The queued prompt currently loaded into the main composer for editing.
   queue_edit : QueueEdit?
+  // The queued prompt this client sent with "send now": the open run is being
+  // interrupted so this one starts next. Its row stays until the new run's
+  // Started retires it, and the interrupted run's aborted finish keeps the
+  // queue, which the host still holds.
+  sending_now : String?
   // The permission question this conversation's engine is blocked on, if any.
   //
   // A field rather than a queue because the engine can only be blocked on one
@@ -2352,6 +2357,14 @@ priv enum DeviceMsg {
     run_id~ : String,
     message~ : String,
   )
+  // "Send now" did not reach the host, or the host refused it: the run keeps
+  // going and the message stays queued.
+  QueueSendNowRejected(
+    session~ : String,
+    submission_id~ : String,
+    run_id~ : String,
+    message~ : String,
+  )
   // The addressed run was already absent when Stop reached the host. This is
   // success for the user's intent, but no future Finished notification can
   // retire a stale local Cancelling phase, so the reply itself must do it.
@@ -2732,6 +2745,7 @@ fn empty_conversation(
     pending_steers: [],
     queued_inputs: [],
     queue_edit: None,
+    sending_now: None,
     pending_approval: None,
     pending_prompt: None,
     pending_semantic_submission: None,

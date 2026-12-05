@@ -20,6 +20,104 @@
   initial-value: #efd6ea;
 }
 
+/* The terminal's sixteen ANSI colours, registered like the tokens above so
+   xterm receives resolved colours. */
+@property --terminal-ansi-black {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1d1b18;
+}
+
+@property --terminal-ansi-bright-black {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1d1b18;
+}
+
+@property --terminal-ansi-red {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b3261e;
+}
+
+@property --terminal-ansi-bright-red {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b3261e;
+}
+
+@property --terminal-ansi-green {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2f6b3a;
+}
+
+@property --terminal-ansi-bright-green {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2f6b3a;
+}
+
+@property --terminal-ansi-yellow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8a5a00;
+}
+
+@property --terminal-ansi-bright-yellow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8a5a00;
+}
+
+@property --terminal-ansi-blue {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3d5a80;
+}
+
+@property --terminal-ansi-bright-blue {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3d5a80;
+}
+
+@property --terminal-ansi-magenta {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9e1084;
+}
+
+@property --terminal-ansi-bright-magenta {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9e1084;
+}
+
+@property --terminal-ansi-cyan {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1f6b6b;
+}
+
+@property --terminal-ansi-bright-cyan {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1f6b6b;
+}
+
+@property --terminal-ansi-white {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e4e0d8;
+}
+
+@property --terminal-ansi-bright-white {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e4e0d8;
+}
+
 /* xterm reads this size through CSSOM when a terminal opens. Register the
    length so it receives pixels instead of an unevaluated calc() expression. */
 @property --font-size-sm {
@@ -34,6 +132,9 @@
   /* Typography */
   --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
+  /* The terminal adds the bundled prompt symbols (Powerline, Nerd Font). */
+  --font-family-terminal: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", "Earthshine Terminal Symbols", monospace;
   --font-family-sans: "IBM Plex Sans Variable", "IBM Plex Sans", "Google Sans Variable", "Noto Sans SC Variable",
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   /* Reading text (the agent's and the person's words) is set in a serif.
@@ -152,6 +253,25 @@
   );
   --color-warning: light-dark(var(--light-warning), var(--dark-warning));
   --color-info: light-dark(var(--light-info), var(--dark-info));
+  /* ANSI colours for the terminal, drawn from the palette: red is danger,
+     green success, yellow warning, blue info, magenta the accent. Bright
+     colours lean toward the text colour. */
+  --terminal-ansi-black: light-dark(var(--light-text-primary), var(--dark-border));
+  --terminal-ansi-bright-black: light-dark(var(--light-text-muted), var(--dark-text-muted));
+  --terminal-ansi-red: light-dark(var(--light-danger), var(--dark-danger));
+  --terminal-ansi-bright-red: light-dark(color-mix(in oklab, var(--light-danger) 80%, var(--light-text-primary)), color-mix(in oklab, var(--dark-danger) 80%, var(--dark-text-primary)));
+  --terminal-ansi-green: light-dark(var(--light-success), var(--dark-success));
+  --terminal-ansi-bright-green: light-dark(color-mix(in oklab, var(--light-success) 80%, var(--light-text-primary)), color-mix(in oklab, var(--dark-success) 80%, var(--dark-text-primary)));
+  --terminal-ansi-yellow: light-dark(var(--light-warning), var(--dark-warning));
+  --terminal-ansi-bright-yellow: light-dark(color-mix(in oklab, var(--light-warning) 80%, var(--light-text-primary)), color-mix(in oklab, var(--dark-warning) 80%, var(--dark-text-primary)));
+  --terminal-ansi-blue: light-dark(var(--light-info), var(--dark-info));
+  --terminal-ansi-bright-blue: light-dark(color-mix(in oklab, var(--light-info) 80%, var(--light-text-primary)), color-mix(in oklab, var(--dark-info) 80%, var(--dark-text-primary)));
+  --terminal-ansi-magenta: light-dark(var(--light-accent), var(--dark-accent));
+  --terminal-ansi-bright-magenta: light-dark(color-mix(in oklab, var(--light-accent) 80%, var(--light-text-primary)), color-mix(in oklab, var(--dark-accent) 80%, var(--dark-text-primary)));
+  --terminal-ansi-cyan: light-dark(#1f6b6b, #8fd3cf);
+  --terminal-ansi-bright-cyan: light-dark(color-mix(in oklab, #1f6b6b 80%, var(--light-text-primary)), color-mix(in oklab, #8fd3cf 80%, var(--dark-text-primary)));
+  --terminal-ansi-white: light-dark(var(--light-border), var(--dark-text-secondary));
+  --terminal-ansi-bright-white: light-dark(var(--light-bg-surface), var(--dark-text-primary));
   --color-neutral: var(--color-text-muted);
   --color-pr-merged: var(--color-accent);
   /* Distinguishable series (git graph lanes, file kinds), muted to sit on

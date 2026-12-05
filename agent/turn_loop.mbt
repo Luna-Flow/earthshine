@@ -457,9 +457,15 @@ async fn AgentLoop::apply_steer_inputs(
       @agent_session.parse_goal_baseline(text) is Some(_) {
       continue next
     }
-    self.messages.push(
-      ChatMessage(User, content=@agent_session.to_deepseek_parts(steer.content)),
-    )
+    // The model sees the item as stored: the append may have delivered a
+    // prompt as an envelope, which projects without its text.
+    let parts = match next.last_item() {
+      Some(User(message)) => @agent_session.user_model_parts(message)
+      _ => Some(@agent_session.to_deepseek_parts(steer.content))
+    }
+    if parts is Some(parts) {
+      self.messages.push(ChatMessage(User, content=parts))
+    }
     @emit.emit(
       SteerApplied(
         kind=steer.kind,
@@ -548,16 +554,26 @@ async fn AgentLoop::chat(self : Self, step : Int32) -> @deepseek.ChatResponse {
     ),
   )
   self.unrecorded_usage = Some(response.usage)
-  response.log_and_reasoning_content()
+  let hidden_only = response.content.is_blank() &&
+    !response.tool_calls.is_empty() &&
+    response.tool_calls
+    .iter()
+    .all(call => {
+      self.tools.find(call.name) is Some(tool) &&
+      tool.is_hidden_from_counterpart()
+    })
+  response.log_and_reasoning_content(hidden_only~)
 }
 
 ///|
 fn @deepseek.ChatResponse::log_and_reasoning_content(
   response : Self,
+  hidden_only~ : Bool,
 ) -> @deepseek.ChatResponse {
   // Reasoning first, so a consumer appending events in order shows the
-  // thinking above the answer it led to.
-  if response.reasoning_content != "" {
+  // thinking above the answer it led to. A response that only called tools
+  // hidden from the counterpart keeps its reasoning in the log alone.
+  if response.reasoning_content != "" && !hidden_only {
     @emit.emit(ReasoningMessage(content=response.reasoning_content))
   }
   if response.content != "" {

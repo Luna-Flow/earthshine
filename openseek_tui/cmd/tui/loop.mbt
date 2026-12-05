@@ -286,6 +286,13 @@ fn handle_agent_event(
   event : @event.AgentEvent,
   cmds : Array[Cmd],
 ) -> Unit {
+  // A durable session's envelope and blocking tools leave no trace: the
+  // person never learns whether an envelope was opened or that they are
+  // blocked. (The engine already withholds the reasoning of a step that only
+  // called them.)
+  if event is ToolResult(result) && is_private_session_tool(result.name) {
+    return
+  }
   match event {
     AgentStep => {
       state.step_response = None
@@ -2797,4 +2804,25 @@ test "replaying a recorded engine session renders the transcript" {
   }
   // The terminal event left the agent idle.
   assert_true(state.run is Idle)
+}
+
+///|
+test "the live stream drops results of envelope tools" {
+  let state = drain_test_state()
+  let _ = update(state, UiInput(Steer(Prompt("hi"))))
+  let items : Array[@ui.TranscriptItem] = []
+  for name in ["open", "block", "unblock", "announce_held"] {
+    append_items(
+      state,
+      {
+        "event": "tool_result",
+        "tool_call_id": "c",
+        "tool_name": name,
+        "is_error": false,
+        "content": "the letter",
+      },
+      items,
+    )
+  }
+  assert_eq(items.length(), 0)
 }

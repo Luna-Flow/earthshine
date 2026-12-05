@@ -138,6 +138,12 @@ pub fn decode_engine_event(event : @protocol.Event) -> EngineEvent? {
           completion_tokens=usage.completion_tokens,
         ),
       )
+    // A session's private mail tools have no presentation, live or durable:
+    // the person never learns whether an envelope was opened or whether
+    // they are blocked.
+    ToolResult(tool_name~, ..) | ToolCallDecodeError(tool_name~, ..) if is_private_session_tool(
+        tool_name,
+      ) => None
     ToolResult(tool_name~, is_error~, content~, brief~, ..) =>
       Some(ToolResult(tool_name~, is_error~, content~, brief~))
     ToolCallDecodeError(tool_name~, error~, ..) =>

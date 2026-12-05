@@ -51,7 +51,13 @@ test "parse round-trips every event kind" {
       #|    {
       #|      sequence: 1,
       #|      ts: 0,
-      #|      item: User({ content: Content([Text("list the files")]), submission_id: None }),
+      #|      item: User(
+      #|        {
+      #|          content: Content([Text("list the files")]),
+      #|          submission_id: None,
+      #|          delivery: None,
+      #|        },
+      #|      ),
       #|    },
       #|    {
       #|      sequence: 2,
@@ -112,7 +118,13 @@ test "parse tolerates a truncated final line" {
       #|    {
       #|      sequence: 1,
       #|      ts: 0,
-      #|      item: User({ content: Content([Text("hi")]), submission_id: None }),
+      #|      item: User(
+      #|        {
+      #|          content: Content([Text("hi")]),
+      #|          submission_id: None,
+      #|          delivery: None,
+      #|        },
+      #|      ),
       #|    },
       #|  ],
       #|  errors: [],
@@ -137,7 +149,13 @@ test "parse records a bad interior line without aborting" {
       #|  {
       #|    sequence: 1,
       #|    ts: 0,
-      #|    item: User({ content: Content([Text("hi")]), submission_id: None }),
+      #|    item: User(
+      #|      {
+      #|        content: Content([Text("hi")]),
+      #|        submission_id: None,
+      #|        delivery: None,
+      #|      },
+      #|    ),
       #|  },
       #|  { sequence: 2, ts: 0, item: Terminal(Finished("done")) },
       #|]

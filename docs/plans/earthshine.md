@@ -1,8 +1,12 @@
 # earthshine and the Luna-Flow agent infrastructure
 
-Date: 2026-12-05. Status: plan. Nothing described here is implemented; this
-repository is still the OpenSeek engine at upstream commit `8711c35`. This page
-says what earthshine is, what its sessions are told and why the plan exists.
+Date: 2026-12-05. Status: plan, first slice implemented. A part of the
+charter is in every session's system prompt (`prompt/default_prompt.mbt.md`),
+limited to what is true today: it leaves out memory, sleep, priorities and
+deletion, which are not built yet. What else is implemented is listed in
+[earthshine-openseek-changes.md](earthshine-openseek-changes.md#implemented).
+This page says what earthshine is, what its sessions are told and why the plan
+exists.
 The design is in [earthshine-architecture.md](earthshine-architecture.md), and
 prior art and the findings that changed the plan are in
 [earthshine-research.md](earthshine-research.md). The plan was settled in

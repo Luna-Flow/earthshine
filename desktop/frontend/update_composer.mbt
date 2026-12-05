@@ -374,6 +374,7 @@ fn update_cloud_composer_action(
     | @composer.FollowupSubmitted(identity~, ..)
     | @composer.QueuedInputEditRequested(identity~, ..)
     | @composer.QueuedInputSteerRequested(identity~, ..)
+    | @composer.QueuedInputSendNowRequested(identity~, ..)
     | @composer.QueuedInputDeleteRequested(identity~, ..)
     | @composer.SlashCommand(identity~, ..)
     | @composer.GoalEditStarted(identity~)
@@ -717,6 +718,36 @@ fn update_host_composer_action(
         model.replace_conversation(conv),
       )
     }
+    // "Send now" on a queued message: the host interrupts the running turn
+    // and starts this message as the next one. Like Stop, the turn reads as
+    // cancelling until it ends; the row stays until the new run's Started.
+    @composer.QueuedInputSendNowRequested(id~, ..) if is_active => {
+      guard conv.run is Open(run_id~, stage~) &&
+        !(stage is Cancelling) &&
+        conv.sending_now is None &&
+        !conv.saving_queue_edit() &&
+        // A message open in the editor is sent from there once saved.
+        !(conv.queue_edit is Some(edit) && edit.id() == id) &&
+        conv.queued_inputs.any(item => item.id == id) &&
+        !conv.pending_steers.any(input => input.submission_id == id) else {
+        return (@cmd.none, model)
+      }
+      (
+        queue_openseek(
+          locale=model.locale,
+          dispatch,
+          conv.device,
+          conv.session_id,
+          @protocol.QueueSendNow(id~),
+          run_id,
+        ),
+        model.replace_conversation({
+          ..conv,
+          run: Open(run_id~, stage=Cancelling),
+          sending_now: Some(id),
+        }),
+      )
+    }
     @composer.QueuedInputDeleteRequested(id~, ..) if is_active => {
       guard conv.run is Open(run_id~, stage~) &&
         !(stage is Cancelling) &&
@@ -919,7 +950,9 @@ fn send_active_conversation(
   }
   let followup_behavior = match followup {
     Some(@composer.SteerNow) => FollowupSteer
-    Some(@composer.QueueNext) => FollowupQueue
+    // "Send now" reuses the queue: the message is queued, and once the host
+    // holds it, it is sent now exactly like the queued row's button.
+    Some(@composer.QueueNext) | Some(@composer.SendNow) => FollowupQueue
     None => model.followup_behavior()
   }
   guard model.active_conversation() is Some(conv) else {
@@ -974,7 +1007,15 @@ fn send_active_conversation(
   }
   if conv.is_running() {
     return send_running_followup(
-      dispatch, model, conv, task, draft, draft_mentions, followup_behavior, scroll_cmd,
+      dispatch,
+      model,
+      conv,
+      task,
+      draft,
+      draft_mentions,
+      followup_behavior,
+      scroll_cmd,
+      send_now=followup is Some(@composer.SendNow),
     )
   }
   if !(conv.controls.compaction is NotCompacting) {
@@ -1025,6 +1066,7 @@ fn send_running_followup(
   draft_mentions : Array[Mention],
   followup_behavior : FollowupBehavior,
   scroll : @cmd.Cmd,
+  send_now~ : Bool = false,
 ) -> (@cmd.Cmd, Model) {
   guard conv.run is Open(run_id~, stage~) && !(stage is Cancelling) else {
     return (@cmd.none, model)
@@ -1091,6 +1133,14 @@ fn send_running_followup(
       images: [],
       mentions: [],
       composer_draft_present: false,
+      // Marked now, requested once the host accepts the queue addition.
+      sending_now: if send_now &&
+        followup_behavior is FollowupQueue &&
+        conv.sending_now is None {
+        Some(submission_id)
+      } else {
+        conv.sending_now
+      },
     }),
   )
 }

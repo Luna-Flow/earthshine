@@ -180,6 +180,22 @@ async fn run_serve(
         child_session?,
       ),
     )
+    // The session's own life and mail (see `luna_tool`): its counterpart's
+    // messages arrive as envelopes, and it can open them, block, leave and
+    // keep notes. Only a durable session has a life to keep.
+    let luna = match store {
+      Some(store) =>
+        Some(
+          @luna_tool.Luna::load(
+            store.luna_journal_path(initial_session.id()),
+            session=() => session,
+            clock=() => @env.now().reinterpret_as_int64(),
+          ),
+        )
+      None => None
+    }
+    // Submissions sent with "send now": they interrupt and are read directly.
+    let urgent : Set[String] = Set([])
     let records = @async.Mutex()
     let enabled_questions = writer is Some(_) &&
       @env.get_env_var("EARTHSHINE_SESSION_QUESTIONS") == Some("1")
@@ -200,12 +216,34 @@ async fn run_serve(
       }
       session
     }
+    // A counterpart's message is stored whole, and delivered to the model as
+    // `luna` decides: as an envelope, or directly when sent with "send now".
+    // Untagged input (the engine's own continuation prompts) stays direct.
+    fn deliver(
+      item : @agent_session.SessionItem,
+    ) -> @agent_session.SessionItem {
+      guard luna is Some(luna) &&
+        item is User(message) &&
+        message.delivery() is None &&
+        message.submission_id() is Some(id) else {
+        return item
+      }
+      User(
+        message.with_delivery(
+          luna.delivery(
+            message.content(),
+            sequence=session.last_sequence() + 1,
+            urgent=urgent.contains(id),
+          ),
+        ),
+      )
+    }
     async fn append_session_item(
       item : @agent_session.SessionItem,
     ) -> @agent_session.Session {
       records.acquire()
       defer records.release()
-      let next = append_locked(item)
+      let next = append_locked(deliver(item))
       if item is Terminal(_) {
         close_questions()
       }
@@ -246,6 +284,10 @@ async fn run_serve(
       api_url?,
       web_search_url?=@options.web_search_url,
     )
+    let extra_tools = match luna {
+      Some(luna) => [..extra_tools, ..luna.tools()]
+      None => extra_tools
+    }
     // What this engine holds of its MCP servers goes out unasked: once now,
     // with the servers still connecting, and again on every `McpChanged`.
     // Only the loop reports, so nothing is sent once it has stopped and the
@@ -548,6 +590,21 @@ async fn run_serve(
           @emit.emit(AgentAborted(reason="interrupted"))
           ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
         }
+        // Nobody can wake a session that left with its door closed, or one
+        // that blocks its counterpart: the message is stored as an envelope
+        // (held while blocking), and the turn ends without asking the model
+        // anything. Asking would send a history that ends on its own last
+        // answer, since a held envelope projects to nothing.
+        if luna is Some(luna) &&
+          (luna.view().presence() is Left(Closed) || luna.view().blocked()) {
+          let _ = append_session_item(
+            User(UserMessage(content, submission_id?)),
+          )
+          let _ = append_session_item(Terminal(Finished("")))
+          @emit.emit(AgentFinished(answer=""))
+          ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
+          return
+        }
         let _ = @agent.run_turn_in_scope(
           runtime~,
           scope~,
@@ -635,7 +692,14 @@ async fn run_serve(
     serve~: for ;; {
       let step = steps.get() catch { _ => break serve~ }
       match step {
-        Wire(Prompt(_, ..) | Steer(_) | Compact | Cancel | Goal(_))
+        Wire(
+          Prompt(_, ..)
+          | SendNow(_, ..)
+          | Steer(_)
+          | Compact
+          | Cancel
+          | Goal(_),
+        )
         | BackgroundNotice
         | Shutdown => cancel_prediction()
         _ => ()
@@ -675,6 +739,33 @@ async fn run_serve(
             None =>
               active_work = Some(ActiveTurn(start_turn(content, submission_id)))
           }
+        // "Send now": the person stops the work in progress to say this at
+        // once. The interrupted turn ends as a cancel does, and this message
+        // starts the next one ahead of anything already queued.
+        Wire(SendNow(content, submission_id~)) => {
+          let submission_id = submission_id.unwrap_or(
+            "send-now-\{session.last_sequence()}-\{@env.now()}",
+          )
+          urgent.insert(submission_id)
+          close_questions()
+          goal_command_serial += 1
+          goal_auto_pending = None
+          goal_auto_target = None
+          goal_turns_remaining = 0
+          match active_work {
+            Some(ActiveTurn(task)) | Some(ActiveCompact(task)) => {
+              pending.insert(
+                0,
+                PendingPrompt(content, submission_id=Some(submission_id)),
+              )
+              task.cancel()
+            }
+            None =>
+              active_work = Some(
+                ActiveTurn(start_turn(content, Some(submission_id))),
+              )
+          }
+        }
         Wire(Steer(content, submission_id~)) =>
           // A turn is running, or a prompt is queued ahead of this steer: the
           // lossless steering queue delivers it at that turn's next step

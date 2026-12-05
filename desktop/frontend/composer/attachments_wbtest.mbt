@@ -143,6 +143,7 @@ test "pending document attachments disable steering while Stop remains available
     presentation: {
       ..base.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,
@@ -510,6 +511,7 @@ test "running follow-ups submit staged attachments with mixed or attachment-only
         presentation: {
           ..base.presentation,
           primary_action: Running(
+            send_now_available=false,
             steer_available=true,
             can_stop=true,
             submit~,
@@ -603,6 +605,7 @@ test "running follow-up acknowledgement preserves newer draft text images and re
       presentation: {
         ..base.presentation,
         primary_action: Running(
+          send_now_available=false,
           steer_available=true,
           can_stop=true,
           submit~,
@@ -670,6 +673,7 @@ test "running follow-ups without staged attachments retain their existing input"
         presentation: {
           ..base.presentation,
           primary_action: Running(
+            send_now_available=false,
             steer_available=true,
             can_stop=true,
             submit~,
@@ -703,6 +707,7 @@ test "Local running attachment readiness remains unchanged" {
     presentation: {
       ..base.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,

@@ -119,7 +119,13 @@ async test "create and load a complete session" {
         #|      {
         #|        sequence: 1,
         #|        ts: 0,
-        #|        item: User({ content: Content([Text("hello")]), submission_id: None }),
+        #|        item: User(
+        #|          {
+        #|            content: Content([Text("hello")]),
+        #|            submission_id: None,
+        #|            delivery: None,
+        #|          },
+        #|        ),
         #|      },
         #|      { sequence: 2, ts: 0, item: Terminal(Finished("done")) },
         #|    ]>,

@@ -50,6 +50,8 @@ fn Model::composer_input(self : Model) -> @composer.Input {
   let primary_action : @composer.PrimaryAction = if conv.is_running() {
     @composer.Running(
       queue_available=true,
+      // The Desktop host interrupts the turn for one message at a time.
+      send_now_available=conv.sending_now is None,
       steer_available=root_ready &&
         !semantic_selection_pending &&
         conv.run is Open(stage~, ..) &&
@@ -210,11 +212,14 @@ fn Model::composer_input(self : Model) -> @composer.Input {
       (if item.images.is_empty() { "" } else { " [Image]" }),
       state: if queueing {
         @composer.Queueing
+      } else if conv.sending_now == Some(item.id) {
+        @composer.SendingNow
       } else {
         @composer.Queued(
           editing=conv.queue_edit is Some(edit) && edit.id() == item.id,
           interactive~,
           steer_available=true,
+          send_now_available=conv.sending_now is None,
         )
       },
     })
@@ -422,6 +427,7 @@ fn Model::codex_composer_input(self : Model) -> @composer.Input {
               steer_available=false,
               can_stop=false,
               queue_available=false,
+              send_now_available=false,
             )
         }
       },

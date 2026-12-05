@@ -186,6 +186,9 @@ test "form filter counts form only" {
   assert_eq(f.describe("no terminator"), "1 sentence")
   assert_eq(f.describe("Wait... what?"), "2 sentences")
   assert_eq(f.describe("a https://x.io b https://y.io"), "1 sentence, 2 links")
+  // CJK full stops end a sentence without a following space.
+  assert_eq(f.describe("你好。今天怎么样？很好！"), "3 sentences")
+  assert_eq(f.describe("还没结束"), "1 sentence")
 }
 
 ///|

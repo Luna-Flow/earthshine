@@ -55,6 +55,7 @@ pub async fn SessionStore::latest(Self) -> @agent_session.SessionId?
 pub async fn SessionStore::list(Self) -> Array[@agent_session.SessionId]
 pub async fn SessionStore::listings(Self) -> Array[SessionListing]
 pub async fn SessionStore::load(Self, @agent_session.SessionId) -> @agent_session.Session
+pub fn SessionStore::luna_journal_path(Self, @agent_session.SessionId) -> String raise
 pub async fn SessionStore::model(Self, @agent_session.SessionId) -> SessionModel?
 pub async fn SessionStore::prediction(Self, @agent_session.SessionId) -> @openseek_protocol.PredictionRecord?
 pub async fn SessionStore::read_base_prompt(Self, @agent_session.SessionId) -> String?

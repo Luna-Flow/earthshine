@@ -13,6 +13,8 @@ pub let default_explore_max_steps : Int32 = 300
 /// child finished without a valid submission or the input is malformed.
 /// `instructions` hands over what the launcher posted since the last call
 /// (see `@agent_kind.execute_kind`): a scout can be redirected mid-search.
+/// `extra_tools` are offered beside the scout's own, such as the mail tools
+/// that open the envelopes those messages arrive in.
 pub async fn run_child(
   input : Json,
   api_key~ : String,
@@ -27,6 +29,7 @@ pub async fn run_child(
   append_item? : async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
   scratch_dir? : String,
   instructions? : async () -> Array[@agent_runtime.SteerInput],
+  extra_tools~ : Array[@agent_tool.AgentToolDefinition] = [],
 ) -> ExploreReport? {
   guard input is { "query": String(query), .. } && !query.is_blank() else {
     return None
@@ -42,10 +45,13 @@ pub async fn run_child(
     system_prompt=explore_system_prompt(),
     task=explore_task(query, hints, scratch_dir),
     tools=captured => {
-      Tools([
-        @mbtx.definition(workspace_root~, read_only=true, scratch_dir?),
-        submit_answer_tool(captured),
-      ])
+      Tools(
+        [
+          @mbtx.definition(workspace_root~, read_only=true, scratch_dir?),
+          submit_answer_tool(captured),
+          ..extra_tools,
+        ],
+      )
     },
     max_steps~,
     api_key~,

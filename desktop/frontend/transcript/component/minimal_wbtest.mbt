@@ -618,3 +618,62 @@ test "minimal activity group keys anchor to non-activity boundaries" {
     ),
   )
 }
+
+///|
+test "minimal mode shows a session leaving as a notice, not a tool call" {
+  let input = minimal_test_input(
+    VisibleRow::history([
+      {
+        kind: User(content=Content([Text("Are you there?")])),
+        ts: None,
+        sequence: Some(1),
+      },
+      {
+        kind: Assistant(
+          reasoning=None,
+          prose=None,
+          calls=[
+            {
+              call_id: "note",
+              children: [],
+              name: "note",
+              arguments: Some("{\"text\":\"remember\"}"),
+              outcome: Pending(output=None),
+            },
+            {
+              call_id: "leave",
+              children: [],
+              name: "leave",
+              arguments: Some("{\"door\":\"closed\"}"),
+              outcome: Pending(output=None),
+            },
+          ],
+          replay=false,
+          finished=false,
+          end_sequence=None,
+        ),
+        ts: None,
+        sequence: Some(2),
+      },
+    ]),
+  )
+  let notes : Array[String] = []
+  let calls : Array[String] = []
+  for block in input.minimal_blocks().to_array() {
+    guard block.content is Minimal(Messages(parts)) else { continue }
+    for part in parts {
+      match part.content {
+        Note(text~, ..) => notes.push(text)
+        Activity(entries, ..) =>
+          for entry in entries {
+            if entry is Call(call) {
+              calls.push(call.tool_name)
+            }
+          }
+        _ => ()
+      }
+    }
+  }
+  assert_eq(notes, [ui(English, SessionLeftClosed)])
+  assert_eq(calls, ["note"])
+}

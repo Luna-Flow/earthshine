@@ -277,8 +277,8 @@ fn Entry::action_buttons(
         },
       ]
     }
-    Running(can_stop~, submit~, ..) => {
-      let submit = self.running_submit(submit)
+    Running(can_stop~, submit~, send_now_available~, ..) => {
+      let submit = self.running_submit(submit, send_now_available~)
       let actions : Array[ActionButton] = [
         {
           id: "stop",
@@ -305,6 +305,7 @@ fn Entry::action_buttons(
         let (label, glyph) = match submit {
           Steer => (SteerTask, @icons.icon_newline)
           Queue => (QueueNextTurn, @icons.icon_newline)
+          Interrupt => (SendNowHint, @icons.icon_send)
           SaveQueue => (SaveQueued, @icons.icon_save)
         }
         actions.push({
@@ -523,6 +524,7 @@ fn Entry::view(
       match choice {
         SteerNow => ui(locale, SteerPlaceholder)
         QueueNext => ui(locale, QueuePlaceholder)
+        SendNow => ui(locale, SendNowPlaceholder)
       }
     } else {
       input.presentation.placeholder
@@ -575,6 +577,7 @@ fn Entry::view(
 fn Entry::running_submit(
   self : Entry,
   default : RunningSubmit,
+  send_now_available~ : Bool,
 ) -> RunningSubmit {
   if default is SaveQueue {
     return SaveQueue
@@ -582,19 +585,22 @@ fn Entry::running_submit(
   match self.followup_choice {
     Some(SteerNow) => Steer
     Some(QueueNext) => Queue
-    None => default
+    // A choice the host can no longer honor falls back to the default.
+    Some(SendNow) if send_now_available => Interrupt
+    Some(SendNow) | None => default
   }
 }
 
 ///|
 fn Entry::submission_choice(self : Entry, input : Input) -> FollowupChoice? {
   guard input.presentation.primary_action
-    is Running(queue_available=true, submit~, ..) else {
+    is Running(queue_available=true, submit~, send_now_available~, ..) else {
     return None
   }
-  match self.running_submit(submit) {
+  match self.running_submit(submit, send_now_available~) {
     Steer => Some(SteerNow)
     Queue => Some(QueueNext)
+    Interrupt => Some(SendNow)
     SaveQueue => None
   }
 }
@@ -607,31 +613,31 @@ fn Entry::followup_menu(
   emit : @cmd.Emit[Msg],
 ) -> @html.Html? {
   guard input.goal.draft is None &&
-    input.presentation.primary_action is Running(steer_available~, ..) &&
+    input.presentation.primary_action
+    is Running(steer_available~, send_now_available~, ..) &&
     self.submission_choice(input) is Some(choice) else {
     return None
+  }
+  let options = [
+    @select_control.ViewOption(value="steer", label=ui(locale, SteerNowLabel)),
+    @select_control.ViewOption(value="queue", label=ui(locale, QueueNextLabel)),
+  ]
+  if send_now_available {
+    options.push(
+      @select_control.ViewOption(
+        value="send_now",
+        label=ui(locale, SendNowLabel),
+      ),
+    )
   }
   Some(
     @select_control.Control(
       id="composer-followup-select",
-      groups=[
-        {
-          label: ui(locale, ThisMessage),
-          options: [
-            @select_control.ViewOption(
-              value="steer",
-              label=ui(locale, SteerNowLabel),
-            ),
-            @select_control.ViewOption(
-              value="queue",
-              label=ui(locale, QueueNextLabel),
-            ),
-          ],
-        },
-      ],
+      groups=[{ label: ui(locale, ThisMessage), options, }],
       selected=match choice {
         SteerNow => "steer"
         QueueNext => "queue"
+        SendNow => "send_now"
       },
       disabled=!steer_available || self.image_reads > 0,
       open=self.followup_menu_open,

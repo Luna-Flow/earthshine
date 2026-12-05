@@ -1015,6 +1015,17 @@ pub async fn SessionStore::scratch_dir(
 }
 
 ///|
+/// Return the path of a session's life journal (see `luna_tool`): what the
+/// session did with its own life and mail. It lives in the session's own
+/// directory, so it moves with archives and is removed with the session.
+pub fn SessionStore::luna_journal_path(
+  self : SessionStore,
+  id : @agent_session.SessionId,
+) -> String raise {
+  "\{self.session_dir(id)}/luna.jsonl"
+}
+
+///|
 /// Return the prospective path of a session's instruction inbox without
 /// creating anything: the file a running child reads the instructions its
 /// launcher posts (see `agent_subrun/inbox`). It lives in the session's own

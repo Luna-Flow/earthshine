@@ -57,7 +57,13 @@ fn count_sentences(prose : String) -> Int32 {
   let mut n = 0
   let mut open = false
   for i, c in cs {
-    if c == '.' || c == '!' || c == '?' {
+    // CJK full stops end a sentence with no space after them.
+    if c == '。' || c == '！' || c == '？' {
+      if open {
+        n += 1
+        open = false
+      }
+    } else if c == '.' || c == '!' || c == '?' {
       let next_ends = i + 1 >= cs.length() ||
         cs[i + 1] == ' ' ||
         cs[i + 1] == '\n' ||

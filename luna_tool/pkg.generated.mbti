@@ -1,0 +1,75 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitlang/openseek/luna_tool"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitlang/openseek/agent_session",
+  "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek_protocol",
+}
+
+// Values
+pub async fn append_journal(String, LifeEvent) -> Unit
+
+pub fn describe(@openseek_protocol.Content) -> String
+
+pub async fn read_journal(String) -> Array[LifeEvent]
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror JournalUnreadable {
+  JournalUnreadable(path~ : String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Door {
+  Ajar
+  Closed
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum LifeEvent {
+  Left(at~ : Double, door~ : Door, words~ : String?)
+  CameBack(at~ : Double)
+  Blocked(at~ : Double)
+  Unblocked(at~ : Double)
+  Announced(at~ : Double, ids~ : Array[String])
+  Noted(at~ : Double, text~ : String)
+}
+
+pub struct Luna {
+  path : String
+  mut view : View
+  session : () -> @agent_session.Session
+  clock : () -> Int64
+}
+pub fn Luna::delivery(Self, @openseek_protocol.Content, sequence~ : Int32, urgent~ : Bool) -> @agent_session.Delivery
+pub async fn Luna::load(String, session~ : () -> @agent_session.Session, clock~ : () -> Int64) -> Self
+pub fn Luna::mail_tools(Self) -> Array[@agent_tool.AgentToolDefinition]
+pub fn Luna::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
+pub fn Luna::view(Self) -> View
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Presence {
+  Present
+  Left(Door)
+}
+
+#derive(@debug.Debug)
+pub struct View {
+  presence : Presence
+  blocked : Bool
+  announced : Array[String]
+  notes : Int32
+}
+pub fn View::announced(Self, String) -> Bool
+pub fn View::apply(Self, LifeEvent) -> Self
+pub fn View::blocked(Self) -> Bool
+pub fn View::new() -> Self
+pub fn View::presence(Self) -> Presence
+
+// Type aliases
+
+// Traits

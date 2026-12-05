@@ -133,6 +133,17 @@ const WebArchives = {
   },
 };
 
+// Powerline and Nerd Font icons live in the Private Use Area, which no system
+// monospace font covers; shell prompts drawn with them would show empty boxes
+// in the terminal. The release ships its files at the archive root.
+const TerminalSymbolsArchive = {
+  filename: "NerdFontsSymbolsOnly-3.4.0.tar.xz",
+  url: "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/NerdFontsSymbolsOnly.tar.xz",
+  sha: "7f8c090da3b0eaa7108646bf34cbbb6ed13d5358a72460522108b06c7ecd716a",
+  path: "nerd-fonts-symbols",
+  font: "SymbolsNerdFontMono-Regular.ttf",
+};
+
 const UiFontArchives = [
   ["google-sans", "5.3.2", "b48b54bd077e5e9cdebbd5898c0e038e825cee78f54d68a2ff1730a4c2c871cf"],
   ["noto-sans-sc", "5.3.1", "95a11c5bbacd9995d94fc8cf964ee687307aacf20957ca6a4a16077519388163"],
@@ -279,6 +290,15 @@ class Build {
       await this.commandRun("tar", ["-xf", cached, "-C", extracted, "--strip-components=1"]);
     }
 
+    {
+      const archive = TerminalSymbolsArchive;
+      const cached = join(vendor, "cache", archive.filename);
+      await this.download(archive.url, cached, archive.sha);
+      const extracted = join(work, archive.path);
+      await mkdir(extracted, { recursive: true });
+      await this.commandRun("tar", ["-xf", cached, "-C", extracted]);
+    }
+
     const esbuild = this.host.esbuild;
     const esbuildArchive = join(vendor, "cache", `esbuild-${esbuild.package}-${EsbuildVersion}.tgz`);
     await this.download(
@@ -313,6 +333,11 @@ class Build {
     for (const { name, path } of UiFontArchives) {
       await cp(join(work, path, "LICENSE"), join(fontLicenses, `${name}-OFL.txt`));
     }
+    await mkdir(join(output, "fonts", "terminal"), { recursive: true });
+    await cp(join(work, TerminalSymbolsArchive.path, TerminalSymbolsArchive.font),
+      join(output, "fonts", "terminal", TerminalSymbolsArchive.font));
+    await cp(join(work, TerminalSymbolsArchive.path, "LICENSE"),
+      join(fontLicenses, "symbols-nerd-font-MIT.txt"));
     const officeFonts = this.officeFontSource();
     for (const name of OfficeFontFiles) {
       await cp(join(officeFonts, name), join(output, "fonts", name));
@@ -341,6 +366,7 @@ class Build {
       "--format=iife", "--platform=browser", "--minify",
       `--outfile=${join(output, "xterm.js")}`]);
     await this.commandRun(esbuildBinary, [join(work, "xterm.css"), "--bundle", "--minify",
+      "--external:*.ttf",
       `--outfile=${join(output, "xterm.css")}`]);
 
     const mermaid = join(output, "mermaid");

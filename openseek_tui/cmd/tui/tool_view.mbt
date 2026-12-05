@@ -176,3 +176,11 @@ fn command_text_item(content : String) -> @ui.TranscriptItem? {
     ),
   )
 }
+
+///|
+/// Whether a tool call by this name must never be shown: a durable session's
+/// envelope and blocking tools (the engine's `luna_tool`). The person is
+/// promised no read receipts and is never told they are blocked.
+fn is_private_session_tool(name : String) -> Bool {
+  name is ("open" | "block" | "unblock" | "announce_held")
+}

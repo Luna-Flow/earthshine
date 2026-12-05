@@ -1,7 +1,9 @@
 # earthshine architecture
 
-Date: 2026-12-05. Status: design draft. Nothing described here is
-implemented. This page is the design of earthshine and of the infrastructure
+Date: 2026-12-05. Status: design draft. Only a first slice of the sessions
+and Lagrange layers is implemented, listed in
+[earthshine-openseek-changes.md](earthshine-openseek-changes.md#implemented).
+This page is the design of earthshine and of the infrastructure
 under it. [earthshine.md](earthshine.md) holds what earthshine is, the charter
 its sessions are told and why the plan exists. The evidence behind the memory
 design is in the research report

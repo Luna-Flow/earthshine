@@ -93,6 +93,8 @@ pub fn Conversation::control_primary_action(
       Some(input.task_id) == control.active_task_id && input.operation is Stop
     })
   @composer.Running(
+    send_now_available=false,
+    // Cloud tasks have no interrupting delivery.
     steer_available=!stopping && !pending,
     can_stop=!stopping,
     submit=if self.queue_edit is Some(_) {
@@ -177,6 +179,8 @@ pub fn Conversation::control_context(
         editing=self.queue_edit == Some(item.id),
         steer_available=control.status == Running &&
           control.active_task_id is Some(_),
+        // Cloud tasks have no interrupting delivery.
+        send_now_available=false,
         interactive=enabled &&
           !self.control_inputs.any(input => {
             input.task_id == self.task.unwrap_or("") &&
@@ -868,6 +872,8 @@ fn State::update_control(
       let operation = match choice {
         @composer.SteerNow => Steer(submission_id=id, content~)
         @composer.QueueNext => QueueAdd(id~, content~)
+        // Never offered here: a cloud composer has no send-now delivery.
+        @composer.SendNow => return Some((self, @cmd.none))
       }
       (operation, Some(draft), attachments)
     }

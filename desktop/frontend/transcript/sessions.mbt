@@ -355,8 +355,13 @@ pub fn apply_session_item(
       }
       // Tool calls stay in the exact order the model emitted them. Their
       // results arrive as later durable events and fill them in by id.
+      // A session's private mail tools are left out entirely; their results
+      // then find no pending call and change nothing.
       let calls : Array[ToolCall] = []
       for call in payload.tool_calls.unwrap_or([]) {
+        if is_private_session_tool(call.name) {
+          continue
+        }
         calls.push({
           call_id: call.id,
           children: [],
@@ -369,6 +374,12 @@ pub fn apply_session_item(
           outcome: Pending(output=None),
         })
       }
+      // A response that did nothing visible but use those tools keeps its
+      // reasoning, as a step with nothing else in it. Only the detailed view
+      // renders reasoning, so it is there for whoever is debugging the
+      // session and stays out of the minimal view. The engine still keeps it
+      // off the live wire (`reasoning_message`), which the TUI shows as is.
+      // TODO(luna): drop it here too once the envelope work has settled.
       if reasoning is Some(_) || prose is Some(_) || !calls.is_empty() {
         items.push({
           kind: Assistant(

@@ -46,9 +46,9 @@ fn append_item_message(
   match item {
     QuestionRequested(_) | QuestionResolved(_) => ()
     User(message) =>
-      messages.push(
-        ChatMessage(User, content=to_deepseek_parts(message.content())),
-      )
+      if user_model_parts(message) is Some(parts) {
+        messages.push(ChatMessage(User, content=parts))
+      }
     Runtime(notice) =>
       messages.push(ChatMessage(User, content=[Text(notice.content())]))
     Summary(summary) =>
@@ -189,4 +189,36 @@ pub fn Session::chat_messages(self : Session) -> Array[@deepseek.ChatMessage] {
   }
   flush_pending_tool_calls(pending_tool_calls, messages)
   messages
+}
+
+///|
+/// The text a model sees in place of a message delivered as an envelope.
+pub fn envelope_model_text(id~ : String, description~ : String) -> String {
+  (
+    $|[envelope \{id}] A message from your counterpart: \{description}
+    $|Its text is not in your context. You may open it with `open`, answer without opening it, or leave it.
+  )
+}
+
+///|
+/// The line a model sees above a message that stopped its turn.
+pub const InterruptNotice : String = "[your counterpart stopped what you were doing to say this now]"
+
+///|
+/// The model-facing parts of a user message: its content, an envelope in
+/// place of the content, or nothing for an envelope held while blocking.
+pub fn user_model_parts(message : UserMessage) -> Array[@deepseek.ContentPart]? {
+  match message.delivery() {
+    None => Some(to_deepseek_parts(message.content()))
+    Some(Envelope(held=true, ..)) => None
+    Some(Envelope(id~, description~, held=false)) =>
+      Some([Text(envelope_model_text(id~, description~))])
+    Some(Interrupt) =>
+      Some(
+        match to_deepseek_parts(message.content()) {
+          [Text(text)] => [Text("\{InterruptNotice}\n\{text}")]
+          parts => [Text("\{InterruptNotice}\n"), ..parts]
+        },
+      )
+  }
 }

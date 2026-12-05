@@ -59,6 +59,7 @@ test "a running draft keeps Stop beside Steer" {
     presentation: {
       ..base.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,
@@ -91,6 +92,7 @@ test "a run that cannot take a follow-up yet keeps the submit action in Send's p
   assert_eq(
     buttons(
       Running(
+        send_now_available=false,
         steer_available=false,
         can_stop=true,
         submit=Steer,
@@ -102,6 +104,7 @@ test "a run that cannot take a follow-up yet keeps the submit action in Send's p
   assert_eq(
     buttons(
       Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,
@@ -519,6 +522,7 @@ test "follow-up choice is per draft and resets after submission or turn completi
     presentation: {
       ..base.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,
@@ -578,6 +582,7 @@ test "queue default can be overridden but queue editing and steer-only hosts can
     presentation: {
       ..base.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Queue,
@@ -597,6 +602,7 @@ test "queue default can be overridden but queue editing and steer-only hosts can
     presentation: {
       ..input.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=SaveQueue,
@@ -615,6 +621,7 @@ test "queue default can be overridden but queue editing and steer-only hosts can
     presentation: {
       ..input.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,
@@ -640,6 +647,7 @@ test "setting a goal preserves the pending message follow-up choice" {
     presentation: {
       ..base.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,
@@ -677,6 +685,7 @@ test "a background successor turn resets the unsent follow-up override" {
     presentation: {
       ..base.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,
@@ -1144,6 +1153,7 @@ test "a shell command is accepted only where sending is" {
     submitted(
       with_action(
         Running(
+          send_now_available=false,
           steer_available=false,
           can_stop=true,
           submit=Steer,
@@ -1156,6 +1166,7 @@ test "a shell command is accepted only where sending is" {
     submitted(
       with_action(
         Running(
+          send_now_available=false,
           steer_available=true,
           can_stop=true,
           submit=Steer,
@@ -1365,5 +1376,57 @@ test "Earthshine privacy notice renders across locales and scopes its actions to
   assert_eq(
     MoonBit365PrivacyDismissed(identity=input.identity).identity(),
     input.identity,
+  )
+}
+
+///|
+test "send now is a follow-up choice only where the host supports it" {
+  let base = Input::fixture("follow-up")
+  let running = fn(send_now_available) -> Input {
+    {
+      ..base,
+      draft: { images: [], task: "stop and read this", mentions: [], },
+      presentation: {
+        ..base.presentation,
+        primary_action: Running(
+          send_now_available~,
+          steer_available=true,
+          can_stop=true,
+          submit=Steer,
+          queue_available=true,
+        ),
+      },
+    }
+  }
+  let unsupported = running(false)
+  let (ignored, _) = Model(unsupported).update(
+    unsupported,
+    FollowupSelected("send_now"),
+    Msg::test_emit(),
+    Action::test_emit(),
+  )
+  assert_eq(
+    ignored.active(unsupported).submission_choice(unsupported),
+    Some(SteerNow),
+  )
+  let input = running(true)
+  let (chosen, _) = Model(input).update(
+    input,
+    FollowupSelected("send_now"),
+    Msg::test_emit(),
+    Action::test_emit(),
+  )
+  assert_eq(chosen.active(input).submission_choice(input), Some(SendNow))
+  let actions = chosen
+    .active(input)
+    .action_buttons(Msg::test_emit(), Action::test_emit(), input)
+  assert_eq(
+    actions[1].title,
+    "Send now: stop the running task and deliver this message",
+  )
+  // Once the host can no longer take one, the choice falls back.
+  assert_eq(
+    chosen.active(unsupported).submission_choice(unsupported),
+    Some(SteerNow),
   )
 }

@@ -21,6 +21,10 @@ pub(all) enum Command {
   /// later be reconciled by exact id rather than by matching text. Controllers
   /// that do not reconcile deliveries (the TUI) send none.
   Prompt(content~ : Content, submission_id~ : String?)
+  /// "Send now": stop the work in progress and deliver this message at once,
+  /// as an interruption the model reads directly instead of an envelope. With
+  /// nothing running it starts a turn like `Prompt`.
+  SendNow(content~ : Content, submission_id~ : String?)
   /// User text for the turn in progress, folded in at its next step boundary.
   /// The tag follows steering through the runtime queue, durable User item,
   /// and applied/dropped receipt. Untagged controllers send none.
@@ -63,6 +67,12 @@ pub fn Command::to_json(self : Command) -> Json {
         { "command": "steer", "content": content, "submission_id": id }
       } else {
         { "command": "steer", "content": content }
+      }
+    SendNow(content~, submission_id~) =>
+      if submission_id is Some(id) {
+        { "command": "send_now", "content": content, "submission_id": id }
+      } else {
+        { "command": "send_now", "content": content }
       }
     JobsSnapshot(request_id~) =>
       { "command": "jobs_snapshot", "request_id": request_id }
@@ -145,6 +155,19 @@ pub fn Command::parse(line : Json) -> Result[Command, String] {
         _ => None
       }
       Ok(Prompt(content~, submission_id~))
+    }
+    { "command": "send_now", .. } => {
+      let content = match parse_command_content(line) {
+        Ok(content) => content
+        Err(error) => return Err(error)
+      }
+      let submission_id = match line {
+        { "submission_id": String(id), .. } => Some(id)
+        { "submission_id": _, .. } =>
+          return Err("expected a string \"submission_id\" field")
+        _ => None
+      }
+      Ok(SendNow(content~, submission_id~))
     }
     { "command": "steer", .. } => parse_steer(line)
     { "command": "jobs_snapshot", "request_id": String(request_id), .. } if !request_id.is_empty() =>

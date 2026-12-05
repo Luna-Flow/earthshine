@@ -26,6 +26,8 @@ priv struct TerminalStyle {
   background : String
   foreground : String
   selection : String
+  /// xterm theme key and resolved colour for each ANSI colour.
+  ansi : Array[(String, String)]
 }
 
 ///|
@@ -70,6 +72,27 @@ fn xterm_module() -> @js.Value? {
 }
 
 ///|
+/// xterm's ANSI theme keys and the palette tokens behind them.
+let ansi_color_names : Array[(String, String)] = [
+  ("black", "--terminal-ansi-black"),
+  ("red", "--terminal-ansi-red"),
+  ("green", "--terminal-ansi-green"),
+  ("yellow", "--terminal-ansi-yellow"),
+  ("blue", "--terminal-ansi-blue"),
+  ("magenta", "--terminal-ansi-magenta"),
+  ("cyan", "--terminal-ansi-cyan"),
+  ("white", "--terminal-ansi-white"),
+  ("brightBlack", "--terminal-ansi-bright-black"),
+  ("brightRed", "--terminal-ansi-bright-red"),
+  ("brightGreen", "--terminal-ansi-bright-green"),
+  ("brightYellow", "--terminal-ansi-bright-yellow"),
+  ("brightBlue", "--terminal-ansi-bright-blue"),
+  ("brightMagenta", "--terminal-ansi-bright-magenta"),
+  ("brightCyan", "--terminal-ansi-bright-cyan"),
+  ("brightWhite", "--terminal-ansi-bright-white"),
+]
+
+///|
 /// The emulator cannot consume CSS variables directly, so resolve the live
 /// typography and palette through Rabbita's DOM package before crossing the
 /// xterm object boundary.
@@ -86,7 +109,7 @@ fn terminal_style() -> @js.Value {
         None => 13.0
       }
       let font_family = style
-        .get_property_value("--font-family-mono")
+        .get_property_value("--font-family-terminal")
         .trim()
         .to_owned()
       let background = style
@@ -101,7 +124,12 @@ fn terminal_style() -> @js.Value {
         .get_property_value("--color-text-selection")
         .trim()
         .to_owned()
-      { font_family, font_size, background, foreground, selection, }
+      let ansi = ansi_color_names.map(names => {
+        let (key, token) = names
+        (key, style.get_property_value(token).trim().to_owned())
+      })
+      let ansi = ansi.filter(entry => !entry.1.is_empty())
+      { font_family, font_size, background, foreground, selection, ansi, }
     }
     None =>
       {
@@ -110,6 +138,7 @@ fn terminal_style() -> @js.Value {
         background: "#ffffff",
         foreground: "#16171a",
         selection: "#eef2fe",
+        ansi: [],
       }
   }
   let theme = @js.Object::new()
@@ -121,6 +150,9 @@ fn terminal_style() -> @js.Value {
   // so normal text, the editor, and the terminal stay visually consistent.
   theme["selectionBackground"] = resolved.selection
   theme["selectionInactiveBackground"] = resolved.selection
+  for entry in resolved.ansi {
+    theme[entry.0] = entry.1
+  }
   let result = @js.Object::new()
   result["fontFamily"] = resolved.font_family
   result["fontSize"] = resolved.font_size
@@ -220,9 +252,11 @@ fn mount_tab(
         options["fontFamily"] = (style.get_with_string("fontFamily") : @js.Value)
         options["scrollback"] = 10000
         options["theme"] = (style.get_with_string("theme") : @js.Value)
-        // xterm halves this target for dim cells, so 9 keeps their target at
-        // 4.5 while adjusting ANSI and command-supplied colors in both themes.
-        options["minimumContrastRatio"] = 9.0
+        // The ANSI colours come from the palette, which already reads at
+        // 4.5:1 in both themes; this floor only corrects colours a command
+        // sets itself. A higher floor pushes every colour toward black or
+        // white and the terminal stops matching the rest of the app.
+        options["minimumContrastRatio"] = 4.5
         let ctor : @js.Value = module_.get_with_string("Terminal")
         let term : @js.Value = ctor.new([options.to_value()])
         let fit_ctor : @js.Value = module_.get_with_string("FitAddon")

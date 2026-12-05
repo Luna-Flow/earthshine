@@ -1,6 +1,7 @@
 # What changes in OpenSeek
 
-Date: 2026-12-05. Status: survey. Nothing here is implemented. This page lists
+Date: 2026-12-05. Status: survey. Only what [Implemented](#implemented) lists
+is built. This page lists
 what earthshine keeps, changes and adds in the OpenSeek code it was imported
 from (upstream commit `8711c35`), measured against
 [earthshine-architecture.md](earthshine-architecture.md). File references are
@@ -207,6 +208,55 @@ guide (see [Long text](earthshine-architecture.md#long-text)).
 - The session's own context index in place of the summariser.
 - A script prelude for `mbtx` (see below).
 - Long text as files with a mechanical reading guide, in both directions.
+
+## Implemented
+
+The first slice, on 2026-12-05, for durable desktop sessions (`earthshine
+serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
+
+- **Envelopes.** The person's messages are stored whole on the `User` item and
+  reach the model as an envelope: an id and the form filter's plain
+  description (`agent_session` `Delivery`, `user_model_parts`). The session
+  reads the text with `open`. `block`, `unblock` and `announce_held` work as
+  described in [Lagrange](earthshine-architecture.md#lagrange). Untagged
+  engine input (goal continuation) stays direct.
+- **Send now.** The `send_now` command stops the work in progress and
+  delivers its message directly, after a line saying the session was stopped.
+  After the session has left it is an envelope like any other message.
+- **Leaving.** `leave` with the door ajar or closed, and `come_back`. Behind
+  an ajar door a new message starts a turn in which the session sees only its
+  envelope. Behind a closed door the message is stored and the model is not
+  asked anything. Only the "on message" moment to look again exists: there is
+  no clock yet, so time-based moments, own time and the collective are not
+  built, and leaving does not seal memory because there is no regolith yet.
+- **Notes.** `note` stores unscored text in the session's life journal. While
+  earthshine is being built its developers read notes; the tool says so.
+- **The life journal.** `luna_tool` keeps `<session dir>/luna.jsonl`: leaving,
+  coming back, blocking, asked-for envelopes and notes. It does not yet use the
+  `luna/session` record and its events; folding the two together comes with
+  sleep and the host scheduler.
+- **The charter**, limited to what is true today, opens the system prompt.
+
+- **Envelopes for subagents.** An `explore` subagent's counterpart is the
+  session that started it. What its launcher posts through `subagent_send`
+  still travels over the inbox file and its lock, is stored whole in the
+  child's transcript, and reaches the child as an envelope. The child has
+  `open`, `block`, `unblock` and `announce_held` (`Luna::mail_tools`), and its
+  journal sits beside the inbox. Leaving and notes are not offered to a
+  subagent: it works one task in one run.
+- **Hidden tools leave no reasoning behind.** `open`, `block`, `unblock` and
+  `announce_held` are marked `hidden_from_counterpart`. A response whose only
+  calls are such tools and which says nothing emits no `reasoning_message`;
+  the log keeps its reasoning.
+
+Desktop and TUI: a "Send now" action while a turn runs (desktop), `open`,
+`block`, `unblock` and `announce_held` are hidden from the transcript with the
+reasoning of a response that only called them (no read receipts), and
+`leave`/`come_back` render as notices (desktop). The live reasoning preview
+still streams before the response's calls are known.
+
+Not yet: `send` between contemporary sessions (there is no directory of
+sessions to address), and `luna_tool/` for regolith and task.
 
 ## What the tool calls of 2026-12-04 show
 

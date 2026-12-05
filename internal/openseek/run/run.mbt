@@ -363,10 +363,11 @@ async fn run_preset(
   workspace_root~ : String,
 ) -> KindOutcome {
   let (model, thinking, api_url) = @setup.session_agent_settings(matches, None)
-  let (session_id, append_item, instructions) : (
+  let (session_id, append_item, instructions, extra_tools) : (
     String,
     async (@agent_session.Session, @agent_session.SessionItem) -> @agent_session.Session,
     (async () -> Array[@agent_runtime.SteerInput])?,
+    Array[@agent_tool.AgentToolDefinition],
   ) = match @setup.resolved_session_id(matches) {
     None => {
       if claim_token(matches) is Some(_) {
@@ -381,6 +382,7 @@ async fn run_preset(
         ephemeral_id.value(),
         (session, item) => turn.record(session.append(item)),
         None,
+        [],
       )
     }
     Some(id) => {
@@ -408,6 +410,26 @@ async fn run_preset(
       } else {
         None
       }
+      // The launcher is this run's counterpart. Its messages are kept whole
+      // in the transcript and reach the model as envelopes it may open,
+      // decline to open, or block (`luna_tool`); the journal sits beside the
+      // transcript like the inbox.
+      let current : Ref[@agent_session.Session?] = { val: None, }
+      let luna = match inbox {
+        Some(_) =>
+          Some(
+            @luna_tool.Luna::load(
+              store.luna_journal_path(id),
+              session=() => current.val.unwrap_or(Session(id, system_prompt="")),
+              clock=() => @env.now().reinterpret_as_int64(),
+            ),
+          )
+        None => None
+      }
+      // Receipts of the launcher's messages handed to the turn, with the
+      // text the sender wrote: the envelope describes that text, not the
+      // framing around it.
+      let posted : Map[String, String] = Map([])
       // Named only once something is recorded: a preset refused for want of
       // a key, or the modelless `echo`, leaves no transcript to point at.
       (
@@ -416,7 +438,23 @@ async fn run_preset(
           if turn.session is None && inbox is Some(path) {
             @inbox.open(path)
           }
+          let item = match (luna, item) {
+            (Some(luna), User(message)) if message.delivery() is None &&
+              message.submission_id() is Some(receipt) &&
+              posted.get(receipt) is Some(text) =>
+              @agent_session.User(
+                message.with_delivery(
+                  luna.delivery(
+                    Content([Text(text)]),
+                    sequence=session.last_sequence() + 1,
+                    urgent=false,
+                  ),
+                ),
+              )
+            _ => item
+          }
           let next = writer.append(session, item)
+          current.val = Some(next)
           if turn.session is None {
             // Recorded: a claimed session is an ordinary one from here on.
             if claim_token(matches) is Some(_) {
@@ -439,8 +477,18 @@ async fn run_preset(
         inbox.map(path => {
           let reader = @inbox.Reader(path)
           let launcher = launcher_of(id.value())
-          () => launcher_instructions(reader.take(), launcher)
+          () => {
+            let messages = reader.take()
+            for message in messages {
+              posted.set(message.receipt(), message.text)
+            }
+            launcher_instructions(messages, launcher)
+          }
         }),
+        match luna {
+          Some(luna) => luna.mail_tools()
+          None => []
+        },
       )
     }
   }
@@ -454,6 +502,7 @@ async fn run_preset(
     session_id,
     append_item,
     instructions,
+    extra_tools,
   })
 }
 

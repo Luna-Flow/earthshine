@@ -133,6 +133,10 @@ pub(all) enum QueueAction {
   QueueEdit(id~ : String, text~ : String, images~ : Array[String])
   QueueWithdraw(id~ : String)
   QueueSteer(id~ : String)
+  // "Send now": interrupt the running turn and deliver this queued message
+  // at once. The interrupted turn finishes as aborted; the message starts
+  // the next run, ahead of the rest of the queue.
+  QueueSendNow(id~ : String)
 }
 
 ///|

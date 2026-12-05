@@ -1118,6 +1118,8 @@ fn Model::update(
       let choice = match value {
         "steer" => SteerNow
         "queue" => QueueNext
+        "send_now" if input.presentation.primary_action
+          is Running(send_now_available=true, ..) => SendNow
         _ => return (self, @cmd.none)
       }
       (

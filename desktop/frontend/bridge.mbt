@@ -1280,6 +1280,15 @@ fn queue_openseek(
                     message="Queue action failed: \{@interop.bridge_error_text(error)}",
                   ),
                 )
+              QueueSendNow(id~) =>
+                dispatch(
+                  QueueSendNowRejected(
+                    session~,
+                    submission_id=id,
+                    run_id~,
+                    message="Queue action failed: \{@interop.bridge_error_text(error)}",
+                  ),
+                )
               QueueEdit(id~, ..) =>
                 dispatch(
                   QueueEditRejected(
@@ -1318,6 +1327,26 @@ fn queue_openseek(
                       "キュー内のメッセージは利用できなくなりました。"
                     English => "The queued message is no longer available."
                     Spanish => "El mensaje en cola ya no está disponible."
+                  },
+                ),
+              )
+            QueueSendNow(id~) =>
+              dispatch(
+                QueueSendNowRejected(
+                  session~,
+                  submission_id=id,
+                  run_id~,
+                  message=match locale {
+                    SimplifiedChinese =>
+                      "无法立即发送：任务已结束或消息已不可用。"
+                    TraditionalChinese =>
+                      "無法立即傳送：任務已結束或訊息已不可用。"
+                    Japanese =>
+                      "今すぐ送信できません：タスクが終了したか、メッセージが利用できません。"
+                    English =>
+                      "Could not send now: the task ended or the message is no longer available."
+                    Spanish =>
+                      "No se pudo enviar ahora: la tarea terminó o el mensaje ya no está disponible."
                   },
                 ),
               )

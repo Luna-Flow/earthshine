@@ -166,6 +166,7 @@ test "composer follow-up overrides route the message without changing the defaul
     (choice, default) in [
       (@composer.QueueNext, FollowupSteer),
       (@composer.SteerNow, FollowupQueue),
+      (@composer.SendNow, FollowupSteer),
     ] {
     let model = running_model().with_host_endpoint(followup_behavior=default)
     let identity = model.composer_input().identity
@@ -192,6 +193,12 @@ test "composer follow-up overrides route the message without changing the defaul
       @composer.SteerNow => {
         assert_true(conv.pending_steers[0].behavior is FollowupSteer)
         assert_true(conv.queued_inputs.is_empty())
+      }
+      // "Send now" is queued first and marked to interrupt once accepted.
+      @composer.SendNow => {
+        assert_true(conv.pending_steers[0].behavior is FollowupQueue)
+        assert_eq(conv.queued_inputs.length(), 1)
+        assert_eq(conv.sending_now, Some(conv.queued_inputs[0].id))
       }
     }
   }

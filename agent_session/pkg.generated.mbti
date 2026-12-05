@@ -26,9 +26,13 @@ pub const GoalReminderPrefix : String = "[goal reminder]"
 
 pub const GoalUnblockedNotice : String = "[goal unblocked]"
 
+pub const InterruptNotice : String = "[your counterpart stopped what you were doing to say this now]"
+
 pub const MaxStepsExhaustedMessage : String = "max steps exhausted"
 
 pub const PlanReminderPrefix : String = "[plan reminder]"
+
+pub fn envelope_model_text(id~ : String, description~ : String) -> String
 
 pub fn goal_baseline_notice(sha~ : String, dirty~ : Bool) -> String
 
@@ -37,6 +41,8 @@ pub fn goal_marker(String) -> GoalMarker?
 pub fn parse_goal_baseline(String) -> GoalBaseline?
 
 pub fn to_deepseek_parts(@openseek_protocol.Content) -> Array[@deepseek.ContentPart]
+
+pub fn user_model_parts(UserMessage) -> Array[@deepseek.ContentPart]?
 
 // Errors
 
@@ -50,6 +56,12 @@ pub fn AssistantMessage::reasoning_content(Self) -> String?
 pub fn AssistantMessage::tool_calls(Self) -> Array[@deepseek.ToolCall]
 pub fn AssistantMessage::usage(Self) -> TokenUsage?
 pub fn AssistantMessage::with_usage(Self, @deepseek.Usage) -> Self
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) enum Delivery {
+  Envelope(id~ : String, description~ : String, held~ : Bool)
+  Interrupt
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct GoalBaseline {
@@ -82,6 +94,7 @@ pub fn Session::current_goal_baseline(Self) -> GoalBaseline?
 pub fn Session::events(Self) -> @vector.Vector[SessionEvent]
 pub fn Session::fork(Self, SessionId, system_prompt~ : String, through? : Int32) -> Self raise
 pub fn Session::id(Self) -> SessionId
+pub fn Session::last_item(Self) -> SessionItem?
 pub fn Session::last_sequence(Self) -> Int32
 pub fn Session::last_terminal(Self) -> TurnTerminal?
 pub fn Session::questions(Self, Int32?) -> SessionQuestions
@@ -169,9 +182,11 @@ pub impl @json.FromJson for TurnTerminal
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 type UserMessage
-pub fn UserMessage::UserMessage(@openseek_protocol.Content, submission_id? : String) -> Self
+pub fn UserMessage::UserMessage(@openseek_protocol.Content, submission_id? : String, delivery? : Delivery) -> Self
 pub fn UserMessage::content(Self) -> @openseek_protocol.Content
+pub fn UserMessage::delivery(Self) -> Delivery?
 pub fn UserMessage::submission_id(Self) -> String?
+pub fn UserMessage::with_delivery(Self, Delivery) -> Self
 
 // Type aliases
 pub using @openseek_protocol {type Content}
