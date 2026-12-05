@@ -85,6 +85,9 @@ pub fn subagents(
         // an unrelated one in the environment does not win over it.
         env=child_model_env(model, api_key~),
         result_dir~,
+        queue_check=unadmitted => {
+          queue_reason(@client.endpoint_url(model, api_url?), unadmitted~)
+        },
       )
     },
     kinds: subagent_kinds(),
@@ -131,4 +134,22 @@ fn child_model_env(
     env[model.api_key_env()] = key
   }
   env
+}
+
+///|
+/// Why a child started now on the endpoint `url` would be queued, or `None`
+/// when there is room for it: the places held, the sessions queued, and the
+/// launcher's own `unadmitted` children that may not have asked yet, against
+/// the endpoint's current room. A prediction for the start result; the
+/// child's own report replaces it.
+async fn queue_reason(url : String, unadmitted~ : Int32) -> String? {
+  guard @luna_slots.SlotSettings::from_env() is Some(settings) else {
+    return None
+  }
+  let status = @luna_slots.Endpoint::open(settings, url).status()
+  let ahead = status.places_waiting.max(unadmitted)
+  guard status.places_in_use + ahead >= status.place_room else { return None }
+  Some(
+    "\{status.places_in_use} sessions already run on the model endpoint, whose current room is \{status.place_room}, and \{ahead} are queued before this one",
+  )
 }

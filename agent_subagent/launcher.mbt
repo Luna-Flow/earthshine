@@ -18,6 +18,10 @@ const ScriptQuota : Int32 = 128
 const CollectAllowanceMs : Int64 = 300_000
 
 ///|
+/// How often the launcher reads a starting child's admission file.
+const AdmissionPollMs : Int32 = 250
+
+///|
 /// What the launcher knows of one owner: the model ("model") or a script's
 /// program.
 priv struct Owner {
@@ -76,6 +80,12 @@ struct Launcher {
   // Workers admitted whose session is not claimed yet, so not in `working`:
   // counted against the cap from admission, which does not suspend.
   mut admitting : Int32
+  // Why a child started now would wait for room on its model endpoint, or
+  // `None` when it would start at once; told how many of this launcher's
+  // children have not been admitted yet.
+  queue_check : (async (Int32) -> String?)?
+  // Live children whose admission to the model endpoint is not settled yet.
+  mut unadmitted : Int32
 }
 
 ///|
@@ -97,6 +107,7 @@ pub fn Launcher::Launcher(
   max_live~ : Int32 = MaxLive,
   max_workers~ : Int32 = MaxLive,
   delivery_timeout_ms~ : Int32 = DeliveryTimeoutMs,
+  queue_check? : async (Int32) -> String?,
 ) -> Launcher {
   let group = scope.group()
   {
@@ -119,14 +130,18 @@ pub fn Launcher::Launcher(
     directories: Map([]),
     known: Map([]),
     admitting: 0,
+    queue_check,
+    unadmitted: 0,
   }
 }
 
 ///|
 /// What `Launcher::start` did.
 pub(all) enum StartResult {
-  /// The child is running as job `job_id`, recording to `session`.
-  Started(job_id~ : String, session~ : String)
+  /// The child is running as job `job_id`, recording to `session`. With
+  /// `queued`, it waits for room on its model endpoint before its session
+  /// starts, for that reason.
+  Started(job_id~ : String, session~ : String, queued~ : String?)
   /// As many subagents as the session may have are live; nothing was
   /// started and nothing was spent. Retry after one ends.
   Busy
@@ -151,6 +166,8 @@ priv struct Child {
   // The request could not be delivered, and that came first.
   mut delivery_failed : Bool
   mut workspace : @protocol.SubagentWorkspace
+  // While it waits for room on its model endpoint, why.
+  mut queued : @protocol.SubagentQueued?
 }
 
 ///|
@@ -166,6 +183,7 @@ fn Child::info(self : Child) -> @protocol.SubagentInfo {
     report: self.report,
     partial: self.partial,
     workspace: self.workspace,
+    queued: self.queued,
   }
 }
 
@@ -343,6 +361,12 @@ pub async fn Launcher::start(
     self.directories.remove(session)
   }
   let result_file = "\{self.result_dir}/\{session}.result.json"
+  // Whether it will wait for room on its model endpoint, as far as can be
+  // told before it asks: its own report replaces this once it has asked.
+  let queued = match self.queue_check {
+    Some(check) => check(self.unadmitted) catch { _ => None }
+    None => None
+  }
   let child : Child = {
     kind,
     label,
@@ -355,6 +379,7 @@ pub async fn Launcher::start(
     partial: None,
     delivery_failed: false,
     workspace,
+    queued: None,
   }
   let (child_stdin, writer) = try {
     @fs.mkdir(self.result_dir, recursive=true, allow_existing=true)
@@ -386,6 +411,16 @@ pub async fn Launcher::start(
     "--claim",
     claimed.token,
   ]
+  // Counted as not admitted until it reports it was, or ends.
+  self.unadmitted += 1
+  let unsettled = Ref(true)
+  let admission_settled = () => {
+    if unsettled.val {
+      unsettled.val = false
+      self.unadmitted -= 1
+    }
+  }
+  errdefer (if !registered.val { admission_settled() })
   let job_id = self.runtime.start(
     program=self.program,
     args~,
@@ -412,6 +447,7 @@ pub async fn Launcher::start(
     },
     on_published=() => {
       release()
+      admission_settled()
       owner.live.remove(child.session)
       owner.last_end_ms = Some(@env.now().reinterpret_as_int64())
     },
@@ -423,6 +459,7 @@ pub async fn Launcher::start(
       close_writer()
       abandon()
       release()
+      admission_settled()
       return Unavailable("could not start child \{session}: \{error}")
     }
   }
@@ -457,7 +494,72 @@ pub async fn Launcher::start(
         }
     }
   })
-  Started(job_id~, session~)
+  if queued is Some(reason) {
+    child.queued = Some({ reason, ahead: 0, })
+  }
+  // Follow what the child reports of its admission until it is admitted.
+  (self.spawn)(() => {
+    self.watch_admission(job_id, child, "\{result_file}.admission", () => {
+      admission_settled()
+    })
+  })
+  Started(job_id~, session~, queued~)
+}
+
+///|
+/// The admission file a child that waits for room on its model endpoint
+/// writes beside its result file, read: `Some(Some(queue))` while it waits,
+/// `Some(None)` once it is admitted, `None` before it has said anything.
+async fn read_admission(path : String) -> @protocol.SubagentQueued?? {
+  let text = @fs.read_text(path) catch { _ => return None }
+  let json = @json.parse(text) catch { _ => return None }
+  match json {
+    { "state": "admitted", .. } => Some(None)
+    {
+      "state": "queued",
+      "reason": String(reason),
+      "ahead": Number(ahead, ..),
+      ..
+    } => Some(Some({ reason, ahead: ahead.to_int(), }))
+    _ => None
+  }
+}
+
+///|
+/// Keep `child.queued` to what the child reports of its admission, and
+/// publish each change on its job record, until it is admitted or its job
+/// ends. `admitted` runs once it is.
+async fn Launcher::watch_admission(
+  self : Launcher,
+  job_id : String,
+  child : Child,
+  path : String,
+  admitted : () -> Unit,
+) -> Unit {
+  while child.outcome is None &&
+        !self.runtime.is_published(job_id) &&
+        self.runtime.snapshot(job_id) is Some({ status: Running, .. }) {
+    match read_admission(path) {
+      Some(None) => {
+        admitted()
+        if child.queued is Some(_) {
+          child.queued = None
+          self.runtime.metadata_changed(job_id) catch {
+            _ => ()
+          }
+        }
+        return
+      }
+      Some(Some(queue)) if child.queued != Some(queue) => {
+        child.queued = Some(queue)
+        self.runtime.metadata_changed(job_id) catch {
+          _ => ()
+        }
+      }
+      _ => ()
+    }
+    @async.sleep(AdmissionPollMs)
+  }
 }
 
 ///|
@@ -575,6 +677,10 @@ async fn Launcher::settle(
   @async.protect_from_cancel(() => @fs.remove(result_file)) catch {
     _ => ()
   }
+  @async.protect_from_cancel(() => @fs.remove("\{result_file}.admission")) catch {
+    _ => ()
+  }
+  child.queued = None
 }
 
 ///|

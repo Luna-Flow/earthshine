@@ -21,6 +21,7 @@ fn subagent_info(
     kind: "explore",
     label: "scout",
     session: "p-sr-1",
+    queued: None,
     launch: Direct,
     max_steps: None,
     outcome,

@@ -27,7 +27,7 @@ pub struct Endpoint {
   settings : SlotSettings
 }
 pub async fn Endpoint::acquire(Self, String, priority? : @vocab.Priority, on_wait? : (Waited) -> Unit) -> Held
-pub async fn Endpoint::admit(Self, String, priority? : @vocab.Priority, on_queued? : (Waited) -> Unit) -> Place
+pub async fn Endpoint::admit(Self, String, priority? : @vocab.Priority, on_queued? : async (Waited) -> Unit) -> Place
 pub async fn Endpoint::open(SlotSettings, String) -> Self
 pub async fn Endpoint::status(Self) -> EndpointStatus
 

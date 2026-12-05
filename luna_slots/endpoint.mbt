@@ -102,12 +102,16 @@ async fn[T] Endpoint::locked(self : Endpoint, body : async () -> T) -> T {
 }
 
 ///|
-/// Append `event` to the ledger. Called under the state lock only.
+/// Append `event` to the ledger. Called under the state lock only. A slot or
+/// place taken records `held`, how many are held with it, and `room`, how
+/// many the limit allowed when it was taken.
 async fn Endpoint::record(
   self : Endpoint,
   event : @resource.SlotEvent,
   holder : String,
   index : Int32,
+  held? : Int32,
+  room? : Int32,
 ) -> Unit {
   let name = match event {
     Acquired => "acquired"
@@ -122,6 +126,10 @@ async fn Endpoint::record(
     "holder": Json(holder),
     "index": Json(index),
     "ms": Json::number(@env.now().reinterpret_as_int64().to_double()),
+  }
+  if (line, held, room) is (Object(fields), Some(held), Some(room)) {
+    fields["held"] = Json(held)
+    fields["room"] = Json(room)
   }
   @fs.write_text(
     self.dir + "/ledger.jsonl",
@@ -209,11 +217,14 @@ async fn Endpoint::count(self : Endpoint, kind : Kind) -> Int32 {
 
 ///|
 /// Take a free one of `kind` for `holder`, keeping its file open and
-/// locked. `None` when every one is held.
+/// locked; with it `held` are held, of the `room` the limit allows. `None`
+/// when every one is held.
 async fn Endpoint::take(
   self : Endpoint,
   kind : Kind,
   holder : String,
+  held~ : Int32,
+  room~ : Int32,
 ) -> (Int32, @fs.File)? {
   for index in 0..<self.capacity(kind) {
     let path = "\{self.dir}/\{kind.prefix()}-\{index}"
@@ -247,6 +258,8 @@ async fn Endpoint::take(
       },
       holder,
       index,
+      held~,
+      room~,
     )
     return Some((index, file))
   }

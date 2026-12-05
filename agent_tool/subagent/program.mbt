@@ -160,7 +160,17 @@ fn job_state(runtime : @bgjobs.BgJobRuntime, job_id : String) -> Json {
     return { "job_id": job_id, "state": "unknown" }
   }
   guard runtime.is_published(job_id) else {
-    return { "job_id": job_id, "state": "running" }
+    // A child waiting for room on its model endpoint is still running as a
+    // job; `queued` says why it has not started its session.
+    return match job.subagent {
+      Some({ queued: Some(queued), .. }) =>
+        {
+          "job_id": job_id,
+          "state": "running",
+          "queued": ToJson::to_json(queued),
+        }
+      _ => { "job_id": job_id, "state": "running" }
+    }
   }
   match job.subagent {
     Some({ outcome: Some(outcome), .. }) =>

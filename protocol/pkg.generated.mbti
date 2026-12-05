@@ -422,6 +422,7 @@ pub(all) struct SubagentInfo {
   report : SubagentReport?
   partial : SubagentPartial?
   workspace : SubagentWorkspace
+  queued : SubagentQueued?
 }
 pub fn SubagentInfo::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SubagentInfo
@@ -459,6 +460,14 @@ pub(all) struct SubagentPartial {
 pub fn SubagentPartial::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SubagentPartial
 pub impl @json.ToJson for SubagentPartial
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SubagentQueued {
+  reason : String
+  ahead : Int32
+}
+pub impl @json.FromJson for SubagentQueued
+pub impl @json.ToJson for SubagentQueued
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SubagentReport {

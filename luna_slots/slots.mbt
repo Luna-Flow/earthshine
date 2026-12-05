@@ -46,7 +46,8 @@ async fn Endpoint::attempt(
     }
     let candidates = [..others, me]
     let chosen = @resource.resume_order(candidates, room - in_use)
-    if chosen.contains(me.id) && self.take(kind, holder) is Some((index, file)) {
+    if chosen.contains(me.id) &&
+      self.take(kind, holder, held=in_use + 1, room~) is Some((index, file)) {
       if waiting.val is Some(entry) {
         waiting.val = None
         entry.leave()
@@ -89,7 +90,7 @@ async fn Endpoint::wait_for(
   kind : Kind,
   holder : String,
   priority : @vocab.Priority,
-  on_wait : (Waited) -> Unit,
+  on_wait : async (Waited) -> Unit,
 ) -> (Int32, @fs.File, Int32) {
   let since = @env.now().reinterpret_as_int64()
   let waiting : Ref[Waiting?] = { val: None, }
@@ -136,7 +137,9 @@ pub async fn Endpoint::acquire(
   priority~ : @vocab.Priority = @vocab.Priority::default(),
   on_wait~ : (Waited) -> Unit = _ => (),
 ) -> Held {
-  let (index, file, epoch) = self.wait_for(Slot, holder, priority, on_wait)
+  let (index, file, epoch) = self.wait_for(Slot, holder, priority, waited => {
+    on_wait(waited)
+  })
   { endpoint: self, holder, index, file, epoch, open: true, }
 }
 
@@ -194,7 +197,7 @@ pub async fn Endpoint::admit(
   self : Endpoint,
   holder : String,
   priority~ : @vocab.Priority = @vocab.Priority::default(),
-  on_queued~ : (Waited) -> Unit = _ => (),
+  on_queued~ : async (Waited) -> Unit = _ => (),
 ) -> Place {
   let (index, file, _) = self.wait_for(Place, holder, priority, on_queued)
   { endpoint: self, holder, index, file, open: true, }
