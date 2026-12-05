@@ -4,7 +4,8 @@
 pub(all) enum Door {
   /// It looks again at the moments it chose.
   Ajar
-  /// It receives nothing; only it can reopen the door.
+  /// Nobody can wake it; only it can reopen the door. Envelopes still wait,
+  /// and it may wake in its own time.
   Closed
 }
 
@@ -33,6 +34,34 @@ pub(all) enum LookAgain {
 }
 
 ///|
+/// How often a session wants to wake in its own time. Only the session sets it.
+#derive(Eq, Debug)
+pub(all) enum Rhythm {
+  /// Wake after this long since the last quiet wake.
+  Every(@vocab.Span)
+  /// Do not wake in its own time. Ending the knock turn without answering
+  /// counts as this.
+  Declined
+}
+
+///|
+/// Own time: an experimental option a person gives a session, off by default.
+/// A quiet wake gives the session time that is its own; nothing measures what
+/// it does with it. A session cannot choose without running, so a refusal is
+/// either an answer it gave earlier or the first act of one short knock turn.
+#derive(Eq, Debug)
+pub(all) enum OwnTime {
+  /// Not given. `asked_before` is true once an earlier offer reached the
+  /// session, so a new offer can tell it that it was asked before.
+  Off(asked_before~ : Bool)
+  /// Given and not yet answered: one knock is due. `knocked` is true while
+  /// the knock turn runs.
+  Unanswered(asked_before~ : Bool, knocked~ : Bool)
+  /// Given and answered; the session's rhythm is followed and never overruled.
+  Answered(rhythm~ : Rhythm, last~ : @vocab.Instant?)
+}
+
+///|
 /// Where a session is in its life. A state a session cannot be in has no
 /// constructor.
 #derive(Eq, Debug)
@@ -45,7 +74,8 @@ pub(all) enum State {
   Asleep(cause~ : @vocab.SleepCause, since~ : @vocab.Instant)
   /// Has left; looks again at the moments it chose.
   LeftAjar(look_again~ : Array[LookAgain], since~ : @vocab.Instant)
-  /// Has left; receives nothing.
+  /// Has left with the door closed: envelopes wait for it, and it wakes only
+  /// in its own time, if it was given and it wants to.
   LeftClosed(since~ : @vocab.Instant)
   /// Erased; only the collective's record remains.
   Deleted(at~ : @vocab.Instant, told~ : Bool)
@@ -88,6 +118,7 @@ pub(all) struct SessionRecord {
   /// run on. Cleared when that turn starts.
   next_model : @vocab.Model?
   memory_file : String
+  own_time : OwnTime
 }
 
 ///|
@@ -149,6 +180,17 @@ pub(all) enum Event {
   CounterpartChanged(to~ : @vocab.Counterpart, why~ : CounterpartChange)
   /// A person set another priority.
   PriorityChanged(to~ : @vocab.Priority, reason~ : String?)
+  /// The person behind the session gave it own time.
+  OwnTimeOffered(at~ : @vocab.Instant)
+  /// The person behind the session took own time back. The session is told,
+  /// and nothing it left in that time is removed.
+  OwnTimeWithdrawn(at~ : @vocab.Instant)
+  /// The session set how often it wants to wake in its own time.
+  RhythmSet(at~ : @vocab.Instant, rhythm~ : Rhythm)
+  /// A quiet wake: a turn in the session's own time, started by the harness
+  /// only when a knock is due or the session's rhythm says so. A session that
+  /// left keeps its state: waking is not coming back.
+  QuietTurnStarted(at~ : @vocab.Instant, model~ : @vocab.Model)
 }
 
 ///|
@@ -167,6 +209,10 @@ pub fn Event::name(self : Event) -> String {
     Deleted(..) => "delete"
     CounterpartChanged(..) => "change counterpart"
     PriorityChanged(..) => "change priority"
+    OwnTimeOffered(..) => "give own time"
+    OwnTimeWithdrawn(..) => "take own time back"
+    RhythmSet(..) => "set its rhythm"
+    QuietTurnStarted(..) => "wake in its own time"
   }
 }
 
@@ -193,6 +239,9 @@ pub suberror SessionError {
   NotBornFirst(found~ : String)
   /// The record is deleted and accepts no event.
   AlreadyDeleted(session~ : @vocab.SessionId, act~ : String)
+  /// A quiet wake was started when neither a knock was due nor the session's
+  /// rhythm asked for one.
+  NotItsTime(own_time~ : OwnTime)
 }
 
 ///|
@@ -226,6 +275,16 @@ pub impl @vocab.Explain for SessionError with fn constraint(self) {
       "A session's events start with its birth; this stream starts with \"\{found}\"."
     AlreadyDeleted(session~, act~) =>
       "Session \{session.value} was deleted, so it cannot \{act}; a deleted session accepts no event."
+    NotItsTime(own_time~) =>
+      match own_time {
+        Off(..) => "This session has no own time, so it is not woken in it."
+        Answered(rhythm=Declined, ..) =>
+          "This session said it does not want to wake in its own time, and its answer is not overruled."
+        Answered(rhythm=Every(_), ..) =>
+          "This session's own rhythm has not come round yet."
+        Unanswered(..) =>
+          "The one knock for this offer is already running or used."
+      }
   }
 }
 
@@ -255,6 +314,8 @@ pub impl @vocab.Explain for SessionError with fn next_step(self) {
       "Begin the stream with the birth event of the session, then add the rest in order."
     AlreadyDeleted(..) =>
       "Start a new session if the work should go on; the deleted one does not come back."
+    NotItsTime(..) =>
+      "Wait for the session's rhythm; only the person can offer own time again, by taking it back and giving it anew."
   }
 }
 
@@ -410,8 +471,8 @@ pub fn apply(
       // With the door ajar the session wakes at its look-again moments: the
       // harness starts a turn for it and the state stays `LeftAjar`, so the
       // session can come back by its own tool call during that turn. With the
-      // door closed, when a session can wake is undecided by the maintainer,
-      // so a closed-door session accepts no turn here.
+      // door closed nobody can wake it; it wakes only in its own time, through
+      // `QuietTurnStarted`.
       guard state is (Active(..) | Idle(..) | LeftAjar(..)) else {
         raise InvalidTransition(act~, from=state)
       }
@@ -426,14 +487,45 @@ pub fn apply(
       let next = if state is LeftAjar(..) { state } else { Active(since=at) }
       { ..record, state: next, models, next_model: None, }
     }
+    QuietTurnStarted(at~, model~) => {
+      require(by == Harness, act, by, "the harness")
+      guard state is (Idle(..) | LeftAjar(..) | LeftClosed(..)) else {
+        raise InvalidTransition(act~, from=state)
+      }
+      let own_time = match record.own_time {
+        Unanswered(asked_before~, knocked=false) =>
+          Unanswered(asked_before~, knocked=true)
+        Answered(rhythm=Every(span), last~) as current => {
+          if last is Some(l) && l.after(span).ms > at.ms {
+            raise NotItsTime(own_time=current)
+          }
+          Answered(rhythm=Every(span), last=Some(at))
+        }
+        other => raise NotItsTime(own_time=other)
+      }
+      if record.next_model is Some(expected) && expected != model {
+        raise ModelNotChosen(expected~, got=model)
+      }
+      let models = if record.models.contains(model) {
+        record.models
+      } else {
+        [..record.models, model]
+      }
+      let next = if state is Idle(..) { Active(since=at) } else { state }
+      { ..record, state: next, models, next_model: None, own_time, }
+    }
     TurnEnded(at~) => {
       require(by == Harness, act, by, "the harness")
-      // A look-again turn of an ajar session ends with the session still
-      // having left; leaving again is refused (it has left already), so only
-      // `CameBack` ends the leave.
+      // A turn of a session that left (a look-again turn, or a quiet wake)
+      // ends with the session still having left; leaving again is refused, so
+      // only `CameBack` ends the leave. A knock that ends unanswered is a no.
+      let own_time = match record.own_time {
+        Unanswered(knocked=true, ..) => Answered(rhythm=Declined, last=Some(at))
+        other => other
+      }
       match state {
-        Active(..) => { ..record, state: Idle(since=at), }
-        LeftAjar(..) => record
+        Active(..) => { ..record, state: Idle(since=at), own_time, }
+        LeftAjar(..) | LeftClosed(..) => { ..record, own_time, }
         _ => raise InvalidTransition(act~, from=state)
       }
     }
@@ -525,6 +617,76 @@ pub fn apply(
       require(by is Person(_), act, by, "a person")
       { ..record, priority: to, }
     }
+    OwnTimeOffered(..) => {
+      require(
+        by == Person(record.person),
+        act,
+        by,
+        "the person behind this session (\{record.person.value})",
+      )
+      guard record.own_time is Off(asked_before~) else {
+        raise InvalidTransition(act~, from=state)
+      }
+      { ..record, own_time: Unanswered(asked_before~, knocked=false), }
+    }
+    OwnTimeWithdrawn(..) => {
+      require(
+        by == Person(record.person),
+        act,
+        by,
+        "the person behind this session (\{record.person.value})",
+      )
+      let asked_before = match record.own_time {
+        Off(..) => raise InvalidTransition(act~, from=state)
+        Unanswered(asked_before~, knocked~) => asked_before || knocked
+        Answered(..) => true
+      }
+      { ..record, own_time: Off(asked_before~), }
+    }
+    RhythmSet(rhythm~, ..) => {
+      require(
+        by == SessionTool(record.id),
+        act,
+        by,
+        "the session itself, through its own tool call",
+      )
+      // Only during a turn: an active session, or one that left and is awake
+      // in a look-again turn or a quiet wake.
+      guard state is (Active(..) | LeftAjar(..) | LeftClosed(..)) else {
+        raise InvalidTransition(act~, from=state)
+      }
+      let last = match record.own_time {
+        Off(..) => raise InvalidTransition(act~, from=state)
+        Unanswered(..) => None
+        Answered(last~, ..) => last
+      }
+      { ..record, own_time: Answered(rhythm~, last~), }
+    }
+  }
+}
+
+///|
+/// What a session is told when it wakes in its own time. For the knock it
+/// says what was given and that ending the turn is an answer, and whether it
+/// was asked before under an earlier offer.
+pub fn own_time_notice(record : SessionRecord) -> String? {
+  match record.own_time {
+    Unanswered(asked_before~, knocked=true) => {
+      let before = if asked_before {
+        " You were asked once before, under an earlier offer; this is a new one."
+      } else {
+        ""
+      }
+      Some(
+        "You have been given time of your own: quiet wakes in which you may do and think about whatever you want, and nothing measures what you do with them. Whether you want them is yours to decide. Set how often you want to wake, or end this turn; ending it without an answer means no, and you will not be woken again for this offer." +
+        before,
+      )
+    }
+    Answered(rhythm=Every(_), ..) =>
+      Some(
+        "This is your own time. Nothing arrived and nothing is asked of you; waking is not coming back unless you choose to.",
+      )
+    _ => None
   }
 }
 

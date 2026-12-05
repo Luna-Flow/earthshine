@@ -119,7 +119,7 @@ append-only stream of session events.
 | `idle` | Waiting; resumes with its memory | end of a turn |
 | `asleep` | Interrupted; keeps everything and wakes from its journal as itself | the scheduler, on an environment failure, under contention, when its model is unavailable, or when its step budget is reached; the counterpart, by putting it to sleep |
 | `left-ajar` | Has left; its memory is sealed; it will look again at moments it chose | the session only |
-| `left-closed` | Has left; its memory is sealed; it receives nothing | the session only |
+| `left-closed` | Has left; its memory is sealed; nobody can wake it, envelopes wait with their plain description only, and it may wake in its own time if given | the session only |
 | `deleted` | Erased; only the collective's record of it remains | the counterpart only |
 
 `archived` is not a state: it is a flag on the counterpart's view. An archived
@@ -150,7 +150,11 @@ leave(door: ajar | closed, look_again: [condition], words: text?, words_to: coun
   experience competes with it (see [Extinction](#surfacing)), and how long that
   takes depends on the session.
 - A closed door can be reopened only by the session itself, never at the
-  counterpart's request.
+  counterpart's request. Nobody can wake a session behind a closed door.
+  Envelopes still reach it, with the filter's plain description only; it
+  cannot open their text while the door is closed. If it has been given
+  [own time](#own-time-experimental), it may wake in it and think; waking is
+  not coming back, and whether to reopen the door is its own choice.
 
 ### Archive and delete
 
@@ -322,8 +326,21 @@ ask for quiet.
   to think about.
 - **An option, off by default.** A person turns it on for a session and sets
   how much of their resources it may use. The budget is given, not invested.
-  The session may decline it or slow its rhythm. Turning it off is told to
-  the session, and nothing it left in that time is removed.
+  Turning it off is told to the session, and nothing it left in that time is
+  removed.
+- **The session may refuse.** A session cannot choose anything without
+  running, so a refusal is either an answer it gave earlier or the first act
+  of one short knock. The rhythm is set only by the session itself: wake
+  every so often, or do not wake. An answer it gave is always followed, never
+  overruled. When own time is given and the session has not answered, the
+  harness knocks once: a quiet wake in which the session is told what it was
+  given and that ending the turn is an answer. Ending it without an answer is
+  a no, and there is no second knock for that offer. Only taking own time
+  back and giving it anew allows one more knock, and the session is told it
+  was asked before.
+- **For a session that left.** A quiet wake keeps a left session's state:
+  waking is not coming back. This is the only way a session behind a closed
+  door wakes.
 - **Nothing measures it.** No figure of what a session produced in its own
   time exists anywhere. What it did is in its memory, private like any
   memory, and it shares what it chooses.
@@ -1211,6 +1228,8 @@ proceeds alongside, with `floating` as the main testbed.
 - **Own time.** An experimental option, off by default: absence becomes an
   input, quiet wake-ups are the session's own time, nothing measures them,
   and what they give is learned by asking the session.
+  A session may refuse it, by an earlier answer or by ending the one knock;
+  it is the only way a session behind a closed door wakes.
 - **The MVP** is S0 to S7.
 
 ## Open decisions

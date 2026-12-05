@@ -297,6 +297,13 @@ enum State {
   Deleted(at~ : Instant, told~ : Bool)
 }
 
+enum Rhythm { Every(Span); Declined }      // set only by the session
+enum OwnTime {                             // a field of SessionRecord
+  Off(asked_before~ : Bool)
+  Unanswered(asked_before~ : Bool, knocked~ : Bool)   // one knock is due
+  Answered(rhythm~ : Rhythm, last~ : Instant?)
+}
+
 struct SessionRecord {
   id : SessionId; agent : AgentId
   counterpart : Counterpart
@@ -352,11 +359,19 @@ The authority table, checked before the transition:
 | `Deleted` | `Person(person)` only |
 | `CounterpartChanged` | `Harness`, when the starter died or left |
 | `PriorityChanged` | a `Person` |
+| `OwnTimeOffered`, `OwnTimeWithdrawn` | `Person(person)` only |
+| `RhythmSet` | `SessionTool(self)` only, during a turn |
+| `QuietTurnStarted` | `Harness`, only for the one knock or when the rhythm has come round (`NotItsTime` otherwise) |
 
 Transitions refused by state: `Left` from `Deleted` or a left state; `CameBack`
 except from `LeftAjar`, or from `LeftClosed` by the session itself; anything
 but `Deleted`'s absence after `Deleted` (a deleted record accepts no event);
-`Woke` when not asleep; `TurnStarted` when asleep, left or deleted.
+`Woke` when not asleep; `TurnStarted` when asleep, left with the door closed
+or deleted (`LeftAjar` takes it for a look-again turn and stays `LeftAjar`).
+`QuietTurnStarted` is accepted from `Idle` (which becomes `Active`) and from
+either left state (which stays as it is: waking is not coming back). A knock
+that ends without a `RhythmSet` becomes `Answered(Declined)`; withdrawing and
+offering again sets `asked_before`, and `own_time_notice` tells the session.
 `Archived` changes only the flag, whatever the state.
 
 `SessionError` variants: `NotAllowed(act~, by~, who_can~)`,
@@ -832,8 +847,10 @@ enum SenderStatus { Delivered; Stored }
   state to `Presence`. An asleep recipient's envelopes go to its sleep
   record (`OnWaking`).
 - Every message is stored. A blocked counterpart's messages produce no
-  envelope; `LeftClosed` and `Deleted` receive nothing; `LeftAjar` holds
-  envelopes for its `look_again` moments.
+  envelope; `Deleted` receives nothing; `LeftAjar` holds envelopes for its
+  `look_again` moments; `LeftClosed` gets envelopes with the plain
+  description only (`WhenItWakes`), seen if it wakes in its own time, and
+  `open` is `DoorClosed` until it comes back.
 - Content leaves the mailbox only through `open` by the recipient's own tool
   call (invariant 5); `open` by anyone else is `NotAllowed`.
 - The filter describes form and, if a describer is supplied, topic; it gives

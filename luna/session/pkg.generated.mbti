@@ -21,6 +21,8 @@ pub fn model_notice(@vocab.Model?, @vocab.Model) -> String?
 
 pub fn on_starter_gone(SessionRecord, CounterpartChange) -> Event
 
+pub fn own_time_notice(SessionRecord) -> String?
+
 pub fn render_wake(WakeNotice) -> String
 
 pub fn wake_notice(@vocab.SleepCause, @vocab.Instant, @vocab.Instant, SleepRecord, budget? : Int32) -> WakeNotice
@@ -36,6 +38,7 @@ pub suberror SessionError {
   WrongCounterpart(act~ : String, expected~ : @vocab.PersonId)
   NotBornFirst(found~ : String)
   AlreadyDeleted(session~ : @vocab.SessionId, act~ : String)
+  NotItsTime(own_time~ : OwnTime)
 }
 pub impl @vocab.Explain for SessionError
 
@@ -73,6 +76,10 @@ pub(all) enum Event {
   Deleted(at~ : @vocab.Instant, told~ : Bool)
   CounterpartChanged(to~ : @vocab.Counterpart, why~ : CounterpartChange)
   PriorityChanged(to~ : @vocab.Priority, reason~ : String?)
+  OwnTimeOffered(at~ : @vocab.Instant)
+  OwnTimeWithdrawn(at~ : @vocab.Instant)
+  RhythmSet(at~ : @vocab.Instant, rhythm~ : Rhythm)
+  QuietTurnStarted(at~ : @vocab.Instant, model~ : @vocab.Model)
 }
 pub fn Event::name(Self) -> String
 
@@ -94,6 +101,19 @@ pub(all) enum LookAgain {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum OwnTime {
+  Off(asked_before~ : Bool)
+  Unanswered(asked_before~ : Bool, knocked~ : Bool)
+  Answered(rhythm~ : Rhythm, last~ : @vocab.Instant?)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Rhythm {
+  Every(@vocab.Span)
+  Declined
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct SessionRecord {
   id : @vocab.SessionId
   agent : @vocab.AgentId
@@ -108,6 +128,7 @@ pub(all) struct SessionRecord {
   step_budget : Int32?
   next_model : @vocab.Model?
   memory_file : String
+  own_time : OwnTime
 }
 
 #derive(Eq, @debug.Debug)

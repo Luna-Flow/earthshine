@@ -35,6 +35,7 @@ fn personal(state : State) -> SessionRecord {
     step_budget: Some(10),
     next_model: None,
     memory_file: "s1.mem",
+    own_time: Off(asked_before=false),
   }
 }
 
@@ -872,7 +873,7 @@ test "an ajar session wakes for a look-again turn and can come back" {
   assert_eq(apply(turn, TurnEnded(at=t(3L)), Harness).state, ajar)
   // leaving again is refused: it has left already
   assert_true(try_apply(turn, left(Ajar), me) is Some(InvalidTransition(..)))
-  // the closed door is undecided and stays unchanged: no turn
+  // nobody can wake a closed door with a plain turn; only a quiet wake
   assert_true(
     try_apply(
       personal(LeftClosed(since=t(1L))),
@@ -880,5 +881,113 @@ test "an ajar session wakes for a look-again turn and can come back" {
       Harness,
     )
     is Some(InvalidTransition(..)),
+  )
+}
+
+///|
+test "own time: only the person gives it, only the session sets its rhythm" {
+  let me : @vocab.Actor = SessionTool(sid("s1"))
+  let closed = LeftClosed(since=t(1L))
+  for who in [boss(), Scheduler, Harness, me] {
+    assert_true(
+      refused(try_apply(personal(closed), OwnTimeOffered(at=t(2L)), who)),
+    )
+  }
+  let given = apply(personal(closed), OwnTimeOffered(at=t(2L)), ann())
+  assert_eq(given.own_time, Unanswered(asked_before=false, knocked=false))
+  // nobody but the session sets the rhythm
+  for who in [ann(), boss(), Scheduler, Harness] {
+    assert_true(
+      refused(
+        try_apply(
+          personal(Active(since=t(1L))),
+          RhythmSet(at=t(2L), rhythm=Declined),
+          who,
+        ),
+      ),
+    )
+  }
+  // a plain turn still cannot wake a closed door
+  assert_true(
+    try_apply(given, TurnStarted(at=t(3L), model=model("m")), Harness)
+    is Some(InvalidTransition(..)),
+  )
+}
+
+///|
+test "own time: one knock, ending it unanswered is a no, and a no stands" {
+  let closed = LeftClosed(since=t(1L))
+  let given = apply(personal(closed), OwnTimeOffered(at=t(2L)), ann())
+  let knock = apply(
+    given,
+    QuietTurnStarted(at=t(3L), model=model("m")),
+    Harness,
+  )
+  // waking is not coming back: the door stays closed through the turn
+  assert_eq(knock.state, closed)
+  assert_true(own_time_notice(knock) is Some(_))
+  // only one knock
+  assert_true(
+    try_apply(knock, QuietTurnStarted(at=t(4L), model=model("m")), Harness)
+    is Some(NotItsTime(..)),
+  )
+  let said_no = apply(knock, TurnEnded(at=t(4L)), Harness)
+  assert_eq(said_no.state, closed)
+  assert_eq(said_no.own_time, Answered(rhythm=Declined, last=Some(t(4L))))
+  // a no is never overruled
+  assert_true(
+    try_apply(said_no, QuietTurnStarted(at=t(99L), model=model("m")), Harness)
+    is Some(NotItsTime(..)),
+  )
+  // taking it back and giving it anew allows one more knock, and says so
+  let anew = apply(
+    apply(said_no, OwnTimeWithdrawn(at=t(5L)), ann()),
+    OwnTimeOffered(at=t(6L)),
+    ann(),
+  )
+  assert_eq(anew.own_time, Unanswered(asked_before=true, knocked=false))
+  let again = apply(anew, QuietTurnStarted(at=t(7L), model=model("m")), Harness)
+  guard own_time_notice(again) is Some(text) else {
+    fail("the knock carries a notice")
+  }
+  assert_true(text.contains("asked once before"))
+}
+
+///|
+test "own time: the session's rhythm is followed, and it may come back or not" {
+  let me : @vocab.Actor = SessionTool(sid("s1"))
+  let closed = LeftClosed(since=t(1L))
+  let knock = apply(
+    apply(personal(closed), OwnTimeOffered(at=t(2L)), ann()),
+    QuietTurnStarted(at=t(3L), model=model("m")),
+    Harness,
+  )
+  let every = apply(knock, RhythmSet(at=t(4L), rhythm=Every({ ms: 100L, })), me)
+  let rested = apply(every, TurnEnded(at=t(5L)), Harness)
+  assert_eq(rested.state, closed)
+  assert_eq(rested.own_time, Answered(rhythm=Every({ ms: 100L, }), last=None))
+  let first = apply(
+    rested,
+    QuietTurnStarted(at=t(10L), model=model("m")),
+    Harness,
+  )
+  let slept = apply(first, TurnEnded(at=t(11L)), Harness)
+  // not before its rhythm comes round
+  assert_true(
+    try_apply(slept, QuietTurnStarted(at=t(50L), model=model("m")), Harness)
+    is Some(NotItsTime(..)),
+  )
+  let second = apply(
+    slept,
+    QuietTurnStarted(at=t(110L), model=model("m")),
+    Harness,
+  )
+  // reopening the door is its own choice during the quiet wake
+  assert_eq(apply(second, CameBack(at=t(111L)), me).state, Idle(since=t(111L)))
+  // an idle session's quiet wake is an ordinary active turn
+  let idle_given = apply(personal(idle()), OwnTimeOffered(at=t(2L)), ann())
+  assert_eq(
+    apply(idle_given, QuietTurnStarted(at=t(3L), model=model("m")), Harness).state,
+    Active(since=t(3L)),
   )
 }
