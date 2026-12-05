@@ -68,3 +68,107 @@ test "a malformed platforms entry raises with what is wrong" {
     reason="the platform entry lacks url/sha256",
   )
 }
+
+///|
+/// Serve the channel layout GitHub uses: the tag URL redirects to the asset
+/// host, which answers with the manifest; `/missing` is a channel that has
+/// published nothing yet, `/down` a server failure.
+async fn with_channel_server(test_ : async (String) -> Unit) -> Unit {
+  @async.with_timeout(5000) <| () => {
+    @async.with_task_group() <| group => {
+      let server = @http.Server(@socket.Addr::parse("127.0.0.1:0")) catch {
+        error if "\{error}".contains("Operation not permitted") => {
+          println("local TCP bind unavailable; skipping test: \{error}")
+          return
+        }
+        error => raise error
+      }
+      defer server.close()
+      group.spawn_bg(no_wait=true) <| () => {
+        server.run_forever(
+          (request, conn) => {
+            let _ = conn.read_all()
+            match request.path {
+              "/download/update-channel/latest.json" => {
+                conn.send_response(302, "Found", extra_headers={
+                  "Location": "/asset/latest.json",
+                  "Content-Length": "0",
+                })
+                conn.end_response()
+              }
+              "/asset/latest.json" => {
+                let body =
+                  #|{"version":"0.2.0","url":"https://example.com/releases/tag/v0.2.0"}
+                conn.send_response(200, "OK", extra_headers={
+                  "Content-Length": "\{body.length()}",
+                })
+                conn.text.write(body)
+                conn.end_response()
+              }
+              "/missing/latest.json" => {
+                conn.send_response(404, "Not Found", extra_headers={
+                  "Content-Length": "9",
+                })
+                conn.text.write("Not Found")
+                conn.end_response()
+              }
+              _ => {
+                conn.send_response(500, "Internal Server Error", extra_headers={
+                  "Content-Length": "0",
+                })
+                conn.end_response()
+              }
+            }
+          },
+          max_connections=1,
+        )
+      }
+      test_("http://127.0.0.1:\{server.local_addr().port}")
+    }
+  }
+}
+
+///|
+async test "the channel manifest is read through the asset redirect" {
+  with_channel_server(base => {
+    let info = fetch_update(
+      "\{base}/download/update-channel/latest.json",
+      current="0.1.0",
+    )
+    guard info is Some(info) else { fail("expected a newer release") }
+    assert_eq(info.version, "0.2.0")
+    assert_eq(
+      info.download_url,
+      Some("https://example.com/releases/tag/v0.2.0"),
+    )
+    assert_true(
+      fetch_update(
+        "\{base}/download/update-channel/latest.json",
+        current="0.2.0",
+      )
+      is None,
+    )
+  })
+}
+
+///|
+async test "a channel with nothing published reads as no update" {
+  with_channel_server(base => {
+    assert_true(
+      fetch_update("\{base}/missing/latest.json", current="0.1.0") is None,
+    )
+  })
+}
+
+///|
+async test "a server failure stays unreachable" {
+  with_channel_server(base => {
+    try fetch_update("\{base}/down/latest.json", current="0.1.0") catch {
+      Unreachable(reason~) =>
+        assert_eq(reason, "the update server answered HTTP 500")
+      error => raise error
+    } noraise {
+      _ => fail("expected the check to be unreachable")
+    }
+  })
+}

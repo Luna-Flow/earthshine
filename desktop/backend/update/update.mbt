@@ -1,18 +1,21 @@
-// Checking the hosted release manifest for a newer desktop build. The check
-// is a nudge, not a feature the app depends on: fetch failures — offline,
-// HTTP error — read as "no update". But a manifest the server actually
-// served and that cannot be used is loud: it raises `ManifestError` so the
-// caller reports it rather than reading a broken release as "no update".
+// Checking the published release manifest for a newer desktop build. The
+// check is a nudge, not a feature the app depends on: fetch failures —
+// offline, HTTP error — read as "no update", and so does a channel with no
+// manifest published yet. But a manifest the server actually served and that
+// cannot be used is loud: it raises `ManifestError` so the caller reports it
+// rather than reading a broken release as "no update".
 
 ///|
-/// The one manifest the app ever checks, served by the Cloud relay
-/// origin from its releases directory. There is no other stream and no
-/// override: the staging channel went with the Settings server selector
-/// (nothing could reach it anymore), and the old
-/// EARTHSHINE_UPDATE_MANIFEST_URL environment variable is gone because an
-/// exported variable silently redirecting the check is exactly how a
-/// production install ends up answering from somewhere else.
-const ManifestUrl : String = "https://moonbit365.com/desktop/releases/latest.json"
+/// The one manifest the app ever checks: the `latest.json` asset of the
+/// `update-channel` release of the Earthshine repository on GitHub. Every
+/// publish replaces that asset; the packages it names stay on their own
+/// versioned releases. The channel is addressed by its tag rather than by
+/// GitHub's "latest release", which any later non-prerelease (a CLI release,
+/// or one made by hand) would take over. GitHub answers with a redirect to
+/// its asset host, which the fetch follows. There is no other stream and no
+/// override: an exported variable silently redirecting the check is exactly
+/// how a production install ends up answering from somewhere else.
+const ManifestUrl : String = "https://github.com/Luna-Flow/earthshine/releases/download/update-channel/latest.json"
 
 ///|
 /// A newer hosted release: the version to announce, an optional self-update
@@ -93,8 +96,20 @@ fn download_platform_key() -> String? {
 /// `ManifestError` when it answered with something unusable — the caller
 /// chooses what each is worth showing.
 pub async fn check_for_update(current~ : String) -> UpdateInfo? {
-  let (response, body) = @httpx.get(ManifestUrl) catch {
+  fetch_update(ManifestUrl, current~)
+}
+
+///|
+/// `check_for_update` against `url`. A 404 is the normal answer before the
+/// first release is published, and for the moment a publish takes to replace
+/// the manifest; it reads as "no update", so neither a startup check nor a
+/// person asking sees an error for a release that does not exist yet.
+async fn fetch_update(url : String, current~ : String) -> UpdateInfo? {
+  let (response, body) = @httpx.get(url, redirect=true) catch {
     error => raise Unreachable(reason="\{error}")
+  }
+  if response.code == 404 {
+    return None
   }
   guard response.code == 200 else {
     raise Unreachable(reason="the update server answered HTTP \{response.code}")
@@ -346,14 +361,16 @@ test "malformed versions are never newer" {
 test "manifest decode demands a strictly newer version" {
   let manifest : Json = {
     "version": "0.2.0",
-    "url": "https://github.com/moonbitlang/openseek/releases",
+    "url": "https://github.com/Luna-Flow/earthshine/releases/tag/v0.2.0",
   }
   @debug.assert_eq(
     newer_update(manifest, current="0.1.0", platform_key=None),
     Some({
       version: "0.2.0",
       artifact: None,
-      download_url: Some("https://github.com/moonbitlang/openseek/releases"),
+      download_url: Some(
+        "https://github.com/Luna-Flow/earthshine/releases/tag/v0.2.0",
+      ),
       message: None,
     }),
   )
@@ -387,7 +404,7 @@ test "a well-formed platforms entry becomes the artifact" {
         "sha256": TestSha,
       },
       "windows-x64": {
-        "url": "https://example.com/MoonBit365-windows-x64-setup.exe",
+        "url": "https://example.com/Earthshine-windows-x64-setup.exe",
         "sha256": TestSha,
       },
     },
@@ -415,7 +432,7 @@ test "a well-formed platforms entry becomes the artifact" {
     Some({
       version: "0.2.0",
       artifact: None,
-      download_url: Some("https://example.com/MoonBit365-windows-x64-setup.exe"),
+      download_url: Some("https://example.com/Earthshine-windows-x64-setup.exe"),
       message: None,
     }),
   )
@@ -435,16 +452,16 @@ test "a well-formed platforms entry becomes the artifact" {
 test "min_autoupdate_version switches older clients to manual download" {
   let manifest : Json = {
     "version": "0.3.0",
-    "url": "https://moonbit365.com/download",
+    "url": "https://github.com/Luna-Flow/earthshine/releases/tag/v0.3.0",
     "platforms": {
       "macos-arm64": {
-        "url": "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.app.zip",
+        "url": "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine.app.zip",
         "sha256": TestSha,
         "min_autoupdate_version": "0.2.80",
         "message": "Download the new Earthshine installer.",
       },
       "macos-arm64-dmg": {
-        "url": "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.dmg",
+        "url": "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine.dmg",
         "sha256": TestSha,
       },
     },
@@ -460,7 +477,7 @@ test "min_autoupdate_version switches older clients to manual download" {
       version: "0.3.0",
       artifact: None,
       download_url: Some(
-        "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.dmg",
+        "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine.dmg",
       ),
       message: Some("Download the new Earthshine installer."),
     }),
@@ -475,17 +492,17 @@ test "min_autoupdate_version switches older clients to manual download" {
     "version": "0.3.0",
     "platforms": {
       "macos-arm64": {
-        "url": "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.app.zip",
+        "url": "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine.app.zip",
         "sha256": TestSha,
         "min_autoupdate_version": "0.3.0",
       },
       "macos-arm64-dmg": {
-        "url": "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.dmg",
+        "url": "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine.dmg",
         "sha256": TestSha,
         "message": "Install from DMG.",
       },
       "windows-x64": {
-        "url": "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365-windows-x64-setup.exe",
+        "url": "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine-windows-x64-setup.exe",
         "sha256": TestSha,
         "message": "Run the new Windows installer.",
       },
@@ -502,7 +519,7 @@ test "min_autoupdate_version switches older clients to manual download" {
       version: "0.3.0",
       artifact: None,
       download_url: Some(
-        "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365-windows-x64-setup.exe",
+        "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine-windows-x64-setup.exe",
       ),
       message: Some("Run the new Windows installer."),
     }),
@@ -523,7 +540,7 @@ test "min_autoupdate_version switches older clients to manual download" {
       "version": "0.3.0",
       "platforms": {
         "macos-arm64": {
-          "url": "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.app.zip",
+          "url": "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine.app.zip",
           "sha256": TestSha,
           "min_autoupdate_version": bad,
         },
