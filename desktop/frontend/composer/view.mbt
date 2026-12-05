@@ -539,7 +539,14 @@ fn ContextComponent::render(
             trailing.push(
               @html.span(class="queued-input-state pending", "queueing…"),
             )
-          Queued(editing~, interactive~, steer_available~) => {
+          SendingNow =>
+            trailing.push(
+              @html.span(
+                class="queued-input-state pending",
+                ui(locale, SendingNowLabel),
+              ),
+            )
+          Queued(editing~, interactive~, steer_available~, send_now_available~) => {
             trailing.push(
               @html.span(
                 class="queued-input-state",
@@ -566,6 +573,23 @@ fn ContextComponent::render(
                     ),
                     @icons.icon(@icons.icon_arrow_up),
                   ),
+                  if send_now_available {
+                    @html.button(
+                      class="queued-input-action",
+                      type_="button",
+                      disabled=!enabled,
+                      title=ui(locale, SendNowHint),
+                      attrs=@html.Attrs::build().aria_label(
+                        ui(locale, SendNowLabel),
+                      ),
+                      on_click=action_emit(
+                        QueuedInputSendNowRequested(identity~, id=item.id),
+                      ),
+                      @icons.icon(@icons.icon_send),
+                    )
+                  } else {
+                    @html.nothing
+                  },
                   @html.button(
                     class=if editing {
                       "queued-input-action active"

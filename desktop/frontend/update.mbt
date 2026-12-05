@@ -5351,6 +5351,32 @@ fn update_device_msg(
       let next = match action {
         @protocol.QueueAdd(id~, ..) => {
           let (next, _) = conv.acknowledge_steer(id, Some(run_id))
+          // Submitted with "send now": the host holds it now, so ask for the
+          // interruption, exactly as the queued row's button does.
+          if next.sending_now == Some(id) {
+            guard next.run is Open(run_id=current, stage~) &&
+              current == run_id &&
+              !(stage is Cancelling) else {
+              return (
+                @cmd.none,
+                model.replace_conversation({ ..next, sending_now: None, }),
+              )
+            }
+            return (
+              queue_openseek(
+                locale=model.locale,
+                dispatch,
+                channel,
+                session,
+                @protocol.QueueSendNow(id~),
+                run_id,
+              ),
+              model.replace_conversation({
+                ..next,
+                run: Open(run_id~, stage=Cancelling),
+              }),
+            )
+          }
           next
         }
         @protocol.QueueEdit(id~, text=content, images~) => {
@@ -5435,8 +5461,26 @@ fn update_device_msg(
           let (next, _) = conv.remove_queued_input(id)
           next
         }
+        // The row stays until the run it starts is Started: that boundary,
+        // not this reply, is when the message stops being queued.
+        @protocol.QueueSendNow(..) => conv
       }
       (@cmd.none, model.replace_conversation(next))
+    }
+    QueueSendNowRejected(session~, submission_id~, run_id~, message~) => {
+      guard model.find_conversation(channel, session) is Some(conv) &&
+        conv.sending_now == Some(submission_id) else {
+        return (@cmd.none, model)
+      }
+      // The turn was never asked to stop: hand its controls back.
+      let run : RunPhase = match conv.run {
+        Open(run_id=current, stage=Cancelling) if current == run_id =>
+          Open(run_id~, stage=AtStep(None))
+        run => run
+      }
+      model
+      .replace_conversation({ ..conv, run, sending_now: None, })
+      .notify_error(dispatch, message)
     }
     QueueEditRejected(session~, id~, run_id~, message~) => {
       guard model.find_conversation(channel, session) is Some(conv) &&
@@ -5463,6 +5507,11 @@ fn update_device_msg(
     }
     QueueAddRejected(session~, submission_id~, run_id~) =>
       if model.find_conversation(channel, session) is Some(conv) {
+        let conv = if conv.sending_now == Some(submission_id) {
+          { ..conv, sending_now: None, }
+        } else {
+          conv
+        }
         let (next, removed) = conv.reject_steer(submission_id, Some(run_id))
         if removed {
           let (next, _) = next.remove_queued_input(submission_id)
@@ -6998,6 +7047,13 @@ fn update_device_msg(
         // intends to send. The chip means "what your next turn runs on", so
         // only the chip changes it.
         last_run_id: Some(run_id),
+        // A newly opened run is the one a "send now" was waiting for (or
+        // replaced it); either way nothing is being interrupted any more.
+        sending_now: if stale_terminal || same_open {
+          conv.sending_now
+        } else {
+          None
+        },
       }
       let (updated, generation) = if refresh {
         model.begin_transcript_reload(conv)
@@ -7726,9 +7782,13 @@ fn update_device_msg(
         // normal terminal keeps it for the Started boundary that immediately
         // promotes the next ordinary prompt.
         let settled_inputs = match outcome {
+          // Except a turn this client interrupted with "send now": the
+          // process lives on to run that message, and the queue with it.
+          Aborted if conv.sending_now is Some(_) => settled_inputs
           Aborted | RunFailed | Unknown(_) =>
             {
               ..settled_inputs,
+              sending_now: None,
               queued_inputs: [],
               // The queue is lost. Retire its pending save so a trailing
               // acceptance cannot consume the retained composer draft.

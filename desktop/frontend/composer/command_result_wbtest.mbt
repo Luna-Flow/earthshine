@@ -144,6 +144,7 @@ test "command results follow the selected queue choice without consuming editor 
     presentation: {
       ..base.presentation,
       primary_action: Running(
+        send_now_available=false,
         steer_available=true,
         can_stop=true,
         submit=Steer,

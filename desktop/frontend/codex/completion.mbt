@@ -381,6 +381,7 @@ pub fn State::composer_input(
   let primary_action = if active_turn is Some(_) {
     @composer.Running(
       queue_available=false,
+      send_now_available=false,
       steer_available=can_edit,
       can_stop=true,
       submit=@composer.Steer,
@@ -632,6 +633,7 @@ fn State::apply_composer_action(
     | @composer.DraftAttachmentsSubmitted(..)
     | @composer.QueuedInputEditRequested(..)
     | @composer.QueuedInputSteerRequested(..)
+    | @composer.QueuedInputSendNowRequested(..)
     | @composer.QueuedInputDeleteRequested(..)
     | @composer.WorktreePlacementRetried(..)
     // A Codex composer never offers the continuation after a context yield.

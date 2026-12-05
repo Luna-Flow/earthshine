@@ -38,6 +38,7 @@ priv enum UiMessage {
   ThisMessage
   SteerNowLabel
   QueueNextLabel
+  SendNowPlaceholder
   FollowupHint
   FollowupAction
   ModelLabel
@@ -57,6 +58,9 @@ priv enum UiMessage {
   SteerLabel
   QueuedLabel
   QueuedResume
+  SendNowLabel
+  SendNowHint
+  SendingNowLabel
   EditingLabel
   DeleteLabel
   CompactionQueued
@@ -309,6 +313,16 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (Japanese, UploadAttachmentQuestion) =>
       "このファイルを現在のワークスペースにアップロードしますか？元のファイルは保持されます。"
     (Japanese, UploadAttachment) => "ワークスペースにアップロード"
+    (English, SendNowPlaceholder) =>
+      "Send now: stop the running task and deliver this message."
+    (Spanish, SendNowPlaceholder) =>
+      "Enviar ahora: detener la tarea en curso y entregar este mensaje."
+    (SimplifiedChinese, SendNowPlaceholder) =>
+      "立即发送：停止正在运行的任务并送达这条消息。"
+    (TraditionalChinese, SendNowPlaceholder) =>
+      "立即傳送：停止正在執行的任務並送達這則訊息。"
+    (Japanese, SendNowPlaceholder) =>
+      "今すぐ送信：実行中のタスクを止めてこのメッセージを届けます。"
     (English, SteerPlaceholder) => "Steer the running task."
     (Spanish, SteerPlaceholder) => "Orientar la tarea en curso."
     (SimplifiedChinese, SteerPlaceholder) => "引导正在运行的任务。"
@@ -441,6 +455,26 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, QueuedLabel) => "已排队"
     (TraditionalChinese, QueuedLabel) => "已排隊"
     (Japanese, QueuedLabel) => "待機中"
+    (English, SendNowLabel) => "Send now"
+    (Spanish, SendNowLabel) => "Enviar ahora"
+    (SimplifiedChinese, SendNowLabel) => "立即发送"
+    (TraditionalChinese, SendNowLabel) => "立即傳送"
+    (Japanese, SendNowLabel) => "今すぐ送信"
+    (English, SendNowHint) =>
+      "Send now: stop the running task and deliver this message"
+    (Spanish, SendNowHint) =>
+      "Enviar ahora: detener la tarea en curso y entregar este mensaje"
+    (SimplifiedChinese, SendNowHint) =>
+      "立即发送：停止正在运行的任务并送达这条消息"
+    (TraditionalChinese, SendNowHint) =>
+      "立即傳送：停止正在執行的任務並送達這則訊息"
+    (Japanese, SendNowHint) =>
+      "今すぐ送信：実行中のタスクを止めてこのメッセージを届けます"
+    (English, SendingNowLabel) => "sending now…"
+    (Spanish, SendingNowLabel) => "enviando ahora…"
+    (SimplifiedChinese, SendingNowLabel) => "正在立即发送…"
+    (TraditionalChinese, SendingNowLabel) => "正在立即傳送…"
+    (Japanese, SendingNowLabel) => "今すぐ送信中…"
     (English, QueuedResume) => "Queued for resume"
     (Spanish, QueuedResume) => "En cola para reanudar"
     (SimplifiedChinese, QueuedResume) => "已排队等待恢复"

@@ -36,6 +36,8 @@ pub fn goal_set(String, auto~ : Bool) -> @openseek_protocol.Command
 
 pub fn prompt(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
 
+pub fn send_now(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
+
 pub fn side_chat_id(String, String) -> String
 
 pub fn split_side_chat_id(String) -> String?
@@ -1783,6 +1785,7 @@ pub(all) enum QueueAction {
   QueueEdit(id~ : String, text~ : String, images~ : Array[String])
   QueueWithdraw(id~ : String)
   QueueSteer(id~ : String)
+  QueueSendNow(id~ : String)
 }
 
 #derive(Eq, @debug.Debug)

@@ -25,6 +25,17 @@ pub fn steer(content : @wire.Content, submission_id? : String) -> @wire.Command 
 }
 
 ///|
+/// "Send now": interrupt the open turn and start the next one with `content`,
+/// delivered to the model directly. With nothing running it starts a turn
+/// like `prompt`.
+pub fn send_now(
+  content : @wire.Content,
+  submission_id? : String,
+) -> @wire.Command {
+  SendNow(content~, submission_id~)
+}
+
+///|
 /// Ask the idle engine to compact the durable record.
 pub fn compact() -> @wire.Command {
   Compact
@@ -65,6 +76,15 @@ test "the host's commands are the protocol's" {
   assert_true(
     steer(Content([Text("go left")])).to_json()
     is { "command": "steer", "content": "go left", .. },
+  )
+  assert_true(
+    send_now(Content([Text("stop, read this")]), submission_id="queue-1").to_json()
+    is {
+      "command": "send_now",
+      "content": "stop, read this",
+      "submission_id": "queue-1",
+      ..
+    },
   )
   assert_true(compact().to_json() is { "command": "compact", .. })
   assert_true(cancel().to_json() is { "command": "cancel", .. })

@@ -86,6 +86,7 @@ pub(all) enum Action {
   MoonBit365PrivacyDismissed(identity~ : Identity)
   QueuedInputEditRequested(identity~ : Identity, id~ : String)
   QueuedInputSteerRequested(identity~ : Identity, id~ : String)
+  QueuedInputSendNowRequested(identity~ : Identity, id~ : String)
   QueuedInputDeleteRequested(identity~ : Identity, id~ : String)
   WorktreePlacementRetried(identity~ : Identity)
   MissingWorktreeRebuildRequested(identity~ : Identity)
@@ -200,6 +201,7 @@ pub(all) enum FileIndex {
 pub(all) enum FollowupChoice {
   SteerNow
   QueueNext
+  SendNow
 }
 
 #derive(Eq)
@@ -341,7 +343,7 @@ pub(all) struct Presentation {
 pub(all) enum PrimaryAction {
   Send(available~ : Bool)
   SaveQueuedInput(available~ : Bool)
-  Running(steer_available~ : Bool, can_stop~ : Bool, submit~ : RunningSubmit, queue_available~ : Bool)
+  Running(steer_available~ : Bool, can_stop~ : Bool, submit~ : RunningSubmit, queue_available~ : Bool, send_now_available~ : Bool)
 }
 
 #derive(Eq)
@@ -354,7 +356,8 @@ pub(all) struct QueuedInput {
 #derive(Eq)
 pub(all) enum QueuedInputState {
   Queueing
-  Queued(editing~ : Bool, interactive~ : Bool, steer_available~ : Bool)
+  SendingNow
+  Queued(editing~ : Bool, interactive~ : Bool, steer_available~ : Bool, send_now_available~ : Bool)
 }
 
 pub(all) struct QuoteReply {
@@ -388,6 +391,7 @@ pub(all) enum RunningSubmit {
   Steer
   Queue
   SaveQueue
+  Interrupt
 }
 
 #derive(Eq)

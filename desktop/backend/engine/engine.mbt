@@ -68,6 +68,11 @@ priv struct ServeEngine {
   message_receipts : @message_receipts.Receipts[MessageReceipt]
   job_requests : Map[String, @async.Queue[@wire.Event]]
   queued_runs : Array[QueuedRun]
+  // A queued message sent with "send now": already written to the engine,
+  // which interrupts the open turn and starts this one next. The open run's
+  // terminal event opens it under its pre-minted run id, ahead of the rest
+  // of the queue. At most one is pending, and only while a run is open.
+  mut send_now : QueuedRun?
   // When this engine last did, or was asked to do, anything: its spawn, a
   // command handed to its writer, an event read from its stdout. The idle
   // reaper (idle.mbt) stops an engine whose stamp is old enough; the reaper's
@@ -247,7 +252,9 @@ fn ends_with_turn(command : @wire.Command) -> Bool {
   // rather than being delivered into a turn that never asked.
   match command {
     Cancel | Steer(..) | ApprovalDecision(..) => true
+    // "Send now" starts the next turn itself, like a prompt.
     Prompt(..)
+    | SendNow(..)
     | Compact
     | AnswerQuestion(_)
     | GoalSet(..)
@@ -1674,6 +1681,7 @@ async fn start_serve_engine(
     steer_runs: SteerRunTracker(),
     message_receipts: Receipts(),
     queued_runs: [],
+    send_now: None,
     job_requests: Map([]),
     last_activity_ms: @async.now(),
   }
@@ -2039,7 +2047,11 @@ async fn ServeEngine::consume(
         // start is forced through this child's close/reap barrier instead of
         // racing it. This is synchronous, so no request can be between its
         // admission check and its enqueue.
-        if wire_event is Some(event) && turn_died(event) {
+        // The one exception is a turn a "send now" interrupted: the engine
+        // aborts it precisely to start the next turn in this same process.
+        if wire_event is Some(event) &&
+          turn_died(event) &&
+          engine.send_now is None {
           engine.discard_commands(
             "the engine finished its turn before this command was written",
           )
@@ -2100,8 +2112,13 @@ async fn ServeEngine::consume(
             if engine.phase is Running(..) &&
               run_id is Some(id) &&
               close_run_from_stream(sink, id, event) {
-              let next_queue = if !turn_died(event) &&
-                engine.phase is Running(compact_queued=false, ..) &&
+              let compact_queued = engine.phase
+                is Running(compact_queued=true, ..)
+              let interrupted_by = engine.send_now
+              engine.send_now = None
+              let next_queue = if interrupted_by is None &&
+                !turn_died(event) &&
+                !compact_queued &&
                 !engine.queued_runs.is_empty() {
                 Some(engine.queued_runs[0])
               } else {
@@ -2119,7 +2136,14 @@ async fn ServeEngine::consume(
               engine.settle_turn_commands(
                 "the engine finished its turn before this command was written",
               )
-              if next_queue is Some(next) &&
+              if interrupted_by is Some(next) {
+                // The engine already holds this message and starts its turn
+                // as soon as the interrupted one ends, ahead of a compaction
+                // queued behind that turn — which therefore still follows
+                // this one.
+                engine.open_run(sink, next.run_id, Some(next.id))
+                engine.phase = Running(run_id=next.run_id, compact_queued~)
+              } else if next_queue is Some(next) &&
                 engine.submit(
                   @protocol.prompt(next.content, submission_id=next.id),
                   failure_reason="failed to promote queued prompt",
@@ -2385,6 +2409,7 @@ fn test_serve_engine(
     steer_runs: SteerRunTracker(),
     message_receipts: Receipts(),
     queued_runs: [],
+    send_now: None,
     job_requests: Map([]),
     last_activity_ms,
   }

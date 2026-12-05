@@ -22,6 +22,8 @@ pub fn file_target(@common.Uri?, @common.Uri?, String, Bool, String) -> (@common
 
 pub fn goal_marker(String) -> GoalMarker?
 
+pub fn is_private_session_tool(String) -> Bool
+
 pub fn live_run_status(RunHeartbeat?, reasoning~ : Bool, compacting~ : Bool, awaiting_approval~ : Bool, awaiting_answer~ : Bool) -> RunHeartbeat?
 
 pub fn program_calls(@json.Json?, String, origin? : TraceOrigin) -> Array[ToolCall]
@@ -103,6 +105,18 @@ pub(all) enum ItemKind {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum LeaveDoor {
+  Ajar
+  Closed
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PresenceNotice {
+  SessionLeft(LeaveDoor)
+  SessionCameBack
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct RunHeartbeat {
   stage : RunStage
   step : Int32?
@@ -155,6 +169,7 @@ pub(all) struct ToolCall {
   outcome : ToolOutcome
   children : Array[ToolCall]
 }
+pub fn ToolCall::presence_notice(Self) -> PresenceNotice?
 
 #derive(Eq)
 pub(all) enum ToolOutcome {

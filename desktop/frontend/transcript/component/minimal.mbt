@@ -381,8 +381,21 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
         for call in calls {
           collect_job_description(call, descriptions)
         }
-        let activity : Array[MinimalActivity] = []
+        let mut activity : Array[MinimalActivity] = []
         for call_index, call in calls {
+          // A session leaving or coming back is a notice in the work log's
+          // flow, not a tool call; the calls before it stay above it.
+          if call.presence_notice() is Some(notice) {
+            if !activity.is_empty() {
+              builder.push_activity(activity)
+              activity = []
+            }
+            builder.push_part(
+              "presence\u{0}\{identity}\u{0}\{call_index}",
+              Note(text=presence_notice_text(locale, notice), error=false),
+            )
+            continue
+          }
           activity.push(
             Call(
               MinimalCall::from_tool(

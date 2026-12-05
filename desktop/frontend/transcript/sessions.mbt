@@ -355,8 +355,15 @@ pub fn apply_session_item(
       }
       // Tool calls stay in the exact order the model emitted them. Their
       // results arrive as later durable events and fill them in by id.
+      // A session's private mail tools are left out entirely; their results
+      // then find no pending call and change nothing.
       let calls : Array[ToolCall] = []
+      let mut private_calls = false
       for call in payload.tool_calls.unwrap_or([]) {
+        if is_private_session_tool(call.name) {
+          private_calls = true
+          continue
+        }
         calls.push({
           call_id: call.id,
           children: [],
@@ -368,6 +375,14 @@ pub fn apply_session_item(
           arguments: Some(call.arguments),
           outcome: Pending(output=None),
         })
+      }
+      // A response that did nothing visible but use those tools keeps its
+      // reasoning out too: the thinking behind opening an envelope says
+      // that it was opened.
+      let reasoning = if private_calls && prose is None && calls.is_empty() {
+        None
+      } else {
+        reasoning
       }
       if reasoning is Some(_) || prose is Some(_) || !calls.is_empty() {
         items.push({

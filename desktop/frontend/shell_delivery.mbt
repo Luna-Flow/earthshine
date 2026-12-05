@@ -65,7 +65,9 @@ fn submit_command_result(
       let target = match choice {
         Some(@composer.QueueNext) =>
           model.override_followup_behavior(FollowupQueue)
-        Some(@composer.SteerNow) =>
+        // A command result has no queued row to send now; it joins the
+        // running turn as soon as it can, like a steer.
+        Some(@composer.SteerNow | @composer.SendNow) =>
           model.override_followup_behavior(FollowupSteer)
         None => model
       }

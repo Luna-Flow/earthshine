@@ -206,6 +206,15 @@ fn tool_run_views(
   let burst = calls.length() > 1 && calls.all(call => call.arguments is Some(_))
   if burst {
     for index, call in calls {
+      if call.presence_notice() is Some(notice) {
+        rows[tool_run_row_key(call, index, "presence")] = presence_notice_row(
+          locale~,
+          notice,
+          call,
+          sequence?,
+        )
+        continue
+      }
       rows[tool_run_row_key(call, index, "request")] = tool_request_view(
         locale~,
         call,
@@ -214,7 +223,7 @@ fn tool_run_views(
       )
     }
     for index, call in calls {
-      if tool_result_row_is_visible(call) {
+      if call.presence_notice() is None && tool_result_row_is_visible(call) {
         rows[tool_run_row_key(call, index, "result")] = tool_result_view(
           locale~,
           call,
@@ -225,6 +234,15 @@ fn tool_run_views(
     }
   } else {
     for index, call in calls {
+      if call.presence_notice() is Some(notice) {
+        rows[tool_run_row_key(call, index, "presence")] = presence_notice_row(
+          locale~,
+          notice,
+          call,
+          sequence?,
+        )
+        continue
+      }
       if call.arguments is Some(_) {
         rows[tool_run_row_key(call, index, "request")] = tool_request_view(
           locale~,
@@ -244,6 +262,41 @@ fn tool_run_views(
     }
   }
   rows
+}
+
+///|
+/// The person-facing words for a session leaving or coming back.
+fn presence_notice_text(
+  locale : @i18n.Locale,
+  notice : @transcript.PresenceNotice,
+) -> String {
+  match notice {
+    SessionLeft(Ajar) => ui(locale, SessionLeftAjar)
+    SessionLeft(Closed) => ui(locale, SessionLeftClosed)
+    SessionCameBack => ui(locale, SessionCameBack)
+  }
+}
+
+///|
+/// A `leave` or `come_back` call as the quiet notice row a goal marker gets,
+/// in place of its request and result. Words the session left with are the
+/// turn's final answer, so the row repeats none of them.
+fn presence_notice_row(
+  locale~ : @i18n.Locale = English,
+  notice : @transcript.PresenceNotice,
+  call : @transcript.ToolCall,
+  sequence? : Int32,
+) -> @html.Html {
+  result_row_view(
+    locale~,
+    call.name,
+    None,
+    pending=false,
+    is_error=false,
+    brief=Some(presence_notice_text(locale, notice)),
+    None,
+    tool_call_tabs_key(call.call_id, sequence),
+  )
 }
 
 ///|

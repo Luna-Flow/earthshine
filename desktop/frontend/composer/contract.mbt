@@ -108,6 +108,8 @@ pub(all) enum RunningSubmit {
   Steer
   Queue
   SaveQueue
+  // "Send now": interrupt the running turn and deliver the message at once.
+  Interrupt
 }
 
 ///|
@@ -115,6 +117,9 @@ pub(all) enum RunningSubmit {
 pub(all) enum FollowupChoice {
   SteerNow
   QueueNext
+  // Interrupt the running turn and deliver this message at once. Offered only
+  // where `Running(send_now_available=true, ..)` says the host supports it.
+  SendNow
 }
 
 ///|
@@ -127,6 +132,8 @@ pub(all) enum PrimaryAction {
     can_stop~ : Bool,
     submit~ : RunningSubmit,
     queue_available~ : Bool,
+    // The host can interrupt the running turn with a message ("send now").
+    send_now_available~ : Bool,
   )
 }
 
@@ -154,7 +161,16 @@ pub(all) struct PendingSteerInput {
 #derive(Eq)
 pub(all) enum QueuedInputState {
   Queueing
-  Queued(editing~ : Bool, interactive~ : Bool, steer_available~ : Bool)
+  // Sent with "send now": the running turn is being interrupted for it.
+  SendingNow
+  // `send_now_available`: this host can interrupt the running turn to
+  // deliver the message at once.
+  Queued(
+    editing~ : Bool,
+    interactive~ : Bool,
+    steer_available~ : Bool,
+    send_now_available~ : Bool,
+  )
 }
 
 ///|
@@ -404,6 +420,8 @@ pub(all) enum Action {
   MoonBit365PrivacyDismissed(identity~ : Identity)
   QueuedInputEditRequested(identity~ : Identity, id~ : String)
   QueuedInputSteerRequested(identity~ : Identity, id~ : String)
+  // Interrupt the running turn and deliver this queued message now.
+  QueuedInputSendNowRequested(identity~ : Identity, id~ : String)
   QueuedInputDeleteRequested(identity~ : Identity, id~ : String)
   WorktreePlacementRetried(identity~ : Identity)
   MissingWorktreeRebuildRequested(identity~ : Identity)
@@ -460,6 +478,7 @@ pub fn Action::identity(self : Action) -> Identity {
     | MoonBit365PrivacyDismissed(identity~)
     | QueuedInputEditRequested(identity~, ..)
     | QueuedInputSteerRequested(identity~, ..)
+    | QueuedInputSendNowRequested(identity~, ..)
     | QueuedInputDeleteRequested(identity~, ..)
     | WorktreePlacementRetried(identity~)
     | MissingWorktreeRebuildRequested(identity~)
