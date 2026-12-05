@@ -368,7 +368,7 @@ fn schedule_form_view(
         @rui.native_select(
           id="schedule-timing",
           value=if form.once { "once" } else { "every" },
-            attrs=@html.Attrs::build().data_set("focus-owner", ""),
+          attrs=@html.Attrs::build().data_set("focus-owner", ""),
           on_change=emit.map(value => Field(OneTime(value == "once"))),
           [
             @rui.native_select_option(value="every", ui(locale, EveryLabel)),
