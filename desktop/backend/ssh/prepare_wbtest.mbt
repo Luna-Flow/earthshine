@@ -3,7 +3,8 @@ test "default remote bootstrap selects this build's CLI release" {
   let command = remote_command()
   assert_true(
     command.contains(
-      "https://cli.moonbitlang.com/openseek/cli/releases/v" + CliRelease,
+      "https://github.com/Luna-Flow/earthshine/releases/download/cli-v" +
+      CliRelease,
     ),
   )
 }
