@@ -369,3 +369,25 @@ test "steer receipts preserve ordered images and legacy text encoding" {
     assert_eq(@protocol.parse({ "event": event }), None)
   }
 }
+
+///|
+/// A filter drops what it rejects when the event is emitted, and nothing once
+/// it is cleared.
+test "a filter drops the events it rejects" {
+  @emit.open()
+  while @emit.poll_line() is Some(_) {
+
+  }
+  @emit.set_filter(Some(event => !(event is AgentStep(..))))
+  @emit.emit(AgentStep(step=1))
+  @emit.emit(BackgroundNotice(content="kept"))
+  @emit.set_filter(None)
+  @emit.emit(AgentStep(step=2))
+  assert_eq(
+    @emit.poll_line(),
+    Some("{\"event\":\"background_notice\",\"content\":\"kept\"}"),
+  )
+  assert_eq(@emit.poll_line(), Some("{\"event\":\"agent_step\",\"step\":2}"))
+  assert_eq(@emit.poll_line(), None)
+  @emit.close()
+}

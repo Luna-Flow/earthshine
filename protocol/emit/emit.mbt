@@ -18,6 +18,21 @@
 let sink : Ref[@async.Queue[@protocol.Event]?] = Ref(None)
 
 ///|
+/// While set, the events this rejects are dropped as they are emitted. A
+/// serve engine sets it for a scheduled turn, which is the session's own time
+/// and not a run any controller started: its run events stay off the wire,
+/// and the durable record is where clients see it.
+let keep : Ref[((@protocol.Event) -> Bool)?] = Ref(None)
+
+///|
+/// Drop, from now on, every emitted event `filter` rejects; `None` lets every
+/// event through again. The filter applies when an event is emitted, so an
+/// event emitted before the call is written whatever the filter says.
+pub fn set_filter(filter : ((@protocol.Event) -> Bool)?) -> Unit {
+  keep.val = filter
+}
+
+///|
 /// Start accepting events: install a fresh queue for a drain (or `poll_line`)
 /// to read. Synchronous, so a caller opens the sink *before*
 /// spawning the drain — `spawn_bg` leaves it undefined whether the child runs
@@ -44,6 +59,9 @@ pub fn open() -> Unit {
 /// the same event two ways. They did once.
 pub fn emit(event : @protocol.Event) -> Unit {
   guard sink.val is Some(queue) else { return }
+  if keep.val is Some(keep) && !keep(event) {
+    return
+  }
   // `try_put` raises only on a closed queue, and `close` uninstalls the queue
   // before closing it, so the sink never holds one; the catch satisfies the
   // signature.

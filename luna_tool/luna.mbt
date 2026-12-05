@@ -8,6 +8,9 @@ pub struct Luna {
   session : () -> @agent_session.Session
   clock : () -> Int64
   memory : PersonalMemory
+  /// What the person's resources allow for scheduled turns; set by
+  /// `sync_scheduled_turns`.
+  mut scheduled_limits : @session.ScheduledTurnLimits
 }
 
 ///|
@@ -27,7 +30,14 @@ pub async fn Luna::load(
     owner=session().id().value(),
     clock~,
   )
-  { path, view, session, clock, memory, }
+  {
+    path,
+    view,
+    session,
+    clock,
+    memory,
+    scheduled_limits: @session.ScheduledTurnLimits::default(),
+  }
 }
 
 ///|

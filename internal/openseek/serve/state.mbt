@@ -162,7 +162,46 @@ priv enum ServeStep {
   // An MCP server settled or a connected one's connection closed; wake the
   // loop to report what it holds now.
   McpChanged
+  // The clock of scheduled turns ticked: start one if the session's schedule
+  // and the limits say so and the engine is idle.
+  ScheduledTurnCheck
   Shutdown
+}
+
+///|
+/// How often an engine whose session has scheduled turns checks whether one
+/// is due. A scheduled turn therefore starts up to this much later than due.
+const ScheduledTurnCheckMs : Int32 = 60_000
+
+///|
+/// Whether `event` reaches the wire while a scheduled turn runs. A scheduled
+/// turn is the session's own time, not a run any controller started: its run
+/// events (steps, deltas, tool results, its terminal) stay off the wire, so
+/// no controller takes them for a run of its own or for a reply. What the
+/// session record holds is how clients see the turn. Session-scoped reports
+/// and the replies to controller requests still go out.
+fn scheduled_turn_event_kept(event : @protocol.Event) -> Bool {
+  match event {
+    SessionStatus(..)
+    | SessionError(..)
+    | CommandError(..)
+    | BackgroundNotice(..)
+    | JobChanged(..)
+    | JobsSnapshot(..)
+    | JobStopResult(..)
+    | SteerDropped(..)
+    | QuestionAnswerRejected(..)
+    | GoalUpdated(..)
+    | PredictionResult(..)
+    | CompactionStarted(..)
+    | CompactionFinished(..)
+    | CompactionFailed(..)
+    | McpStatus(..)
+    | McpConfigIgnored(..)
+    | McpConfigUnreadable(..)
+    | McpConfigInvalid(..) => true
+    _ => false
+  }
 }
 
 ///|

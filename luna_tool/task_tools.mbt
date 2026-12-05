@@ -180,6 +180,23 @@ pub fn Tasks::listing(self : Tasks) -> String {
 }
 
 ///|
+/// The open nodes of the graph, one line each as `tasks` lists them: what is
+/// still at hand, for a scheduled turn's input.
+pub fn Tasks::open_lines(self : Tasks) -> Array[String] {
+  let lines = []
+  for id in self.graph.ids() {
+    guard self.graph.status(id) is Some(Open | Leased(..)) else { continue }
+    let (kind, text) = match self.graph.node(id) {
+      Some(Work(title~)) => ("task", title)
+      Some(Request(question~, ..)) => ("question", question)
+      None => ("task", "")
+    }
+    lines.push("\{id.value} \{kind} [\{status_text(self, id)}] \{text}")
+  }
+  lines
+}
+
+///|
 fn Tasks::tasks_tool(self : Tasks) -> @agent_tool.AgentToolDefinition {
   AgentToolDefinition(
     name="tasks",

@@ -514,6 +514,37 @@ pub async fn PersonalMemory::recall_automatically(
 }
 
 ///|
+/// What a scheduled turn recalls: due reminders, which are then shown, and
+/// memory entries matching `words` (what is at hand, such as open tasks),
+/// as `recall_automatically` does at a turn's opening; then the reminders that
+/// have not come due, listed without being shown. Returns a runtime notice,
+/// or `None` when there is nothing.
+pub async fn PersonalMemory::recall_for_scheduled_turn(
+  self : PersonalMemory,
+  words : String?,
+) -> String? {
+  let recalled = self.recall_automatically(
+    Opening(words~, from_counterpart=false),
+  )
+  let pending = self.store
+    .current()
+    .filter(m => {
+      m.owner == self.owner &&
+      !m.is_disabled &&
+      m.kind is Reminder(shown=false, ..)
+    })
+  if pending.is_empty() {
+    return recalled
+  }
+  let part = "Reminders you set that have not come due yet:\n" +
+    pending.map(m => "[\{m.id.value}] \{m.core}").join("\n")
+  match recalled {
+    Some(text) => Some("\{text}\n\n\{part}")
+    None => Some("\{MemoryNoticePrefix}\n\{part}")
+  }
+}
+
+///|
 /// Search memory: entries whose keywords, error or text match `query`,
 /// disabled ones never. Returns the presentation, or the plain answer that
 /// nothing matched.

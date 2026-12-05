@@ -394,3 +394,22 @@ test "a request answer notice reads back as its id and answer" {
   assert_eq(@openseek_protocol.parse_request_answer("[request r1 maybe]"), None)
   assert_eq(@openseek_protocol.parse_request_answer("[plan reminder]"), None)
 }
+
+///|
+test "a scheduled turn's input reads back as its body" {
+  let input = @openseek_protocol.scheduled_turn_input("time of your own")
+  assert_eq(input, "[scheduled turn]\ntime of your own")
+  assert_eq(
+    @openseek_protocol.scheduled_turn_body(input),
+    Some("time of your own"),
+  )
+  assert_eq(
+    @openseek_protocol.scheduled_turn_body("[scheduled turn]"),
+    Some(""),
+  )
+  assert_eq(@openseek_protocol.scheduled_turn_body("hello"), None)
+  assert_eq(
+    @openseek_protocol.scheduled_turn_body("[scheduled turn] said the user"),
+    None,
+  )
+}

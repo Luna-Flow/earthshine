@@ -489,16 +489,8 @@ pub fn apply(
       guard status is (Idle(..) | Left(..)) else {
         raise InvalidTransition(act~, from=status)
       }
-      let scheduled_turns = match record.scheduled_turns {
-        Unanswered(asked_before~, offer_turn=false) =>
-          Unanswered(asked_before~, offer_turn=true)
-        Answered(schedule=Every(span), last~) as current => {
-          if last is Some(l) && l.after(span).ms > at.ms {
-            raise NotScheduled(scheduled_turns=current)
-          }
-          Answered(schedule=Every(span), last=Some(at))
-        }
-        other => raise NotScheduled(scheduled_turns=other)
+      guard record.scheduled_turns.start(at) is Some(scheduled_turns) else {
+        raise NotScheduled(scheduled_turns=record.scheduled_turns)
       }
       if record.next_model is Some(expected) && expected != model {
         raise ModelNotChosen(expected~, got=model)
@@ -517,11 +509,7 @@ pub fn apply(
       // ends with the session still having left; leaving again is refused, so
       // only `Rejoined` ends the leave. An offer turn that ends unanswered is
       // a no.
-      let scheduled_turns = match record.scheduled_turns {
-        Unanswered(offer_turn=true, ..) =>
-          Answered(schedule=Declined, last=Some(at))
-        other => other
-      }
+      let scheduled_turns = record.scheduled_turns.end_turn(at)
       match status {
         Active(..) => { ..record, status: Idle(since=at), scheduled_turns, }
         Left(..) => { ..record, scheduled_turns, }
@@ -621,13 +609,10 @@ pub fn apply(
         by,
         "the person behind this session (\{record.person.value})",
       )
-      guard record.scheduled_turns is Off(asked_before~) else {
+      guard record.scheduled_turns.give() is Some(scheduled_turns) else {
         raise InvalidTransition(act~, from=status)
       }
-      {
-        ..record,
-        scheduled_turns: Unanswered(asked_before~, offer_turn=false),
-      }
+      { ..record, scheduled_turns, }
     }
     ScheduledTurnsWithdrawn(..) => {
       require(
@@ -636,12 +621,10 @@ pub fn apply(
         by,
         "the person behind this session (\{record.person.value})",
       )
-      let asked_before = match record.scheduled_turns {
-        Off(..) => raise InvalidTransition(act~, from=status)
-        Unanswered(asked_before~, offer_turn~) => asked_before || offer_turn
-        Answered(..) => true
+      guard record.scheduled_turns.withdraw() is Some(scheduled_turns) else {
+        raise InvalidTransition(act~, from=status)
       }
-      { ..record, scheduled_turns: Off(asked_before~), }
+      { ..record, scheduled_turns, }
     }
     ScheduleSet(schedule~, ..) => {
       require(
@@ -655,12 +638,10 @@ pub fn apply(
       guard status is (Active(..) | Left(..)) else {
         raise InvalidTransition(act~, from=status)
       }
-      let last = match record.scheduled_turns {
-        Off(..) => raise InvalidTransition(act~, from=status)
-        Unanswered(..) => None
-        Answered(last~, ..) => last
+      guard record.scheduled_turns.answer(schedule) is Some(scheduled_turns) else {
+        raise InvalidTransition(act~, from=status)
       }
-      { ..record, scheduled_turns: Answered(schedule~, last~), }
+      { ..record, scheduled_turns, }
     }
   }
 }

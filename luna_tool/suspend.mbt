@@ -115,10 +115,13 @@ fn Luna::last_turn(self : Luna) -> (@agent_session.TurnTerminal?, Int32) {
 ///|
 /// Record how the last turn ended. When the environment ended it, the session
 /// is suspended and the reason is returned; otherwise nothing is recorded.
-/// `error` is what the turn raised, `None` when it returned.
+/// `error` is what the turn raised, `None` when it returned. A `scheduled`
+/// turn that used its steps simply ended: its step limit is the length of the
+/// session's own time, told to it in advance, and suspends nothing.
 pub async fn Luna::turn_ended(
   self : Luna,
   error~ : Error?,
+  scheduled~ : Bool = false,
 ) -> @vocab.SuspendReason? {
   let (terminal, steps) = self.last_turn()
   let endpoint = match self.view.model {
@@ -126,6 +129,7 @@ pub async fn Luna::turn_ended(
     None => ""
   }
   match @session.map_ending(turn_ending(terminal, error~, steps~, endpoint~)) {
+    Suspend(StepLimitReached(..)) if scheduled => None
     Suspend(reason) => {
       self.record(Suspended(at=self.now(), reason~))
       Some(reason)

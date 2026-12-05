@@ -11,6 +11,7 @@ pub fn Luna::tools(self : Luna) -> Array[@agent_tool.AgentToolDefinition] {
     self.log_tool(),
     self.leave_tool(),
     self.rejoin_tool(),
+    self.set_schedule_tool(),
     ..self.memory.tools(),
   ]
 }

@@ -180,6 +180,19 @@ async fn run_serve(
         child_session?,
       ),
     )
+    // Whether a scheduled turn is running (see `start_scheduled_turn`). In
+    // one nobody is there to ask: it is the session's own time and asks no
+    // person for anything, so a permission question finds nobody to ask.
+    let scheduled_running : Ref[Bool] = Ref(false)
+    let approval = approval.map(channel => {
+      @agent_runtime.ApprovalChannel(ask => {
+        if scheduled_running.val {
+          Unavailable
+        } else {
+          channel.ask(ask)
+        }
+      })
+    })
     // The session's event log, messages and memory (see `luna_tool`): its
     // counterpart's messages arrive as message notifications, and it can
     // read them, mute, leave and keep a work log. Only a durable session has
@@ -214,6 +227,29 @@ async fn run_serve(
       }
     }
     report_status()
+    // Scheduled turns (see `luna_tool/scheduled_turn.mbt`): the person gives
+    // them with `--scheduled-turns`; without it they are taken back, and the
+    // session is told. A durable session only, like the event log.
+    let scheduled_turns_given = luna is Some(_) &&
+      @options.scheduled_turns_enabled(matches)
+    let scheduled_clock = @options.scheduled_turn_test_clock_ms()
+    let scheduled_limits = match scheduled_clock {
+      Some(ms) => @session.ScheduledTurnLimits::on_clock(ms.to_int64())
+      None => @session.ScheduledTurnLimits::default()
+    }
+    let scheduled_turns_notice = match luna {
+      Some(luna) =>
+        luna.sync_scheduled_turns(
+          scheduled_turns_given,
+          limits=scheduled_limits,
+        ) catch {
+          error => {
+            @emit.emit(SessionError(error="session event log: \{error}"))
+            None
+          }
+        }
+      None => None
+    }
     // The session's task graph (see `luna_tool`), beside its event log:
     // its plan, what it records, and its requests to the person.
     let tasks = match store {
@@ -416,6 +452,14 @@ async fn run_serve(
         error => @emit.emit(CommandError(error="command stream: \{error}"))
       }
       steps.try_put(Shutdown) |> ignore
+    }
+    if scheduled_turns_given {
+      group.spawn_bg(no_wait=true) <| () => {
+        for ;; {
+          @async.sleep(scheduled_clock.unwrap_or(ScheduledTurnCheckMs))
+          ignore(steps.try_put(ScheduledTurnCheck) catch { _ => false })
+        }
+      }
     }
     let pending : Array[PendingWork] = []
     let mut active_work : ActiveWork? = None
@@ -642,9 +686,9 @@ async fn run_serve(
       }
       report_status()
     }
-    async fn suspend_after_turn(error : Error?) -> Unit {
+    async fn suspend_after_turn(error : Error?, scheduled : Bool) -> Unit {
       guard luna is Some(luna) else { return }
-      ignore(luna.turn_ended(error~)) catch {
+      ignore(luna.turn_ended(error~, scheduled~)) catch {
         error => @emit.emit(SessionError(error="session event log: \{error}"))
       }
       report_status()
@@ -655,6 +699,10 @@ async fn run_serve(
     // first model request; later in the turn (a message read, a tool failed)
     // it is steered in at the next step boundary.
     let mut opening = false
+    // A scheduled turn recalls its memory before it starts (see
+    // `begin_scheduled_turn`): `Some(notice)` is stored after its input in
+    // place of the opening recall, which its input would only misfire.
+    let mut opening_recalled : String?? = None
     async fn append_turn_item(
       item : @agent_session.SessionItem,
     ) -> @agent_session.Session {
@@ -665,6 +713,13 @@ async fn run_serve(
       let first = opening && stored is User(_)
       if first {
         opening = false
+        if opening_recalled is Some(recalled) {
+          opening_recalled = None
+          return match recalled {
+            Some(text) => append_session_item(Runtime(RuntimeNotice(text)))
+            None => next
+          }
+        }
       }
       let notice = luna.recall_automatically(stored, opening=first) catch {
         error => {
@@ -682,16 +737,24 @@ async fn run_serve(
       }
     }
 
+    // Set when the running scheduled turn ended by anything but the
+    // session's own doing: cancelled, or failed.
+    let mut scheduled_cut_short = false
     fn start_turn(
       content : @agent_session.Content,
       submission_id : String?,
+      scheduled : @luna_tool.ScheduledTurnStart?,
     ) -> @core_async.Task[Unit] {
-      if enabled_questions {
+      // A scheduled turn asks the person no question: nobody is there.
+      if enabled_questions && scheduled is None {
         question_turn = Some(session.last_sequence())
       }
       group.spawn() <| () => {
         defer close_questions()
         errdefer {
+          if scheduled is Some(_) {
+            scheduled_cut_short = true
+          }
           @emit.emit(AgentAborted(reason="interrupted"))
           ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
         }
@@ -701,7 +764,8 @@ async fn run_serve(
         // asking the model anything. Asking would send a history that ends on
         // its own last answer, since a muted notification projects to
         // nothing.
-        if luna is Some(luna) &&
+        if scheduled is None &&
+          luna is Some(luna) &&
           (luna.view().left == Some(false) || luna.view().muted()) {
           let _ = append_session_item(
             User(UserMessage(content, submission_id?)),
@@ -713,6 +777,15 @@ async fn run_serve(
         }
         resume_for_turn()
         opening = true
+        opening_recalled = scheduled.map(start => start.memory)
+        // A scheduled turn has the steps its limits give, within the
+        // engine's own limit.
+        let max_steps = match (scheduled, max_steps) {
+          (Some(_), Some(limit)) if limit < scheduled_limits.step_limit =>
+            Some(limit)
+          (Some(_), _) => Some(scheduled_limits.step_limit)
+          (None, limit) => limit
+        }
         let _ = @agent.run_turn_in_scope(
           runtime~,
           scope~,
@@ -737,16 +810,59 @@ async fn run_serve(
             // the run. (A cancelled turn never gets here — cancellation
             // bypasses catch and the errdefer above reports it.)
             @emit.emit(TurnFailed(error="\{error}"))
-            suspend_after_turn(Some(error))
+            if scheduled is Some(_) {
+              scheduled_cut_short = true
+            }
+            suspend_after_turn(Some(error), scheduled is Some(_))
             ignore(steps.try_put(TurnDone(finished=false)) catch { _ => false })
             return
           }
         }
         // The auto-continue policy keys off a cleanly finished turn; the live
-        // `session` var already holds every append this turn made.
-        let finished = turn_finished(session)
-        suspend_after_turn(None)
+        // `session` var already holds every append this turn made. A
+        // scheduled turn continues nothing and predicts no next prompt.
+        let finished = scheduled is None && turn_finished(session)
+        suspend_after_turn(None, scheduled is Some(_))
         ignore(steps.try_put(TurnDone(finished~)) catch { _ => false })
+      }
+    }
+
+    // Start a scheduled turn: the session's own time, with no new message.
+    // Its input says how long it has been, what is waiting and what is at
+    // hand (`begin_scheduled_turn`). While it runs its run events stay off
+    // the wire and nobody is asked anything; a prompt or an interrupt from
+    // the person cuts it short and runs next.
+    async fn start_scheduled_turn(
+      luna : @luna_tool.Luna,
+      offer : Bool,
+    ) -> Unit {
+      let open_tasks = match tasks {
+        Some(tasks) => tasks.open_lines()
+        None => []
+      }
+      let start = luna.begin_scheduled_turn(offer~, open_tasks~) catch {
+        error => {
+          @emit.emit(SessionError(error="session event log: \{error}"))
+          return
+        }
+      }
+      scheduled_running.val = true
+      scheduled_cut_short = false
+      @emit.set_filter(Some(scheduled_turn_event_kept))
+      active_work = Some(
+        ActiveTurn(start_turn(Content([Text(start.input)]), None, Some(start))),
+      )
+    }
+
+    // The scheduled turn that was running is over: record how it ended and
+    // put the wire back.
+    async fn finish_scheduled_turn() -> Unit {
+      guard scheduled_running.val else { return }
+      scheduled_running.val = false
+      @emit.set_filter(None)
+      guard luna is Some(luna) else { return }
+      luna.end_scheduled_turn(interrupted=scheduled_cut_short) catch {
+        error => @emit.emit(SessionError(error="session event log: \{error}"))
       }
     }
 
@@ -767,7 +883,9 @@ async fn run_serve(
       while active_work is None && pending.length() > 0 {
         match pending.remove(0) {
           PendingPrompt(content, submission_id~) =>
-            active_work = Some(ActiveTurn(start_turn(content, submission_id)))
+            active_work = Some(
+              ActiveTurn(start_turn(content, submission_id, None)),
+            )
           PendingCompact =>
             active_work = Some(ActiveCompact(start_compaction()))
           // Instant work: append the goal at its ordered position and keep
@@ -798,6 +916,9 @@ async fn run_serve(
       for (answer, input) in restored.undelivered() {
         @emit.emit(QuestionResolved(answer, input=Some(input)))
       }
+    }
+    if scheduled_turns_notice is Some(text) {
+      ignore(append_idle_item(Runtime(RuntimeNotice(text)), "scheduled turns"))
     }
     serve~: for ;; {
       let step = steps.get() catch { _ => break serve~ }
@@ -844,10 +965,18 @@ async fn run_serve(
           }
         Wire(Prompt(content, submission_id~)) =>
           match active_work {
+            // The person comes before the session's own time: a scheduled
+            // turn is cut short and this prompt runs next.
+            Some(ActiveTurn(task)) if scheduled_running.val => {
+              pending.push(PendingPrompt(content, submission_id~))
+              task.cancel()
+            }
             // One turn at a time: extra prompts wait their wire-order turn.
             Some(_) => pending.push(PendingPrompt(content, submission_id~))
             None =>
-              active_work = Some(ActiveTurn(start_turn(content, submission_id)))
+              active_work = Some(
+                ActiveTurn(start_turn(content, submission_id, None)),
+              )
           }
         // Interrupt ("Send now"): the person cancels the work in progress to
         // say this at once. The interrupted turn ends as a cancel does, and
@@ -872,7 +1001,7 @@ async fn run_serve(
             }
             None =>
               active_work = Some(
-                ActiveTurn(start_turn(content, Some(submission_id))),
+                ActiveTurn(start_turn(content, Some(submission_id), None)),
               )
           }
         }
@@ -1091,7 +1220,17 @@ async fn run_serve(
         // so an idle engine still surfaces the completion.
         BackgroundNotice => if active_work is None { drain_idle_steers() }
         McpChanged => report_mcp_status()
+        ScheduledTurnCheck =>
+          if luna is Some(luna) &&
+            active_work is None &&
+            pending.is_empty() &&
+            !shutting_down &&
+            luna.scheduled_turn_decision() is Start(offer~) {
+            cancel_prediction()
+            start_scheduled_turn(luna, offer)
+          }
         TurnDone(finished~) => {
+          finish_scheduled_turn()
           goal_promoted_this_boundary = false
           drain_idle_steers()
           active_work = None
@@ -1115,7 +1254,9 @@ async fn run_serve(
             goal_turns_remaining -= 1
             @emit.emit(GoalContinue(remaining=goal_turns_remaining))
             active_work = Some(
-              ActiveTurn(start_turn(Content([Text(GoalContinuePrompt)]), None)),
+              ActiveTurn(
+                start_turn(Content([Text(GoalContinuePrompt)]), None, None),
+              ),
             )
           } else if armed &&
             finished &&
@@ -1192,6 +1333,11 @@ async fn run_serve(
           // terminates if each wait inside it can still end — and an
           // approval's is the one with no clock behind it.
           approval_desk.withdraw_all()
+          // The session's own time does not hold the engine open: unlike a
+          // turn someone asked for, a scheduled turn is cut short.
+          if scheduled_running.val && active_work is Some(ActiveTurn(task)) {
+            task.cancel()
+          }
           if active_work is None && pending.length() == 0 {
             break serve~
           }

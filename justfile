@@ -78,6 +78,7 @@ test-turn-finish:
     moon run tests/integration/messages.mbtx _build/native/debug/build/moonbitlang/openseek/openseek.exe
     moon run tests/integration/requests.mbtx _build/native/debug/build/moonbitlang/openseek/openseek.exe
     moon run tests/integration/suspend.mbtx _build/native/debug/build/moonbitlang/openseek/openseek.exe
+    moon run tests/integration/scheduled_turns.mbtx _build/native/debug/build/moonbitlang/openseek/openseek.exe
 
 # Real CLI subagents (parent and real children) with an offline scripted model.
 test-subagents:
