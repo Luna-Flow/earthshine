@@ -1,6 +1,6 @@
 /* Embedded Office surface styles. Keep this file scoped to the Office
    surface: the standalone viewer stylesheet also contains its own shell and
-   body rules, which must not change OpenSeek's application chrome. */
+   body rules, which must not change Earthshine's application chrome. */
 
 @font-face {
   font-family: "Carlito";

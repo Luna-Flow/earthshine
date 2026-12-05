@@ -2,6 +2,8 @@
 * {
   outline: none !important;
   box-sizing: border-box;
+  /* Continuous corners on every rounded box; see --corner-shape. */
+  corner-shape: var(--corner-shape);
 }
 
 html,

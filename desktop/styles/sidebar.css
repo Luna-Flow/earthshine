@@ -133,6 +133,7 @@
   width: var(--icon-size, var(--icon-md));
   height: var(--icon-size, var(--icon-md));
   border-radius: 50%;
+  corner-shape: round;
   overflow: visible !important;
 }
 .console-avatar [data-slot="avatar-fallback"] {
@@ -257,6 +258,7 @@
   border: 2px solid var(--color-border);
   border-top-color: var(--color-accent);
   border-radius: 50%;
+  corner-shape: round;
   animation: luna-spin var(--spin-duration) linear infinite;
 }
 .conversation-load-failed {
@@ -1241,6 +1243,7 @@
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
+  corner-shape: round;
 }
 .workspace-host-status.online { background: var(--color-success); }
 .workspace-host-status.offline { background: var(--color-text-muted); }
