@@ -268,7 +268,18 @@ fn path_candidates(arg : String) -> Array[String] {
     out.push(String::from_array(chars[eq + 1:]))
   }
   if chars.length() > 2 && chars[0] == '-' && chars[1] != '-' {
-    out.push(String::from_array(chars[2:]))
+    // Which letter of a group takes a value is unknown here, so every
+    // remainder after a letter is a candidate: `-xo/etc/x` yields `o/etc/x`
+    // and `/etc/x`. Each is checked as written.
+    // Candidates stop at the first non-letter: what follows it is a value,
+    // already taken whole.
+    for i in 2..<chars.length() {
+      let c = chars[i - 1]
+      if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+        break
+      }
+      out.push(String::from_array(chars[i:]))
+    }
   }
   out
 }

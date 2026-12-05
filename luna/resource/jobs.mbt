@@ -312,7 +312,10 @@ pub fn Jobs::step(
         let width = width_of(e.req.class)
         let need = width.to_double()
         let paused = e.state is Paused(..)
-        if (barrier && !paused) || blocked {
+        // A paused job already holds its memory, so resuming it takes
+        // nothing from a blocked job ahead of it and only needs cores; only
+        // jobs that would claim new memory wait behind a blocked one.
+        if !paused && (barrier || blocked) {
           left_waiting = true
           continue
         }

@@ -123,14 +123,15 @@ pub fn Ledger::view(Self, @vocab.SessionId, Int32, Measured) -> View
 
 pub struct Limiter {
   mut limit : Int32
+  mut epoch : Int32
   mut in_flight : Int32
   mut streak : Int32
   params : LimiterParams
 }
 pub fn Limiter::free_slots(Self) -> Int32
 pub fn Limiter::new(LimiterParams) -> Self
-pub fn Limiter::release(Self, Response) -> Unit
-pub fn Limiter::try_acquire(Self) -> Bool
+pub fn Limiter::release(Self, Ticket, Response?) -> Unit
+pub fn Limiter::try_acquire(Self) -> Ticket?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct LimiterParams {
@@ -194,6 +195,11 @@ pub(all) struct Sleeper {
   id : @vocab.SessionId
   priority : @vocab.Priority
   slept : @vocab.Instant
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Ticket {
+  epoch : Int32
 }
 
 #derive(Eq, @debug.Debug)

@@ -32,6 +32,7 @@ pub(all) enum Response {
 /// endpoint. A slot is held only while a call is in flight.
 pub struct Limiter {
   mut limit : Int32
+  mut epoch : Int32
   mut in_flight : Int32
   mut streak : Int32
   params : LimiterParams
@@ -50,6 +51,7 @@ pub fn Limiter::new(params : LimiterParams) -> Limiter {
   }
   {
     limit: start,
+    epoch: 0,
     in_flight: 0,
     streak: 0,
     params: { ..params, ceiling, start, },
@@ -57,29 +59,46 @@ pub fn Limiter::new(params : LimiterParams) -> Limiter {
 }
 
 ///|
+/// Proof that a slot is held, remembering the decrease epoch the call started
+/// in. Hand it back to `Limiter::release`.
+#derive(Eq, Debug)
+pub(all) struct Ticket {
+  epoch : Int32
+}
+
+///|
 /// Takes a slot if one is free. After a 429 shrank the limit below the calls
 /// already in flight, nothing is acquired until enough of them are released;
 /// none of those calls is cut off.
-pub fn Limiter::try_acquire(self : Limiter) -> Bool {
+pub fn Limiter::try_acquire(self : Limiter) -> Ticket? {
   if self.in_flight < self.limit {
     self.in_flight += 1
-    true
+    Some({ epoch: self.epoch, })
   } else {
-    false
+    None
   }
 }
 
 ///|
-/// Releases a slot and learns from the response: `TooMany` halves the limit
-/// (never below 1) and clears the streak; `Ok` extends the streak and, after
+/// Releases a slot and learns from the response, if there is one. `None`
+/// (the call was abandoned or its outcome is unknown) frees the slot and
+/// changes nothing else. `TooMany` halves the limit (never below 1) and clears
+/// the streak, but only if the call started after the last decrease: a burst
+/// of calls that were all in flight when the limit fell reports one overload,
+/// so it halves once per window. `Ok` extends the streak and, after
 /// `increase_after` in a row, raises the limit by one up to the ceiling;
 /// `Other` clears the streak.
-pub fn Limiter::release(self : Limiter, response : Response) -> Unit {
+pub fn Limiter::release(
+  self : Limiter,
+  ticket : Ticket,
+  response : Response?,
+) -> Unit {
   if self.in_flight > 0 {
     self.in_flight -= 1
   }
   match response {
-    Ok => {
+    None => ()
+    Some(Ok) => {
       self.streak += 1
       if self.streak >= self.params.increase_after {
         self.streak = 0
@@ -88,11 +107,14 @@ pub fn Limiter::release(self : Limiter, response : Response) -> Unit {
         }
       }
     }
-    TooMany => {
+    Some(TooMany) => {
       self.streak = 0
-      self.limit = if self.limit / 2 < 1 { 1 } else { self.limit / 2 }
+      if ticket.epoch == self.epoch {
+        self.epoch += 1
+        self.limit = if self.limit / 2 < 1 { 1 } else { self.limit / 2 }
+      }
     }
-    Other => self.streak = 0
+    Some(Other) => self.streak = 0
   }
 }
 

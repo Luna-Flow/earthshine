@@ -42,9 +42,9 @@ test "16 sessions asking against limit 4: admit refuses beyond, nobody dies" {
   assert_eq(waiting, 12)
   // Admitted sessions keep their slots; the refused ones were only asked to wait.
   for _ in 0..<4 {
-    assert_true(limiter.try_acquire())
+    assert_true(limiter.try_acquire() is Some(_))
   }
-  assert_true(!limiter.try_acquire())
+  assert_true(limiter.try_acquire() is None)
   assert_eq(limiter.in_flight, 4)
   // Waking sessions are counted before new ones.
   assert_true(@resource.admit(4, 1.0, 2, 2) is Wait(..))
@@ -54,45 +54,75 @@ test "16 sessions asking against limit 4: admit refuses beyond, nobody dies" {
 ///|
 test "a 429 halves the limit and successes grow it back to the ceiling" {
   let l = @resource.Limiter::new({ start: 8, ceiling: 8, increase_after: 2, })
-  assert_true(l.try_acquire())
-  l.release(TooMany)
+  let t1 = l.try_acquire().unwrap()
+  l.release(t1, Some(TooMany))
   assert_eq(l.limit, 4)
-  assert_true(l.try_acquire())
-  l.release(TooMany)
+  let t2 = l.try_acquire().unwrap()
+  l.release(t2, Some(TooMany))
   assert_eq(l.limit, 2)
-  l.release(TooMany) // nothing in flight: still halves, never below 1
+  let t3 = l.try_acquire().unwrap()
+  l.release(t3, Some(TooMany))
   assert_eq(l.limit, 1)
-  l.release(TooMany)
+  let t4 = l.try_acquire().unwrap()
+  l.release(t4, Some(TooMany))
   assert_eq(l.limit, 1)
   for _ in 0..<40 {
-    assert_true(l.try_acquire() || l.in_flight == 0)
-    l.release(Ok)
+    let t = l.try_acquire().unwrap()
+    l.release(t, Some(Ok))
   }
   assert_eq(l.limit, 8)
   // A failure that is not a 429 breaks the streak.
   let m = @resource.Limiter::new({ start: 1, ceiling: 4, increase_after: 2, })
-  m.release(Ok)
-  m.release(Other)
-  m.release(Ok)
+  let ticket : @resource.Ticket = { epoch: 0, }
+  m.release(ticket, Some(Ok))
+  m.release(ticket, Some(Other))
+  m.release(ticket, Some(Ok))
   assert_eq(m.limit, 1)
-  m.release(Ok)
+  m.release(ticket, Some(Ok))
   assert_eq(m.limit, 2)
 }
 
 ///|
 test "limit shrinking under in-flight calls cuts none off" {
   let l = @resource.Limiter::new({ start: 4, ceiling: 4, increase_after: 8, })
-  for _ in 0..<4 {
-    assert_true(l.try_acquire())
-  }
-  l.release(TooMany)
+  let ts = Array::makei(4, fn(_) { l.try_acquire().unwrap() })
+  l.release(ts[0], Some(TooMany))
   assert_eq(l.limit, 2)
   assert_eq(l.in_flight, 3)
-  assert_true(!l.try_acquire())
+  assert_true(l.try_acquire() is None)
   assert_eq(l.free_slots(), 0)
-  l.release(Ok)
-  l.release(Ok)
-  assert_true(l.try_acquire())
+  l.release(ts[1], Some(Ok))
+  l.release(ts[2], Some(Ok))
+  assert_true(l.try_acquire() is Some(_))
+}
+
+///|
+test "four concurrent 429s halve once, not four times" {
+  let l = @resource.Limiter::new({ start: 16, ceiling: 16, increase_after: 8, })
+  let ts = Array::makei(4, fn(_) { l.try_acquire().unwrap() })
+  for t in ts {
+    l.release(t, Some(TooMany))
+  }
+  assert_eq(l.limit, 8)
+  // A call that started after the decrease and gets a 429 halves again.
+  let t = l.try_acquire().unwrap()
+  l.release(t, Some(TooMany))
+  assert_eq(l.limit, 4)
+}
+
+///|
+test "a release without a response leaves the limit and streak alone" {
+  let l = @resource.Limiter::new({ start: 4, ceiling: 8, increase_after: 2, })
+  let a = l.try_acquire().unwrap()
+  l.release(a, Some(Ok))
+  let b = l.try_acquire().unwrap()
+  l.release(b, None)
+  assert_eq(l.limit, 4)
+  assert_eq(l.in_flight, 0)
+  // The streak survived: one more Ok completes the pair.
+  let c = l.try_acquire().unwrap()
+  l.release(c, Some(Ok))
+  assert_eq(l.limit, 5)
 }
 
 ///|
@@ -353,6 +383,35 @@ test "pausing lower-priority parallel jobs when a higher one does not fit" {
   assert_eq(jobs.step(machine, free(12.0, 24000), awake, at(27000L)), [])
   assert_eq(jobs.step(machine, free(12.0, 24000), awake, at(27001L)), [
     CallBack(job=jid("l1"), ran=sp(10001L), expected=sp(10000L)),
+  ])
+}
+
+///|
+test "a paused job resumes although a queued higher job is blocked on memory" {
+  let m : @resource.Machine = {
+    cores: 12,
+    mem_mb: 1000,
+    reserve_cores: 2,
+    reserve_mem_mb: 0,
+  }
+  let jobs = @resource.Jobs::new(m)
+  jobs.submit(req("p1", 9, Parallel(width=4), 0L, mem_mb=600))
+  let _ = jobs.step(m, free(10.0, 1000), awake, at(0L))
+  jobs.submit(req("h1", 1, Parallel(width=8), 1L, mem_mb=100))
+  let acts = jobs.step(m, free(6.0, 400), awake, at(10L))
+  assert_eq(acts, [
+    Pause(job=jid("p1")),
+    Start(job=jid("h1"), jobs_flag=Some(8)),
+  ])
+  jobs.finish(jid("h1"), at(20L))
+  // h2 does not fit memory (paused p1 still holds 600 of 1000).
+  jobs.submit(req("h2", 1, Parallel(width=2), 21L, mem_mb=600))
+  let acts = jobs.step(m, free(10.0, 400), awake, at(30L))
+  // p1 must resume rather than wait behind h2 forever.
+  assert_eq(acts, [Resume(job=jid("p1"))])
+  jobs.finish(jid("p1"), at(40L))
+  assert_eq(jobs.step(m, free(10.0, 1000), awake, at(50L)), [
+    Start(job=jid("h2"), jobs_flag=Some(2)),
   ])
 }
 
@@ -710,4 +769,41 @@ test "a called-back job whose session later sleeps is ended" {
     End(job=jid("a"), ran=sp(2000L), expected=sp(1000L)),
   ])
   assert_eq(jobs.state(jid("a")), None)
+}
+
+///|
+test "authorize: grouped short flags are read letter by letter" {
+  let wide = { ..scope, network: true, }
+  assert_true(
+    @resource.authorize(
+      caller,
+      ["moon", "fmt", "-xo/etc/passwd"],
+      scope,
+      vocabulary,
+    )
+    is AskPerson(reason=WritesOutsideScope(..)),
+  )
+  assert_true(
+    @resource.authorize(
+      caller,
+      ["cargo", "build", "-xo/etc/passwd"],
+      wide,
+      vocabulary,
+    )
+    is AskPerson(reason=WritesOutsideScope(..)),
+  )
+  // An ordinary group of flags is still fine.
+  assert_true(
+    @resource.authorize(caller, ["cargo", "build", "-vq"], wide, vocabulary)
+    is Allowed(..),
+  )
+  assert_true(
+    @resource.authorize(
+      caller,
+      ["cargo", "build", "-xo/work/tree/out"],
+      wide,
+      vocabulary,
+    )
+    is Allowed(..),
+  )
 }
