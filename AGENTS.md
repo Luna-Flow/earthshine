@@ -90,6 +90,11 @@ CLI integration; script assertions in `main` require `moon run`, not `moon test`
 
 Full gates remain available when justified or explicitly required: `just check`,
 `just test`, and `just build`; their individual test groups are in [justfile](justfile).
+Before opening or updating a pull request, `just pr` runs CI's check jobs locally
+in order and stops at the first failure (`just ci` adds the js and wasm test
+suites); `just pr --from 'TEST: native'` resumes from a stage. Runs in other
+worktrees wait for each other, and moon gets `-j 4` (`--jobs N`), so the
+gate does not exhaust a laptop's memory; run one workspace-wide build at a time.
 Root gates exclude `desktop/app` and browser suites; use the host-specific
 entries in the linked guides. CI requirements are unchanged.
 
