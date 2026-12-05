@@ -88,9 +88,27 @@ test "Cloud status reports admission and the existing engine step" {
     ..conv,
     generating: true,
     pending: None,
-    heartbeat: Some({ stage: @transcript.Working, }),
+    heartbeat: Some({
+      stage: @transcript.Working,
+      step: None,
+      started_ms: None,
+      tokens: 0,
+    }),
   })
   assert_true(running.cloud_display_status() is Some(Running))
+  let step = running.with_status_conversation(conv => {
+    ..conv,
+    heartbeat: Some({
+      stage: @transcript.Working,
+      step: Some(3),
+      started_ms: None,
+      tokens: 0,
+    }),
+    retrying: Some(
+      @transcript.Retrying(attempt=1, max_attempts=3, reason="network"),
+    ),
+  })
+  assert_true(step.cloud_display_status() is Some(Step(Some(3))))
   let polled = running.with_status_conversation(conv => {
     ..conv,
     heartbeat: None,

@@ -13,12 +13,22 @@ pub(all) enum RunStage {
 }
 
 ///|
-/// A snapshot of live progress, not a durable transcript item. It says what
-/// the run is doing and nothing about how long or how much: the person's view
-/// carries no performance figures.
+/// A snapshot of live progress, not a durable transcript item. `started_ms`
+/// is absent when this page did not witness the start, as after reconnecting.
 #derive(Eq, @debug.Debug)
 pub(all) struct RunHeartbeat {
   stage : RunStage
+  step : Int32?
+  started_ms : Double?
+  tokens : Int32
+}
+
+///|
+/// The same stage with its run details (step, start time and token count)
+/// dropped, for a view where the "Show run details" setting is off. With no
+/// start time, nothing measures elapsed time from it.
+pub fn RunHeartbeat::without_details(self : RunHeartbeat) -> RunHeartbeat {
+  { stage: self.stage, step: None, started_ms: None, tokens: 0, }
 }
 
 ///|
@@ -32,7 +42,8 @@ pub fn live_run_status(
   awaiting_answer~ : Bool,
 ) -> RunHeartbeat? {
   match run {
-    None if compacting => Some({ stage: Compacting, })
+    None if compacting =>
+      Some({ stage: Compacting, step: None, started_ms: None, tokens: 0, })
     None => None
     Some(run) => {
       let stage = match run.stage {
@@ -44,7 +55,7 @@ pub fn live_run_status(
         _ if reasoning => Thinking
         _ => run.stage
       }
-      Some({ stage, })
+      Some({ ..run, stage, })
     }
   }
 }

@@ -34,7 +34,12 @@ fn Model::cloud_display_status(self : Model) -> Status? {
     return Some(ReadOnly)
   }
   if conversation.generating {
-    return Some(Running)
+    return Some(
+      match conversation.heartbeat.bind(run => run.step) {
+        Some(step) => Step(Some(step))
+        _ => Running
+      },
+    )
   }
   if conversation.sending && conversation.pending is Some(_) {
     return Some(Starting)

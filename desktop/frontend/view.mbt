@@ -4,6 +4,11 @@ fn can_stop(conv : Conversation) -> Bool {
 }
 
 ///|
+fn token_label(locale~ : @i18n.Locale = English, tokens : Int32) -> String {
+  dynamic_text(locale, DTokens(@labels.compact_count(tokens).to_string()))
+}
+
+///|
 /// Build one full-width settings select from the shared custom control. Menu
 /// identity and open state stay in the root model, while the component owns
 /// the DOM, keyboard behavior, and focus restoration used everywhere.
@@ -1579,6 +1584,17 @@ fn settings_general_group(
       desc=@settings.text(locale, TranscriptViewDescription),
     ),
     @ui.form_row(
+      @settings.text(locale, ShowRunDetails),
+      [
+        @ui.switch_control(
+          enabled=model.show_run_details,
+          label=@settings.text(locale, ShowRunDetails),
+          on_click=dispatch(ShowRunDetailsChanged(!model.show_run_details)),
+        ),
+      ],
+      desc=@settings.text(locale, ShowRunDetailsDescription),
+    ),
+    @ui.form_row(
       @settings.text(locale, Language),
       [
         LanguageMenu.setting_control(
@@ -1723,6 +1739,66 @@ fn settings_general_group(
     icon=@icons.icon_settings_sliders,
     @settings.text(locale, General),
     rows,
+  )
+}
+
+///|
+/// The developer group: one switch that reveals the performance tools.
+/// Diagnostics follows it only while developer mode is on.
+fn settings_developer_groups(
+  dispatch : @cmd.Emit[Msg],
+  locale : @i18n.Locale,
+  developer_mode : Bool,
+  fps_overlay_enabled : Bool,
+) -> @html.Html {
+  @html.fragment([
+    @ui.form_section(
+      icon=@icons.icon_code,
+      @settings.text(locale, DeveloperMode),
+      [
+        @ui.form_row(
+          @settings.text(locale, DeveloperMode),
+          [
+            @ui.switch_control(
+              enabled=developer_mode,
+              label=@settings.text(locale, DeveloperMode),
+              on_click=dispatch(DeveloperModeChanged(!developer_mode)),
+            ),
+          ],
+          desc=@settings.text(locale, DeveloperModeDescription),
+        ),
+      ],
+    ),
+    if developer_mode {
+      settings_diagnostics_group(dispatch, locale, fps_overlay_enabled)
+    } else {
+      @html.nothing
+    },
+  ])
+}
+
+///|
+fn settings_diagnostics_group(
+  dispatch : @cmd.Emit[Msg],
+  locale : @i18n.Locale,
+  fps_overlay_enabled : Bool,
+) -> @html.Html {
+  @ui.form_section(
+    icon=@icons.icon_pulse,
+    @settings.text(locale, Diagnostics),
+    [
+      @ui.form_row(
+        @settings.text(locale, FpsOverlay),
+        [
+          @ui.switch_control(
+            enabled=fps_overlay_enabled,
+            label=@settings.text(locale, FpsOverlay),
+            on_click=dispatch(FpsOverlayChanged(!fps_overlay_enabled)),
+          ),
+        ],
+        desc=@settings.text(locale, FpsDescription),
+      ),
+    ],
   )
 }
 
@@ -1898,11 +1974,19 @@ fn conversation_header(
   )
   items.push(
     run_indicator(
-      model.display_status(),
+      model.display_status().with_run_details(model.display.show_run_details),
       conv.is_running(),
       locale=model.locale,
     ),
   )
+  if model.display.show_run_details && conv.turn.usage_tokens > 0 {
+    items.push(
+      @html.span(
+        class="pill",
+        token_label(locale=model.locale, conv.turn.usage_tokens),
+      ),
+    )
+  }
   items.push(model.conversation_export_button(dispatch))
   // A browser terminal is rendered locally but its PTY lives on the focused
   // remote device, reached through that device's WebSocket channel.
@@ -2262,8 +2346,8 @@ fn view(
           if model.cloud_selected() &&
             model.cloud_display_status() is Some(status) {
             run_indicator(
-              status,
-              status is (Starting | Running),
+              status.with_run_details(model.display.show_run_details),
+              status is (Starting | Running | Step(_)),
               locale=model.locale,
             )
           } else {
@@ -2971,6 +3055,13 @@ test "same-id records in two project stores keep distinct row keys" {
   }
   assert_eq(keys.length(), 2)
   assert_true(keys[0] != keys[1])
+}
+
+///|
+test "the token pill reads the same count as the composer's running row" {
+  // Both render `usage_tokens`, and both can be on screen at once, so the
+  // compaction has one owner (`@labels`) rather than a copy per view.
+  inspect(token_label(12345), content="12.3k tokens")
 }
 
 ///|

@@ -7,15 +7,16 @@
 // durable event could ever place.
 
 ///|
-/// One sub-run in flight: what it was asked and what it is doing right now.
-/// Its activity is absent until the child has written a durable record; `run`
-/// prevents a lane stranded by a lost finish notification from leaking into a
-/// later turn.
+/// One sub-run in flight: what it was asked, how far it has gotten, and what
+/// it is doing right now. Progress is absent until the child has written a
+/// durable record; `run` prevents a lane stranded by a lost finish
+/// notification from leaking into a later turn.
 #derive(Eq, @debug.Debug)
 pub(all) struct Lane {
   id : String
   kind : String
   label : String
+  steps : Int32
   activity : String
   run : String?
 }
@@ -23,11 +24,11 @@ pub(all) struct Lane {
 ///|
 /// The sub-run dock, above the composer: every child this turn is waiting on.
 ///
-/// The activity comes from the host reading the child's own record, so it
-/// appears only once the child has written something — and never at all for a
-/// conversation with no durable session. The lane still renders: that a
-/// sub-run is running is worth showing even when its activity is not readable.
-/// No step count is shown: the person's view carries no performance figures.
+/// The step count and activity come from the host reading the child's own
+/// record, so they appear only once the child has written something — and
+/// never at all for a conversation with no durable session. The lane still
+/// renders: that a sub-run is running is worth showing even when its progress
+/// is not readable.
 ///
 /// The slot renders even with no lane to show, so the composer's child list
 /// keeps a fixed shape while children come and go mid-turn; an empty slot
@@ -37,20 +38,32 @@ pub fn dock(lanes : Array[Lane]) -> @html.Html {
 }
 
 ///|
-/// What the child is doing right now. Absent until the child has written a
-/// durable record the host can read; a lane with nothing readable still says
-/// it started rather than rendering an empty row.
-fn activity_text(lane : Lane) -> String {
-  if lane.activity.is_empty() {
-    "starting…"
+/// What the lane can say about the child's progress right now, as the step
+/// cell and the activity cell. Both are absent until the child has written a
+/// durable record the host can read, and a lane with nothing readable still
+/// says it started rather than rendering an empty row.
+fn detail_cells(lane : Lane) -> (String?, String?) {
+  let steps = if lane.steps > 0 { Some("step \{lane.steps}") } else { None }
+  let activity = if !lane.activity.is_empty() {
+    Some(lane.activity)
+  } else if steps is None {
+    Some("starting…")
   } else {
-    lane.activity
+    None
   }
+  (steps, activity)
 }
 
 ///|
 fn lane_view(lane : Lane) -> @html.Html {
-  let detail = [@html.span(class="subrun-activity", activity_text(lane))]
+  let (steps, activity) = detail_cells(lane)
+  let detail : Array[@html.Html] = []
+  if steps is Some(text) {
+    detail.push(@html.span(class="subrun-step", text))
+  }
+  if activity is Some(text) {
+    detail.push(@html.span(class="subrun-activity", text))
+  }
   @html.div(
     class="composer-context-row subrun-lane",
     title="\{lane.kind} \{lane.id}: \{lane.label}",

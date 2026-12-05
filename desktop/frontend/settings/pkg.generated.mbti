@@ -185,8 +185,15 @@ pub(all) enum Message {
   RightSidebar
   BottomPanel
   FileTreeDescription
+  Diagnostics
+  FpsOverlay
   On
   Off
+  FpsDescription
+  DeveloperMode
+  DeveloperModeDescription
+  ShowRunDetails
+  ShowRunDetailsDescription
   RemoteAccess
   Updates
   CheckUpdates

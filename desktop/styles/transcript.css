@@ -2030,6 +2030,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.minimal-summary-meta {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 480px) {
+  .minimal-activity-summary:has(> .minimal-summary-meta) {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .minimal-summary-meta {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+}
 .minimal-tools.retrying > .minimal-activity-summary {
   color: var(--color-danger);
   flex-wrap: wrap;

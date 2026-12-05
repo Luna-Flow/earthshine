@@ -90,7 +90,12 @@ test "minimal user boundaries group recorded and streaming assistant content" {
     .minimal_blocks()
     .to_array()
   assert_eq(blocks[3].key.wire(), updated[3].key.wire())
-  let run : @transcript.RunHeartbeat = { stage: Working, }
+  let run : @transcript.RunHeartbeat = {
+    stage: Working,
+    step: Some(1),
+    started_ms: None,
+    tokens: 0,
+  }
   let active_input = minimal_test_input([input.items[0], input.items[1]], run~)
   let active_blocks = active_input.minimal_blocks().to_array()
   assert_true(
