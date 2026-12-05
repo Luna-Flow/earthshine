@@ -301,6 +301,18 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   to a file, asking whoever decides about orphaned tasks, leases moved by a
   person, task tools for subagents, and answering from the TUI.
 - **The charter**, limited to what is true today, opens the system prompt.
+- **No performance figures in the desktop.** The run status row and the
+  minimal activity summary say only what the run is doing; the elapsed time,
+  token count and step number are gone, as are the header's token pill and
+  "Step N" status, the step cell of subrun lanes, the counts in a failed
+  subrun's notice and the FPS overlay with its setting. Background job rows
+  and workflow runs still show steps, tokens, cost and duration.
+- **Listed sessions show their state.** The desktop host folds each listed
+  session's `luna.jsonl` with `luna_tool`, as `sessions list` does, and sends
+  it as the row's optional `life`. A session with no engine on the page gets
+  its asleep or left mark from the list; a live `session_life` report wins.
+  Archive still removes the worktree and makes the chat read-only, and delete
+  still takes the sub-runs with it.
 
 - **Envelopes for subagents.** An `explore` subagent's counterpart is the
   session that started it. What its launcher posts through `subagent_send`
