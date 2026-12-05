@@ -150,6 +150,37 @@ async test "multi_edit collapses aliased spellings of one file into a single gro
 }
 
 ///|
+async test "multi_edit groups a symlink with the file it points to" {
+  @vfs.with_tmpdir(dir => {
+    let path = "\{dir}/note.txt"
+    @vfs.FileSystem({ "note.txt": "alpha\nbeta\n" }).write_to(dir)
+    @fs.symlink(target="note.txt", "\{dir}/link.txt")
+    // Two names for one file: both edits must land in a single write.
+    let output = run_multi_edit_in_workspace(dir, {
+      "edits": [
+        {
+          "file": "note.txt",
+          "old_string": "alpha",
+          "new_string": "ALPHA",
+          "start_line": 1,
+        },
+        {
+          "file": "link.txt",
+          "old_string": "beta",
+          "new_string": "BETA",
+          "start_line": 2,
+        },
+      ],
+    })
+    assert_false(output.is_error, msg=output.content)
+    assert_true(
+      output.content.contains("ok: applied 2 edit(s) across 1 file(s)"),
+    )
+    assert_eq(@fs.read_text(path), "ALPHA\nBETA\n")
+  })
+}
+
+///|
 async test "multi_edit rejects a file whose edits are not contiguous" {
   @vfs.with_tmpdir(dir => {
     let first = "\{dir}/a.mbt"
@@ -886,5 +917,26 @@ async test "multi_edit caps file context blocks when many edits fail in one batc
         "(file context omitted for 7 additional failure(s) to keep output concise)",
       ),
     )
+  })
+}
+
+///|
+async test "multi_edit keeps CRLF line endings in a CRLF file" {
+  @vfs.with_tmpdir(dir => {
+    let path = "\{dir}/notes.txt"
+    @fs.write_text(path, "a\r\nb\r\nc\r\n", create_mode=CreateOrTruncate)
+    let output = run_multi_edit({
+      "edits": [
+        {
+          "file": path,
+          "old_string": "a\nb",
+          "new_string": "x\ny",
+          "start_line": 1,
+        },
+        { "file": path, "old_string": "", "new_string": "i\n", "start_line": 3 },
+      ],
+    })
+    assert_false(output.is_error, msg=output.content)
+    assert_eq(@fs.read_text(path), "x\r\ny\r\ni\r\nc\r\n")
   })
 }

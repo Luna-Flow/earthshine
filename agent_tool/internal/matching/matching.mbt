@@ -46,3 +46,26 @@ pub fn find_quote_normalized_match(body : String, needle : String) -> Int32? {
   let norm_needle = normalize_quotes(needle)
   norm_body.find(norm_needle)
 }
+
+///|
+/// Give `new_string` the line endings of `content`: when the file's first
+/// line ends in CRLF, every bare LF in `new_string` becomes CRLF, so a
+/// replacement written with LF (as matching allows) does not leave a CRLF
+/// file with mixed endings. CRLF already present is kept, and an LF file or
+/// a file without a line break leaves `new_string` unchanged.
+pub fn adapt_line_endings(content : String, new_string : String) -> String {
+  guard content.find("\n") is Some(first) &&
+    first > 0 &&
+    content[first - 1] == '\r' &&
+    new_string.contains("\n") else {
+    return new_string
+  }
+  let out = StringBuilder()
+  for i in 0..<new_string.length() {
+    if new_string[i] == '\n' && (i == 0 || new_string[i - 1] != '\r') {
+      out.write_char('\r')
+    }
+    out.write_string(new_string.unsafe_substring(start=i, end=i + 1))
+  }
+  out.to_string()
+}

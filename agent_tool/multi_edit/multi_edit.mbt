@@ -30,7 +30,8 @@ pub fn definition(
       #|instead of a large context block; each edit replaces the first matching span in
       #|its range. Matching normalizes CRLF (`\r\n`) to LF and curly/smart quotes to
       #|straight quotes, so old_string with LF matches `\r\n` in the file and straight
-      #|quotes match curly quotes. Make old_string uniquely identify the flagged code — include the
+      #|quotes match curly quotes; in a CRLF file, new_string's line breaks are written
+      #|as `\r\n`. Make old_string uniquely identify the flagged code — include the
       #|receiver, e.g. `args.length()` — so a rename cannot stray onto a same-named call
       #|elsewhere on the line. List all edits for a given file contiguously. To INSERT
       #|instead of replace, set old_string to the empty string: new_string is inserted at
@@ -278,19 +279,16 @@ async fn multi_edit_files(
 ) -> @agent_tool.ToolAction {
   let brief = "multi_edit"
   // Resolve every edit's path up front and key contiguity and grouping on the
-  // resolved path, so two spellings of one file (e.g. `a.mbt` and `./a.mbt`)
-  // collapse into a single group rather than racing each other's writes.
-  let resolved = [
-    for index, item in edits => {
-      (
-        {
-          index,
-          file: item.file,
-          path: @workspace_path.resolve(workspace_root, item.file),
-          item,
-        } : ResolvedEdit)
-    }
-  ]
+  // file's real location, so two spellings of one file (`a.mbt` and
+  // `./a.mbt` under the default root, or a symlink and its target) collapse
+  // into a single group rather than overwriting each other's writes. A path
+  // that does not resolve keys on its spelling; reading it fails anyway.
+  let resolved : Array[ResolvedEdit] = []
+  for index, item in edits {
+    let path = @workspace_path.resolve(workspace_root, item.file)
+    let key = @fs.realpath(path) catch { _ => path }
+    resolved.push({ index, file: item.file, path, key, item, })
+  }
   // A file's edits must form one contiguous block so each file is read,
   // validated, and written exactly once.
   if check_contiguity(resolved) is Some(message) {
@@ -1192,17 +1190,17 @@ fn check_contiguity(edits : Array[ResolvedEdit]) -> String? {
   let ended : Set[String] = Set([])
   let mut current : String? = None
   for edit in edits {
-    let same = current is Some(path) && path == edit.path
+    let same = current is Some(key) && key == edit.key
     if !same {
-      if ended.contains(edit.path) {
+      if ended.contains(edit.key) {
         return Some(
           "error multi_editing: edits for \{edit.file} must be contiguous; it reappears at edit[\{edit.index}] after another file's edits; list all edits for a file together",
         )
       }
-      if current is Some(path) {
-        ended.insert(path)
+      if current is Some(key) {
+        ended.insert(key)
       }
-      current = Some(edit.path)
+      current = Some(edit.key)
     }
   }
   None
@@ -1210,12 +1208,13 @@ fn check_contiguity(edits : Array[ResolvedEdit]) -> String? {
 
 ///|
 /// One decoded edit with its position in the original batch and its resolved
-/// path. `index` lets failures point the model back at `edit[index]`; `path` is
-/// the grouping key so aliased spellings of one file land together.
+/// path. `index` lets failures point the model back at `edit[index]`; `key`,
+/// the file's real location, groups aliased spellings of one file together.
 priv struct ResolvedEdit {
   index : Int32
   file : String
   path : String
+  key : String
   item : @decode.MultiEditItem
 }
 
@@ -1224,6 +1223,7 @@ priv struct ResolvedEdit {
 priv struct FileGroup {
   file : String
   path : String
+  key : String
   items : Array[ResolvedEdit]
 }
 
@@ -1234,10 +1234,15 @@ priv struct FileGroup {
 fn group_contiguous(edits : Array[ResolvedEdit]) -> Array[FileGroup] {
   let groups : Array[FileGroup] = []
   for edit in edits {
-    if groups is [.., last] && last.path == edit.path {
+    if groups is [.., last] && last.key == edit.key {
       last.items.push(edit)
     } else {
-      groups.push({ file: edit.file, path: edit.path, items: [edit], })
+      groups.push({
+        file: edit.file,
+        path: edit.path,
+        key: edit.key,
+        items: [edit],
+      })
     }
   }
   groups
@@ -1328,7 +1333,7 @@ fn validate_edit(
       index,
       start: at,
       end: at,
-      new_string: item.new_string,
+      new_string: @matching.adapt_line_endings(content, item.new_string),
       range,
     })
   }
@@ -1396,7 +1401,7 @@ fn validate_edit(
     index,
     start: orig_start,
     end: orig_end,
-    new_string: item.new_string,
+    new_string: @matching.adapt_line_endings(content, item.new_string),
     range,
   })
 }

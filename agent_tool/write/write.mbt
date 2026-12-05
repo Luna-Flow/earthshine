@@ -127,12 +127,16 @@ async fn write_file(
     )
   }
 
-  if @manifest_error.write_error(path, input.content) is Some(message) {
-    return err(message)
-  }
-  // Classify the source and syntax gate by both the requested path and the
-  // resolved target. New paths have no realpath yet.
+  // Classify the manifest guard, the source check and the syntax gate by
+  // both the requested path and the resolved target, so a link such as
+  // `alias.txt -> pkg.generated.mbti` cannot write what its target forbids.
+  // New paths have no realpath yet.
   let target = @fs.realpath(path) catch { _ => path }
+  for guarded in [path, target] {
+    if @manifest_error.write_error(guarded, input.content) is Some(message) {
+      return err(message)
+    }
+  }
   let initially_exists = @fs.exists(path)
   if initially_exists && (is_mbt_source(path) || is_mbt_source(target)) {
     return err(

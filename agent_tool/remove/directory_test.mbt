@@ -233,3 +233,33 @@ async test "a complete agent-created directory tree is removed without approval"
     assert_false(state.created_directory(nested))
   })
 }
+
+///|
+async test "removing a directory that holds MoonBit sources reports moon check" {
+  @vfs.with_tmpdir(dir => {
+    @vfs.FileSystem({
+      "moon.mod": "name = \"t/t\"\n",
+      "moon.pkg": "",
+      "top.mbt": "///|\npub fn top() -> Int {\n  1\n}\n",
+      "gone/moon.pkg": "",
+      "gone/a.mbt": "///|\npub fn a() -> Int {\n  1\n}\n",
+    }).write_to(dir)
+    let definition = @remove.definition(
+      workspace_root=dir,
+      file_state=FileStateMap(),
+      approval=ApprovalChannel(_ => AllowedOnce),
+    )
+    guard definition.execute is Async(run) else { fail("expected async") }
+    guard run({ "path": "gone", "reason": "drop package" }) is Respond(out) else {
+      fail("expected response")
+    }
+    assert_false(out.is_error, msg=out.content)
+    assert_true(
+      out.content.has_prefix(
+        "ok: recursively removed \{dir}/gone (reason: drop package)\nmoon check:",
+      ),
+      msg=out.content,
+    )
+    assert_false(@fs.exists("\{dir}/gone"))
+  })
+}

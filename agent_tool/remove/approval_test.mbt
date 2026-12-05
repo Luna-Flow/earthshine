@@ -307,3 +307,29 @@ async test "approval is invalidated when a parent symlink redirects to identical
     assert_eq(@fs.read_text("\{dir}/second/file"), "same")
   })
 }
+
+///|
+async test "removing a file under another spelling forgets every record of it" {
+  @vfs.with_tmpdir(dir => {
+    let path = "\{dir}/x.txt"
+    @fs.write_text(path, "mine", create_mode=CreateNew)
+    let state = @agent_tool.FileStateMap()
+    state.record_created(path, @agent_tool.content_digest("mine"))
+    // `./x.txt` is not the recorded spelling, so this removal asks.
+    let first = run_remove(
+      state,
+      { "path": "\{dir}/./x.txt", "reason": "undo" },
+      approval=ApprovalChannel(_ => AllowedOnce),
+    )
+    guard first is Respond(out) else { fail("expected response") }
+    assert_false(out.is_error, msg=out.content)
+    assert_false(@fs.exists(path))
+    assert_eq(state.get(path), None)
+    // The same bytes reappear from elsewhere; removing them must ask again.
+    @fs.write_text(path, "mine", create_mode=CreateNew)
+    let second = run_remove(state, { "path": path, "reason": "undo" })
+    guard second is Respond(refused) else { fail("expected response") }
+    assert_true(refused.is_error)
+    assert_true(@fs.exists(path))
+  })
+}

@@ -3475,7 +3475,22 @@ fn bundled_workflow(name : StringView) -> String? {
           #|  if content.is_empty() {
           #|    return "<system>start_line=\{input.start} shown_lines=0 total_lines=0 truncated=false note=empty file</system>\n"
           #|  }
-          #|  let lines = content.split("\n").collect()
+          #|  // A final line break ends the last line; it does not start another one,
+          #|  // so `"a\nb\n"` has two lines, as `wc -l` and the edit tools count them.
+          #|  // A CRLF line shows without its `\r`.
+          #|  let lines = [
+          #|    for line in content.split("\n") => {
+          #|      let line = line.to_owned()
+          #|      if line.has_suffix("\r") {
+          #|        line.unsafe_substring(start=0, end=line.length() - 1)
+          #|      } else {
+          #|        line
+          #|      }
+          #|    }
+          #|  ]
+          #|  if content.has_suffix("\n") {
+          #|    ignore(lines.pop())
+          #|  }
           #|  let total = lines.length()
           #|  let start = (input.start - 1).min(total)
           #|  let end = input.end.unwrap_or(total).min(total)

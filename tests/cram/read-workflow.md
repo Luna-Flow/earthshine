@@ -52,11 +52,16 @@ $ cat > sample.mbt <<'EOF'
 > EOF
 ```
 
-The trailing newline counts as a fourth, empty line. The remaining fixtures
-include a file without a trailing newline, an empty file, and a directory:
+The trailing newline ends the third line; it does not add a fourth. The
+remaining fixtures include a file without a trailing newline, a file with CRLF
+line endings, an empty file, and a directory:
 
 ```mooncram
 $ printf 'whole file' > note.txt
+```
+
+```mooncram
+$ printf 'one\r\ntwo\r\n' > crlf.txt
 ```
 
 ```mooncram
@@ -76,7 +81,7 @@ footer. The footer fields describe the selected output:
 | --- | --- |
 | `start_line` | Requested first line (1-based). |
 | `shown_lines` | Number of lines emitted, including a partially emitted line. |
-| `total_lines` | Number of lines in the whole file, including a final blank line. |
+| `total_lines` | Number of lines in the whole file; a final line break ends the last line rather than starting another. |
 | `truncated` | Whether the output budget prevented the full selected range from being shown. |
 
 ```mooncram
@@ -85,8 +90,18 @@ $ moonx "$READ" sample.mbt
 1 |first
 2 |selected
 3 |last
-4 |
-<system>start_line=1 shown_lines=4 total_lines=4 truncated=false</system>
+<system>start_line=1 shown_lines=3 total_lines=3 truncated=false</system>
+```
+
+A file with CRLF line endings counts its lines the same way, and each line
+shows without its carriage return:
+
+```mooncram
+$ moonx "$READ" crlf.txt
+=== "crlf.txt" ===
+1 |one
+2 |two
+<system>start_line=1 shown_lines=2 total_lines=2 truncated=false</system>
 ```
 
 ## Read an inclusive range or a tail
@@ -99,15 +114,14 @@ $ moonx "$READ" sample.mbt:2:3
 === "sample.mbt" ===
 2 |selected
 3 |last
-<system>start_line=2 shown_lines=2 total_lines=4 truncated=false</system>
+<system>start_line=2 shown_lines=2 total_lines=3 truncated=false</system>
 ```
 
 ```mooncram
 $ moonx "$READ" sample.mbt:3
 === "sample.mbt" ===
 3 |last
-4 |
-<system>start_line=3 shown_lines=2 total_lines=4 truncated=false</system>
+<system>start_line=3 shown_lines=1 total_lines=3 truncated=false</system>
 ```
 
 ## Read several files in one call
@@ -122,7 +136,7 @@ $ moonx "$READ" sample.mbt:2:3 note.txt
 === "sample.mbt" ===
 2 |selected
 3 |last
-<system>start_line=2 shown_lines=2 total_lines=4 truncated=false</system>
+<system>start_line=2 shown_lines=2 total_lines=3 truncated=false</system>
 === "note.txt" ===
 1 |whole file
 <system>start_line=1 shown_lines=1 total_lines=1 truncated=false</system>
@@ -135,11 +149,10 @@ one file arrive together:
 $ moonx "$READ" sample.mbt:1:1 sample.mbt:3
 === "sample.mbt" ===
 1 |first
-<system>start_line=1 shown_lines=1 total_lines=4 truncated=false</system>
+<system>start_line=1 shown_lines=1 total_lines=3 truncated=false</system>
 === "sample.mbt" ===
 3 |last
-4 |
-<system>start_line=3 shown_lines=2 total_lines=4 truncated=false</system>
+<system>start_line=3 shown_lines=1 total_lines=3 truncated=false</system>
 ```
 
 ## Read past EOF or read an empty file
@@ -150,7 +163,7 @@ holds. An empty file says so explicitly.
 ```mooncram
 $ moonx "$READ" sample.mbt:10:20 empty.txt
 === "sample.mbt" ===
-<system>start_line=10 shown_lines=0 total_lines=4 truncated=false</system>
+<system>start_line=10 shown_lines=0 total_lines=3 truncated=false</system>
 === "empty.txt" ===
 <system>start_line=1 shown_lines=0 total_lines=0 truncated=false note=empty file</system>
 ```
@@ -230,7 +243,7 @@ Nine bytes fit the first line (`1 |first`) but not the next line's gutter:
 $ moonx "$READ" --max-output-bytes 9 sample.mbt
 === "sample.mbt" ===
 1 |first
-<system>start_line=1 shown_lines=1 total_lines=4 truncated=true</system>
+<system>start_line=1 shown_lines=1 total_lines=3 truncated=true</system>
 ```
 
 A budget can also cut a line short. Five bytes leave room for the gutter
@@ -241,7 +254,7 @@ Cuts preserve UTF-8 character boundaries.
 $ moonx "$READ" --max-output-bytes 5 sample.mbt
 === "sample.mbt" ===
 1 |fi
-<system>start_line=1 shown_lines=1 total_lines=4 truncated=true</system>
+<system>start_line=1 shown_lines=1 total_lines=3 truncated=true</system>
 ```
 
 ## Diagnose arguments and show help

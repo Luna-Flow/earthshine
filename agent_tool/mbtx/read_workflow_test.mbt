@@ -7,12 +7,14 @@ async test "read workflow batches whole files inclusive ranges empty files and E
       "nested/empty": "",
       "nested/newline": "\n",
       "nested/space name": "spaces",
+      "nested/crlf": "one\r\ntwo\r\n",
     }).write_to(ws)
     let out = run_in(ws, {
       "filename": filename,
       "cwd": "nested",
       "args": [
         "source.mbt:2:3", "empty", "newline", "source.mbt:99", "space name", "source.mbt:3",
+        "crlf",
       ],
     })
     assert_false(out.is_error, msg=out.content)
@@ -22,22 +24,24 @@ async test "read workflow batches whole files inclusive ranges empty files and E
         #|=== "source.mbt" ===
         #|2 |beta
         #|3 |gamma
-        #|<system>start_line=2 shown_lines=2 total_lines=4 truncated=false</system>
+        #|<system>start_line=2 shown_lines=2 total_lines=3 truncated=false</system>
         #|=== "empty" ===
         #|<system>start_line=1 shown_lines=0 total_lines=0 truncated=false note=empty file</system>
         #|=== "newline" ===
         #|1 |
-        #|2 |
-        #|<system>start_line=1 shown_lines=2 total_lines=2 truncated=false</system>
+        #|<system>start_line=1 shown_lines=1 total_lines=1 truncated=false</system>
         #|=== "source.mbt" ===
-        #|<system>start_line=99 shown_lines=0 total_lines=4 truncated=false</system>
+        #|<system>start_line=99 shown_lines=0 total_lines=3 truncated=false</system>
         #|=== "space name" ===
         #|1 |spaces
         #|<system>start_line=1 shown_lines=1 total_lines=1 truncated=false</system>
         #|=== "source.mbt" ===
         #|3 |gamma
-        #|4 |
-        #|<system>start_line=3 shown_lines=2 total_lines=4 truncated=false</system>
+        #|<system>start_line=3 shown_lines=1 total_lines=3 truncated=false</system>
+        #|=== "crlf" ===
+        #|1 |one
+        #|2 |two
+        #|<system>start_line=1 shown_lines=2 total_lines=2 truncated=false</system>
         #|
       ),
     )
@@ -47,7 +51,7 @@ async test "read workflow batches whole files inclusive ranges empty files and E
     })
     assert_false(huge.is_error, msg=huge.content)
     assert_true(
-      huge.content.contains("shown_lines=3 total_lines=4 truncated=false"),
+      huge.content.contains("shown_lines=2 total_lines=3 truncated=false"),
     )
   })
 }

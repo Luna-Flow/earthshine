@@ -75,7 +75,7 @@ pub fn definition(
       #|old_string can be a small exact span instead of a large context block. Matching
       #|normalizes CRLF (`\r\n`) to LF and curly/smart quotes to straight quotes, so
       #|old_string with LF matches `\r\n` in the file and straight quotes match curly
-      #|quotes. To INSERT
+      #|quotes; in a CRLF file, new_string's line breaks are written as `\r\n`. To INSERT
       #|new code instead of replacing, set old_string to the empty string: new_string is
       #|inserted at the start of start_line. To APPEND at end of file, pass any start_line
       #|past the last line (e.g. 999999) — no need to know the file's length; the result
@@ -303,7 +303,8 @@ async fn edit_file(
         "edited \{@agent_tool.brief_basename(path)}:\{brief_span} (insert)",
       )
     }
-    let new_content = "\{content.unsafe_substring(start=0, end=at)}\{input.new_string}\{content.unsafe_substring(start=at, end=content.length())}"
+    let new_string = @matching.adapt_line_endings(content, input.new_string)
+    let new_content = "\{content.unsafe_substring(start=0, end=at)}\{new_string}\{content.unsafe_substring(start=at, end=content.length())}"
     return commit_edit(
       path,
       original_content=content,
@@ -347,7 +348,8 @@ async fn edit_file(
     content.length()
   }
   let match_line = line_number_at_offset(content, orig_global)
-  let new_content = "\{content.unsafe_substring(start=0, end=orig_global)}\{input.new_string}\{content.unsafe_substring(start=orig_end, end=content.length())}"
+  let new_string = @matching.adapt_line_endings(content, input.new_string)
+  let new_content = "\{content.unsafe_substring(start=0, end=orig_global)}\{new_string}\{content.unsafe_substring(start=orig_end, end=content.length())}"
   let summary = if is_quote_match {
     "ok: replaced 1 occurrence(s) at line \{match_line} in \{path} (quote-normalized match)"
   } else {

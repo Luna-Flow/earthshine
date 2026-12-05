@@ -94,6 +94,26 @@ async test "symlinks cannot smuggle writes out of scope" {
 }
 
 ///|
+async test "dot-dot after a symlink cannot leave the scope" {
+  @vfs.with_tmpdir(prefix="write-scope-dotdot-", root => {
+    @vfs.FileSystem({ "lib/a.txt": "a", "lib/sub/b.txt": "b" }).write_to(root)
+    @vfs.with_tmpdir(prefix="write-scope-dotdot-out-", elsewhere => {
+      @vfs.write_text(elsewhere, "deep/keep.txt", "k")
+      let scope = @write_scope.WriteScope::create(root~, allowed_paths=["lib"])
+      @fs.symlink(target="\{elsewhere}/deep", "\{root}/lib/esc")
+      // Lexically `lib/x.txt`, but the kernel writes `elsewhere/x.txt`.
+      assert_denies(scope, "\{root}/lib/esc/../x.txt", because="`..`")
+      assert_denies(scope, "lib/esc/../x.txt", because="`..`")
+      // `..` below a directory that does not exist yet cannot be resolved.
+      assert_denies(scope, "\{root}/lib/new/../x.txt", because="`..`")
+      // `..` through real directories still resolves where it reads.
+      assert_admits(scope, "\{root}/lib/sub/../new.txt")
+      assert_admits(scope, "lib/sub/../a.txt")
+    })
+  })
+}
+
+///|
 async test "create validates root and prefixes strictly" {
   @vfs.with_tmpdir(prefix="write-scope-validate-", root => {
     try @write_scope.WriteScope::create(root="\{root}/missing") catch {
