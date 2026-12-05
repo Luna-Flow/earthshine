@@ -273,7 +273,7 @@
   --terminal-ansi-white: light-dark(var(--light-border), var(--dark-text-secondary));
   --terminal-ansi-bright-white: light-dark(var(--light-bg-surface), var(--dark-text-primary));
   --color-neutral: var(--color-text-muted);
-  --color-pr-merged: var(--color-accent);
+  --color-pr-merged: light-dark(var(--light-merged), var(--dark-merged));
   /* Distinguishable series (git graph lanes, file kinds), muted to sit on
      paper; never used for meaning that the accent or a status carries. */
   --color-series-1: light-dark(#7a4f9a, #c3a3dc);
