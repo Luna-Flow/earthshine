@@ -40,16 +40,15 @@ fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, DownloadVersion(version)) => "下载 v\{version}"
     (TraditionalChinese, DownloadVersion(version)) => "下載 v\{version}"
     (Japanese, DownloadVersion(version)) => "v\{version} をダウンロード"
-    (English, SignInNotice) =>
-      "Install Earthshine, then sign in to Earthshine with your GitHub account."
+    (English, SignInNotice) => "Install Earthshine, then sign in to Earthshine."
     (Spanish, SignInNotice) =>
-      "Instala Earthshine e inicia sesión en Earthshine con tu cuenta de GitHub."
+      "Instala Earthshine e inicia sesión en Earthshine."
     (SimplifiedChinese, SignInNotice) =>
-      "安装 Earthshine 后，用 GitHub 账户登录到 Earthshine。"
+      "安装 Earthshine 后，登录到 Earthshine。"
     (TraditionalChinese, SignInNotice) =>
-      "安裝 Earthshine 後，以 GitHub 帳戶登入 Earthshine。"
+      "安裝 Earthshine 後，登入 Earthshine。"
     (Japanese, SignInNotice) =>
-      "Earthshine をインストールし、GitHub アカウントで Earthshine にログインします。"
+      "Earthshine をインストールし、Earthshine にログインします。"
     (English, GitHubReleases) => "All releases on GitHub"
     (Spanish, GitHubReleases) => "Todas las versiones en GitHub"
     (SimplifiedChinese, GitHubReleases) => "在 GitHub 查看全部版本"
