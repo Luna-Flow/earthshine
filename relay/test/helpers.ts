@@ -46,17 +46,18 @@ export function mockGitHub(user: FakeGitHubUser, options: { tokenOk?: boolean } 
   return { calls, restore: () => spy.mockRestore() };
 }
 
-/** Follow `/v2/auth/account/start` to GitHub; returns the sealed state and the browser-binding cookie. */
+/** Follow `/v2/auth/account/start` to GitHub; returns GitHub's `os_` state. */
 export async function startAccount(query: Record<string, string>) {
   const response = await relay(`/v2/auth/account/start?${new URLSearchParams(query)}`);
   return githubLeg(response);
 }
 
+/** The redirect to GitHub: its URL, GitHub's `state`, and the browser-binding cookie if one was set. */
 export function githubLeg(response: Response) {
   if (response.status !== 302) throw new Error(`expected a redirect, got ${response.status}`);
   const location = new URL(response.headers.get("Location")!);
-  const setCookie = response.headers.get("Set-Cookie") ?? "";
-  const cookie = setCookie.split(";")[0]!;
+  const setCookie = response.headers.get("Set-Cookie");
+  const cookie = setCookie === null ? null : setCookie.split(";")[0]!;
   return { location, state: location.searchParams.get("state")!, cookie };
 }
 
@@ -65,15 +66,13 @@ export async function signIn(user: FakeGitHubUser): Promise<{ token: string; use
   const verifier = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
   const github = mockGitHub(user);
   try {
-    const { state, cookie } = await startAccount({
+    const { state } = await startAccount({
       state: "clientstate1",
       code_challenge: await s256(verifier),
       code_challenge_method: "S256",
       port: "48123",
     });
-    const callback = await relay(`/v1/auth/callback?code=gh-code&state=${encodeURIComponent(state)}`, {
-      headers: { Cookie: cookie },
-    });
+    const callback = await relay(`/v1/auth/callback?code=gh-code&state=${encodeURIComponent(state)}`);
     const back = new URL(callback.headers.get("Location")!);
     const exchange = await relay("/v2/auth/account/exchange", {
       method: "POST",

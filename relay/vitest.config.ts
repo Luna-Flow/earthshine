@@ -13,7 +13,6 @@ export default defineConfig(async () => {
             PUBLIC_ORIGIN: "https://relay.test",
             GITHUB_CLIENT_ID: "test-client-id",
             GITHUB_CLIENT_SECRET: "test-client-secret",
-            SESSION_SECRET: "test-session-secret",
             // A throwaway key pair for the tests only.
             VAPID_PUBLIC_KEY:
               "BLULPGBH44uqPqNbNI89c3fEjT5sFMsdF5gUBv4D6g3E_PZTvb84L_S95Dokp-g89sttyx-aR_Jy4-10oPDYgtg",

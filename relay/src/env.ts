@@ -6,7 +6,7 @@ export interface Env {
   DEVICE_HUB: DurableObjectNamespace<DeviceHub>;
   ASSETS: Fetcher;
 
-  /** The public origin, e.g. https://earthshine-relay.luna-flow.workers.dev. GitHub's callback is `<origin>/v1/auth/callback`. */
+  /** The public origin, https://earthshine.lunaflow.cn in production. GitHub's callback is `<origin>/v1/auth/callback`. */
   PUBLIC_ORIGIN: string;
   /** Comma-separated URL schemes a mobile app may receive its sign-in code on (`<scheme>://oauth/complete`). */
   APP_RETURN_SCHEMES?: string;
@@ -18,7 +18,6 @@ export interface Env {
   // Secrets.
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
-  SESSION_SECRET?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
 }

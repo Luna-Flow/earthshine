@@ -49,28 +49,3 @@ export function constantTimeEqual(a: string, b: string): boolean {
   if (left.byteLength !== right.byteLength) return false;
   return crypto.subtle.timingSafeEqual(left, right);
 }
-
-async function hmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", utf8(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-}
-
-/** `<payload>.<mac>`, both base64url: a tamper-evident value the relay keeps no row for. */
-export async function seal(secret: string, value: unknown): Promise<string> {
-  const payload = b64url(utf8(JSON.stringify(value)));
-  const mac = b64url(await crypto.subtle.sign("HMAC", await hmacKey(secret), utf8(payload)));
-  return `${payload}.${mac}`;
-}
-
-export async function unseal<T>(secret: string, sealed: string): Promise<T | null> {
-  const dot = sealed.indexOf(".");
-  if (dot <= 0) return null;
-  const payload = sealed.slice(0, dot);
-  const mac = sealed.slice(dot + 1);
-  const expected = b64url(await crypto.subtle.sign("HMAC", await hmacKey(secret), utf8(payload)));
-  if (!constantTimeEqual(mac, expected)) return null;
-  try {
-    return JSON.parse(new TextDecoder().decode(b64urlDecode(payload))) as T;
-  } catch {
-    return null;
-  }
-}

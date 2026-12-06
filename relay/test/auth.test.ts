@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { hashToken } from "../src/crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   bearer,
@@ -30,9 +31,10 @@ async function codeFor(user = freshUser(), query: Record<string, string> = {}) {
     port: "48123",
     ...query,
   });
-  const callback = await relay(`/v1/auth/callback?code=gh-code&state=${encodeURIComponent(state)}`, {
-    headers: { Cookie: cookie },
-  });
+  // The account flow sets no cookie: its system browser need not be the one
+  // that finishes the round trip.
+  expect(cookie).toBeNull();
+  const callback = await relay(`/v1/auth/callback?code=gh-code&state=${encodeURIComponent(state)}`);
   return { callback, location, github };
 }
 
@@ -52,6 +54,7 @@ describe("desktop account sign-in (S256 PKCE)", () => {
     expect(location.searchParams.get("scope")).toBe("read:user");
     expect(location.searchParams.get("prompt")).toBe("select_account");
     expect(location.searchParams.get("redirect_uri")).toBe(`${Origin}/v1/auth/callback`);
+    expect(location.searchParams.get("state")).toMatch(/^os_/);
   });
 
   it("returns an ac_ code to the loopback port and exchanges it once for a ts_ session", async () => {
@@ -116,9 +119,7 @@ describe("desktop account sign-in (S256 PKCE)", () => {
       code_challenge_method: "S256",
       scheme: "cn.lunaflow.earthshine",
     });
-    const back = await relay(`/v1/auth/callback?code=gh&state=${encodeURIComponent(app.state)}`, {
-      headers: { Cookie: app.cookie },
-    });
+    const back = await relay(`/v1/auth/callback?code=gh&state=${encodeURIComponent(app.state)}`);
     expect(back.headers.get("Location")).toMatch(/^cn\.lunaflow\.earthshine:\/\/oauth\/complete\?code=ac_/);
 
     for (const bad of <Record<string, string>[]>[
@@ -139,35 +140,54 @@ describe("desktop account sign-in (S256 PKCE)", () => {
     expect(plain.status).toBe(400);
   });
 
-  it("rejects a callback from another browser or with a forged state", async () => {
+  it("keeps the round trip in storage, spends GitHub's state once and rejects a forged one", async () => {
     const github = mockGitHub(freshUser());
     restore = github.restore;
-    const { state, cookie } = await startAccount({
+    const { state } = await startAccount({
       state: "clientstate1",
       code_challenge: await s256(Verifier),
       code_challenge_method: "S256",
       port: "48123",
     });
-    const noCookie = await relay(`/v1/auth/callback?code=gh&state=${encodeURIComponent(state)}`);
-    expect(noCookie.status).toBe(400);
-    const forged = state.slice(0, -2) + (state.endsWith("AA") ? "BB" : "AA");
-    const tampered = await relay(`/v1/auth/callback?code=gh&state=${encodeURIComponent(forged)}`, {
-      headers: { Cookie: cookie },
+    const stored = (state: string) =>
+      env.DB.prepare("SELECT COUNT(*) AS n FROM oauth_flows WHERE state_hash = ?").bind(state).first<{ n: number }>();
+    // Only the hash of the state is stored, and the callback removes it.
+    expect((await stored(state))!.n).toBe(0);
+    expect((await stored(await hashToken(state)))!.n).toBe(1);
+    const callback = await relay(`/v1/auth/callback?code=gh-code&state=${encodeURIComponent(state)}`);
+    expect(callback.status).toBe(302);
+    expect((await stored(await hashToken(state)))!.n).toBe(0);
+    const replay = await relay(`/v1/auth/callback?code=gh-code&state=${encodeURIComponent(state)}`);
+    expect(replay.status).toBe(400);
+    const forged = await relay(`/v1/auth/callback?code=gh-code&state=os_${"A".repeat(43)}`);
+    expect(forged.status).toBe(400);
+    expect(await relay("/v1/auth/callback?code=gh-code")).toHaveProperty("status", 400);
+    // GitHub was asked once, for the genuine callback only.
+    expect(github.calls.filter((call) => call.url.includes("access_token"))).toHaveLength(1);
+  });
+
+  it("refuses an expired sign-in", async () => {
+    const github = mockGitHub(freshUser());
+    restore = github.restore;
+    const { state } = await startAccount({
+      state: "clientstate1",
+      code_challenge: await s256(Verifier),
+      code_challenge_method: "S256",
+      port: "48123",
     });
-    expect(tampered.status).toBe(400);
+    await env.DB.prepare("UPDATE oauth_flows SET expires_at = 0").run();
+    expect((await relay(`/v1/auth/callback?code=gh&state=${encodeURIComponent(state)}`)).status).toBe(400);
     expect(github.calls).toHaveLength(0);
   });
 
   it("passes a GitHub denial back to the client without a code", async () => {
-    const { state, cookie } = await startAccount({
+    const { state } = await startAccount({
       state: "clientstate1",
       code_challenge: await s256(Verifier),
       code_challenge_method: "S256",
       port: "48123",
     });
-    const denied = await relay(`/v1/auth/callback?error=access_denied&state=${encodeURIComponent(state)}`, {
-      headers: { Cookie: cookie },
-    });
+    const denied = await relay(`/v1/auth/callback?error=access_denied&state=${encodeURIComponent(state)}`);
     const back = new URL(denied.headers.get("Location")!);
     expect(back.searchParams.get("error")).toBe("access_denied");
     expect(back.searchParams.get("code")).toBeNull();
@@ -181,7 +201,7 @@ describe("browser sign-in and the cookie session", () => {
     restore = github.restore;
     const leg = githubLeg(await relay(`/v2/auth/login?prompt=select_account&return_to=${encodeURIComponent(returnTo)}`));
     const callback = await relay(`/v1/auth/callback?code=gh&state=${encodeURIComponent(leg.state)}`, {
-      headers: { Cookie: leg.cookie },
+      headers: { Cookie: leg.cookie! },
     });
     const cookies = callback.headers.getSetCookie();
     const session = cookies.find((c) => c.startsWith("__Host-es_session="))!;
@@ -194,6 +214,17 @@ describe("browser sign-in and the cookie session", () => {
     expect(setCookie).toMatch(/HttpOnly/);
     expect(setCookie).toMatch(/Secure/);
     expect(setCookie).toMatch(/SameSite=Lax/);
+  });
+
+  it("binds the round trip to the browser that started it", async () => {
+    const github = mockGitHub(freshUser("web"));
+    restore = github.restore;
+    const leg = githubLeg(await relay("/v2/auth/login?return_to=/"));
+    expect(leg.cookie).toMatch(/^__Host-es_oauth_/);
+    const elsewhere = await relay(`/v1/auth/callback?code=gh&state=${encodeURIComponent(leg.state)}`);
+    expect(elsewhere.status).toBe(400);
+    expect(elsewhere.headers.getSetCookie().some((c) => c.startsWith("__Host-es_session="))).toBe(false);
+    expect(github.calls).toHaveLength(0);
   });
 
   it("never returns to another origin", async () => {

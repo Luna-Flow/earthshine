@@ -1,7 +1,7 @@
 // Accounts: GitHub OAuth, `ts_` sessions, the PKCE account sign-in and the
 // browser cookie session (docs/remote-protocol.md, "Authentication").
 
-import { constantTimeEqual, hashToken, newToken, pkceChallenge, seal, unseal } from "./crypto";
+import { constantTimeEqual, hashToken, newToken, pkceChallenge } from "./crypto";
 import type { Env } from "./env";
 import {
   BadRequest,
@@ -100,22 +100,48 @@ async function userById(env: Env, userId: string): Promise<User | null> {
 // ---------------------------------------------------------------------------
 // OAuth state
 
-/** Where a GitHub round trip returns. Sealed into GitHub's `state`; the relay keeps no row for it. */
+/**
+ * Where a GitHub round trip returns. Stored in D1 (`oauth_flows`) under the
+ * hash of GitHub's `state`, an `os_` token, and spent by the first callback.
+ *
+ * The account flow (Desktop, Android, iOS) carries no cookie: PKCE and the
+ * client's own state protect it, and its system browser may differ from the
+ * one that finishes the round trip. The browser flow ends in a session
+ * cookie, so a short-lived cookie binds it to the browser that started it.
+ */
 type Flow =
-  | { k: "account"; s: string; c: string; p?: number; sc?: string; n: string; e: number }
-  | { k: "browser"; r: string; n: string; e: number };
+  | { kind: "account"; state: string; challenge: string; port?: number; scheme?: string }
+  | { kind: "browser"; returnTo: string; nonce: string };
 
 function oauthConfigured(env: Env): boolean {
-  return Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && env.SESSION_SECRET);
+  return Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
 }
 
 function callbackUrl(env: Env): string {
   return `${env.PUBLIC_ORIGIN.replace(/\/+$/, "")}/v1/auth/callback`;
 }
 
-/** Send the browser to GitHub with explicit account selection; a cookie binds the round trip to this browser. */
+/** Store the flow and send the browser to GitHub with explicit account selection. */
 async function toGitHub(env: Env, flow: Flow): Promise<Response> {
-  const state = await seal(env.SESSION_SECRET!, flow);
+  const state = newToken("os_");
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM oauth_flows WHERE expires_at <= ?").bind(now),
+    env.DB.prepare(
+      `INSERT INTO oauth_flows (state_hash, kind, client_state, code_challenge, port, scheme, return_to, browser_nonce, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      await hashToken(state),
+      flow.kind,
+      flow.kind === "account" ? flow.state : null,
+      flow.kind === "account" ? flow.challenge : null,
+      flow.kind === "account" ? (flow.port ?? null) : null,
+      flow.kind === "account" ? (flow.scheme ?? null) : null,
+      flow.kind === "browser" ? flow.returnTo : null,
+      flow.kind === "browser" ? flow.nonce : null,
+      now + OAuthTtlMs,
+    ),
+  ]);
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", env.GITHUB_CLIENT_ID!);
   url.searchParams.set("redirect_uri", callbackUrl(env));
@@ -123,9 +149,43 @@ async function toGitHub(env: Env, flow: Flow): Promise<Response> {
   url.searchParams.set("state", state);
   url.searchParams.set("prompt", "select_account");
   url.searchParams.set("allow_signup", "true");
-  return redirect(url.toString(), {
-    "Set-Cookie": setCookie(OAuthCookiePrefix + flow.n, "1", OAuthTtlMs / 1000),
-  });
+  return redirect(
+    url.toString(),
+    flow.kind === "browser" ? { "Set-Cookie": setCookie(OAuthCookiePrefix + flow.nonce, "1", OAuthTtlMs / 1000) } : {},
+  );
+}
+
+/** Spend GitHub's `state`: the stored flow, once, if it has not expired. */
+async function takeFlow(env: Env, state: string): Promise<Flow | null> {
+  if (!state.startsWith("os_")) return null;
+  const row = await env.DB.prepare(
+    `DELETE FROM oauth_flows WHERE state_hash = ?
+     RETURNING kind, client_state, code_challenge, port, scheme, return_to, browser_nonce, expires_at`,
+  )
+    .bind(await hashToken(state))
+    .first<{
+      kind: string;
+      client_state: string | null;
+      code_challenge: string | null;
+      port: number | null;
+      scheme: string | null;
+      return_to: string | null;
+      browser_nonce: string | null;
+      expires_at: number;
+    }>();
+  if (!row || row.expires_at <= Date.now()) return null;
+  if (row.kind === "account" && row.client_state && row.code_challenge && (row.port !== null || row.scheme)) {
+    return {
+      kind: "account",
+      state: row.client_state,
+      challenge: row.code_challenge,
+      ...(row.port !== null ? { port: row.port } : { scheme: row.scheme! }),
+    };
+  }
+  if (row.kind === "browser" && row.return_to && row.browser_nonce) {
+    return { kind: "browser", returnTo: row.return_to, nonce: row.browser_nonce };
+  }
+  return null;
 }
 
 function appSchemes(env: Env): string[] {
@@ -151,7 +211,7 @@ export async function accountStart(request: Request, env: Env): Promise<Response
   if (!/^[A-Za-z0-9._~-]{8,128}$/.test(state)) return page(400, "Sign-in failed", "The sign-in request has no valid state.");
   if (!/^[A-Za-z0-9_-]{43}$/.test(challenge)) return page(400, "Sign-in failed", "The sign-in request has no valid code challenge.");
   if (q.get("code_challenge_method") !== "S256") return page(400, "Sign-in failed", "Only S256 code challenges are accepted.");
-  const flow: Flow = { k: "account", s: state, c: challenge, n: newToken("", 16), e: Date.now() + OAuthTtlMs };
+  const flow: Flow = { kind: "account", state, challenge };
   const port = q.get("port");
   const scheme = q.get("scheme");
   if (port !== null) {
@@ -159,9 +219,9 @@ export async function accountStart(request: Request, env: Env): Promise<Response
     if (!/^\d{1,5}$/.test(port) || number < 1 || number > 65535) {
       return page(400, "Sign-in failed", "The sign-in request names an invalid port.");
     }
-    flow.p = number;
+    flow.port = number;
   } else if (scheme !== null && appSchemes(env).includes(scheme)) {
-    flow.sc = scheme;
+    flow.scheme = scheme;
   } else {
     return page(400, "Sign-in failed", "The sign-in request names no return address this relay accepts.");
   }
@@ -172,12 +232,12 @@ export async function accountStart(request: Request, env: Env): Promise<Response
 export async function browserLogin(request: Request, env: Env): Promise<Response> {
   if (!oauthConfigured(env)) return page(503, "Sign-in unavailable", "This relay has no GitHub OAuth App configured.");
   const returnTo = safeReturnTo(new URL(request.url).searchParams.get("return_to"));
-  return toGitHub(env, { k: "browser", r: returnTo, n: newToken("", 16), e: Date.now() + OAuthTtlMs });
+  return toGitHub(env, { kind: "browser", returnTo, nonce: newToken("", 16) });
 }
 
-function accountReturn(flow: Extract<Flow, { k: "account" }>, params: Record<string, string>): string {
-  const query = new URLSearchParams({ ...params, state: flow.s }).toString();
-  return flow.p !== undefined ? `http://127.0.0.1:${flow.p}/cb?${query}` : `${flow.sc}://oauth/complete?${query}`;
+function accountReturn(flow: Extract<Flow, { kind: "account" }>, params: Record<string, string>): string {
+  const query = new URLSearchParams({ ...params, state: flow.state }).toString();
+  return flow.port !== undefined ? `http://127.0.0.1:${flow.port}/cb?${query}` : `${flow.scheme}://oauth/complete?${query}`;
 }
 
 interface GitHubUser {
@@ -238,20 +298,23 @@ async function upsertUser(env: Env, gh: GitHubUser): Promise<string> {
 export async function oauthCallback(request: Request, env: Env): Promise<Response> {
   if (!oauthConfigured(env)) return page(503, "Sign-in unavailable", "This relay has no GitHub OAuth App configured.");
   const q = new URL(request.url).searchParams;
-  const flow = await unseal<Flow>(env.SESSION_SECRET!, q.get("state") ?? "");
-  if (!flow || typeof flow.e !== "number" || flow.e < Date.now()) {
-    return page(400, "Sign-in expired", "This sign-in link expired or was not issued here. Start again from Earthshine.");
+  const flow = await takeFlow(env, q.get("state") ?? "");
+  if (!flow) {
+    return page(400, "Sign-in expired", "This sign-in link expired, was already used or was not issued here. Start again from Earthshine.");
   }
-  const bindingCookie = OAuthCookiePrefix + flow.n;
-  if (cookies(request).get(bindingCookie) !== "1") {
-    return page(400, "Sign-in failed", "This sign-in was started in another browser. Start again from Earthshine.");
+  let clear: Record<string, string> = {};
+  if (flow.kind === "browser") {
+    const bindingCookie = OAuthCookiePrefix + flow.nonce;
+    if (cookies(request).get(bindingCookie) !== "1") {
+      return page(400, "Sign-in failed", "This sign-in was started in another browser. Start again from Earthshine.");
+    }
+    clear = { "Set-Cookie": clearCookie(bindingCookie) };
   }
-  const clear = { "Set-Cookie": clearCookie(bindingCookie) };
   const code = q.get("code");
   if (q.get("error") !== null || !code) {
-    return flow.k === "account"
+    return flow.kind === "account"
       ? redirect(accountReturn(flow, { error: "access_denied" }), clear)
-      : redirect(flow.r, clear);
+      : redirect(flow.returnTo, clear);
   }
   let gh: GitHubUser;
   try {
@@ -260,12 +323,12 @@ export async function oauthCallback(request: Request, env: Env): Promise<Respons
     return page(502, "Sign-in failed", "GitHub could not confirm the sign-in. Please try again.", clear);
   }
   if (!loginAllowed(env, gh.login)) {
-    return flow.k === "account"
+    return flow.kind === "account"
       ? redirect(accountReturn(flow, { error: "access_denied" }), clear)
       : page(403, "Not admitted", `The GitHub account ${gh.login} is not admitted to this relay.`, clear);
   }
   const userId = await upsertUser(env, gh);
-  if (flow.k === "account") {
+  if (flow.kind === "account") {
     const code = newToken("ac_");
     const now = Date.now();
     await env.DB.batch([
@@ -273,15 +336,15 @@ export async function oauthCallback(request: Request, env: Env): Promise<Respons
       env.DB.prepare("INSERT INTO auth_codes (code_hash, user_id, code_challenge, expires_at) VALUES (?, ?, ?, ?)").bind(
         await hashToken(code),
         userId,
-        flow.c,
+        flow.challenge,
         now + CodeTtlMs,
       ),
     ]);
     return redirect(accountReturn(flow, { code }), clear);
   }
   const token = await createSession(env, userId);
-  const headers = new Headers({ Location: flow.r, "Cache-Control": "no-store" });
-  headers.append("Set-Cookie", clear["Set-Cookie"]);
+  const headers = new Headers({ Location: flow.returnTo, "Cache-Control": "no-store" });
+  if (clear["Set-Cookie"]) headers.append("Set-Cookie", clear["Set-Cookie"]);
   headers.append("Set-Cookie", setCookie(SessionCookie, token, SessionTtlMs / 1000));
   return new Response(null, { status: 302, headers });
 }
