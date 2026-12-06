@@ -18,7 +18,7 @@ line y=0 to the baseline y=100, so the letters span -9..109):
   grows from the left leg on the middle line and stops short of the right
   one, cut off by a slice parallel to it.
 - I carries bars on the cap line and the baseline to fill its box.
-- N's stems turn into its diagonal through arcs of radius 14 whose outer
+- N's stems turn into its diagonal through arcs of radius 12 whose outer
   edges touch the cap line and the baseline; the diagonal is their common
   tangent through the letter's centre, so its slope follows from the radius.
 """
@@ -32,7 +32,7 @@ HALF = STROKE / 2
 BOX = 100
 GAP = 24
 CORNER = 25
-N_CORNER = 14  # N's turns; past about 20 it reads as a mirrored S
+N_CORNER = 12  # N's turns; past about 20 it reads as a mirrored S
 A_SLOPE = 0.14
 OVER = 40  # how far strokes run past their box before the cut
 WORD = "EARTHSHINE"
