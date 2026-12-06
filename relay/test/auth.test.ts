@@ -3,6 +3,7 @@ import { hashToken } from "../src/crypto";
 import { route } from "../src/index";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  AccountQuery,
   bearer,
   exchange,
   freshUser,
@@ -70,6 +71,16 @@ describe("the sign-in page", () => {
     expect(script.status).toBe(200);
     expect(script.headers.get("Content-Type")).toMatch(/^text\/javascript/);
     expect((await script.text()).length).toBeGreaterThan(1000);
+  });
+
+  it("sends a browser sign-in that returns to the account start straight there (iOS)", async () => {
+    const start = `/v2/auth/account/start?${new URLSearchParams({ ...AccountQuery, code_challenge: await s256(Verifier) })}`;
+    const response = await relay(`/v2/auth/github?prompt=select_account&return_to=${encodeURIComponent(start)}`);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe(start);
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+    const account = await relay(start);
+    expect(new URL(account.headers.get("Location")!, Origin).pathname).toBe("/v2/auth/signin");
   });
 
   it("refuses an unknown, expired or other browser's flow", async () => {

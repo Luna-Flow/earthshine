@@ -323,6 +323,10 @@ export async function browserLogin(request: Request, env: Env): Promise<Response
   const unavailable = signInUnavailable(env);
   if (unavailable) return unavailable;
   const returnTo = safeReturnTo(new URL(request.url).searchParams.get("return_to"));
+  // iOS opens `/v2/auth/github?return_to=/v2/auth/account/start?…`: the
+  // account flow runs the sign-in page itself, so go there directly rather
+  // than signing in twice.
+  if (new URL(returnTo, "https://relay.invalid").pathname === "/v2/auth/account/start") return redirect(returnTo);
   return toSignInPage(env, { kind: "browser", returnTo, nonce: newToken("", 16) });
 }
 
