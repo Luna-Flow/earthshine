@@ -58,6 +58,7 @@ fn retracted_text(
       Tool(_)
       | Runtime(_)
       | Summary(_)
+      | WindowMove(_)
       | Terminal(_)
       | QuestionRequested(_)
       | QuestionResolved(_) => ()

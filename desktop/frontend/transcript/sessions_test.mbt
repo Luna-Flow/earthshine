@@ -841,3 +841,24 @@ test "a retraction folds the events it took back into one item" {
   }
   assert_eq(@transcript.retracted_digest(outer).length(), 5)
 }
+
+///|
+test "a window move keeps the conversation and marks where the context starts" {
+  let events =
+    #|{"sequence":1,"item":{"kind":"user","payload":{"content":"first"}}},
+    #|{"sequence":2,"item":{"kind":"terminal","payload":{"kind":"finished","message":"one"}}},
+    #|{"sequence":3,"item":{"kind":"window_move","payload":{"from_sequence":1,"to_sequence":2}}},
+    #|{"sequence":4,"item":{"kind":"user","payload":{"content":"second"}}}
+  let items = transcript_from_session(session_reply(events))
+  assert_eq(items.map(item => item.sequence), [
+    Some(1),
+    Some(2),
+    Some(3),
+    Some(4),
+  ])
+  guard items[2].kind is @transcript.Notice(label~, brief~, ..) else {
+    fail("expected the context notice")
+  }
+  assert_eq(label, "context")
+  assert_eq(brief, Some("Earlier turns left the session's context"))
+}

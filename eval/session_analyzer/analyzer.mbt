@@ -123,6 +123,7 @@ fn summarize_session(session : @agent_session.Session) -> SessionMetrics {
       Assistant(_)
       | Summary(_)
       | Retraction(_)
+      | WindowMove(_)
       | User(_)
       | QuestionRequested(_)
       | QuestionResolved(_) => ()
@@ -161,6 +162,7 @@ fn append_item_text(
     User(_)
     | Summary(_)
     | Retraction(_)
+    | WindowMove(_)
     | QuestionRequested(_)
     | QuestionResolved(_) => ()
     Assistant(message) => {

@@ -901,6 +901,38 @@ pub(all) struct SessionRetraction {
 }
 
 ///|
+/// The context window moved past the turns through `to_sequence`: they left
+/// the model's context. Mirrors the engine's window move record.
+#derive(Debug, Eq)
+pub(all) struct SessionWindowMove {
+  from_sequence : Int32
+  to_sequence : Int32
+}
+
+///|
+pub impl FromJson for SessionWindowMove with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "SessionWindowMove")
+  {
+    from_sequence: @json.from_json(
+      object.required_json("from_sequence"),
+      path=path.add_key("from_sequence"),
+    ),
+    to_sequence: @json.from_json(
+      object.required_json("to_sequence"),
+      path=path.add_key("to_sequence"),
+    ),
+  }
+}
+
+///|
+pub impl ToJson for SessionWindowMove with fn to_json(self) {
+  {
+    "from_sequence": Json(self.from_sequence),
+    "to_sequence": Json(self.to_sequence),
+  }
+}
+
+///|
 pub impl FromJson for SessionRetraction with fn from_json(json, path) {
   let object = JsonObject::decode(json, path, "SessionRetraction")
   {
@@ -986,6 +1018,7 @@ pub(all) enum SessionItem {
   RuntimeNotice(SessionRuntimeNotice)
   Summary(SessionSummary)
   Retraction(SessionRetraction)
+  WindowMove(SessionWindowMove)
   Terminal(SessionTerminal)
   UnknownTerminal(Json)
   Unknown(Json)
@@ -1000,6 +1033,7 @@ pub impl ToJson for SessionItem with fn to_json(self) {
     RuntimeNotice(payload) => { "kind": "runtime_notice", "payload": payload }
     Summary(payload) => { "kind": "summary", "payload": payload }
     Retraction(payload) => { "kind": "retraction", "payload": payload }
+    WindowMove(payload) => { "kind": "window_move", "payload": payload }
     Terminal(payload) => { "kind": "terminal", "payload": payload }
     UnknownTerminal(raw) => raw
     Unknown(raw) => raw
@@ -1041,6 +1075,10 @@ pub impl FromJson for SessionItem with fn from_json(json, path) {
       }
     "retraction" =>
       Retraction(@json.from_json(payload, path=path.add_key("payload"))) catch {
+        _ => Unknown(json)
+      }
+    "window_move" =>
+      WindowMove(@json.from_json(payload, path=path.add_key("payload"))) catch {
         _ => Unknown(json)
       }
     "terminal" =>

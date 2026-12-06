@@ -597,6 +597,19 @@ pub fn apply_session_item(
         updated_existing = true
       }
     }
+    // The conversation stays whole here; the line says where the session's
+    // own context now starts.
+    @desktop_protocol.WindowMove(_) =>
+      items.push({
+        kind: Notice(
+          label="context",
+          brief=Some("Earlier turns left the session's context"),
+          is_error=false,
+          body=None,
+        ),
+        ts,
+        sequence,
+      })
     @desktop_protocol.Terminal(terminal) =>
       updated_existing = SessionTerminalProjection(terminal).append_to(
         items,

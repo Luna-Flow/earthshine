@@ -50,7 +50,7 @@ fn append_item_message(
   messages : Array[@deepseek.ChatMessage],
 ) -> Unit {
   match item {
-    QuestionRequested(_) | QuestionResolved(_) => ()
+    QuestionRequested(_) | QuestionResolved(_) | WindowMove(_) => ()
     User(message) =>
       if user_model_parts(message) is Some(parts) {
         messages.push(ChatMessage(User, content=parts))
@@ -150,6 +150,9 @@ fn is_retracted_in(
 /// - events covered by a later `Summary` are skipped;
 /// - events a later `Retraction` took back are skipped, and the retraction's
 ///   line is emitted where its range starts;
+/// - events before `window_start` left the context and are skipped with no
+///   line in their place, except the marker that set the standing goal,
+///   which is the present rather than the past;
 /// - `User`, `Runtime`, and `Summary` become user-role messages; a summary is
 ///   emitted where its covered range starts, not where it was appended;
 /// - `Assistant` preserves visible content, tool calls, and reasoning content;
@@ -171,7 +174,17 @@ pub fn Session::chat_messages(self : Session) -> Array[@deepseek.ChatMessage] {
   ]
   let pending_tool_calls : Array[@deepseek.ToolCall] = []
   let events = self.events()
+  let window_start = self.window_start()
+  let goal_marker = self.current_goal().map(goal => goal.set_sequence())
   for event in events {
+    if event.sequence() < window_start {
+      if goal_marker == Some(event.sequence()) &&
+        !is_covered_by_later_summary(event, events) &&
+        !is_retracted_in(events, event.sequence()) {
+        append_item_message(event.item(), messages)
+      }
+      continue
+    }
     // A surviving summary stands in for the events it covers, so its text is
     // emitted where the covered range starts — not where the summary event
     // was appended, which can be after uncovered later events (a stage-one
@@ -202,8 +215,11 @@ pub fn Session::chat_messages(self : Session) -> Array[@deepseek.ChatMessage] {
     }
     match event.item() {
       // Already emitted at the start of its covered range.
-      Summary(_) | Retraction(_) | QuestionRequested(_) | QuestionResolved(_) =>
-        ()
+      Summary(_)
+      | Retraction(_)
+      | WindowMove(_)
+      | QuestionRequested(_)
+      | QuestionResolved(_) => ()
       Assistant(message) => {
         flush_pending_tool_calls(pending_tool_calls, messages)
         append_item_message(Assistant(message), messages)
