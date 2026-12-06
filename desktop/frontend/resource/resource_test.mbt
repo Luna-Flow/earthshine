@@ -55,3 +55,21 @@ test "Cloud resource identity binds origin, account and session without a Host c
   }
   assert_false(@resource.contains(@resource.of_path(Local, "/").unwrap(), file))
 }
+
+///|
+test "a device id with capitals still names its device after URI parsing" {
+  // URI parsing lowercases the authority; a remote conversation whose device
+  // id has capitals must still load from that device.
+  let channel = @interop.ChannelId::Remote("d_w8EpTl~x")
+  let uri = @resource.of_path(channel, "/Users/kcn/project").unwrap()
+  assert_true(@resource.belongs_to(uri, channel))
+  assert_eq(@resource.channel(uri), Some(channel))
+  let reparsed = @common.Uri::parse(uri.to_string())
+  assert_eq(@resource.path_for(reparsed, channel), Some("/Users/kcn/project"))
+  // Lowercase ids are written unchanged.
+  assert_eq(
+    @interop.ChannelId::Remote("d_7cfd161d").uri_authority(),
+    "remote.d_7cfd161d",
+  )
+  assert_eq(@interop.ChannelId::from_uri_authority("remote.d_~"), None)
+}

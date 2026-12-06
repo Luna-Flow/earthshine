@@ -128,11 +128,56 @@ pub fn CheckoutPlacement::same_identity(
 ///|
 /// The authority used by app-owned resource URIs for this channel. The
 /// authority is an identity, not a network endpoint: `remote.<id>` stays
-/// stable if the target's transport changes.
+/// stable if the target's transport changes. URI parsing lowercases an
+/// authority, so the id is written in a form that survives it: a capital
+/// becomes `~` and its lowercase letter, and `~` itself becomes `~~`. An id
+/// without capitals or `~` is written unchanged.
 pub fn ChannelId::uri_authority(self : ChannelId) -> String {
   match self {
     Local => "local"
-    Remote(id) => "remote.\{id}"
+    Remote(id) => {
+      let out = StringBuilder()
+      for c in id {
+        if c >= 'A' && c <= 'Z' {
+          out.write_char('~')
+          out.write_char((c.to_int() + 32).unsafe_to_char())
+        } else if c == '~' {
+          out.write_string("~~")
+        } else {
+          out.write_char(c)
+        }
+      }
+      "remote.\{out.to_string()}"
+    }
+  }
+}
+
+///|
+/// Undo `uri_authority`'s escaping of a remote id; `None` for a `~` that
+/// starts no escape.
+fn unescape_remote_id(text : StringView) -> String? {
+  let out = StringBuilder()
+  let mut escaped = false
+  for c in text {
+    if escaped {
+      if c == '~' {
+        out.write_char('~')
+      } else if c >= 'a' && c <= 'z' {
+        out.write_char((c.to_int() - 32).unsafe_to_char())
+      } else {
+        return None
+      }
+      escaped = false
+    } else if c == '~' {
+      escaped = true
+    } else {
+      out.write_char(c)
+    }
+  }
+  if escaped {
+    None
+  } else {
+    Some(out.to_string())
   }
 }
 
@@ -169,8 +214,10 @@ pub fn ChannelId::device_id(self : ChannelId) -> String {
 pub fn ChannelId::from_uri_authority(authority : String) -> ChannelId? {
   if authority == "local" {
     Some(Local)
-  } else if authority.strip_prefix("remote.") is Some(id) && !id.is_empty() {
-    Some(Remote(id.to_owned()))
+  } else if authority.strip_prefix("remote.") is Some(escaped) &&
+    unescape_remote_id(escaped) is Some(id) &&
+    !id.is_empty() {
+    Some(Remote(id))
   } else {
     None
   }

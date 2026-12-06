@@ -1151,9 +1151,11 @@ fn load_session_cmd(
   on_loaded~ : (@transcript.SessionLoadView) -> @cmd.Cmd,
   on_failed~ : (String) -> @cmd.Cmd,
 ) -> @cmd.Cmd {
+  // A store retained from another device is never sent to this one. The
+  // load fails visibly instead of leaving the conversation loading forever.
   match workspace {
     Some(resource) if !@resource.belongs_to(resource, channel) =>
-      return @cmd.none
+      return on_failed("the conversation's workspace belongs to another device")
     _ => ()
   }
   @cmd.custom_cmd(scheduler => {

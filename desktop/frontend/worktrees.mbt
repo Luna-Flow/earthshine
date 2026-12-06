@@ -54,8 +54,19 @@ fn fetch_worktrees(
   connection_generation : Int32,
   request_generation : Int32,
 ) -> @cmd.Cmd {
-  guard @resource.belongs_to(workspace, channel) else { return @cmd.none }
   let dispatch = dispatch.map((msg : DeviceMsg) => FromDevice(channel, msg))
+  // A project retained from another device is never listed on this one; the
+  // list fails visibly instead of leaving placement waiting forever.
+  guard @resource.belongs_to(workspace, channel) else {
+    return dispatch(
+      WorktreesFailed(
+        workspace~,
+        connection_generation~,
+        request_generation~,
+        message="the project belongs to another device",
+      ),
+    )
+  }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
       let reply : @protocol.WorktreesReply = @interop.bridge_request(
