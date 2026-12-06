@@ -84,6 +84,13 @@ fn session_items(
           "retracted events \{retraction.from_sequence()}..\{retraction.to_sequence()}",
         ),
       )
+    // What left the model's context stays in the transcript.
+    WindowMove(window_move) =>
+      items.push(
+        runtime_notice_item(
+          "events \{window_move.from_sequence()}..\{window_move.to_sequence()} left the model's context",
+        ),
+      )
     Terminal(terminal) =>
       if terminal_item(terminal) is Some(item) {
         items.push(item)

@@ -500,6 +500,12 @@ fn event_card(
     Runtime(notice) => runtime_card(seq, time, notice.content())
     Summary(summary) => summary_card(seq, time, summary)
     Retraction(retraction) => retraction_card(seq, time, retraction)
+    WindowMove(window_move) =>
+      runtime_card(
+        seq,
+        time,
+        "events \{window_move.from_sequence()}..\{window_move.to_sequence()} left the model's context",
+      )
     Terminal(terminal) => terminal_card(seq, time, terminal, step_label~)
   }
 }
@@ -1950,7 +1956,7 @@ fn item_projects_model_message(item : @agent_session.SessionItem) -> Bool {
     | Retraction(_)
     | Assistant(_)
     | Tool(_) => true
-    QuestionRequested(_) | QuestionResolved(_) => false
+    WindowMove(_) | QuestionRequested(_) | QuestionResolved(_) => false
     Terminal(terminal) => terminal_projects_model_message(terminal)
   }
 }
@@ -2029,6 +2035,7 @@ fn model_message_origins(
       Assistant(_)
       | Tool(_)
       | Terminal(_)
+      | WindowMove(_)
       | QuestionRequested(_)
       | QuestionResolved(_) => Other
     }
@@ -2095,7 +2102,19 @@ fn[T] model_message_labels(
   let pending_tool_calls : Array[String] = []
   let mut previous_assistant_answer : String? = None
   let events = session.events()
+  let window_start = session.window_start()
+  let goal_marker = session.current_goal().map(goal => goal.set_sequence())
   for event in events {
+    // Mirror `Session::chat_messages`: what left the context projects
+    // nothing, except the marker that set the standing goal.
+    if event.sequence() < window_start {
+      if goal_marker == Some(event.sequence()) &&
+        !model_event_covered_by_later_summary(event, events) &&
+        !model_event_retracted(events, event.sequence()) {
+        out.push(label_of(event))
+      }
+      continue
+    }
     // Mirror `Session::chat_messages`: a surviving summary projects at the
     // start of its covered range, so its label lands there too.
     for candidate in events {
@@ -2125,8 +2144,11 @@ fn[T] model_message_labels(
     match event.item() {
       // Summaries and retractions are labeled above; question state has no
       // model message.
-      Summary(_) | Retraction(_) | QuestionRequested(_) | QuestionResolved(_) =>
-        ()
+      Summary(_)
+      | Retraction(_)
+      | WindowMove(_)
+      | QuestionRequested(_)
+      | QuestionResolved(_) => ()
       Assistant(message) => {
         flush_pending_tool_labels(pending_tool_calls, out, unbacked~)
         out.push(label_of(event))

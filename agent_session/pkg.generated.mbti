@@ -110,6 +110,8 @@ pub fn Session::questions(Self, Int32?) -> SessionQuestions
 pub fn Session::retraction_item(Self, from_sequence~ : Int32) -> SessionItem raise
 pub fn Session::summary_item(Self, content~ : String, from_sequence~ : Int32, to_sequence~ : Int32) -> SessionItem raise
 pub fn Session::system_prompt(Self) -> String
+pub fn Session::window_move_item(Self, through~ : Int32) -> SessionItem raise
+pub fn Session::window_start(Self) -> Int32
 pub impl @json.FromJson for Session
 pub impl @json.ToJson for Session
 
@@ -137,6 +139,7 @@ pub(all) enum SessionItem {
   Runtime(RuntimeNotice)
   Summary(SessionSummary)
   Retraction(SessionRetraction)
+  WindowMove(SessionWindowMove)
   Terminal(TurnTerminal)
 }
 pub impl @json.FromJson for SessionItem
@@ -158,6 +161,11 @@ pub fn SessionSummary::SessionSummary(content~ : String, from_sequence~ : Int32,
 pub fn SessionSummary::content(Self) -> String
 pub fn SessionSummary::from_sequence(Self) -> Int32
 pub fn SessionSummary::to_sequence(Self) -> Int32
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+type SessionWindowMove
+pub fn SessionWindowMove::from_sequence(Self) -> Int32
+pub fn SessionWindowMove::to_sequence(Self) -> Int32
 
 #derive(@debug.Debug)
 type StandingGoal

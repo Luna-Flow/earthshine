@@ -489,6 +489,32 @@ pub fn SessionRetraction::to_sequence(self : SessionRetraction) -> Int32 {
 }
 
 ///|
+/// Durable record that the turns through `to_sequence` left the model's
+/// context: the context window moved past them. Nothing is rewritten and no
+/// line stands in for them; they stay in the append-only log, and what the
+/// session kept of them it kept in its own memory. Moves are cumulative, so
+/// the latest one says where the window starts.
+#derive(Eq, Debug, ToJson, FromJson)
+struct SessionWindowMove {
+  from_sequence : Int32
+  to_sequence : Int32
+}
+
+///|
+/// Return the first event sequence that left the context with this move,
+/// inclusive.
+pub fn SessionWindowMove::from_sequence(self : SessionWindowMove) -> Int32 {
+  self.from_sequence
+}
+
+///|
+/// Return the last event sequence that left the context with this move,
+/// inclusive: the terminal of a whole turn.
+pub fn SessionWindowMove::to_sequence(self : SessionWindowMove) -> Int32 {
+  self.to_sequence
+}
+
+///|
 /// How an agent turn ended.
 ///
 /// Only `Finished` means the task ran to completion. In a complete turn, the
@@ -554,6 +580,10 @@ pub(all) enum SessionItem {
   /// everything after it. JSON tag: `retraction`. Projection folds the
   /// covered events into one line naming the retraction.
   Retraction(SessionRetraction)
+  /// The context window moved past the turns through the record's
+  /// `to_sequence`. JSON tag: `window_move`. Projection leaves those events
+  /// out with no line in their place.
+  WindowMove(SessionWindowMove)
   /// Completion status for an agent turn. JSON tag: `terminal`.
   /// `Finished(text)` can project as a final assistant message; aborted,
   /// interrupted, and failed terminals project assistant status messages.
@@ -843,6 +873,38 @@ pub fn Session::retraction_item(
 }
 
 ///|
+/// The first event sequence still in the model's context: one past the
+/// latest window move, or 1 when the window never moved.
+pub fn Session::window_start(self : Session) -> Int32 {
+  for i in (self.events.length() - 1)>=..0 {
+    if self.events[i].item is WindowMove(window_move) {
+      return window_move.to_sequence + 1
+    }
+  }
+  1
+}
+
+///|
+/// A window move past the whole turns through the turn that ends at
+/// `through`. Raises unless `through` is the sequence of a turn's terminal
+/// that is still in the window.
+pub fn Session::window_move_item(
+  self : Session,
+  through~ : Int32,
+) -> SessionItem raise {
+  let from_sequence = self.window_start()
+  guard through >= from_sequence else {
+    fail("event \{through} already left the context")
+  }
+  guard self.events
+    .iter()
+    .any(event => event.sequence == through && event.item is Terminal(_)) else {
+    fail("event \{through} does not end a turn")
+  }
+  WindowMove({ from_sequence, to_sequence: through, })
+}
+
+///|
 /// Whether the event `sequence` lies in a range a later retraction took back.
 pub fn Session::is_retracted(self : Session, sequence : Int32) -> Bool {
   self.events.iter().any(event => retraction_covers(event, sequence))
@@ -921,6 +983,7 @@ pub fn Session::fork(
       | Runtime(_)
       | Summary(_)
       | Retraction(_)
+      | WindowMove(_)
       | QuestionRequested(_)
       | QuestionResolved(_) => if !in_turn { settled = copied.length() }
     }

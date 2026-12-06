@@ -2318,6 +2318,7 @@ pub(all) enum SessionItem {
   RuntimeNotice(SessionRuntimeNotice)
   Summary(SessionSummary)
   Retraction(SessionRetraction)
+  WindowMove(SessionWindowMove)
   Terminal(SessionTerminal)
   UnknownTerminal(@json.Json)
   Unknown(@json.Json)
@@ -2523,6 +2524,14 @@ pub(all) struct SessionUserMessage {
 pub fn SessionUserMessage::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionUserMessage
 pub impl @json.ToJson for SessionUserMessage
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionWindowMove {
+  from_sequence : Int32
+  to_sequence : Int32
+}
+pub impl @json.FromJson for SessionWindowMove
+pub impl @json.ToJson for SessionWindowMove
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SessionsReply {
