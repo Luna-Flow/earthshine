@@ -75,7 +75,7 @@ pub fn consolidate(store : Store, owner : @vocab.SessionId) -> Array[Lesson] {
   for m in store.current() {
     let passes = match m.kind {
       AutomaticRecord => true
-      Note(pass_on~) => pass_on
+      Note(pass_on~, ..) => pass_on
       _ => false
     }
     let unconfirmed = m.source is Outside(_) && !m.confirmed
@@ -104,7 +104,7 @@ pub fn consolidate(store : Store, owner : @vocab.SessionId) -> Array[Lesson] {
         }
       }
       let words = match m.kind {
-        Note(_) => m.assessment
+        Note(..) => m.assessment
         _ => None
       }
       out.push({

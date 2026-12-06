@@ -195,3 +195,21 @@ fn pad2(n : Int64) -> String {
     "\{n}"
   }
 }
+
+///|
+/// Whether two stretches of the journal share an event.
+pub fn SeqRange::overlaps(self : SeqRange, other : SeqRange) -> Bool {
+  self.from_seq <= other.to_seq && other.from_seq <= self.to_seq
+}
+
+///|
+/// The notes already written from `range`: those whose turns share an event
+/// with it, in the order given. Disabled notes are left out. At compact the
+/// session is shown their cores, so it need not keep the same thing twice.
+pub fn kept_from(memories : Array[Memory], range : SeqRange) -> Array[Memory] {
+  memories.filter(m => {
+    !m.is_disabled &&
+    m.kind is Note(turns=Some(turns), ..) &&
+    turns.overlaps(range)
+  })
+}

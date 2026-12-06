@@ -17,7 +17,10 @@ pub(all) enum Kind {
   /// An episode recorded by the harness with the context it happened in.
   AutomaticRecord
   /// Something the session wrote down; `pass_on` marks it for shared memory.
-  Note(pass_on~ : Bool)
+  /// `turns` is the stretch of the journal it was written from, when it was
+  /// written as those turns were about to leave the context window; its
+  /// original text can then be read back.
+  Note(pass_on~ : Bool, turns~ : SeqRange?)
   /// A note with a trigger condition. It is shown once, then retires.
   Reminder(when~ : Condition, shown~ : Bool)
   /// An entry of the context index: a stretch of the journal in the session's

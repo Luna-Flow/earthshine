@@ -41,11 +41,7 @@ pub async fn Luna::load(
   let view = read_journal(path).fold(init=StatusView::new(), (view, e) => {
     view.apply(e)
   })
-  let memory = PersonalMemory::load(
-    memory_path(path),
-    owner=session().id().value(),
-    clock~,
-  )
+  let memory = PersonalMemory::load(memory_path(path), session~, clock~)
   {
     path,
     view,
@@ -87,8 +83,11 @@ pub async fn Luna::recall_automatically(
       )
     }
     Tool(result) if result.tool_name()
-      is ("write_memory" | "search_memory" | "read_memory" | "set_reminder") =>
-      None
+      is ("write_memory"
+      | "search_memory"
+      | "read_memory"
+      | "search_journal"
+      | "set_reminder") => None
     Tool(result) if result.is_error() =>
       self.memory.recall_automatically(ToolFailed(text=result.content().text()))
     Tool(result) if result.tool_name() == "read_message" =>

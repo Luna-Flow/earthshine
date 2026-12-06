@@ -280,11 +280,24 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   step boundary, at most three memory entries and about 2400 characters, each
   entry once on its own. `leave` disables every memory entry so far; disabled
   entries are never recalled and `read_memory` says they are disabled; `rejoin`
-  enables them again. The four tools are `hidden_from_counterpart`, and
-  desktop and TUI hide them and `[recalled memory]` notices. Not built:
-  automatic records and retrieval-weight signals other than the session's
-  self-assessment, the context window, compact and `search_journal`, `confirm`, hiding an entry
-  on request, and shared memory.
+  enables them again. For the context window, a note can record the turns it
+  was written from (`Note(turns~)`, a `SeqRange` of the session's events,
+  stored in the `Written` line; older lines have none):
+  `PersonalMemory::set_compact_range` makes every note written while it is
+  set record that range, and `PersonalMemory::kept_from(range)` gives the
+  notes already written from a range, by their recorded turns or by the event
+  that was the session's last when they were written. `read_memory` of a note
+  with turns adds their original text, who said what with tool calls and
+  results, retracted events left out, in pages of 6000 characters (`page`).
+  `search_journal(query, page?)` finds the session's own events (messages,
+  tool calls and results) that contain every query word, exactly and without
+  regard to case, retracted events excluded, and lists them oldest first with
+  event number, time and an excerpt, ten to a page; automatic recall never
+  uses it. The five tools are `hidden_from_counterpart`, and desktop and TUI
+  hide them and `[recalled memory]` notices. Not built: automatic records and
+  retrieval-weight signals other than the session's self-assessment, the
+  window itself and the compact event that calls `set_compact_range` and
+  `kept_from`, `confirm`, hiding an entry on request, and shared memory.
 - **Tasks and requests.** `luna_tool` keeps `<session dir>/tasks.jsonl`, an
   append-only log of `luna/task` events replayed into a `TaskGraph` (a torn
   last line is dropped and the file rewritten whole). The session plans its
