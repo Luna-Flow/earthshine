@@ -16,10 +16,23 @@ pub async fn Luna::sync_scheduled_turns(
   given : Bool,
   limits~ : @session.ScheduledTurnLimits = @session.ScheduledTurnLimits::default(),
 ) -> String? {
-  self.scheduled_limits = limits
   if self.view.scheduled_running {
     self.record(ScheduledTurnEnded(at=self.now(), interrupted=true))
   }
+  self.regrant_scheduled_turns(given, limits~)
+}
+
+///|
+/// Bring the event log in line with whether the person gives scheduled turns
+/// now (`given`), under `limits`, while the engine runs: the person turned
+/// them on or off, or changed their limits. Returns the notice to tell the
+/// session when they were taken back.
+pub async fn Luna::regrant_scheduled_turns(
+  self : Luna,
+  given : Bool,
+  limits~ : @session.ScheduledTurnLimits,
+) -> String? {
+  self.scheduled_limits = limits
   match (given, self.view.scheduled_turns) {
     (true, Off(..)) => {
       self.record(ScheduledTurnsOffered(at=self.now()))
@@ -201,7 +214,12 @@ pub async fn Luna::end_scheduled_turn(self : Luna, interrupted~ : Bool) -> Unit 
 fn Luna::set_schedule_tool(self : Luna) -> @agent_tool.AgentToolDefinition {
   AgentToolDefinition(
     name="set_schedule",
-    description="You say whether you want scheduled turns, and how often: turns that start with no new message, which are time of your own. Next, your answer is followed and never overruled. With want true, a scheduled turn comes about every every_hours hours (4 when you name none), never closer than an hour apart and at most four in a day; with want false, none comes until the person you work with gives them anew. Either answer is fine, nobody is told which you gave, and you can change it in any later turn.",
+    description={
+      let limits = self.scheduled_limits
+      let default_every = @session.format_span(limits.default_every)
+      let min_every = @session.format_span(limits.min_every)
+      "You say whether you want scheduled turns, and how often: turns that start with no new message, which are time of your own. Next, your answer is followed and never overruled. With want true, a scheduled turn comes about every every_hours hours (every \{default_every} when you name none), never closer than \{min_every} apart and at most \{limits.daily_cap} in a day, as the person you work with set; with want false, none comes until the person you work with gives them anew. Either answer is fine, nobody is told which you gave, and you can change it in any later turn."
+    },
     schema=JsonSchema({
       "type": "object",
       "properties": {

@@ -1,92 +1,37 @@
-/* The same overview overlays the transcript in narrow panes and becomes a
-   right-hand rail in wide panes. Both layouts share one visibility preference. */
+/* The conversation overview: the right panel's Overview tab, a column of
+   cards. */
 
-main {
-  --conv-overview-width: 300px;
+.editor .dock-overview {
+  display: none;
 }
-
-/* Position against the grid area without displacing the transcript's row. */
-main:has(> .conv-overview) {
-  position: relative;
+.editor.mode-overview .viewer-breadcrumb,
+.editor.mode-overview .editor-body,
+.editor.mode-overview .browser-chrome {
+  display: none;
+}
+.editor.mode-overview .dock-overview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
 }
 
 .conv-overview {
-  position: absolute;
-  grid-column: 1;
-  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
   box-sizing: border-box;
-  overflow-y: auto;
+  padding: var(--space-5) 1rem var(--space-6);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
 }
 
-/* Narrow: a panel over the transcript row, as tall as its cards. It never
-   reaches past the transcript row, so the composer remains usable while the
-   overview is open; longer content scrolls inside the panel. */
-@container main-pane (width < 900px) {
-  .conv-overview {
-    grid-row: 2 / 3;
-    top: 6px;
-    right: 8px;
-    max-height: calc(100% - 12px);
-    width: var(--conv-overview-width);
-    max-width: calc(100% - 16px);
-    padding: var(--space-1) 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-surface);
-    background: var(--color-bg-surface);
-    box-shadow: var(--shadow-overlay);
-  }
-
-  .conv-overview-card {
-    padding: var(--space-5) 0;
-    border-bottom: 1px solid var(--color-divider);
-  }
-  .conv-overview-card:last-child {
-    border-bottom: 0;
-  }
-}
-
-/* Wide: the conversation's children give the rail its column, and the rail
-   spans the transcript, question, and composer rows as a stack of cards.
-   The transcript keeps the pane's full width and gives the column from its
-   own padding instead, so its scrollbar stays at the pane's right edge,
-   outside the rail. */
-@container main-pane (width >= 900px) {
-  main:has(> .conv-overview) > :not(.topbar, .transcript, .conv-overview) {
-    margin-inline-end: var(--conv-overview-width);
-  }
-  main:has(> .conv-overview) > .transcript {
-    padding-inline-end: calc(
-      var(--transcript-padding-inline) + var(--conv-overview-width)
-    );
-  }
-
-  /* The rail hangs from the transcript row, as tall as its cards and at
-     most down to the pane's bottom edge (an absolutely positioned item's
-     `auto` end line), where it scrolls. Below its cards the transcript is
-     uncovered, so the wheel there scrolls the transcript. It stops short of
-     the transcript's scrollbar: past the lane the bar takes, or past the
-     overlay bar that takes none. */
-  .conv-overview {
-    --conv-overview-edge: max(14px, calc(var(--scrollbar-lane) + 6px));
-    grid-row: 2 / auto;
-    top: 0;
-    right: var(--conv-overview-edge);
-    width: calc(var(--conv-overview-width) - var(--conv-overview-edge));
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    padding: var(--space-5) 0 var(--space-6);
-  }
-
-  .conv-overview-card {
-    padding: var(--space-5);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-surface);
-    background: var(--color-bg-surface);
-  }
+.conv-overview-card {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-bg-surface);
 }
 
 .conv-overview-card-head {
@@ -338,4 +283,57 @@ a.conv-changes-link:hover {
   --icon-size: var(--icon-sm);
   flex: none;
   color: var(--color-text-faint);
+}
+
+/* The scheduled turns card: a labelled control per line, the label taking
+   the room and the control its own width at the end. */
+.conv-overview-setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--color-text-primary);
+}
+.conv-overview-setting-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.conv-overview-number {
+  flex: none;
+  width: 4.5rem;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.conv-overview-card-rows > p.conv-overview-row-sub {
+  margin: 0;
+}
+.conv-overview-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.conv-overview-link:hover {
+  text-decoration: underline;
+}
+
+.conv-overview-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  font-variant-numeric: tabular-nums;
+}
+.conv-overview-status > p {
+  margin: 0;
+}
+.conv-overview-status-answer {
+  color: var(--color-text-primary);
 }

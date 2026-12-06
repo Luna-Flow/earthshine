@@ -11,11 +11,17 @@ import {
 }
 
 // Values
+pub fn parse_daily_cap(String) -> Int32?
+
+pub fn parse_every_hours(String) -> Int32?
+
+pub fn scheduled_status(@protocol.ScheduledTurnState?, @protocol.ScheduledTurnPlan, Double) -> ScheduledStatus
+
 pub fn toggle(locale? : @i18n.Locale, Bool, @cmd.Cmd) -> @html.Html
 
 pub fn update(Msg, State) -> State
 
-pub fn view(locale? : @i18n.Locale, State, changes~ : Changes?, background? : Background, @cmd.Emit[Msg]) -> @html.Html
+pub fn view(locale? : @i18n.Locale, State, changes~ : Changes?, background? : Background, scheduled? : ScheduledTurns, @cmd.Emit[Msg]) -> @html.Html
 
 // Errors
 
@@ -47,6 +53,12 @@ pub(all) enum Msg {
   Toggled(Section)
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum NextStart {
+  Due
+  At(Double)
+}
+
 pub(all) struct PanelLink {
   shown : Bool
   toggle : @cmd.Cmd
@@ -59,15 +71,46 @@ pub(all) struct RunningJob {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum ScheduledAnswer {
+  Waiting
+  Asking
+  Every(Int64)
+  Declined
+  Unknown
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduledStatus {
+  answer : ScheduledAnswer
+  running : Bool
+  last_day : Int32
+  last_ms : Double?
+  next : NextStart?
+}
+
+pub(all) struct ScheduledTurns {
+  allowed : Bool
+  plan : @protocol.ScheduledTurnPlan?
+  daily_total : Int32
+  ready : Bool
+  set_plan : (@protocol.ScheduledTurnPlan?) -> @cmd.Cmd
+  open_settings : @cmd.Cmd
+  state : @protocol.ScheduledTurnState?
+  now_ms : Double
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Section {
   Changes
   BackgroundTasks
+  ScheduledTurns
 }
 
 #derive(Eq)
 pub struct State {
   changes_open : Bool
   tasks_open : Bool
+  scheduled_open : Bool
 }
 pub fn State::initial() -> Self
 pub fn State::is_open(Self, Section) -> Bool

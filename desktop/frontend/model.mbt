@@ -186,10 +186,6 @@ const ShowRunDetailsStorageKey : String = "openseek.show_run_details"
 const MinimalTranscriptStorageKey : String = "openseek.minimal_transcript"
 
 ///|
-/// Whether the conversation overview is on screen, kept across launches.
-const OverviewStorageKey : String = "openseek.overview_open"
-
-///|
 /// Whether the one-time privacy notice for the Cloud API provider has
 /// been dismissed on this browser profile.
 const MoonBit365PrivacyNoticeDismissedStorageKey : String = "openseek.moonbit365_privacy_notice_dismissed"
@@ -1494,6 +1490,9 @@ priv struct Model {
   // and native Browser geometry, so the application root is its single owner.
   // The right-panel component receives these values as read-only input.
   right_panel_open : Bool
+  // Whether a conversation's dock starts on its Overview tab, before the
+  // person changes it.
+  docks_start_on_overview : Bool
   right_panel_menu_open : Bool
   // Reported by the tab-menu component so native views yield to its surface.
   dock_tab_menu_open : Bool
@@ -1505,10 +1504,6 @@ priv struct Model {
   // The overview's changes card data: the pull requests and branches the
   // agent attached to a conversation.
   changes : @session_changes.State
-  // Whether the conversation overview is on screen. A window preference, like
-  // the detailed transcript: it stays across conversation switches and
-  // launches. The stylesheet decides whether it is a rail or a panel.
-  overview_open : Bool
   // Whether the one-time Cloud provider privacy notice above the Work
   // composer is pending load, visible, or acknowledged.
   moonbit365_privacy_notice : MoonBit365PrivacyNoticeState
@@ -1775,8 +1770,11 @@ priv struct HostSettings {
   custom_prompt : String
   // Whether the host allows scheduled turns at all.
   scheduled_turns : Bool
-  // The sessions turned on for scheduled turns, each by its own switch.
-  scheduled_turn_sessions : Array[String]
+  // The sessions turned on for scheduled turns, each by its own switch and
+  // under its own plan.
+  scheduled_turn_sessions : Map[String, @protocol.ScheduledTurnPlan]
+  // How many scheduled turns may start on the host in any 24 hours.
+  scheduled_turn_daily_total : Int32
 }
 
 ///|
@@ -1791,6 +1789,16 @@ fn HostSettings::scheduled_turns_for(
   } else {
     None
   }
+}
+
+///|
+/// The plan `session` has scheduled turns under, whether or not the host
+/// allows them now; `None` while they are off for it.
+fn HostSettings::scheduled_turn_plan(
+  self : HostSettings,
+  session : String,
+) -> @protocol.ScheduledTurnPlan? {
+  self.scheduled_turn_sessions.get(session)
 }
 
 ///|
@@ -1903,11 +1911,14 @@ priv enum Msg {
   FollowupBehaviorChanged(String)
   // The Settings switch allowing scheduled turns on the host.
   ScheduledTurnsChanged(Bool)
-  // One session's own scheduled turns switch, from its row menu.
+  // The Settings limit on scheduled turns over the whole host, as typed.
+  ScheduledTurnDailyTotalChanged(String)
+  // One session's own scheduled turns, from its row menu or the overview:
+  // given under `plan`, or taken back.
   SessionScheduledTurnsChanged(
     channel~ : @interop.ChannelId,
     session~ : String,
-    enabled~ : Bool,
+    plan~ : @protocol.ScheduledTurnPlan?,
   )
   CustomApiUrlChanged(String)
   // The Settings choice of which window corner error toasts pop up in.
@@ -2207,10 +2218,14 @@ priv enum Msg {
   // The host chooses the viewer; the frontend retains the navigation context.
   OpenPathResolved(FileOpenContext, @protocol.OpenPathReply)
   CloudGitLoaded(Int32, @composer.GitPresentation?)
-  // Show or hide the conversation overview, and the stored choice read back
-  // at startup.
+  // Show or hide the conversation overview: the right panel's Overview tab.
   ToggleOverview
-  OverviewLoaded(Bool)
+  // Open the Overview tab, from the panel's launcher.
+  OverviewRequested
+  // A minute passed: read the session list again while the Overview tab
+  // shows a conversation's scheduled turns. A scheduled turn's run stays off
+  // the wire, so nothing else tells the page that one started or ended.
+  ScheduledStatusTick
   MoonBit365PrivacyNoticeLoaded(Bool)
   Overview(@conversation_overview.Msg)
   // Clicks away from a transient menu, one per menu, and Back on a narrow
@@ -2218,7 +2233,6 @@ priv enum Msg {
   // dismissal must never reopen what it closed.
   CloseGitDetails
   CloseSidebar
-  CloseOverview
   CloseRightPanel
   // The transcript component reports where its reader was as it leaves the
   // screen; the root remembers it for the conversation's next visit.
@@ -2948,13 +2962,15 @@ fn initial_model(
       WorkMode
     },
     sidebar_revealed: None,
-    right_panel_open: false,
+    // Open until the person closes it: each conversation's dock starts on
+    // its overview.
+    right_panel_open: true,
+    docks_start_on_overview: true,
     right_panel_menu_open: false,
     dock_tab_menu_open: false,
     right_panel_expanded: false,
     jobs: @jobs.State::empty(),
     changes: @session_changes.State::initial(),
-    overview_open: false,
     moonbit365_privacy_notice: Pending,
     overview: @conversation_overview.State::initial(),
     github: @github.State::empty(),
@@ -4051,12 +4067,12 @@ fn Model::active_conversation(self : Model) -> Conversation? {
 /// The conversation the overview describes: the Earthshine conversation on
 /// screen, while the overview is shown.
 fn Model::overview_conversation(self : Model) -> @interop.ConversationIdentity? {
-  if self.overview_open &&
+  if self.overview_tab_shown() &&
     self.screen is Chat &&
     self.cloud_identity() is Some(owner) {
     return Some(owner)
   }
-  guard self.overview_open &&
+  guard self.overview_tab_shown() &&
     self.screen is Chat &&
     self.chat_column() is Transcript(conversation~, ..) else {
     return None
@@ -5235,4 +5251,11 @@ fn Status::kind(self : Status) -> StatusKind {
     Failed | Errored | Unavailable(_) => Danger
     Finished(outcome) => if outcome is Completed { Ok } else { Warn }
   }
+}
+
+///|
+/// Whether the overview is on screen: the right panel shows, on its
+/// Overview tab.
+fn Model::overview_tab_shown(self : Model) -> Bool {
+  self.file_panel_visible() && self.dock_state().active is Some(Overview)
 }

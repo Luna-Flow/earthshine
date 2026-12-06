@@ -122,6 +122,11 @@ pub fn open_jobs(state : DockState) -> DockState {
 }
 
 ///|
+pub fn open_overview(state : DockState) -> DockState {
+  open_tab(state, Overview)
+}
+
+///|
 pub fn open_github(state : DockState) -> DockState {
   open_tab(state, Github)
 }

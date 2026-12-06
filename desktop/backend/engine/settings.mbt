@@ -122,9 +122,11 @@ priv struct EngineSettings {
   // Whether scheduled turns are allowed on this host; off unless the
   // person turned them on.
   scheduled_turns : Bool
-  // The sessions the person gave scheduled turns, each turned on by itself.
-  // A session has them only while they are also allowed.
-  scheduled_turn_sessions : Array[String]
+  // The sessions the person gave scheduled turns, each turned on by itself
+  // under its own plan. A session has them only while they are also allowed.
+  scheduled_turn_sessions : Map[String, @protocol.ScheduledTurnPlan]
+  // How many scheduled turns may start on this host in any 24 hours.
+  scheduled_turn_daily_total : Int32
 }
 
 ///|
@@ -135,6 +137,73 @@ fn EngineSettings::gives_scheduled_turns(
   session : String,
 ) -> Bool {
   self.scheduled_turns && self.scheduled_turn_sessions.contains(session)
+}
+
+///|
+/// A plan as the settings file holds it; `None` for one out of range or
+/// malformed, which then counts as not given.
+fn decode_scheduled_turn_plan(json : Json) -> @protocol.ScheduledTurnPlan? {
+  guard json is Object(fields) &&
+    fields.get("every_minutes") is Some(Number(every, ..)) &&
+    fields.get("daily_cap") is Some(Number(cap, ..)) else {
+    return None
+  }
+  let plan : @protocol.ScheduledTurnPlan = {
+    every_minutes: every.to_int(),
+    daily_cap: cap.to_int(),
+  }
+  guard scheduled_turn_plan_valid(plan) else { return None }
+  Some(plan)
+}
+
+///|
+fn scheduled_turn_plan_valid(plan : @protocol.ScheduledTurnPlan) -> Bool {
+  plan.every_minutes >= @protocol.MinScheduledTurnEveryMinutes &&
+  plan.every_minutes <= @protocol.MaxScheduledTurnEveryMinutes &&
+  plan.daily_cap >= 1 &&
+  plan.daily_cap <= @protocol.MaxScheduledTurnDailyCap
+}
+
+///|
+const ScheduledTurnsFileName = "scheduled-turns.json"
+
+///|
+const ScheduledTurnsLedgerName = "scheduled-turns.ledger"
+
+///|
+/// The file engines read their scheduled turns from: whether the host allows
+/// them, its daily total, the ledger every engine records its starts in, and
+/// each given session's plan. Engines read it again before every check, so a
+/// change holds without a restart.
+fn scheduled_turns_file(runtime_dir : @pathx.Path) -> @pathx.Path {
+  runtime_dir.join(ScheduledTurnsFileName)
+}
+
+///|
+fn scheduled_turns_file_json(
+  settings : EngineSettings,
+  runtime_dir : @pathx.Path,
+) -> Json {
+  {
+    "allowed": Json(settings.scheduled_turns),
+    "daily_total": Json(settings.scheduled_turn_daily_total),
+    "ledger": Json(runtime_dir.join(ScheduledTurnsLedgerName).to_string()),
+    "sessions": Json(settings.scheduled_turn_sessions),
+  }
+}
+
+///|
+/// Write the engines' scheduled turns file from `settings`.
+async fn write_scheduled_turns_file(
+  runtime_dir : @pathx.Path,
+  settings : EngineSettings,
+) -> Unit {
+  @openseek/atomic_file.write_text_atomic(
+    scheduled_turns_file(runtime_dir).to_string(),
+    scheduled_turns_file_json(settings, runtime_dir).stringify(indent=2),
+  ) catch {
+    error => raise EngineError("could not save scheduled turns: \{error}")
+  }
 }
 
 ///|
@@ -202,14 +271,23 @@ fn decode_settings(raw : Map[String, Json]) -> EngineSettings {
     },
     scheduled_turns: raw.get("scheduled_turns") is Some(True),
     scheduled_turn_sessions: match raw.get("scheduled_turn_sessions") {
-      Some(Array(items)) =>
-        items.filter_map(item => {
-          match item {
-            String(session) if !session.is_empty() => Some(session)
-            _ => None
+      Some(Object(entries)) => {
+        let sessions : Map[String, @protocol.ScheduledTurnPlan] = Map([])
+        for session, value in entries {
+          if !session.is_empty() &&
+            decode_scheduled_turn_plan(value) is Some(plan) {
+            sessions[session] = plan
           }
-        })
-      _ => []
+        }
+        sessions
+      }
+      _ => Map([])
+    },
+    scheduled_turn_daily_total: match raw.get("scheduled_turn_daily_total") {
+      Some(Number(total, ..)) if total >= 1.0 &&
+        total <= @protocol.MaxScheduledTurnDailyTotal.to_double() =>
+        total.to_int()
+      _ => @protocol.DefaultScheduledTurnDailyTotal
     },
   }
 }
@@ -264,6 +342,7 @@ fn settings_status_payload(
     custom_prompt,
     scheduled_turns: settings.scheduled_turns,
     scheduled_turn_sessions: settings.scheduled_turn_sessions,
+    scheduled_turn_daily_total: settings.scheduled_turn_daily_total,
   }
 }
 
@@ -336,6 +415,7 @@ pub async fn update_settings(
   followup_behavior? : String,
   scheduled_turns? : Bool,
   scheduled_turn_session? : @protocol.ScheduledTurnSession,
+  scheduled_turn_daily_total? : Int32,
   prompt_source? : String,
   custom_prompt? : String,
   // Complete replacement list of saved custom models, in display order.
@@ -359,6 +439,7 @@ pub async fn update_settings(
     followup_behavior is Some(_) ||
     scheduled_turns is Some(_) ||
     scheduled_turn_session is Some(_) ||
+    scheduled_turn_daily_total is Some(_) ||
     prompt_source is Some(_)
   guard !(custom_prompt is Some(_) && edits_json) else {
     raise EngineError("save custom prompt text separately from other settings")
@@ -439,19 +520,39 @@ pub async fn update_settings(
       raw.remove("scheduled_turns")
     }
   }
-  if scheduled_turn_session is Some({ session, enabled, }) {
+  if scheduled_turn_session is Some({ session, plan, }) {
     guard !session.is_empty() else {
       raise EngineError("a scheduled turns switch needs a session")
     }
-    let sessions = current.scheduled_turn_sessions.filter(id => id != session)
-    if enabled {
-      sessions.push(session)
+    let sessions = current.scheduled_turn_sessions.copy()
+    match plan {
+      Some(plan) => {
+        guard scheduled_turn_plan_valid(plan) else {
+          raise EngineError(
+            "scheduled turns need at least \{@protocol.MinScheduledTurnEveryMinutes} minutes apart and 1 to \{@protocol.MaxScheduledTurnDailyCap} a day",
+          )
+        }
+        sessions[session] = plan
+      }
+      None => sessions.remove(session)
     }
     // Empty is the default, so it is stored as absence.
     if sessions.is_empty() {
       raw.remove("scheduled_turn_sessions")
     } else {
       raw["scheduled_turn_sessions"] = Json(sessions)
+    }
+  }
+  if scheduled_turn_daily_total is Some(total) {
+    guard total >= 1 && total <= @protocol.MaxScheduledTurnDailyTotal else {
+      raise EngineError(
+        "the daily total of scheduled turns must be 1 to \{@protocol.MaxScheduledTurnDailyTotal}",
+      )
+    }
+    if total == @protocol.DefaultScheduledTurnDailyTotal {
+      raw.remove("scheduled_turn_daily_total")
+    } else {
+      raw["scheduled_turn_daily_total"] = Json(total)
     }
   }
   // Version 2 retired the WSL engine mode. A settings write also removes the
@@ -464,6 +565,7 @@ pub async fn update_settings(
     @openseek/atomic_file.write_text_atomic(path.to_string(), text)
   } else {
     write_settings_file(dir, Json(raw).stringify(indent=2))
+    write_scheduled_turns_file(dir, decode_settings(raw))
   }
   // Disk is now committed. Advance the process-local order and publish while
   // still holding the same lock, so two clients can never observe revision 2
@@ -936,22 +1038,51 @@ async test "scheduled turns are off by default and stored only while on" {
     // Another setting's save keeps it.
     let kept = update_settings(manager, empty, followup_behavior="queue")
     assert_true(kept.scheduled_turns)
-    // A session's own switch is stored as a list, and only while non-empty.
+    // A session's plan is stored by its id, and the map only while
+    // non-empty.
     let one = update_settings(manager, empty, scheduled_turn_session={
       session: "s1",
-      enabled: true,
+      plan: Some(@protocol.default_scheduled_turn_plan),
     })
-    assert_eq(one.scheduled_turn_sessions, ["s1"])
-    let again = update_settings(manager, empty, scheduled_turn_session={
+    assert_eq(one.scheduled_turn_sessions.keys().collect(), ["s1"])
+    let changed = update_settings(manager, empty, scheduled_turn_session={
       session: "s1",
-      enabled: true,
+      plan: Some({ every_minutes: 60, daily_cap: 8, }),
     })
-    assert_eq(again.scheduled_turn_sessions, ["s1"])
+    assert_true(
+      changed.scheduled_turn_sessions.get("s1")
+      is Some({ every_minutes: 60, daily_cap: 8, }),
+    )
+    // A plan out of range is refused.
+    let refused = try {
+      ignore(
+        update_settings(manager, empty, scheduled_turn_session={
+          session: "s1",
+          plan: Some({ every_minutes: 5, daily_cap: 8, }),
+        }),
+      )
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(refused)
     let none = update_settings(manager, empty, scheduled_turn_session={
       session: "s1",
-      enabled: false,
+      plan: None,
     })
-    assert_eq(none.scheduled_turn_sessions, [])
+    assert_true(none.scheduled_turn_sessions.is_empty())
+    // The host's daily total is stored only while it differs from the
+    // default.
+    assert_eq(none.scheduled_turn_daily_total, 12)
+    let total = update_settings(manager, empty, scheduled_turn_daily_total=30)
+    assert_eq(total.scheduled_turn_daily_total, 30)
+    let refused_total = try {
+      ignore(update_settings(manager, empty, scheduled_turn_daily_total=0))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(refused_total)
     let off = update_settings(manager, empty, scheduled_turns=false)
     assert_false(off.scheduled_turns)
     guard @json.parse(@fsx.read_text(settings_file(dir))) is Object(fields) else {
@@ -1142,64 +1273,31 @@ async test "run config resolves the endpoint from the stored provider" {
     assert_true(config.api_url is None)
     assert_eq(config.api_key, "sk-stored")
     assert_eq(config.key_env, "DEEPSEEK")
-    // Scheduled turns are off until the person allows them on the host and
-    // turns them on for the session; only then does the run carry them to
-    // the engine.
-    assert_false(config.scheduled_turns)
-    let _ = update_settings(
-      manager,
-      { provider: None, providers: None, },
-      scheduled_turns=true,
-    )
-    let allowed_only = run_config(manager, {
-      system_prompt: None,
-      images: [],
-      task: "hello",
-      submission_id: None,
-      model: None,
-      thinking: None,
-      approval: None,
-      max_steps: None,
+    // Every run names the host's scheduled turns file; what it says is the
+    // engine's to read, again before every check.
+    let file = scheduled_turns_file(dir)
+    assert_eq(config.scheduled_turns_file, Some(file.to_string()))
+    let read_file = () => {
+      guard @json.parse(@fsx.read_text(file)) is Object(fields) else {
+        fail("the scheduled turns file is not a JSON object")
+      }
+      fields
+    }
+    let empty : SettingsPatch = { provider: None, providers: None, }
+    assert_true(read_file().get("allowed") is Some(False))
+    let _ = update_settings(manager, empty, scheduled_turns=true)
+    let _ = update_settings(manager, empty, scheduled_turn_session={
       session: "s-settings-default",
-      workspace: Some(workspace),
+      plan: Some({ every_minutes: 90, daily_cap: 2, }),
     })
-    assert_false(allowed_only.scheduled_turns)
-    let _ = update_settings(manager, { provider: None, providers: None, }, scheduled_turn_session={
-      session: "s-settings-default",
-      enabled: true,
+    let fields = read_file()
+    assert_true(fields.get("allowed") is Some(True))
+    json_inspect(fields.get("sessions").unwrap(), content={
+      "s-settings-default": { "every_minutes": 90, "daily_cap": 2 },
     })
-    let given = run_config(manager, {
-      system_prompt: None,
-      images: [],
-      task: "hello",
-      submission_id: None,
-      model: None,
-      thinking: None,
-      approval: None,
-      max_steps: None,
-      session: "s-settings-default",
-      workspace: Some(workspace),
-    })
-    assert_true(given.scheduled_turns)
     // Taking the host's permission back takes them from every session.
-    let _ = update_settings(
-      manager,
-      { provider: None, providers: None, },
-      scheduled_turns=false,
-    )
-    let withdrawn = run_config(manager, {
-      system_prompt: None,
-      images: [],
-      task: "hello",
-      submission_id: None,
-      model: None,
-      thinking: None,
-      approval: None,
-      max_steps: None,
-      session: "s-settings-default",
-      workspace: Some(workspace),
-    })
-    assert_false(withdrawn.scheduled_turns)
+    let _ = update_settings(manager, empty, scheduled_turns=false)
+    assert_true(read_file().get("allowed") is Some(False))
     // The GLM provider resolves its own stored key into the GLM variable and
     // defaults the run to a GLM model, still on the engine's built-in
     // endpoint for it.

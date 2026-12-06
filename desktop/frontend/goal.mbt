@@ -971,6 +971,7 @@ test "a request in flight is reason enough to re-read the record" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ]),
     empty,

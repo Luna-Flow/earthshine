@@ -32,6 +32,7 @@ fn sidebar_pr_item(
     model_settings: None,
     pull_requests,
     status: None,
+    scheduled_turns: None,
   }
 }
 

@@ -23,9 +23,6 @@ fn back_layers(model : Model, emit : @cmd.Emit[Msg]) -> Array[@sub.Sub] {
     if model.sidebar.drawer_open {
       layer_at(Panel(2), "back-sidebar", CloseSidebar)
     }
-    if model.overview_shown() {
-      layer_at(Panel(0), "back-overview", CloseOverview)
-    }
     if model.file_panel_visible() {
       layer_at(Panel(1), "back-right-panel", CloseRightPanel)
     }
@@ -52,12 +49,4 @@ fn back_layers(model : Model, emit : @cmd.Emit[Msg]) -> Array[@sub.Sub] {
     layer("back-git-details", CloseGitDetails)
   }
   layers
-}
-
-///|
-/// Whether the conversation overview is on screen: the conversation page
-/// renders it beside or over a transcript, unless the console gate covers
-/// the page.
-fn Model::overview_shown(self : Model) -> Bool {
-  self.overview_conversation() is Some(_) && !self.is_console_gated()
 }

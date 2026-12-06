@@ -510,7 +510,13 @@ fn SidebarDispatcher::actions(self : SidebarDispatcher) -> @sidebar.Actions {
         SessionScheduledTurnsChanged(
           channel~,
           session=id.conversation(),
-          enabled~,
+          // The menu turns them on under the default plan; the overview
+          // changes it.
+          plan=if enabled {
+            Some(@protocol.default_scheduled_turn_plan)
+          } else {
+            None
+          },
         ),
       )
     },
@@ -869,7 +875,9 @@ fn main {
         close_tabs: emit.map(selection => CloseDockTabs(selection)),
         tab_menu_changed: emit.map(open => DockTabMenuChanged(open)),
         close_menu: emit(CloseRightPanelMenu),
+        overview: emit(OverviewRequested),
       },
+      overview=state.map(model => model.overview_dock_view(emit)),
     )
     let terminal_input = state.map(model => model.terminal_input())
     let terminal_state = state.map(model => model.terminal)

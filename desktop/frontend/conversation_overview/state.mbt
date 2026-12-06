@@ -13,6 +13,7 @@
 pub(all) enum Section {
   Changes
   BackgroundTasks
+  ScheduledTurns
 }
 
 ///|
@@ -27,12 +28,14 @@ pub(all) enum Msg {
 pub struct State {
   changes_open : Bool
   tasks_open : Bool
+  scheduled_open : Bool
 }
 
 ///|
-/// Changes starts unfolded. The background tasks card starts folded.
+/// Changes and scheduled turns start unfolded. The background tasks card
+/// starts folded.
 pub fn State::initial() -> State {
-  { changes_open: true, tasks_open: false, }
+  { changes_open: true, tasks_open: false, scheduled_open: true, }
 }
 
 ///|
@@ -40,6 +43,7 @@ pub fn State::is_open(self : State, section : Section) -> Bool {
   match section {
     Changes => self.changes_open
     BackgroundTasks => self.tasks_open
+    ScheduledTurns => self.scheduled_open
   }
 }
 
@@ -48,5 +52,7 @@ pub fn update(msg : Msg, state : State) -> State {
   match msg {
     Toggled(Changes) => { ..state, changes_open: !state.changes_open, }
     Toggled(BackgroundTasks) => { ..state, tasks_open: !state.tasks_open, }
+    Toggled(ScheduledTurns) =>
+      { ..state, scheduled_open: !state.scheduled_open, }
   }
 }

@@ -96,6 +96,7 @@ async fn session_group(
       } else {
         []
       }
+      let view = read_status_view(store, id)
       let entry : @protocol.SessionListEntry = {
         id: id.value(),
         title: Some(title),
@@ -108,7 +109,8 @@ async fn session_group(
           None
         },
         pull_requests,
-        status: read_session_status(store, id),
+        status: view.map(view => listed_status(view.status())),
+        scheduled_turns: view.bind(listed_scheduled_turns),
       }
       if stamp is Some((seconds, nanos)) {
         entries.push((entry, seconds, nanos))

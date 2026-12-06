@@ -103,15 +103,20 @@ async fn ServeEngine::jobs_hold_engine(
 /// arrives after finds no live engine, asks the pump for one, and the pump
 /// joins this close before spawning — the same barrier a config-change
 /// replacement takes.
+///
+/// An engine whose session `keep` names is left running however long it has
+/// been idle: its session has scheduled turns, which only a running engine
+/// starts.
 async fn EngineManager::reap_idle_engines(
   self : EngineManager,
   now~ : Int64,
   idle_ms~ : Int64,
+  keep~ : (String) -> Bool = _ => false,
 ) -> Array[String] {
   guard self.pump is Serving(sessions~) else { return [] }
   let candidates : Array[(SessionSlot, ServeEngine)] = []
-  for _, slot in sessions {
-    if slot.idle_engine(now~, idle_ms~) is Some(engine) {
+  for key, slot in sessions {
+    if !keep(key) && slot.idle_engine(now~, idle_ms~) is Some(engine) {
       candidates.push((slot, engine))
     }
   }
@@ -180,18 +185,13 @@ async fn EngineManager::reap_idle_engines(
 async fn EngineManager::reap_idle_engines_forever(self : EngineManager) -> Unit {
   for ;; {
     @async.sleep(EngineIdleScanMs)
+    // Read on every scan, so a session given scheduled turns since the
+    // last one is kept, and one whose turns were taken back is not.
+    let settings = self.settings_snapshot()
     ignore(
-      self.reap_idle_engines(now=@async.now(), idle_ms=EngineIdleTimeoutMs),
+      self.reap_idle_engines(now=@async.now(), idle_ms=EngineIdleTimeoutMs, keep=session => {
+        settings.gives_scheduled_turns(session)
+      }),
     )
   }
-}
-
-///|
-/// Stop every engine that is between turns now, as the reaper would after its
-/// deadline. Used when a setting an engine reads once at start changes: giving
-/// or taking back scheduled turns. A taken-back setting then holds at once
-/// instead of once the engine is next prompted or reaped; an engine in a turn
-/// keeps running and takes the new setting with its next start.
-pub async fn stop_idle_engines(manager : EngineManager) -> Array[String] {
-  manager.reap_idle_engines(now=@async.now(), idle_ms=0L)
 }

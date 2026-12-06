@@ -701,6 +701,7 @@ pub fn endpoints(
           followup_behavior?=payload.followup_behavior,
           scheduled_turns?=payload.scheduled_turns,
           scheduled_turn_session?=payload.scheduled_turn_session,
+          scheduled_turn_daily_total?=payload.scheduled_turn_daily_total,
           prompt_source?=payload.prompt_source,
           custom_prompt?=payload.custom_prompt,
           models?=payload.models,
@@ -710,12 +711,6 @@ pub fn endpoints(
         )
         status
       })
-      // Engines read `--scheduled-turns` once, at start: stop the idle ones
-      // so the change holds now, and taken-back turns start no more.
-      if payload.scheduled_turns is Some(_) ||
-        payload.scheduled_turn_session is Some(_) {
-        ignore(@engine.stop_idle_engines(state.manager))
-      }
       status
     }),
     Endpoint(@commands.workspace_list, _ => {

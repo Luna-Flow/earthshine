@@ -30,6 +30,7 @@ pub fn sessions_from_reply(
         model_settings: entry.model_settings,
         pull_requests: entry.pull_requests,
         status: entry.status,
+        scheduled_turns: entry.scheduled_turns,
       })
     }
   }

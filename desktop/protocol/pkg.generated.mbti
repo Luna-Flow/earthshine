@@ -12,6 +12,8 @@ pub const CloudOrigin : String = "https://cloud.moonbit365.com"
 
 pub const DefaultCustomModelContextWindow : Int32 = 1_000_000
 
+pub const DefaultScheduledTurnDailyTotal : Int32 = 12
+
 pub const HostProtocolRevision : Int32 = 25
 
 pub const MaxCustomModelContextWindow : Int32 = 10_000_000
@@ -20,7 +22,15 @@ pub const MaxCustomModels : Int32 = 50
 
 pub const MaxImageBytes : Int32 = 20971520
 
+pub const MaxScheduledTurnDailyCap : Int32 = 48
+
+pub const MaxScheduledTurnDailyTotal : Int32 = 200
+
+pub const MaxScheduledTurnEveryMinutes : Int32 = 10080
+
 pub const MinCustomModelContextWindow : Int32 = 1_024
+
+pub const MinScheduledTurnEveryMinutes : Int32 = 30
 
 pub const SideChatTokenLength : Int32 = 8
 
@@ -30,11 +40,15 @@ pub fn cancel() -> @openseek_protocol.Command
 
 pub fn compact() -> @openseek_protocol.Command
 
+pub let default_scheduled_turn_plan : ScheduledTurnPlan
+
 pub fn goal_clear() -> @openseek_protocol.Command
 
 pub fn goal_set(String, auto~ : Bool) -> @openseek_protocol.Command
 
 pub fn interrupt(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
+
+pub let max_scheduled_turn_starts : Int32
 
 pub fn prompt(@openseek_protocol.Content, submission_id? : String) -> @openseek_protocol.Command
 
@@ -2028,12 +2042,29 @@ pub impl @json.FromJson for ScheduleTiming
 pub impl @json.ToJson for ScheduleTiming
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ScheduledTurnPlan {
+  every_minutes : Int32
+  daily_cap : Int32
+}
+pub impl @json.FromJson for ScheduledTurnPlan
+pub impl @json.ToJson for ScheduledTurnPlan
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ScheduledTurnSession {
   session : String
-  enabled : Bool
+  plan : ScheduledTurnPlan?
 }
 pub impl @json.FromJson for ScheduledTurnSession
 pub impl @json.ToJson for ScheduledTurnSession
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScheduledTurnState {
+  answer : String
+  every_ms : Double?
+  running : Bool
+  starts : Array[Double]
+}
+pub impl @json.ToJson for ScheduledTurnState
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SchedulesReply {
@@ -2500,6 +2531,7 @@ pub(all) struct SessionListEntry {
   model_settings : SessionModelSettings?
   pull_requests : Array[String]
   status : SessionStatus?
+  scheduled_turns : ScheduledTurnState?
 }
 pub fn SessionListEntry::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionListEntry
@@ -2747,6 +2779,7 @@ pub(all) struct SettingsSetPayload {
   models : Array[CustomModel]?
   scheduled_turns : Bool?
   scheduled_turn_session : ScheduledTurnSession?
+  scheduled_turn_daily_total : Int32?
 }
 pub fn SettingsSetPayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SettingsSetPayload
@@ -2762,7 +2795,8 @@ pub(all) struct SettingsStatusPayload {
   custom_prompt : String
   models : Array[CustomModel]
   scheduled_turns : Bool
-  scheduled_turn_sessions : Array[String]
+  scheduled_turn_sessions : Map[String, ScheduledTurnPlan]
+  scheduled_turn_daily_total : Int32
 }
 pub fn SettingsStatusPayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SettingsStatusPayload

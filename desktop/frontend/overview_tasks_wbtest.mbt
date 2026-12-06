@@ -64,9 +64,11 @@ test "the Jobs panel takes the listing over and the card's button hides it" {
   }
   assert_true(background.jobs.shown)
   assert_false(background.workflows.shown)
-  // Closing the panel hands the listing back to the overview on screen.
-  let (_, closed) = update(dispatch, ToggleRightPanel, panel)
-  assert_true(closed.jobs.watch is Summary)
-  let (_, hidden) = update(dispatch, ToggleOverview, closed)
+  // The Overview tab shares the panel with Jobs: going back to it hands the
+  // listing back to its card, and closing the panel stops the watch.
+  let (_, back) = update(dispatch, ToggleOverview, panel)
+  assert_true(back.overview_tab_shown())
+  assert_true(back.jobs.watch is Summary)
+  let (_, hidden) = update(dispatch, ToggleOverview, back)
   assert_true(hidden.jobs.watch is Unwatched)
 }

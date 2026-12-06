@@ -14,11 +14,28 @@ priv enum UiMessage {
   SearchHint
   OpenFile
   OpenFileHint
+  OverviewLabel
+  OverviewHint
 }
 
 ///|
 fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
   match (locale, message) {
+    (English, OverviewLabel) => "Overview"
+    (Spanish, OverviewLabel) => "Resumen"
+    (SimplifiedChinese, OverviewLabel) => "概览"
+    (TraditionalChinese, OverviewLabel) => "概覽"
+    (Japanese, OverviewLabel) => "概要"
+    (English, OverviewHint) =>
+      "What this conversation works on, runs, and its scheduled turns"
+    (Spanish, OverviewHint) =>
+      "En qué trabaja esta conversación, qué ejecuta y sus turnos programados"
+    (SimplifiedChinese, OverviewHint) =>
+      "此对话处理的内容、后台任务和定时回合"
+    (TraditionalChinese, OverviewHint) =>
+      "此對話處理的內容、背景任務和定時回合"
+    (Japanese, OverviewHint) =>
+      "この会話の作業内容、実行中のタスク、定期ターン"
     (English, NewTab) => "New Tab"
     (Spanish, NewTab) => "Nueva pestaña"
     (SimplifiedChinese, NewTab) => "新建标签页"

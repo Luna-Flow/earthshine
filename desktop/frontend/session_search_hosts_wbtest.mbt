@@ -92,6 +92,7 @@ test "sidebar body search deduplicates title+body hits, keeps live-only scope, a
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
       @transcript.SessionListItem::{
         id: "both",
@@ -102,6 +103,7 @@ test "sidebar body search deduplicates title+body hits, keeps live-only scope, a
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
     archived: [
@@ -114,6 +116,7 @@ test "sidebar body search deduplicates title+body hits, keeps live-only scope, a
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   }

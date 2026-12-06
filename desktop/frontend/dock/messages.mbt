@@ -12,6 +12,8 @@ priv enum UiMessage {
   ReviewLabel
   ReviewHint
   WorkflowsLabel
+  OverviewLabel
+  OverviewHint
   WorkflowsHint
   JobsLabel
   JobsHint
@@ -77,6 +79,21 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, ReviewHint) => "审阅文件更改和差异"
     (TraditionalChinese, ReviewHint) => "審閱檔案更改和差異"
     (Japanese, ReviewHint) => "ファイルの変更と差分をレビュー"
+    (English, OverviewLabel) => "Overview"
+    (Spanish, OverviewLabel) => "Resumen"
+    (SimplifiedChinese, OverviewLabel) => "概览"
+    (TraditionalChinese, OverviewLabel) => "概覽"
+    (Japanese, OverviewLabel) => "概要"
+    (English, OverviewHint) =>
+      "What this conversation works on, runs, and its scheduled turns"
+    (Spanish, OverviewHint) =>
+      "En qué trabaja esta conversación, qué ejecuta y sus turnos programados"
+    (SimplifiedChinese, OverviewHint) =>
+      "此对话处理的内容、后台任务和定时回合"
+    (TraditionalChinese, OverviewHint) =>
+      "此對話處理的內容、背景任務和定時回合"
+    (Japanese, OverviewHint) =>
+      "この会話の作業内容、実行中のタスク、定期ターン"
     (English, WorkflowsLabel) => "Workflows"
     (Spanish, WorkflowsLabel) => "Flujos de trabajo"
     (SimplifiedChinese, WorkflowsLabel) => "工作流"

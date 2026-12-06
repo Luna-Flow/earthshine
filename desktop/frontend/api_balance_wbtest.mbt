@@ -21,7 +21,8 @@ fn balance_moonbit365_settings(
     custom_prompt: "",
     models: [],
     scheduled_turns: false,
-    scheduled_turn_sessions: [],
+    scheduled_turn_sessions: {},
+    scheduled_turn_daily_total: 12,
   })
 }
 

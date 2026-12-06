@@ -179,6 +179,7 @@ pub(all) struct ScheduledTurnLimits {
 }
 pub fn ScheduledTurnLimits::default() -> Self
 pub fn ScheduledTurnLimits::every(Self, @vocab.Span?) -> @vocab.Span
+pub fn ScheduledTurnLimits::for_plan(every~ : @vocab.Span, daily_cap~ : Int32) -> Self
 pub fn ScheduledTurnLimits::on_clock(Int64) -> Self
 
 #derive(Eq, @debug.Debug)

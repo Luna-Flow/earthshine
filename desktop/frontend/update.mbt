@@ -1361,8 +1361,12 @@ fn file_ctx(model : Model) -> @fileeditor.Ctx {
   }
   let file_body_visible = match model.dock_state().active {
     Some(File(_)) | Some(GitDiff(_)) | Some(FilePicker) => true
-    None | Some(Browser(_)) | Some(Workflows) | Some(Jobs) | Some(Github) =>
-      false
+    None
+    | Some(Browser(_))
+    | Some(Workflows)
+    | Some(Jobs)
+    | Some(Github)
+    | Some(Overview) => false
   }
   {
     // Keep the real identity even while placement is unresolved or missing.
@@ -1370,7 +1374,10 @@ fn file_ctx(model : Model) -> @fileeditor.Ctx {
     // stable owner lets an interrupted changed-file review resume after Repair
     // without ever treating the project root as a fallback checkout.
     owner: model.dock_owner(),
-    cloud_overview_open: model.overview_open &&
+    // Not `overview_tab_shown`, which reads the panel's visibility through
+    // this context.
+    cloud_overview_open: model.right_panel_open &&
+    model.dock_state().active is Some(Overview) &&
     model.screen is Chat &&
     model.cloud_identity() is Some(_),
     feedback_enabled: model.editor_feedback_enabled(),
@@ -1725,6 +1732,7 @@ fn update_msg(
           watch_color_scheme(dispatch, model.is_desktop),
           request_sidebar_resize_mount(),
           measure_scrollbar_lane(),
+          scheduled_status_tick(dispatch),
         ]),
         { ..model, downloads, },
       )
@@ -2243,6 +2251,7 @@ fn update_msg(
         models: None,
         scheduled_turns: None,
         scheduled_turn_session: None,
+        scheduled_turn_daily_total: None,
       }
       (
         push_host_settings(
@@ -2337,7 +2346,36 @@ fn update_msg(
         }),
       )
     }
-    SessionScheduledTurnsChanged(channel~, session~, enabled~) => {
+    ScheduledTurnDailyTotalChanged(value) => {
+      // Committed on change; a value out of range is left for the field
+      // to show again from the settings.
+      let total = @string.parse_int(value.trim()) catch {
+        _ => return (@cmd.none, model)
+      }
+      guard model.host_settings() is Some(current) &&
+        !model.host_settings_saving() &&
+        total >= 1 &&
+        total <= @protocol.MaxScheduledTurnDailyTotal &&
+        total != current.scheduled_turn_daily_total else {
+        return (@cmd.none, model)
+      }
+      (
+        push_host_settings(
+          dispatch,
+          model.focused,
+          scheduled_turn_daily_total_patch(total),
+          model.focused_connection_generation(),
+        ),
+        model.map_host_settings(model.focused, mirror => {
+          ..mirror.write_sent(),
+          current: mirror.current.map(current => {
+            ..current,
+            scheduled_turn_daily_total: total,
+          }),
+        }),
+      )
+    }
+    SessionScheduledTurnsChanged(channel~, session~, plan~) => {
       // Like the host switch: only on a host whose settings loaded, allowing
       // scheduled turns, with no write in flight.
       guard model.device_state(channel) is Some(dev) &&
@@ -2349,17 +2387,16 @@ fn update_msg(
         push_host_settings(
           dispatch,
           channel,
-          session_scheduled_turns_patch(session, enabled),
+          session_scheduled_turns_patch(session, plan),
           dev.connection_generation,
         ),
         model.map_host_settings(channel, mirror => {
           ..mirror.write_sent(),
           current: mirror.current.map(current => {
-            let sessions = current.scheduled_turn_sessions.filter(id => {
-              id != session
-            })
-            if enabled {
-              sessions.push(session)
+            let sessions = current.scheduled_turn_sessions.copy()
+            match plan {
+              Some(plan) => sessions[session] = plan
+              None => sessions.remove(session)
             }
             { ..current, scheduled_turn_sessions: sessions, }
           }),
@@ -4004,17 +4041,42 @@ fn update_msg(
         (@cmd.none, model)
       }
     CloseGitDetails => (@cmd.none, { ..model, git_details_open: false, })
-    ToggleOverview => {
-      let overview_open = !model.overview_open
-      (save_overview_open(overview_open), { ..model, overview_open, })
-    }
-    CloseOverview =>
-      if model.overview_open {
-        update_msg(dispatch, ToggleOverview, model)
+    ToggleOverview =>
+      if model.overview_tab_shown() {
+        update_msg(dispatch, CloseRightPanel, model)
       } else {
-        (@cmd.none, model)
+        update_msg(dispatch, OverviewRequested, model)
       }
-    OverviewLoaded(overview_open) => (@cmd.none, { ..model, overview_open, })
+    OverviewRequested => {
+      let shown = {
+        ..model,
+        right_panel_open: true,
+        right_panel_menu_open: false,
+      }.with_dock_state(@dock.open_overview(model.dock_state()))
+      // The scheduled turns card reads where they stand from the session
+      // list: read it again for the conversation on screen.
+      match shown.active_conversation() {
+        Some(conv) => request_sessions_refresh(dispatch, conv.device, shown)
+        None => (@cmd.none, shown)
+      }
+    }
+    ScheduledStatusTick => {
+      let tick = scheduled_status_tick(dispatch)
+      guard model.overview_tab_shown() &&
+        model.active_conversation() is Some(conv) &&
+        model.device_state(conv.device) is Some(dev) &&
+        dev.host_settings.current is Some(settings) &&
+        settings.scheduled_turns &&
+        settings.scheduled_turn_plan(conv.session_id.to_string()) is Some(_) else {
+        return (tick, model)
+      }
+      let (refresh, model) = request_sessions_refresh(
+        dispatch,
+        conv.device,
+        model,
+      )
+      (@cmd.batch([refresh, tick]), model)
+    }
     MoonBit365PrivacyNoticeLoaded(dismissed) => {
       let moonbit365_privacy_notice : MoonBit365PrivacyNoticeState = match
         model.moonbit365_privacy_notice {
@@ -4286,7 +4348,7 @@ fn update_msg(
               }
               // Neither tab owns a document: closing one while active hands
               // focus to a neighbouring file or diff, and otherwise nothing.
-              FilePicker | Workflows | Jobs | Github =>
+              FilePicker | Workflows | Jobs | Github | Overview =>
                 if was_active && next_file is Some(path) {
                   let (cmd, panel) = @fileeditor.activate(
                     femit,
@@ -6602,6 +6664,7 @@ fn update_device_msg(
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         }
         for live in dev.sessions {
           if key.matches(live) {
@@ -8165,6 +8228,10 @@ fn test_model() -> Model {
     // model boots browser-shaped and every test here then runs
     // desktop-shaped: on an explicit Local channel, signed in to its own host.
     ,
+    // The app opens with the overview shown; tests start from the panel
+    // hidden and empty docks, so that showing either is a step they take.
+    right_panel_open: false,
+    docks_start_on_overview: false,
     devices: [
       {
         ..empty_device_state(@interop.ChannelId::Local),
@@ -8326,6 +8393,7 @@ fn Model::with_listed(self : Model, ids : Array[String]) -> Model raise {
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         } : @transcript.SessionListItem)
     }),
   })
@@ -8478,6 +8546,14 @@ test "Cloud preferences are local while device settings retain their owner" {
 }
 
 ///|
+test "the app opens with the overview shown" {
+  let model = initial_model(desktop=true)
+  assert_true(model.docks_start_on_overview)
+  assert_true(model.right_panel_open)
+  assert_true(model.dock_state().active is Some(Overview))
+}
+
+///|
 test "the scheduled turns switch is a host setting, shown at once and written once" {
   let emit = test_dispatch()
   let host = test_model()
@@ -8491,6 +8567,61 @@ test "the scheduled turns switch is a host setting, shown at once and written on
   let loading = host.with_host_settings(_ => HostSettingsMirror::loading())
   let (_, unloaded) = update_msg(emit, ScheduledTurnsChanged(true), loading)
   assert_true(unloaded == loading)
+}
+
+///|
+test "a conversation's scheduled turns plan shows at once, only while the host allows them" {
+  let emit = test_dispatch()
+  let host = test_model()
+  let channel = host.focused
+  let plan : @protocol.ScheduledTurnPlan = { every_minutes: 90, daily_cap: 2, }
+  // Not allowed on the host: nothing is sent and nothing changes.
+  let (_, refused) = update_msg(
+    emit,
+    SessionScheduledTurnsChanged(channel~, session="s1", plan=Some(plan)),
+    host,
+  )
+  assert_true(refused == host)
+  let allowed = host.with_host_settings(mirror => {
+    ..mirror,
+    current: mirror.current.map(current => { ..current, scheduled_turns: true, }),
+  })
+  let (_, given) = update_msg(
+    emit,
+    SessionScheduledTurnsChanged(channel~, session="s1", plan=Some(plan)),
+    allowed,
+  )
+  assert_true(
+    given.host_settings().bind(s => s.scheduled_turn_plan("s1")) == Some(plan),
+  )
+  assert_eq(given.host_settings_mirror().saves, 1)
+  // Taken back once the write settled.
+  let settled = given.with_host_settings(mirror => mirror.write_settled())
+  let (_, taken) = update_msg(
+    emit,
+    SessionScheduledTurnsChanged(channel~, session="s1", plan=None),
+    settled,
+  )
+  assert_true(
+    taken.host_settings().bind(s => s.scheduled_turn_plan("s1")) is None,
+  )
+  // The host's daily total takes a whole number in range, committed once.
+  let (_, total) = update_msg(
+    emit,
+    ScheduledTurnDailyTotalChanged("30"),
+    allowed,
+  )
+  assert_true(
+    total.host_settings() is Some({ scheduled_turn_daily_total: 30, .. }),
+  )
+  for bad in ["0", "201", "x"] {
+    let (_, same) = update_msg(
+      emit,
+      ScheduledTurnDailyTotalChanged(bad),
+      allowed,
+    )
+    assert_true(same == allowed)
+  }
 }
 
 ///|
@@ -9934,6 +10065,7 @@ test "sessions loaded replaces the sidebar list" {
       model_settings: None,
       pull_requests: [],
       status: None,
+      scheduled_turns: None,
     },
   ]
   let (_, once) = update(dispatch, sessions_loaded(items), test_model())
@@ -9987,6 +10119,7 @@ test "session list assigns a commit-first conversation to its durable workspace"
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
       ],
       request_generation=committed.dev().sessions_request_generation,
@@ -10113,6 +10246,7 @@ test "a commit for an unlisted store refreshes past a same-id row" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
       {
         id: "desktop-listed-only",
@@ -10123,6 +10257,7 @@ test "a commit for an unlisted store refreshes past a same-id row" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   })
@@ -10183,6 +10318,7 @@ test "a commit for an unlisted store refreshes past a same-id watermark" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   })
@@ -10267,6 +10403,7 @@ test "a background session list updates only its channel's same-id workspace" {
             model_settings: None,
             pull_requests: [],
             status: None,
+            scheduled_turns: None,
           },
         ],
         connection_generation=0,
@@ -10331,6 +10468,7 @@ test "session list assigns a Started-first conversation to its durable workspace
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ]),
     started,
@@ -11195,6 +11333,7 @@ test "a restored session keeps the placement its listing named" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ]),
     test_model(),
@@ -11346,6 +11485,7 @@ test "reselecting a synced active session reloads idle external writes" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   })
@@ -11856,6 +11996,7 @@ test "session loaded swaps the active conversation onto the stored session" {
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
       ],
     })
@@ -14542,6 +14683,7 @@ test "Codex threads share the Projects section's project rows" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
       {
         id: "desktop-older",
@@ -14552,6 +14694,7 @@ test "Codex threads share the Projects section's project rows" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   })
@@ -14632,7 +14775,8 @@ fn host_settings(
     custom_prompt: "",
     models,
     scheduled_turns: false,
-    scheduled_turn_sessions: [],
+    scheduled_turn_sessions: {},
+    scheduled_turn_daily_total: 12,
   })
 }
 
@@ -15024,7 +15168,8 @@ test "deleting and re-adding custom models aligns fresh chats without rewriting 
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
     scheduled_turns: false,
-    scheduled_turn_sessions: [],
+    scheduled_turn_sessions: {},
+    scheduled_turn_daily_total: 12,
   }
   let (_, after_delete) = update_dev(
     dispatch,
@@ -16370,6 +16515,7 @@ fn archived_item(
     model_settings: None,
     pull_requests: [],
     status: None,
+    scheduled_turns: None,
   }
 }
 
@@ -16386,6 +16532,7 @@ fn placed_archived_item(id : String) -> @transcript.SessionListItem {
     model_settings: None,
     pull_requests: [],
     status: None,
+    scheduled_turns: None,
   }
 }
 
@@ -17780,6 +17927,7 @@ test "an older same-connection live list cannot replace a newer reply" {
     model_settings: None,
     pull_requests: [],
     status: None,
+    scheduled_turns: None,
   }
   let current = { ..old, title: Some("current title"), }
   let model = test_model().with_dev(dev => {
@@ -17812,6 +17960,7 @@ test "an older same-connection archived list cannot replace a newer reply" {
     model_settings: None,
     pull_requests: [],
     status: None,
+    scheduled_turns: None,
   }
   let current = { ..old, title: Some("current title"), }
   let model = test_model().with_dev(dev => {
@@ -20814,6 +20963,7 @@ test "a late commit cannot resurrect a locally known archived session" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   })
@@ -22503,4 +22653,14 @@ fn open_host_import(
       navigation: { ..model.navigation, phase: Waiting, sessions: None, },
     },
   )
+}
+
+///|
+/// How often the Overview tab reads a conversation's scheduled turns again.
+const ScheduledStatusRefreshMs : Int32 = 60000
+
+///|
+/// The next `ScheduledStatusTick`, a minute from now.
+fn scheduled_status_tick(dispatch : @cmd.Emit[Msg]) -> @cmd.Cmd {
+  @cmd.delay(dispatch(ScheduledStatusTick), ScheduledStatusRefreshMs)
 }

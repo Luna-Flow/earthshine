@@ -35,6 +35,8 @@ pub fn scheduled_turn_test_clock_ms() -> Int32?
 
 pub fn scheduled_turns_enabled(@argparse.Matches) -> Bool
 
+pub fn scheduled_turns_file(@argparse.Matches) -> String?
+
 pub fn skills_dirs(@argparse.Matches) -> Array[String]
 
 pub fn task_text(@argparse.Matches) -> String raise

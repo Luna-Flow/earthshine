@@ -119,6 +119,7 @@ test "subrun transcripts are omitted from the sidebar before and after inventory
               model_settings: None,
               pull_requests: [],
               status: None,
+              scheduled_turns: None,
             },
           ]
         } else {
@@ -142,6 +143,7 @@ test "subrun transcripts are omitted from the sidebar before and after inventory
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
         {
           id: "desktop-test-sr-1",
@@ -152,6 +154,7 @@ test "subrun transcripts are omitted from the sidebar before and after inventory
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
       ],
     })
