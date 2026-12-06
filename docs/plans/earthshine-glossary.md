@@ -66,7 +66,9 @@ Columns: **Term** (English, code form) · **中文** · **Definition** ·
 | hidden (on request) | 隐藏 | One entry excluded at the counterpart's request. Not built. | `seal(memory)` (doc meaning) |
 | superseded / injected | 已被取代 / 注入 | An entry replaced by a newer one / an entry written by someone other than the session. | superseded, planted |
 | shared memory | 共享记忆 | Memory shared by all sessions of one agent. Not built. | collective memory |
-| context index | 上下文索引 | A session-written index that replaces old context. Not built. | `compact(index)`, `IndexEntry` |
+| context window | 上下文窗口 | The recent whole turns a session's context holds; older turns stay in the journal and come back through memory. It moves in blocks between a high and a low mark. Not built. | context index, `IndexEntry`, sliding by one turn |
+| compact | 压缩 | The event before a block of turns leaves the window: the session may write down what it wants to keep. Not built. | `compact(index)`, summariser, handoff summary |
+| search journal (`search_journal`) | 搜索日志 | Find journal events by exact words, by time, without ranking. Not built. | |
 
 ## 4. Suspension and failures
 
