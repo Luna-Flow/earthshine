@@ -177,15 +177,44 @@ function codeBlock(code: string): string {
 }
 
 /**
- * The app icon's mark without its tile (desktop/pwa/icon-full-bleed.svg,
- * cropped to the ring): the ring in the tile's ink on paper, in the icon's
+ * The app icon's mark without its tile (brand/mark-*.svg): the ring in the tile's ink on paper, in the icon's
  * own light colour at night. The moon is a deeper magenta on paper, where
  * the icon's pink would read faint.
  */
 const Mark =
-  `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="189 189 646 646" role="img" aria-label="">` +
+  `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="189 189 646 646" role="img" aria-label="">` +
   `<path class="es-mark-ring" d="M765.22 424.81 A267.82 267.82 0 1 1 599.19 258.78" fill="none" stroke="#121114" ` +
   `stroke-width="110.28"/><circle class="es-mark-moon" cx="701.05" cy="322.95" r="70.89" fill="#b5179e"/></svg>`;
+
+/**
+ * The EARTHSHINE wordmark in the tile's ink, drawn by brand/wordmark.py
+ * (regenerate both together); the night palette recolours it through
+ * `es-mark-ring`.
+ */
+const Wordmark =
+  `<svg xmlns="http://www.w3.org/2000/svg" width="186" height="18" viewBox="0 -9 1216 118" role="img" aria-label="Earthshine">` +
+  `<defs><clipPath id="es-wm0"><rect x="0" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm1"><rect x="124" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm2"><rect x="248" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm3"><rect x="372" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm4"><rect x="496" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm5"><rect x="620" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm6"><rect x="744" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm7"><rect x="868" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm8"><rect x="992" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm9"><rect x="1116" y="-9" width="100" height="118"/></clipPath></defs>` +
+  `<g class="es-mark-ring" fill="none" stroke="#121114" stroke-width="18" stroke-linecap="round" stroke-miterlimit="20">` +
+  `<path clip-path="url(#es-wm0)" d="M140 0L34 0A25 25 0 0 0 9 25L9 75A25 25 0 0 0 34 100L140 100 M9 50L140 50"/>` +
+  `<path clip-path="url(#es-wm1)" d="M127.54 148.61L144.79 25.4A29.49 29.49 0 0 1 203.21 25.4L220.46 148.61 M141.35 50H181"/>` +
+  `<path clip-path="url(#es-wm2)" d="M257 149L257 25A25 25 0 0 1 282 0L314 0 M314 0A25 25 0 0 1 314 50 M314 50L257 50 M314 50L353.48 145.99"/>` +
+  `<path clip-path="url(#es-wm3)" d="M332 0L512 0 M422 0L422 149"/>` +
+  `<path clip-path="url(#es-wm4)" d="M505 -40L505 149 M587 -40L587 149 M505 50L587 50"/>` +
+  `<path clip-path="url(#es-wm5)" d="M760 0L654 0 M654 0A25 25 0 0 0 654 50 M654 50L686 50 M686 50A25 25 0 0 1 686 100 M686 100L580 100"/>` +
+  `<path clip-path="url(#es-wm6)" d="M753 -40L753 149 M835 -40L835 149 M753 50L835 50"/>` +
+  `<path clip-path="url(#es-wm7)" d="M828 0L1008 0 M828 100L1008 100 M918 0L918 100"/>` +
+  `<path clip-path="url(#es-wm8)" d="M1001 149L1001 0L1083 100L1083 -40"/>` +
+  `<path clip-path="url(#es-wm9)" d="M1256 0L1150 0A25 25 0 0 0 1125 25L1125 75A25 25 0 0 0 1150 100L1256 100 M1125 50L1256 50"/>` +
+  `</g></svg>`;
 
 function layout(parts: { preheader: string; heading: string; body: string }): string {
   return (
@@ -203,9 +232,8 @@ function layout(parts: { preheader: string; heading: string; body: string }): st
     // The mark and the name, with no rule under them.
     `<tr><td style="padding:28px 28px 0">` +
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
-    `<td style="padding-right:12px;vertical-align:middle">${Mark}</td>` +
-    `<td class="es-ink" style="vertical-align:middle;font-family:${Serif};font-size:24px;font-weight:600;` +
-    `letter-spacing:-.015em;color:${Light.ink}">Earthshine</td></tr></table></td></tr>` +
+    `<td style="padding-right:14px;vertical-align:middle">${Mark}</td>` +
+    `<td style="vertical-align:middle;line-height:0">${Wordmark}</td></tr></table></td></tr>` +
     `<tr><td style="padding:24px 28px 12px">` +
     `<h1 class="es-ink" style="margin:0 0 14px;font-family:${Serif};font-size:26px;font-weight:600;line-height:1.25;` +
     `letter-spacing:-.01em;color:${Light.ink}">${escapeHtml(parts.heading)}</h1>` +
