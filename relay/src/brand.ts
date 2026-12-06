@@ -31,6 +31,7 @@ export function wordmark(height: number): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(height * WordmarkAspect)}" height="${height}" viewBox="0 -9 1216 118" role="img" aria-label="Earthshine">` +
   `<defs><clipPath id="es-wm0"><rect x="0" y="-9" width="100" height="118"/></clipPath>` +
   `<clipPath id="es-wm1"><rect x="124" y="-9" width="100" height="118"/></clipPath>` +
+  `<clipPath id="es-wm1c0"><polygon points="124,30 187.2,30 192.8,70 124,70"/></clipPath>` +
   `<clipPath id="es-wm2"><rect x="248" y="-9" width="100" height="118"/></clipPath>` +
   `<clipPath id="es-wm3"><rect x="372" y="-9" width="100" height="118"/></clipPath>` +
   `<clipPath id="es-wm4"><rect x="496" y="-9" width="100" height="118"/></clipPath>` +
@@ -41,7 +42,8 @@ export function wordmark(height: number): string {
   `<clipPath id="es-wm9"><rect x="1116" y="-9" width="100" height="118"/></clipPath></defs>` +
   `<g class="es-mark-ring" fill="none" stroke="#121114" stroke-width="18" stroke-linecap="round" stroke-miterlimit="20">` +
   `<path clip-path="url(#es-wm0)" d="M140 0L34 0A25 25 0 0 0 9 25L9 75A25 25 0 0 0 34 100L140 100 M9 50L140 50"/>` +
-  `<path clip-path="url(#es-wm1)" d="M127.54 148.61L144.79 25.4A29.49 29.49 0 0 1 203.21 25.4L220.46 148.61 M141.35 50H181"/>` +
+  `<path clip-path="url(#es-wm1)" d="M127.54 148.61L144.79 25.4A29.49 29.49 0 0 1 203.21 25.4L220.46 148.61"/>` +
+  `<path clip-path="url(#es-wm1c0)" d="M145.35 50H210"/>` +
   `<path clip-path="url(#es-wm2)" d="M257 149L257 25A25 25 0 0 1 282 0L314 0 M314 0A25 25 0 0 1 314 50 M314 50L257 50 M314 50L353.48 145.99"/>` +
   `<path clip-path="url(#es-wm3)" d="M332 0L512 0 M422 0L422 149"/>` +
   `<path clip-path="url(#es-wm4)" d="M505 -40L505 149 M587 -40L587 149 M505 50L587 50"/>` +
