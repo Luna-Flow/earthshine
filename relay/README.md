@@ -16,23 +16,76 @@ tunnel") and `desktop/pwa/README.md` (the push payload).
   Earthshine together with MoonBit365. Share links would need to be rebuilt on
   this relay if they are wanted again.
 - Deferred account features: editing the username or avatar, deleting an
-  account, and unlinking GitHub.
+  account, and unlinking GitHub. There is also no settings page for linking
+  GitHub to an e-mail account later: GitHub is linked when the account signs
+  in with GitHub and verifies the same address.
+- Bot protection on the sign-in page (Turnstile or similar); the mail and
+  password routes rely on the rate limits below.
 
 ## Architecture
 
 | Piece | What it holds |
 |---|---|
-| Worker (`src/index.ts`) | Routing, GitHub OAuth, sessions, devices, tickets, push subscriptions |
-| D1 database `DB` (`migrations/`) | `users`, `sessions` (`ts_`), `oauth_flows` (`os_`), `auth_codes` (`ac_`), `devices` (`odt_`), `connect_tickets` (`wst_`), `push_subscriptions` |
+| Worker (`src/index.ts`) | Routing, the sign-in page, e-mail accounts, GitHub OAuth, sessions, devices, tickets, push subscriptions |
+| D1 database `DB` (`migrations/`) | `users`, `sessions` (`ts_`), `oauth_flows` (`af_`, `os_`), `auth_codes` (`ac_`), `email_codes`, `auth_limits`, `github_pending` (`gb_`), `devices` (`odt_`), `connect_tickets` (`wst_`), `push_subscriptions` |
 | Durable Object `DeviceHub` (`src/hub.ts`) | One per device, SQLite-backed. Holds the host's control socket and splices each browser socket to the data socket the host dials back |
 | Static assets `ASSETS` (`public/`) | The browser frontend bundle, served at `/` |
 
 Credentials are stored only as SHA-256 hashes. A sign-in in progress is an
-`oauth_flows` row keyed by the hash of GitHub's `state` (an `os_` token),
-deleted by the first callback that presents it. The Desktop and mobile flow
-uses no cookie; the browser flow, which ends in a session cookie, is also
-bound to the browser that started it by a short-lived `__Host-es_oauth_…`
-cookie.
+`oauth_flows` row keyed by the hash of an `af_` flow id. Both start routes
+store the flow and send the browser to the relay's own sign-in page
+(`/v2/auth/signin?flow=af_…`), which offers every method; whichever finishes
+first spends the flow and ends it as before: the Desktop and mobile flow with
+an `ac_` code at the loopback or app address, the browser flow with the
+session cookie. "Continue with GitHub" puts the hash of an `os_` state on the
+flow, spent by GitHub's callback. The Desktop and mobile flow uses no cookie;
+the browser flow is also bound to the browser that started it by a
+short-lived `__Host-es_oauth_…` cookie, checked by every step.
+
+### Accounts
+
+An account has an e-mail address, a GitHub account, or both.
+
+- **Sign-up**: e-mail address, a six-digit code mailed to it, then a
+  password. An address that already has an account gets the same answer and
+  a "you already have an account" message instead of a code, so the page
+  reveals no accounts. A new account's `login` is the address's local part
+  and its `avatar_url` is `""`.
+- **Sign-in**: e-mail and password; e-mail and a mailed code; or GitHub.
+- **Forgot password**: a mailed code, then a new password. Every session of
+  the account ends (devices stay registered); the page then signs in.
+- **GitHub**: a GitHub account linked to a user with an address signs in.
+  Any other (a new one, or a GitHub-only account from before e-mail
+  accounts) is held server-side in `github_pending` and the page asks for an
+  address and a code mailed to it. A verified address that has an account
+  gains the GitHub link, unless that account links another GitHub account
+  (refused). Otherwise the address goes to the existing GitHub-only user or
+  to a new user. A GitHub-only user cannot take an address that has its own
+  account (refused, so neither loses its devices).
+
+Passwords never reach the relay. The page normalizes the address (trimmed,
+lowercased) and sends base64url Argon2id(password, salt UTF-8
+`"earthshine-v1:" + address`, m = 65536 KiB, t = 3, p = 1, 32 bytes); the
+relay checks its shape and stores HMAC-SHA256(`PASSWORD_PEPPER`, that hash),
+compared in constant time. Passwords have at least 8 characters (checked by
+the page). Changing `PASSWORD_PEPPER` invalidates every password.
+
+Mailed codes have six digits, last 10 minutes, are spent by their first
+correct use, and end after 5 tries; a new code replaces the previous one for
+the same address and purpose (`signup`, `signin`, `reset`, `bind`).
+
+Limits (`auth_limits`): mail to one address 1 a minute and 5 an hour; mail
+requests from one client address (`CF-Connecting-IP`) 20 an hour; 90 mails a
+UTC day in all, after which mail requests answer `503 {"error":"daily_mail_limit"}`
+(Resend's free plan sends 100 a day). Requests that mail nothing count too,
+so the limits reveal no accounts. 10 consecutive wrong passwords lock an
+address for 15 minutes; a successful sign-in or reset clears the count.
+
+The sign-in page (`signin/page.ts`, texts in `signin/strings.ts`) is bundled
+with Argon2id from `hash-wasm` by `scripts/build-signin.mjs` into
+`generated/` (not committed), which the Worker serves; it loads nothing from
+other origins. `npm test`, `npm run typecheck`, `wrangler dev` and
+`wrangler deploy` run that build first.
 
 Every socket uses the WebSocket Hibernation API: an idle device's hub is
 evicted from memory while its sockets stay open, and protocol pings are
@@ -44,10 +97,18 @@ socket whose host did not dial back within 30 seconds.
 | Route | Auth | What |
 |---|---|---|
 | `GET /healthz` | – | `ok` |
-| `GET /v2/auth/account/start?state&code_challenge&code_challenge_method=S256&port` | – | Native sign-in: GitHub, then `http://127.0.0.1:<port>/cb?code=ac_…&state`. Android passes `scheme=<applicationId>` instead of `port` and gets `<scheme>://oauth/complete?code&state` (schemes listed in `APP_RETURN_SCHEMES`) |
+| `GET /v2/auth/account/start?state&code_challenge&code_challenge_method=S256&port` | – | Native sign-in: the sign-in page, then `http://127.0.0.1:<port>/cb?code=ac_…&state`. Android passes `scheme=<applicationId>` instead of `port` and gets `<scheme>://oauth/complete?code&state` (schemes listed in `APP_RETURN_SCHEMES`) |
 | `POST /v2/auth/account/exchange` | – | `{code,code_verifier}` → `{token,user:{user_id,login,avatar_url}}`; the code is spent by the first attempt |
-| `GET /v2/auth/login?prompt=select_account&return_to=/path` (alias `/v2/auth/github`) | – | Browser sign-in; sets the HttpOnly session cookie and returns to the same-origin path |
-| `GET /v1/auth/callback` | – | GitHub's redirect for both flows |
+| `GET /v2/auth/login?prompt=select_account&return_to=/path` (alias `/v2/auth/github`) | – | Browser sign-in through the sign-in page; sets the HttpOnly session cookie and returns to the same-origin path |
+| `GET /v2/auth/signin?flow=af_…`, `GET /v2/auth/signin.js` | flow (browser flow: its cookie) | The sign-in page. Without `flow` it is the page that binds an address to a GitHub sign-in (`#bind=gb_…&login=…`) |
+| `GET /v2/auth/signin/github?flow=af_…` | flow | "Continue with GitHub": redirects to GitHub |
+| `GET /v1/auth/callback` | – | GitHub's redirect for both flows: signs in, or redirects to the binding page |
+| `POST /v2/auth/email/code` | same origin, flow | `{flow,email,purpose:"signup"\|"signin"\|"reset"}` or `{pending,email,purpose:"bind"}` → `{ok:true}` whether or not the address has an account |
+| `POST /v2/auth/email/signup` | same origin, flow | `{flow,email,code,password}` → `{redirect}` |
+| `POST /v2/auth/email/password` | same origin, flow | `{flow,email,password}` → `{redirect}`; `401 invalid_credentials`, `429 locked` |
+| `POST /v2/auth/email/signin` | same origin, flow | `{flow,email,code}` → `{redirect}` |
+| `POST /v2/auth/email/reset` | same origin, flow | `{flow,email,code,password}` → `{redirect}`; ends the account's sessions |
+| `POST /v2/auth/github/bind` | same origin, flow | `{pending,email,code}` → `{redirect}`; `409 github_conflict` / `email_taken` |
 | `POST /v2/auth/session` | cookie, same origin | The cookie session as `{token,user}` for Bearer use |
 | `GET /v2/auth/me`, `POST /v2/auth/logout` | Bearer, else cookie | An invalid Bearer is 401 and never falls back to the cookie |
 | `GET /v2/devices`, `POST /v2/devices` | Bearer | `{devices:[{id,name,hostname?,online,created_at}]}`; `{name,hostname?}` → `{device_token,device:{id,name}}` |
@@ -59,6 +120,14 @@ socket whose host did not dial back within 30 seconds.
 | `GET /v2/push/key`, `PUT`/`DELETE /v2/push/subscription`, `POST /v2/push/test` | Bearer (key: none) | Web Push for the console |
 | `/d/<device>/…`, `/console/…` | – | Redirects from older links |
 | everything else | – | The frontend bundle; application routes fall back to `index.html` |
+
+`password` is the page's Argon2id hash, never the password. `{redirect}` is
+where the page goes next: the native client's `ac_` address, or the browser's
+return path with the session cookie set on this response. Failures are
+`{error:"<code>"}`: `flow_expired`, `invalid_request`, `invalid_email`,
+`invalid_code`, `not_admitted`, `rate_limited`, `daily_mail_limit`,
+`mail_unavailable` and `password_unavailable` (503: no `RESEND_API_KEY` and
+`MAIL_FROM`, or no `PASSWORD_PEPPER`), `mail_failed`, `cross_origin`.
 
 An account sees, tickets and removes only its own devices. The host sends its
 device token in the `Authorization` header of the `/v1/tunnel` upgrade (and
@@ -151,6 +220,20 @@ npx wrangler d1 migrations apply earthshine-relay --remote
 Answer `y` when asked. Run this command again whenever a new file appears in
 `migrations/`; already applied migrations are skipped.
 
+`0004_email_accounts.sql` (e-mail accounts) rebuilds `users` and the tables
+that reference it, keeping every user, session, device and push
+subscription; GitHub sign-ins in progress at that moment must start again.
+Apply it before deploying the Worker that needs it, and export a backup
+first:
+
+```sh
+npx wrangler d1 export earthshine-relay --remote --output backup.sql
+npx wrangler d1 migrations apply earthshine-relay --remote
+```
+
+Existing GitHub accounts have no e-mail address; each is asked for one (and
+a mailed code) at its next GitHub sign-in, then signs in as before.
+
 ### 4. Store the secrets
 
 Secrets live only in Cloudflare, never in a file. Each command asks for the
@@ -171,12 +254,50 @@ npx wrangler secret put VAPID_PUBLIC_KEY       # paste the value after VAPID_PUB
 npx wrangler secret put VAPID_PRIVATE_KEY      # paste the value after VAPID_PRIVATE_KEY=
 ```
 
+For e-mail accounts, store a password pepper (any long random string; keep
+a copy in a password manager: changing or losing it invalidates every
+password) and the Resend API key from step 4a:
+
+```sh
+openssl rand -base64 48 | tr -d '\n' | npx wrangler secret put PASSWORD_PEPPER
+npx wrangler secret put RESEND_API_KEY         # re_… from Resend
+```
+
+Without `RESEND_API_KEY` (or `MAIL_FROM`) the mail routes answer
+`503 mail_unavailable` and the sign-in page offers GitHub alone; without
+`PASSWORD_PEPPER` the password routes answer `503 password_unavailable`.
+
 Without the VAPID keys the relay runs with push off: `/v2/push/key` answers
 404, the console hides its notification switch, and `notify` frames are
 dropped. Changing the VAPID keys later invalidates every push subscription;
 changing the GitHub secret invalidates nothing.
 
 `npx wrangler secret list` shows which secrets are set (not their values).
+
+### 4a. Set up mail (Resend)
+
+Sign-in codes are sent by [Resend](https://resend.com) from
+`MAIL_FROM` (`Earthshine <noreply@lunaflow.cn>` in `wrangler.jsonc`). Its
+free plan sends 100 messages a day; the relay stops at 90.
+
+1. Create a Resend account and open **Domains**, **Add Domain**. Enter
+   `lunaflow.cn` (or a subdomain such as `mail.lunaflow.cn`; then change
+   `MAIL_FROM` to an address on it). Pick a region.
+2. Resend lists DNS records: a TXT record `resend._domainkey` (DKIM), and for
+   the bounce subdomain (`send`) an MX record and a TXT record with SPF
+   (`v=spf1 include:amazonses.com ~all`). In the Cloudflare dashboard open
+   `lunaflow.cn`, **DNS**, **Records**, and add each one exactly as shown,
+   with the proxy status **DNS only**. Optionally add a DMARC TXT record
+   `_dmarc` with `v=DMARC1; p=none;`.
+3. Back in Resend, click **Verify DNS Records** and wait until the domain
+   shows **Verified** (minutes, sometimes longer).
+4. Open **API Keys**, **Create API Key** with **Sending access** for that
+   domain, and store it with `npx wrangler secret put RESEND_API_KEY`
+   (step 4).
+
+Test by creating an account on the sign-in page; the code should arrive
+within seconds. `npx wrangler tail` shows `mail failed` with Resend's answer
+if it does not.
 
 ### 5. Build and stage the browser console
 
@@ -216,8 +337,8 @@ Records) and deploy again. The certificate can take a few minutes. Then:
 curl https://earthshine.lunaflow.cn/healthz       # prints: ok
 ```
 
-Open `https://earthshine.lunaflow.cn` in a browser and sign in with GitHub to
-try it end to end. The Worker has no `workers.dev` address
+Open `https://earthshine.lunaflow.cn` in a browser and sign in (create an
+account or continue with GitHub) to try it end to end. The Worker has no `workers.dev` address
 (`"workers_dev": false`), so this domain is its only origin. No second
 domain (such as `relay.lunaflow.cn`) is bound: static files are served before
 the Worker runs, so an alias would serve the whole console and its sign-in
@@ -232,6 +353,11 @@ In `wrangler.jsonc`, under `vars`:
 
 - `ALLOWED_GITHUB_LOGINS`: a comma-separated list of GitHub logins admitted
   to sign in, e.g. `"alice,bob"`. Empty admits every GitHub account.
+- `ALLOWED_EMAILS`: a comma-separated list of e-mail addresses that may
+  create an account, at sign-up or when a GitHub sign-in binds a new
+  address. Empty (the default) is open registration. Existing accounts are
+  not affected.
+- `MAIL_FROM`: the sender of sign-in mail, on a domain verified at Resend.
 - `VAPID_SUBJECT`: the contact claim in push requests, e.g.
   `"mailto:ops@lunaflow.cn"`. Defaults to the origin.
 
@@ -257,14 +383,15 @@ The origin appears in all of these, which must change in the same commit:
 npm ci
 npm test                      # vitest in the Workers runtime (Miniflare)
 npm run typecheck
-cp .dev.vars.example .dev.vars # fill in a development OAuth App
+cp .dev.vars.example .dev.vars # fill in a development OAuth App and a pepper
 npx wrangler d1 migrations apply earthshine-relay --local
 npx wrangler dev
 ```
 
 For `wrangler dev`, register a second OAuth App whose callback is
 `http://localhost:8787/v1/auth/callback`, and set `PUBLIC_ORIGIN` in
-`.dev.vars`. A Desktop build signs in only at its compiled origin; to tunnel a
+`.dev.vars`. Without a `RESEND_API_KEY` the page offers GitHub alone; with
+an invalid one, code requests answer `mail_failed`. A Desktop build signs in only at its compiled origin; to tunnel a
 development host through a local relay, register a device against it and
 start the host with `EARTHSHINE_RELAY_URL=ws://localhost:8787/v1/tunnel` and
 `EARTHSHINE_DEVICE_TOKEN=odt_…`.
