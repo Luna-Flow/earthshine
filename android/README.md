@@ -100,17 +100,6 @@ Debug builds (`.debug`) never check for updates.
 
 The app runs the same frontend as browsers without a new APK. Each time it
 comes to the foreground, at most once every 30 minutes, it reads which Browser
-<<<<<<< ours
-release the relay serves
-(`https://earthshine.lunaflow.cn/browser/releases/current.json`, from `ConsoleOrigin`).
-The Earthshine relay (`relay/`) does not publish that file yet, so until it
-does the app keeps the frontend it has. That may be
-a Desktop release (`0.2.52`) or a console-only one (`browser-3.1`). These kinds
-share no order, so the app follows whatever the server selects, rollbacks
-included. When that release differs from the one the app runs, the system
-`DownloadManager` fetches its archive
-(`/desktop/releases/v<release>/SeekMoon.browser.tar.gz`) without a
-=======
 release the update channel selects
 (`https://github.com/Luna-Flow/earthshine/releases/download/update-channel/current.json`).
 That may be a Desktop release (`0.2.52`) or a console-only one
@@ -118,7 +107,6 @@ That may be a Desktop release (`0.2.52`) or a console-only one
 channel selects, rollbacks included. When that release differs from the one
 the app runs, the system `DownloadManager` fetches its archive (the
 `Earthshine.browser.tar.gz` asset of the `v<release>` GitHub release) without a
->>>>>>> theirs
 notification and only on an unmetered, non-roaming network, resuming across
 network loss and process death. Once it completes, a background job reads
 the selection again. It discards a download the server has moved past.
