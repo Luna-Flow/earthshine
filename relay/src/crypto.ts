@@ -33,6 +33,15 @@ export function newToken(prefix: string, bytes = 32): string {
   return prefix + b64url(randomBytes(bytes));
 }
 
+/**
+ * A fresh device id: `d_` and 24 lowercase hex digits. Clients put the id in
+ * the authority of resource URIs, which URI parsing lowercases, so an id with
+ * capitals would no longer name its own device.
+ */
+export function newDeviceId(): string {
+  return "d_" + [...randomBytes(12)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 /** The stored form of a credential. Tokens carry 256 random bits, so a plain hash suffices. */
 export async function hashToken(token: string): Promise<string> {
   return b64url(await crypto.subtle.digest("SHA-256", utf8(token)));

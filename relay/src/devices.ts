@@ -2,7 +2,7 @@
 // barrier: an account sees, connects to and removes only its own devices.
 
 import { bearer, identify, type User } from "./auth";
-import { hashToken, newToken } from "./crypto";
+import { hashToken, newToken, newDeviceId } from "./crypto";
 import type { Env } from "./env";
 import { BadRequest, error, isWebSocketUpgrade, json, noContent, readJsonObject } from "./http";
 
@@ -65,7 +65,7 @@ export async function registerDevice(request: Request, env: Env): Promise<Respon
   if ((count?.n ?? 0) >= MaxDevicesPerAccount) {
     return error(409, `an account can have at most ${MaxDevicesPerAccount} devices; remove one first`);
   }
-  const id = newToken("d_", 12);
+  const id = newDeviceId();
   const token = newToken("odt_");
   await env.DB.prepare(
     "INSERT INTO devices (id, user_id, token_hash, name, hostname, created_at) VALUES (?, ?, ?, ?, ?, ?)",

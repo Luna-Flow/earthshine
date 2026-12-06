@@ -24,7 +24,9 @@ describe("device ownership", () => {
     expect(response.status).toBe(201);
     const body = (await response.json()) as { device_token: string; device: { id: string; name: string } };
     expect(body.device_token.startsWith("odt_")).toBe(true);
-    expect(body.device).toEqual({ id: expect.stringMatching(/^d_/), name: "Studio" });
+    // Lowercase, because clients carry the id in a URI authority, which
+    // URI parsing lowercases.
+    expect(body.device).toEqual({ id: expect.stringMatching(/^d_[0-9a-f]{24}$/), name: "Studio" });
     const row = await env.DB.prepare("SELECT token_hash FROM devices WHERE id = ?")
       .bind(body.device.id)
       .first<{ token_hash: string }>();
