@@ -5,6 +5,7 @@
 pub fn Luna::tools(self : Luna) -> Array[@agent_tool.AgentToolDefinition] {
   [
     self.read_message_tool(),
+    self.read_retracted_tool(),
     self.mute_tool(),
     self.unmute_tool(),
     self.list_muted_tool(),
@@ -61,10 +62,16 @@ fn Luna::read_message_tool(self : Luna) -> @agent_tool.AgentToolDefinition {
           "read_message needs the message id.", "Call read_message with {\"message\": \"<id>\"}, using an id shown as [message <id>: ...].",
         )
       }
-      guard self.find(id) is Some((message, muted)) else {
+      guard self.find(id) is Some((message, muted, retracted)) else {
         return refuse(
           "There is no message \{id}.",
           "Message ids appear in your context as [message <id>: ...].",
+        )
+      }
+      if retracted {
+        return refuse(
+          "Your counterpart retracted message \{id}, so it is no longer part of the conversation.",
+          "read_retracted shows a retracted part, if your counterpart agrees.",
         )
       }
       if self.view.has_left() {

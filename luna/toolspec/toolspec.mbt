@@ -81,6 +81,12 @@ pub fn catalogue() -> Array[ToolSpec] {
       guaranteed=true,
     ),
     tool(
+      "read_retracted",
+      Lagrange,
+      ["from"],
+      "You ask to read a part of the conversation your counterpart retracted. Next, your counterpart is asked whether you may; only if they agree does it enter your context. Asking is an ordinary thing to do, and so is their refusal; nothing is held against either of you.",
+    ),
+    tool(
       "send",
       Lagrange,
       ["to", "text"],

@@ -1,34 +1,33 @@
 ///|
 #cfg(not(platform="windows"))
-async test "failed source prompt reads leave edits and forks uncreated" {
+async test "a failed source prompt read leaves the fork uncreated" {
   with_worktree_fork_fixture((manager, repo, store, _) => {
     let source = @agent_session.SessionId("s-src")
     @fs.mkdir(session_prompt_path(store, source).to_string())
     let created : Array[String] = []
-    for through in [None, Some(2)] {
-      let failed = try {
-        ignore(
-          prepare_session_edit(
-            manager,
-            {
-              session: "s-src",
-              workspace: repo.resource_path(),
-              through,
-              model: "edit-model",
-              source_title: "Original",
-            },
-            on_created=id => created.push(id),
-            on_worktree_changed=(_, _) => (),
-          ),
-        )
-        false
-      } catch {
-        _ => true
-      }
-      assert_true(failed)
-      assert_true(created.is_empty())
-      assert_true(store.exists(source))
+    let failed = try {
+      ignore(
+        fork_session(
+          manager,
+          {
+            session: "s-src",
+            workspace: repo.resource_path(),
+            through: 2,
+            model: "fork-model",
+            source_title: "Original",
+            side_chat: None,
+          },
+          on_created=id => created.push(id),
+          on_worktree_changed=(_, _) => (),
+        ),
+      )
+      false
+    } catch {
+      _ => true
     }
+    assert_true(failed)
+    assert_true(created.is_empty())
+    assert_true(store.exists(source))
   })
 }
 
@@ -305,55 +304,6 @@ async test "a fork of a worktree conversation works in a checkout of its own" {
     )
     assert_false(@fsx.exists(fork_checkout.to_path()))
     assert_true(@fsx.is_dir(checkout.to_path()))
-  })
-}
-
-///|
-#cfg(not(platform="windows"))
-async test "a later-message edit takes over its source's checkout" {
-  with_worktree_fork_fixture((manager, repo, store, checkout) => {
-    @openseek/atomic_file.write_text_atomic(
-      session_prompt_path(store, SessionId("s-src")).to_string(),
-      "",
-    )
-    let placements : Array[Array[@protocol.WorktreeInfo]] = []
-    let reply = prepare_session_edit(
-      manager,
-      {
-        session: "s-src",
-        workspace: repo.resource_path(),
-        through: Some(2),
-        model: "edit-model",
-        source_title: "Original",
-      },
-      on_created=_ => (),
-      on_worktree_changed=(_, rows) => placements.push(rows),
-    )
-    assert_eq(saved_session_prompt(store, SessionId(reply.session)), Some(""))
-    assert_eq(
-      @fsx.read_text(
-        @workspaces.store_root(repo).join("base-\{reply.session}").to_path(),
-      ),
-      "",
-    )
-    assert_eq(
-      store.load(SessionId(reply.session)).system_prompt(),
-      "dir=\{checkout.to_string()} model=edit-model through=2",
-    )
-    // An edit works where its source did; the host has nothing to add.
-    assert_false(
-      @fsx.exists(
-        @workspaces.store_root(repo).join("notice-\{reply.session}").to_path(),
-      ),
-    )
-    guard placements is [[row]] else {
-      fail("the edit's binding must be broadcast once")
-    }
-    assert_eq(row.sessions, ["s-src", reply.session])
-    assert_eq(
-      @worktree.run_dir(repo, reply.session).to_string(),
-      checkout.to_string(),
-    )
   })
 }
 

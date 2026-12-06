@@ -906,6 +906,9 @@ fn main {
             let (sequence, draft) = request
             UserMessageEditRequested(slot~, sequence~, draft~)
           }),
+          retract_user: emit.map(sequence => {
+            UserMessageRetractRequested(slot~, sequence~)
+          }),
           open_review_changes: emit.map(selection => {
             TranscriptReviewChangesOpened(slot~, selection~)
           }),

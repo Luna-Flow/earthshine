@@ -139,6 +139,10 @@ pub fn Session::current_goal(self : Session) -> StandingGoal? {
   let covered : Array[(Int32, Int32)] = []
   for index in (events.length() - 1)>=..0 {
     let event = events[index]
+    // A goal marker the person took back no longer stands.
+    if self.is_retracted(event.sequence()) {
+      continue
+    }
     match event.item() {
       Assistant(_) | Terminal(_) => answered = true
       // A summary whose range CONTAINS the set marker removes its verbatim

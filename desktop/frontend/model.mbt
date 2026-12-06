@@ -2073,6 +2073,8 @@ priv enum Msg {
     sequence~ : Int32,
     draft~ : @composer.Draft,
   )
+  // The person took back their message at `sequence` from its row.
+  UserMessageRetractRequested(slot~ : String, sequence~ : Int32)
   ForkRequested(slot~ : String, through~ : Int32)
   // The person answered one of the session's requests from its card.
   RequestAnswerChosen(
@@ -2080,11 +2082,7 @@ priv enum Msg {
     id~ : String,
     answer~ : @wire.RequestAnswer,
   )
-  ForkCompleted(
-    ConversationFork,
-    Result[@protocol.SessionForkReply, String],
-    fresh_session~ : String,
-  )
+  ForkCompleted(ConversationFork, Result[@protocol.SessionForkReply, String])
   // Open a row from the archived index. Its workspace is part of the row's
   // durable placement and selects the archived twin without restoring it.
   OpenArchivedSession(

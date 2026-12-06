@@ -33,6 +33,7 @@
 ///     ├─ Wire(Steer)           ── turn running │ prompt queued? queue steer : reject
 ///     ├─ Wire(Cancel)          ── cancel active work; disarm auto-continue
 ///     ├─ Wire(Compact)         ── idle? start compact : queue
+///     ├─ Wire(Retract)         ── idle? append retraction : queue
 ///     ├─ Wire(Goal)            ── durable marker; auto=true arms auto-continue
 ///     ├─ Wire(Approval)        ── release a tool blocked INSIDE the active turn
 ///     ├─ BackgroundNotice      ── idle? drain queued context to the log
@@ -207,6 +208,29 @@ async fn run_serve(
           ),
         )
       None => None
+    }
+    // Reading a part the person retracted is theirs to allow whatever the
+    // approval policy says, so it always goes to the person; in a scheduled
+    // turn nobody is there to ask.
+    if luna is Some(luna) {
+      let person = @execution.person_channel(approval_desk)
+      luna.set_consent(
+        Consent((detail, body) => {
+          if scheduled_running.val {
+            return None
+          }
+          match
+            person.ask({
+              tool_name: "read_retracted",
+              detail,
+              body: Some(body),
+            }) {
+            AllowedOnce => Some(true)
+            Rejected => Some(false)
+            _ => None
+          }
+        }),
+      )
     }
     // The session's status as clients show it (`session_status`): sent now
     // and whenever it changes. Checked after every append, so leaving and
@@ -571,6 +595,20 @@ async fn run_serve(
       true
     }
 
+    // Record that the person took back their message at `from` and
+    // everything after it. A retraction the session refuses (not a message
+    // the person sent, already retracted, under a summary) is reported to
+    // the controller and changes nothing.
+    async fn retract(from : Int32) -> Unit {
+      let item = session.retraction_item(from_sequence=from) catch {
+        error => {
+          @emit.emit(CommandError(error="cannot retract: \{error}"))
+          return
+        }
+      }
+      ignore(append_idle_item(item, "retraction"))
+    }
+
     // Report a durably appended goal marker to the controller. Called only
     // after the append succeeded — never at queue time, when the marker could
     // still be lost with a dying turn — so the TUI can only learn a goal that
@@ -909,6 +947,8 @@ async fn run_serve(
             )
           PendingCompact =>
             active_work = Some(ActiveCompact(start_compaction()))
+          // Instant work, in arrival order like a goal marker.
+          PendingRetract(from) => retract(from)
           // Instant work: append the goal at its ordered position and keep
           // draining the queue. A notice queued BEFORE the goal lands first:
           // durable order must match arrival order.
@@ -949,6 +989,7 @@ async fn run_serve(
           | Interrupt(_, ..)
           | Steer(_)
           | Compact
+          | Retract(_)
           | Cancel
           | Goal(_),
         )
@@ -1160,6 +1201,12 @@ async fn run_serve(
             pending.push(PendingCompact)
           } else {
             active_work = Some(ActiveCompact(start_compaction()))
+          }
+        Wire(Retract(from)) =>
+          if active_work is Some(_) {
+            pending.push(PendingRetract(from))
+          } else {
+            retract(from)
           }
         Wire(Goal(action)) => {
           // Any new goal command supersedes the previous auto state; a set

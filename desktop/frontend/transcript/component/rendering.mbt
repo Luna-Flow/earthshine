@@ -607,7 +607,13 @@ fn Block::render(
         on_open,
         wait_labels~,
         fork?=fork.map(value => value.render(locale~, actions.fork)),
-        edit?=edit.map(value => value.render(locale~, begin_edit)),
+        edit?=edit.map(value => {
+          value.render(
+            locale~,
+            begin_edit,
+            (actions.retract_user)(value.sequence),
+          )
+        }),
         editor?,
         anchor?,
         changes?,

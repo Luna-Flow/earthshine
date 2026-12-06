@@ -198,6 +198,8 @@ pub(all) struct Actions {
   open_session : @cmd.Emit[String]
   fork : @cmd.Emit[Int32]
   edit_user : @cmd.Emit[(Int32, @composer.Draft)]
+  /// Take back the person's message at this sequence and everything after it.
+  retract_user : @cmd.Emit[Int32]
   /// Start a fresh draft in another registered project.
   choose_project : @cmd.Emit[@common.Uri]
   /// Open the shell-owned folder picker to register another project.

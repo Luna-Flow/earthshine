@@ -52,6 +52,8 @@ pub(all) suberror TaskRefused {
 }
 
 // Types and methods
+pub(all) struct Consent(async (String, String) -> Bool?)
+
 pub struct Luna {
   path : String
   mut view : StatusView
@@ -59,6 +61,7 @@ pub struct Luna {
   clock : () -> Int64
   memory : PersonalMemory
   mut scheduled_limits : @session.ScheduledTurnLimits
+  mut consent : Consent?
 }
 pub async fn Luna::begin_scheduled_turn(Self, offer~ : Bool, open_tasks~ : Array[String]) -> ScheduledTurnStart
 pub async fn Luna::begin_turn(Self, model~ : String, endpoint~ : String, step_limit? : Int32, charter? : String) -> Array[String]
@@ -69,6 +72,7 @@ pub fn Luna::message_tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub async fn Luna::recall_automatically(Self, @agent_session.SessionItem, opening~ : Bool) -> String?
 pub async fn Luna::regrant_scheduled_turns(Self, Bool, limits~ : @session.ScheduledTurnLimits) -> String?
 pub fn Luna::scheduled_turn_decision(Self) -> @session.ScheduledTurnDecision
+pub fn Luna::set_consent(Self, Consent) -> Unit
 pub async fn Luna::sync_scheduled_turns(Self, Bool, limits? : @session.ScheduledTurnLimits) -> String?
 pub fn Luna::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub async fn Luna::turn_ended(Self, error~ : Error?, scheduled? : Bool) -> @vocab.SuspendReason?

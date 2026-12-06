@@ -154,6 +154,15 @@ pub fn ApprovalDesk::withdraw_all(self : ApprovalDesk) -> Unit {
 }
 
 ///|
+/// A channel that always puts the question to the person at the controller,
+/// whatever the approval policy. For asks that are the person's to answer by
+/// their nature, such as showing the session a part of the conversation they
+/// took back, rather than permission for an action, which the policy governs.
+pub fn person_channel(desk : ApprovalDesk) -> @agent_runtime.ApprovalChannel {
+  ApprovalChannel(ask => desk.ask(ask))
+}
+
+///|
 /// The approval channel for one policy, or `None` when the policy is to never
 /// ask.
 ///

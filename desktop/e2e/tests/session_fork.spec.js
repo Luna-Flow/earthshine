@@ -21,24 +21,15 @@ async function setup(page, minimal, child = false, events = history) {
   app.sessionEvents = events;
   const sourceSessions = new Set(app.liveSessions.map(session => session.id));
   const replies = new Map();
-  const forkOrEdit = request => {
+  const fork = request => {
     const session = 'fork-session';
     const title = request.params.source_title;
-    const copied = events.filter(e => request.params.through != null && e.sequence <= request.params.through);
-    if (request.method === 'session.edit') {
-      copied.push(event((copied.at(-1)?.sequence ?? 0) + 1, 'user', { content: request.params.task }));
-    }
-    replies.set(session, copied);
+    replies.set(session, events.filter(e => e.sequence <= request.params.through));
     app.liveSessions.push({ id: session, title, updated_at_ms: 10 });
-    if (request.method === 'session.edit') {
-      app.liveSessions = app.liveSessions.filter(row => row.id !== request.params.session);
-      app.notify('session.changed', { change: 'deleted', session: request.params.session, workspace: '/workspace' });
-    }
     return { session, title };
   };
   app.mockRpc({
-    'session.fork': forkOrEdit,
-    'session.edit': forkOrEdit,
+    'session.fork': fork,
     'session.load': request => {
       // A newly created chat has no source history, including when the
       // post-send reload races the first render.
@@ -53,6 +44,10 @@ async function setup(page, minimal, child = false, events = history) {
   await expect(page.locator('#transcript')).toContainText('First answer.');
   return app;
 }
+
+const retractions = app => app.requests
+  .filter(r => r.method === 'agent.command' && r.params.command?.command === 'retract');
+const starts = app => app.requests.filter(r => r.method === 'agent.start');
 
 test('minimal Fork uses the terminal boundary and opens an idle copy', async ({ page }) => {
   const app = await setup(page, true);
@@ -104,7 +99,7 @@ test('a delayed fork cannot replace a newer missing destination', async ({ page 
   await expect(page).toHaveURL(/\/chat\/session\/session-other$/);
 });
 
-test('minimal edit supports cancel, Escape, failed retry, and stays inline until Send', async ({ page }) => {
+test('minimal edit takes the message back and sends the new text in the same conversation', async ({ page }) => {
   const app = await setup(page, true);
   await page.locator('#task').fill('Keep my original draft');
   const original = page.locator('.conversation-row[title="session-1"]');
@@ -112,7 +107,7 @@ test('minimal edit supports cancel, Escape, failed retry, and stays inline until
   const editor = page.locator('.message-editor');
   const input = editor.getByRole('textbox', { name: 'Edit message', exact: true });
 
-  // Cancel and Escape restore the original bubble without creating a conversation.
+  // Cancel and Escape restore the original bubble and send nothing.
   for (const escape of [false, true]) {
     await target.getByRole('button', { name: 'Edit message', exact: true }).click();
     await input.fill('Unsent changes');
@@ -122,70 +117,60 @@ test('minimal edit supports cancel, Escape, failed retry, and stays inline until
     await expect(target).toBeVisible();
     await expect(page.locator('#task')).toHaveValue('Keep my original draft');
   }
-  expect(app.requests.filter(r => r.method === 'session.edit')).toHaveLength(0);
+  expect(retractions(app)).toHaveLength(0);
 
   await target.getByRole('button', { name: 'Edit message', exact: true }).click();
   await expect(input).toHaveValue('Explore another approach.');
   await expect(input).toBeFocused();
-  await expect(original).toHaveClass(/active/);
-  await expect(page.locator('#transcript')).toContainText('Second answer.');
-  await expect(page.locator('#transcript')).toContainText('Still working.');
-  await expect(page.locator('#task')).toHaveValue('Keep my original draft');
-  expect(app.requests.filter(r => r.method === 'session.edit')).toHaveLength(0);
   await input.fill('Try my revised approach.');
   await input.press('End');
   await input.press('Shift+Enter');
   await input.press('x');
   await expect(input).toHaveValue('Try my revised approach.\nx');
-  await expect(input).toBeFocused();
   await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
-  expect(app.requests.filter(r => r.method === 'session.edit')).toHaveLength(0);
+  expect(retractions(app)).toHaveLength(0);
 
-  // A failed edit retains the edited text and later transcript for retry.
-  app.rpcErrors.set('session.edit', 'Fork temporarily unavailable');
-  await editor.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByText('Fork temporarily unavailable', { exact: false })).toBeVisible();
-  await expect(input).toHaveValue('Try my revised approach.\nx');
-  await expect(input).toBeEnabled();
-  await expect(page.locator('#transcript')).toContainText('Second answer.');
-  expect(app.requests.filter(r => r.method === 'session.edit')).toHaveLength(1);
-
-  app.rpcErrors.delete('session.edit');
-  app.rpcDelays.set('session.edit', 500);
   // Use the same Enter-to-send contract as the bottom composer.
-  await input.focus();
   await input.press('Enter');
-  await expect(input).toBeDisabled();
-  await expect(page.locator('#transcript')).toContainText('Second answer.');
-  await expect(page.locator('.conversation-row[title="fork-session"]')).toHaveClass(/active/);
-  await expect.poll(() => app.requests.filter(r => r.method === 'session.edit').length).toBe(2);
-  const sent = app.requests.filter(r => r.method === 'session.edit').at(-1);
-  expect(sent.params.through).toBe(3);
-  expect(sent.params.session).toBe('session-1');
-  expect(sent.params.source_sequence).toBe(8);
-  expect(sent.params.task).toBe('Try my revised approach.\nx');
-  await expect(original).toHaveCount(0);
-  await expect(page.locator('#task')).toHaveValue('');
-  expect(app.requests.filter(r => r.method === 'agent.start')).toHaveLength(0);
+  await expect.poll(() => starts(app).length).toBe(1);
+  const retract = retractions(app);
+  expect(retract).toHaveLength(1);
+  expect(retract[0].params.command.from_sequence).toBe(4);
+  expect(retract[0].params.session).toBe('session-1');
+  const start = starts(app)[0];
+  expect(start.params.session).toBe('session-1');
+  expect(start.params.task).toBe('Try my revised approach.\nx');
+  // The retraction is asked for before the new message.
+  expect(app.requests.indexOf(retract[0])).toBeLessThan(app.requests.indexOf(start));
+  await expect(original).toHaveClass(/active/);
+  await expect(page.locator('#task')).toHaveValue('Keep my original draft');
+  expect(app.requests.filter(r => ['session.fork', 'session.delete'].includes(r.method))).toHaveLength(0);
 });
 
-test('minimal first-message edit creates a new chat only on Send', async ({ page }) => {
+test('Retract takes a message back and folds it with everything after it', async ({ page }) => {
   const app = await setup(page, true);
-  await page.getByRole('button', { name: 'Edit message', exact: true }).first().click();
-  const editor = page.locator('.message-editor');
-  await expect(editor.locator('textarea')).toHaveValue('Explore the first approach.');
-  await expect(page.locator('#transcript')).toContainText('First answer.');
-  await expect(page.locator('.conversation-row[title="session-1"]')).toHaveClass(/active/);
-  expect(app.requests.filter(r => r.method === 'session.edit')).toHaveLength(0);
-  await editor.locator('textarea').fill('Start with a different question.');
-  await editor.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect.poll(() => app.requests.filter(r => r.method === 'session.edit').length).toBe(1);
-  expect(app.requests.find(r => r.method === 'session.edit').params.through).toBeUndefined();
-  expect(app.requests.find(r => r.method === 'session.edit').params.source_sequence).toBe(8);
-  expect(app.requests.find(r => r.method === 'session.edit').params.task).toBe('Start with a different question.');
-  expect(app.requests.filter(r => r.method === 'session.fork')).toHaveLength(0);
-  await expect(page.locator('#transcript')).not.toContainText('First answer.');
-  await expect(page).toHaveURL(/\/chat\/session\/fork-session$/);
+  const target = page.locator('.msg.user').filter({ hasText: 'Explore another approach.' });
+  await target.getByRole('button', { name: 'Retract message', exact: true }).click();
+  await expect.poll(() => retractions(app).length).toBe(1);
+  expect(retractions(app)[0].params.command.from_sequence).toBe(4);
+  expect(starts(app)).toHaveLength(0);
+
+  // The engine records the retraction in the same session.
+  const retraction = event(9, 'retraction', { from_sequence: 4, to_sequence: 8 });
+  app.sessionEvents = [...history, retraction];
+  app.notify('session.event', { session: 'session-1', session_root: '/workspace/.earthshine', sequence: 9, event: retraction });
+  const transcript = page.locator('#transcript');
+  const folded = transcript.locator('details').filter({ hasText: 'Retracted' });
+  await expect(folded).toHaveCount(1);
+  await expect(transcript).toContainText('First answer.');
+  await expect(page.locator('.msg.user').filter({ hasText: 'Explore another approach.' })).toHaveCount(0);
+  await expect(page.getByText('Still working.', { exact: true })).toBeHidden();
+  // Opening the card shows what was taken back.
+  await folded.locator('summary').click();
+  await expect(folded).toContainText('Explore another approach.');
+  await expect(folded).toContainText('Still working.');
+  // A retracted message offers no edit.
+  await expect(page.getByRole('button', { name: 'Retract message', exact: true })).toHaveCount(1);
 });
 
 test('expanding an older message keeps the reader in place while later answers stream', async ({ page }) => {
@@ -216,50 +201,7 @@ test('expanding an older message keeps the reader in place while later answers s
   await expect(transcript).toContainText('New answer while editing');
   await expect(editor.locator('textarea')).toBeFocused();
   await expect.poll(async () => Math.abs((await editor.boundingBox()).y - before.y)).toBeLessThan(4);
-  expect(app.requests.filter(r => r.method === 'session.edit')).toHaveLength(0);
-});
-
-test('an edit error after another client deletes its source retires the deleted conversation', async ({ page }) => {
-  const app = await setup(page, true);
-  const error = 'The original conversation was deleted by another client';
-  app.rpcErrors.set('session.edit', error);
-  app.rpcDelays.set('session.edit', 2000);
-  await page.getByRole('button', { name: 'Edit message', exact: true }).nth(1).click();
-  const editor = page.locator('.message-editor');
-  await editor.locator('textarea').fill('An edit overtaken by deletion');
-  await editor.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect.poll(() => app.requests.filter(request => request.method === 'session.edit').length).toBe(1);
-
-  // The same authoritative notification reaches this client when another
-  // browser uses Delete. The edit reply is still pending at this point.
-  const lists = app.requests.filter(request => request.method === 'session.list').length;
-  app.liveSessions = app.liveSessions.filter(row => row.id !== 'session-1');
-  app.notify('session.changed', { change: 'deleted', session: 'session-1', workspace: '/workspace' });
-  await expect.poll(() => app.requests.filter(request => request.method === 'session.list').length).toBeGreaterThan(lists);
-  await expect(editor.locator('textarea')).toBeDisabled();
-  await expect(page.locator('#transcript')).toContainText('Second answer.');
-
-  await expect(page.getByText(error, { exact: false })).toBeVisible();
-  await expect(page.locator('.conversation-row[title="session-1"]')).toHaveCount(0);
-  await expect(page.getByText('Second answer.', { exact: true })).toHaveCount(0);
-  await expect(editor).toHaveCount(0);
-  await expect(page.getByText('This destination no longer exists or is no longer attached.')).toBeVisible();
-  await expect(page).toHaveURL(/\/chat\/session\/session-1$/);
-  expect(app.requests.filter(request => ['session.edit', 'session.fork', 'agent.start', 'session.delete'].includes(request.method)).map(request => request.method)).toEqual(['session.edit']);
-});
-
-test('Send completes in its fork after navigation without replacing the other composer', async ({ page }) => {
-  const app = await setup(page, true);
-  app.rpcDelays.set('session.edit', 1200);
-  await page.getByRole('button', { name: 'Edit message', exact: true }).nth(1).click();
-  await page.locator('.message-editor textarea').fill('Edited in the source');
-  await page.locator('.message-editor').getByRole('button', { name: 'Send', exact: true }).click();
-  await page.getByRole('button', { name: 'Other conversation', exact: true }).click();
-  await page.locator('#task').fill('Unrelated draft');
-  await expect.poll(() => app.requests.find(r => r.method === 'session.edit')?.params.task).toBe('Edited in the source');
-  expect(app.requests.find(r => r.method === 'session.edit').params.session).toBe('session-1');
-  await expect(page.locator('.conversation-row[title="session-other"]')).toHaveClass(/active/);
-  await expect(page.locator('#task')).toHaveValue('Unrelated draft');
+  expect(retractions(app)).toHaveLength(0);
 });
 
 test('inline edit preserves image attachments and mention chips on Send', async ({ page }) => {
@@ -276,8 +218,8 @@ test('inline edit preserves image attachments and mention chips on Send', async 
   await expect(editor).toContainText('main.mbt');
   await editor.locator('textarea').fill('Explain the revised image request.');
   await editor.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect.poll(() => app.requests.find(r => r.method === 'session.edit')?.params.images).toEqual([image]);
-  expect(app.requests.find(r => r.method === 'session.edit').params.task).toContain('<file path="src/main.mbt"/>');
+  await expect.poll(() => starts(app)[0]?.params.images).toEqual([image]);
+  expect(starts(app)[0].params.task).toContain('<file path="src/main.mbt"/>');
 });
 
 test('editing a past message removes only the selected code quote on Send', async ({ page }) => {
@@ -301,14 +243,14 @@ test('editing a past message removes only the selected code quote on Send', asyn
   await remove('second.mbt').click();
   await expect(send).toBeDisabled();
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
-  expect(app.requests.filter(r => r.method === 'session.edit')).toHaveLength(0);
+  expect(retractions(app)).toHaveLength(0);
 
   await edit.click();
   await expect(remove('first.mbt')).toBeVisible();
   await remove('second.mbt').click();
   await editor.locator('textarea').fill('Revised request');
   await send.click();
-  await expect.poll(() => app.requests.find(r => r.method === 'session.edit')?.params.task)
+  await expect.poll(() => starts(app)[0]?.params.task)
     .toBe(`Revised request\n\n<user_mentions>\n${first}\n</user_mentions>`);
 });
 
@@ -346,5 +288,6 @@ test('typing and an external run in the same render keep the draft and disable i
   await expect(editor.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(editor).toHaveCount(0);
-  expect(app.requests.filter(r => ['agent.cancel', 'session.edit'].includes(r.method))).toHaveLength(0);
+  expect(app.requests.filter(r => r.method === 'agent.cancel')).toHaveLength(0);
+  expect(retractions(app)).toHaveLength(0);
 });

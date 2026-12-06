@@ -70,6 +70,8 @@ pub fn icon_device_camera() -> @html.Html
 
 pub fn icon_diff_multiple() -> @html.Html
 
+pub fn icon_discard() -> @html.Html
+
 pub fn icon_edit() -> @html.Html
 
 pub fn icon_error() -> @html.Html

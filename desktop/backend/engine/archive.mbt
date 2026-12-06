@@ -581,7 +581,6 @@ pub async fn delete_session(
   on_committed : (String, String) -> Unit,
   worktree? : String,
   force~ : Bool = false,
-  edit_replacement? : EditReplacement,
   on_worktree_changed? : (String, Array[@protocol.WorktreeInfo]) -> Unit,
 ) -> @protocol.SessionDeleteReply {
   let session = checked_session_id(session)
@@ -598,19 +597,6 @@ pub async fn delete_session(
   defer shared.release()
   family.refuse_new_members(session)
 
-  if edit_replacement is Some(edit) {
-    // The store lock protects the replacement from concurrent deletion.
-    // Validate before touching worktrees or renaming, closing `session.lock`
-    // before the directory rename (Windows rejects renaming a directory that
-    // contains an open handle). `before_commit` below re-validates the moved
-    // record before removing worktree placements or notifying clients and
-    // rolls the rename back if another writer appended in between.
-    require_edited_receipt(family.root, edit)
-    let source = @session_record.read_document(family.root, session)
-    guard session_max_sequence(source) == edit.source_sequence else {
-      raise EngineError("the original conversation changed; it was kept")
-    }
-  }
   // Only the selected project's checkout may go: another project can hold a
   // conversation with the same id. And only the checkout the confirmation
   // named: one that appeared since — repaired by another client while the
@@ -640,26 +626,7 @@ pub async fn delete_session(
   if refusal is Some({ worktree, dirty_paths, dirty_path_count, }) {
     return Unconfirmed({ worktree, dirty_paths, dirty_path_count, })
   }
-  let before_commit : (async (@pathx.Absolute) -> Unit)? = if edit_replacement
-    is Some(edit) {
-    Some(deleting => {
-      let moved = @session_record.read_document_in_dir(
-        deleting.join(session),
-        session,
-      )
-      guard session_max_sequence(moved) == edit.source_sequence else {
-        raise EngineError("the original conversation changed; it was kept")
-      }
-    })
-  } else {
-    None
-  }
-  family.delete_records(
-    archived=false,
-    on_committed,
-    before_commit?,
-    on_worktree_changed?,
-  )
+  family.delete_records(archived=false, on_committed, on_worktree_changed?)
   family.release()
   manager.sweep_archived_deletions_in(family.root)
   Deleted
@@ -698,7 +665,6 @@ async fn SessionFamilyMove::delete_records(
   self : SessionFamilyMove,
   archived~ : Bool,
   on_committed : (String, String) -> Unit,
-  before_commit? : async (@pathx.Absolute) -> Unit,
   on_worktree_changed? : (String, Array[@protocol.WorktreeInfo]) -> Unit,
 ) -> Unit {
   let source = if archived {
@@ -732,9 +698,6 @@ async fn SessionFamilyMove::delete_records(
         @fsx.remove_if_exists(deleting.join(session_id).to_path())
         move_session_record(source.join(session_id), deleting, session_id)
         moved.push(session_id)
-      }
-      if before_commit is Some(verify) {
-        verify(deleting)
       }
       self.remove_worktree_placements(on_committed?=on_worktree_changed)
     } catch {

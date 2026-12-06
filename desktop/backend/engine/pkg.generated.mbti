@@ -27,13 +27,11 @@ pub fn cancel_run(EngineManager, @protocol.CancelPayload) -> @protocol.CancelRep
 
 pub async fn delete_archived_session(EngineManager, String, String, (String, String) -> Unit, on_worktree_changed? : (String, Array[@protocol.WorktreeInfo]) -> Unit) -> @protocol.SessionsReply
 
-pub async fn delete_session(EngineManager, String, String, (String, String) -> Unit, worktree? : String, force? : Bool, edit_replacement? : EditReplacement, on_worktree_changed? : (String, Array[@protocol.WorktreeInfo]) -> Unit) -> @protocol.SessionDeleteReply
+pub async fn delete_session(EngineManager, String, String, (String, String) -> Unit, worktree? : String, force? : Bool, on_worktree_changed? : (String, Array[@protocol.WorktreeInfo]) -> Unit) -> @protocol.SessionDeleteReply
 
 pub async fn delete_session_check(EngineManager, String, String) -> @protocol.SessionDeleteCheckReply
 
 pub async fn detach_workspace(EngineManager, String, (Array[String]) -> Unit) -> @protocol.WorkspacesReply
-
-pub async fn edit_session(EngineManager, @protocol.SessionEditPayload, start~ : async (@protocol.StartPayload) -> Unit, on_created~ : (String) -> Unit, on_deleted~ : (String, String) -> Unit, on_worktree_changed~ : (String, Array[@protocol.WorktreeInfo]) -> Unit) -> @protocol.SessionForkReply
 
 pub async fn engine_command(@resources.Resources) -> String
 
@@ -106,8 +104,6 @@ pub struct ConversationExport {
 }
 pub fn ConversationExport::ConversationExport(@viz_export.StandaloneExport, Array[@viz_export.Session]) -> Self raise
 pub async fn ConversationExport::capture(EngineManager, @protocol.SessionExportPayload, String, String) -> Self
-
-type EditReplacement
 
 type EngineActor
 pub fn EngineActor::manager(Self) -> EngineManager

@@ -809,3 +809,35 @@ test "a scheduled turn's input is a notice, never the person's message" {
   )
   assert_true(items[1].kind is @transcript.User(..))
 }
+
+///|
+test "a retraction folds the events it took back into one item" {
+  let events =
+    #|{"sequence":1,"item":{"kind":"user","payload":{"content":"first"}}},
+    #|{"sequence":2,"item":{"kind":"terminal","payload":{"kind":"finished","message":"one"}}},
+    #|{"sequence":3,"item":{"kind":"user","payload":{"content":"second"}}},
+    #|{"sequence":4,"item":{"kind":"terminal","payload":{"kind":"finished","message":"two"}}},
+    #|{"sequence":5,"item":{"kind":"retraction","payload":{"from_sequence":3,"to_sequence":4}}},
+    #|{"sequence":6,"item":{"kind":"user","payload":{"content":"second, edited"}}}
+  let items = transcript_from_session(session_reply(events))
+  inspect(items.length(), content="4")
+  guard items[2].kind is @transcript.Retracted(folded) else {
+    fail("expected the retracted part")
+  }
+  assert_eq(items[2].sequence, Some(5))
+  assert_eq(folded.map(item => item.sequence), [Some(3), Some(4)])
+  assert_eq(@transcript.retracted_digest(folded), [
+    (true, "second"),
+    (false, "two"),
+  ])
+  assert_true(items[3].kind is @transcript.User(..))
+  // A later retraction takes the earlier one back with its range.
+  let again =
+    #|{"sequence":7,"item":{"kind":"retraction","payload":{"from_sequence":1,"to_sequence":6}}}
+  let items = transcript_from_session(session_reply(events + ",\n" + again))
+  inspect(items.length(), content="1")
+  guard items[0].kind is @transcript.Retracted(outer) else {
+    fail("expected one retracted part")
+  }
+  assert_eq(@transcript.retracted_digest(outer).length(), 5)
+}

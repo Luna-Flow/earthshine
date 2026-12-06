@@ -327,7 +327,7 @@ fn Model::transcript_input(self : Model) -> @transcript_component.Input {
       .map(conversation => conversation.can_fork())
       .unwrap_or(false),
     editable_users=conversation
-      .map(conv => conv.editable_messages().map(edit => edit.sequence))
+      .map(conv => conv.editable_messages())
       .unwrap_or([]),
     fork_busy=self.conversation_fork is Some(_),
     edit_busy=conversation

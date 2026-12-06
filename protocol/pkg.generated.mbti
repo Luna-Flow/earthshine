@@ -92,6 +92,7 @@ pub(all) enum Command {
   Interrupt(content~ : Content, submission_id~ : String?)
   Steer(content~ : Content, submission_id~ : String?)
   Compact
+  Retract(from_sequence~ : Int32)
   Cancel
   JobsSnapshot(request_id~ : String)
   JobStop(request_id~ : String, generation~ : String, job_id~ : String)

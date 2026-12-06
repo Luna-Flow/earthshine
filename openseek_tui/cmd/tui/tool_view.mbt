@@ -213,6 +213,7 @@ fn command_text_item(content : String) -> @ui.TranscriptItem? {
 fn is_hidden_session_tool(name : String) -> Bool {
   name
   is ("read_message"
+  | "read_retracted"
   | "mute"
   | "unmute"
   | "list_muted"

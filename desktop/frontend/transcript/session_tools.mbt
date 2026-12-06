@@ -18,6 +18,7 @@
 pub fn is_hidden_session_tool(name : String) -> Bool {
   name
   is ("read_message"
+  | "read_retracted"
   | "mute"
   | "unmute"
   | "list_muted"

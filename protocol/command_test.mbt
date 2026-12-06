@@ -43,7 +43,29 @@ fn all_commands() -> Array[@openseek_protocol.Command] {
     AnswerRequest(id="r1", answer=Accept, text=None),
     AnswerRequest(id="r2", answer=Decline, text=Some("not this week")),
     AnswerRequest(id="r3", answer=Cancel, text=None),
+    Retract(from_sequence=4),
   ]
+}
+
+///|
+/// A retraction names the event of a message the person sent, so only a
+/// positive whole sequence is a well-formed one.
+test "a retract command needs a positive whole sequence" {
+  assert_true(
+    cmd(
+      (
+        #|{"command":"retract","from_sequence":3}
+      ),
+    )
+    is Ok(Retract(from_sequence=3)),
+  )
+  for
+    line in [
+      "{\"command\":\"retract\"}", "{\"command\":\"retract\",\"from_sequence\":0}",
+      "{\"command\":\"retract\",\"from_sequence\":2.5}", "{\"command\":\"retract\",\"from_sequence\":\"3\"}",
+    ] {
+    assert_true(cmd(line) is Err(_))
+  }
 }
 
 ///|

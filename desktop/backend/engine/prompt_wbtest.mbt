@@ -38,3 +38,11 @@ async test "creation prompts survive retries and cannot be overwritten on resume
   assert_true(capture_session_prompt(store, SessionId("absent"), None) is None)
   assert_false(store.exists(SessionId("absent")))
 }
+
+///|
+async fn saved_session_prompt(
+  store : @store.SessionStore,
+  id : @agent_session.SessionId,
+) -> String? {
+  store.read_base_prompt(id)
+}

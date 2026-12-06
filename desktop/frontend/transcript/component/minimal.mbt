@@ -166,6 +166,8 @@ priv enum MinimalContent {
   /// A request the session raised, as its card.
   Request(RequestView)
   ContextSummary(String)
+  // A folded retraction: its caption and the text it shows when opened.
+  Retraction(caption~ : String, body~ : String)
   Messages(Array[MinimalPart])
 }
 
@@ -562,6 +564,18 @@ fn Input::minimal_blocks(self : Input) -> @vector.Vector[Block] {
         )
         builder.activity_boundary = Some(summary_id)
       }
+      Retracted(folded) => {
+        builder.flush_parts()
+        let retraction_id = "retracted\u{0}\{identity}"
+        let (caption, body) = retracted_parts(locale~, folded, assistant)
+        builder.sections.push(
+          Checkpoint({
+            identity: retraction_id,
+            content: Retraction(caption~, body~),
+          }),
+        )
+        builder.activity_boundary = Some(retraction_id)
+      }
     }
   }
   let has_streaming = self.streaming_response is Some(text) && !text.is_blank()
@@ -774,7 +788,7 @@ fn MinimalContent::render(
       }
       @html.div(class="minimal-messages minimal-rows", children)
     }
-    ContextSummary(text) =>
+    ContextSummary(text) | Retraction(body=text, ..) =>
       @html.details(class="minimal-context-summary", [
         self.summary_view(locale~, clock_ms~),
         @html.div(
@@ -854,6 +868,18 @@ fn MinimalContent::summary_view(
         ),
         @html.nothing,
         ui(locale, ContextSummary),
+        None,
+        @html.nothing,
+      )
+    Retraction(caption~, ..) =>
+      (
+        @html.span(
+          class="minimal-tool-icon",
+          attrs=@html.Attrs::build().aria_hidden("true"),
+          @icons.icon_fold(),
+        ),
+        @html.nothing,
+        caption,
         None,
         @html.nothing,
       )
