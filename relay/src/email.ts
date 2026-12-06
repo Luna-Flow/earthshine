@@ -50,8 +50,8 @@ async function codeHash(purpose: CodePurpose, email: string, code: string): Prom
   return hashToken(`${purpose}:${email}:${code}`);
 }
 
-/** A fresh code for `email` and `purpose`, replacing any earlier one. */
-async function issueCode(env: Env, email: string, purpose: CodePurpose): Promise<string> {
+/** A fresh code for `email` and `purpose`, replacing any earlier one, and when it expires. */
+async function issueCode(env: Env, email: string, purpose: CodePurpose): Promise<{ code: string; expiresAt: number }> {
   const code = sixDigitCode();
   const now = Date.now();
   await env.DB.batch([
@@ -62,7 +62,7 @@ async function issueCode(env: Env, email: string, purpose: CodePurpose): Promise
          expires_at = excluded.expires_at`,
     ).bind(email, purpose, await codeHash(purpose, email, code), now + CodeTtlMs),
   ]);
-  return code;
+  return { code, expiresAt: now + CodeTtlMs };
 }
 
 /** Spend the live code if `code` matches it. Every try counts; the fifth wrong one ends the code. */
@@ -177,8 +177,17 @@ export async function sendCode(request: Request, env: Env): Promise<Response> {
     purpose === "signup" ? (existing ? "notice" : "code") : purpose === "bind" || existing ? "code" : null;
   if (send === null) return json({ ok: true });
   if (!(await allowDailySend(env))) return error(503, "daily_mail_limit");
-  const message: MailMessage =
-    send === "notice" ? alreadyRegisteredMail(email) : codeMail(email, purpose, await issueCode(env, email, purpose));
+  const host = new URL(request.url).host;
+  let message: MailMessage;
+  if (send === "notice") {
+    message = alreadyRegisteredMail(email, host);
+  } else {
+    const { code, expiresAt } = await issueCode(env, email, purpose);
+    // Cloudflare names the asker's time zone from their address, so the mail
+    // can show the expiry in their local time.
+    const timeZone = (request.cf as { timezone?: string } | undefined)?.timezone;
+    message = codeMail(email, purpose, code, { host, expiresAt, timeZone });
+  }
   try {
     await sender.send(message);
   } catch (e) {

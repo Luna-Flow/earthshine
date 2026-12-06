@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { route } from "../src/index";
-import { ResendSender } from "../src/mail";
+import { codeMail, expiryTime, ResendSender } from "../src/mail";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   bearer,
@@ -150,6 +150,9 @@ describe("sign-up", () => {
     expect(mailTo(email)).toHaveLength(1);
     expect(mailTo(email)[0]!.subject).toBe("You already have an Earthshine account");
     expect(/\b\d{6}\b/.test(mailTo(email)[0]!.text)).toBe(false);
+    // Colours in the markup are hex digits: look at the text the HTML shows.
+    const shown = mailTo(email)[0]!.html.replace(/<style>.*?<\/style>|<[^>]*>/gs, "");
+    expect(/\b\d{6}\b/.test(shown)).toBe(false);
     const attempt = await pagePost("/v2/auth/email/signup", { flow, email, code: "000000", password: clientHash("x") });
     expect(attempt.status).toBe(400);
   });
@@ -453,13 +456,35 @@ describe("an unconfigured relay", () => {
       return Response.json({ id: "x" });
     });
     try {
-      await new ResendSender("re_key", "Earthshine <noreply@lunaflow.cn>").send({ to: "a@b.test", subject: "s", text: "t" });
+      await new ResendSender("re_key", "Earthshine <noreply@lunaflow.cn>").send({ to: "a@b.test", subject: "s", text: "t", html: "<p>t</p>" });
     } finally {
       spy.mockRestore();
     }
     expect(calls[0]!.url).toBe("https://api.resend.com/emails");
     expect(calls[0]!.headers.get("Authorization")).toBe("Bearer re_key");
-    expect(await calls[0]!.json()).toEqual({ from: "Earthshine <noreply@lunaflow.cn>", to: ["a@b.test"], subject: "s", text: "t" });
+    expect(await calls[0]!.json()).toEqual({ from: "Earthshine <noreply@lunaflow.cn>", to: ["a@b.test"], subject: "s", text: "t", html: "<p>t</p>" });
+  });
+
+  it("mails the code as text and as HTML", () => {
+    const expiresAt = Date.UTC(2026, 11, 6, 8, 42);
+    const message = codeMail("a@b.test", "signin", "042917", { host: "earthshine.lunaflow.cn", expiresAt, timeZone: "Asia/Shanghai" });
+    expect(message.subject).toBe("042917 is your Earthshine code");
+    expect(message.text).toContain("Your code: 042917");
+    expect(message.text).toContain("Valid until 16:42");
+    expect(message.html).toContain(">042917</div>");
+    expect(message.html).toContain("user-select:all");
+    expect(message.html).toContain("Sign in to Earthshine");
+    expect(message.html).toContain("on earthshine.lunaflow.cn.");
+    expect(message.html).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(message.html).not.toContain("<img");
+    expect(message.html).not.toContain("<script");
+  });
+
+  it("shows the expiry in the asker's zone, or in UTC", () => {
+    const at = Date.UTC(2026, 11, 6, 8, 42);
+    expect(expiryTime(at, "Asia/Shanghai")).toBe("16:42");
+    expect(expiryTime(at)).toBe("08:42 UTC");
+    expect(expiryTime(at, "Not/AZone")).toBe("08:42 UTC");
   });
 });
 
