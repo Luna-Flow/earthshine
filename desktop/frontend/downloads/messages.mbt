@@ -6,7 +6,7 @@ priv enum Message {
   NotPublished
   NoTargets
   DownloadVersion(String)
-  RenameReinstallNotice
+  SignInNotice
   GitHubReleases
   InstallStep
   SignInStep
@@ -22,14 +22,13 @@ fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, Checking) => "正在获取最新版本…"
     (TraditionalChinese, Checking) => "正在取得最新版本…"
     (Japanese, Checking) => "最新リリースを確認中…"
-    (English, NotPublished) =>
-      "No packaged build is published on this server yet."
+    (English, NotPublished) => "No Earthshine build has been published yet."
     (Spanish, NotPublished) =>
-      "Este servidor todavía no publica ninguna versión empaquetada."
-    (SimplifiedChinese, NotPublished) => "此服务器尚未发布安装包。"
-    (TraditionalChinese, NotPublished) => "此伺服器尚未發布安裝包。"
+      "Todavía no se ha publicado ninguna versión de Earthshine."
+    (SimplifiedChinese, NotPublished) => "Earthshine 尚未发布安装包。"
+    (TraditionalChinese, NotPublished) => "Earthshine 尚未發布安裝包。"
     (Japanese, NotPublished) =>
-      "このサーバーにはまだパッケージ版が公開されていません。"
+      "Earthshine のパッケージ版はまだ公開されていません。"
     (English, NoTargets) => "No downloads are listed for this release."
     (Spanish, NoTargets) => "Esta versión no incluye descargas."
     (SimplifiedChinese, NoTargets) => "此版本没有可下载的安装包。"
@@ -41,16 +40,16 @@ fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, DownloadVersion(version)) => "下载 v\{version}"
     (TraditionalChinese, DownloadVersion(version)) => "下載 v\{version}"
     (Japanese, DownloadVersion(version)) => "v\{version} をダウンロード"
-    (English, RenameReinstallNotice) =>
-      "SeekMoon and MoonBit 365 are now Earthshine. Existing users must install it separately instead of updating in place."
-    (Spanish, RenameReinstallNotice) =>
-      "SeekMoon y MoonBit 365 ahora son Earthshine. Los usuarios anteriores deben instalarlo de nuevo en vez de actualizar."
-    (SimplifiedChinese, RenameReinstallNotice) =>
-      "SeekMoon 和 MoonBit 365 已更名为 Earthshine，旧版无法原地更新，请重新下载安装。"
-    (TraditionalChinese, RenameReinstallNotice) =>
-      "SeekMoon 和 MoonBit 365 已更名為 Earthshine，舊版無法原地更新，請重新下載安裝。"
-    (Japanese, RenameReinstallNotice) =>
-      "SeekMoon と MoonBit 365 は Earthshine になりました。旧版からはアプリ内更新できないため、新規インストールしてください。"
+    (English, SignInNotice) =>
+      "Install Earthshine, then sign in to Earthshine with your GitHub account."
+    (Spanish, SignInNotice) =>
+      "Instala Earthshine e inicia sesión en Earthshine con tu cuenta de GitHub."
+    (SimplifiedChinese, SignInNotice) =>
+      "安装 Earthshine 后，用 GitHub 账户登录到 Earthshine。"
+    (TraditionalChinese, SignInNotice) =>
+      "安裝 Earthshine 後，以 GitHub 帳戶登入 Earthshine。"
+    (Japanese, SignInNotice) =>
+      "Earthshine をインストールし、GitHub アカウントで Earthshine にログインします。"
     (English, GitHubReleases) => "All releases on GitHub"
     (Spanish, GitHubReleases) => "Todas las versiones en GitHub"
     (SimplifiedChinese, GitHubReleases) => "在 GitHub 查看全部版本"
