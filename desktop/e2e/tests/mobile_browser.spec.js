@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { hidePanel, closeOverviewTab } from './support/dock.js';
 import { readFile } from 'node:fs/promises';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 import { CloudHarness, authOrigin, importedSession, sessionA } from './support/cloud_harness.js';
@@ -79,6 +80,8 @@ test('iPhone native edits and actions reach only the mounted Cloud draft', { tag
   const cloud = await installIPhoneConsole(page);
   cloud.manualTasks = true;
   await page.goto(authOrigin + '/cloud/session/' + sessionA);
+  // On a phone the right panel, open by default, covers the conversation.
+  await hidePanel(page);
   const state = () => page.evaluate(() => window.iphone.composer?.data);
   const act = (token, action, payload) => page.evaluate(([t, a, p]) => window.consoleComposerAction(t, a, p), [token, action, payload]);
   await expect.poll(state).toMatchObject({disabled: false, text: ''});
@@ -111,6 +114,8 @@ test('iPhone native edits and actions reach only the mounted Cloud draft', { tag
 test('iPhone passes pasted images and Return to the active workspace composer', {tag: '@webkit-layout'}, async ({ page }) => {
   const cloud = await installIPhoneConsole(page);
   await page.goto(authOrigin + '/device/device-a/chat/session/session-1');
+  // On a phone the right panel, open by default, covers the conversation.
+  await hidePanel(page);
   const current = () => page.evaluate(() => window.iphone.composer?.data);
   await expect.poll(current).toMatchObject({disabled: false, actions: expect.arrayContaining([expect.objectContaining({id: 'attach'})])});
   const {token} = await current();
@@ -322,6 +327,8 @@ test('iPhone Codex chats keep the navigation button without a title or connectio
   const topbar = page.locator('main > .codex-topbar');
   for (const path of ['new', 'thread/phone-thread']) {
     await page.goto(authOrigin + '/device/device-a/codex/' + path);
+    // On a phone the right panel, open by default, covers the thread.
+    await hidePanel(page);
     await expect(page.locator('#task')).toBeEditable();
     await expect(topbar).toBeAttached();
     await expect(topbar).toBeHidden();
@@ -399,6 +406,9 @@ test('iPhone glass leaves the real import form and file toolbar interactive', { 
   cloud.device.mockRpc({ 'fs.share_file': { status: 'shared', url: shareUrl } });
   await page.goto(authOrigin + '/device/device-a/chat/session/session-1');
   await expect(page.locator('[data-ios-native-menu]')).toBeAttached();
+  // Start from an empty dock: closing the Overview tab also closes the panel.
+  await closeOverviewTab(page);
+  await expect.poll(() => page.evaluate(() => window.iphone.update?.commands)).toContain('Show panel');
   expect(await page.evaluate(() => window.consoleNavigationAction('header', 'Show panel'))).toBe(true);
   await expect(root).toHaveAttribute('data-ios-file-glass', '');
   await page.locator('.dock-launcher').getByRole('button', {name:/^Files /}).click();
@@ -424,6 +434,8 @@ test('phone conversation sends once, stops, reconnects and keeps the composer vi
   await app.goto();
   // Layout checks begin after the initial conversation has finished activating.
   await expect(page.locator('#transcript')).toHaveAttribute('data-transcript-session', /.+/);
+  // On a phone the right panel, open by default, covers the conversation.
+  await hidePanel(page);
   await page.locator('.sidebar-toggle').click();
   await app.openSession();
   await expect(page.locator('.app')).toHaveClass(/sidebar-collapsed/);
@@ -472,6 +484,8 @@ test('Back closes the topmost layer first and reports when none is open', async 
   await app.install();
   await app.goto();
   await expect(page.locator('#transcript')).toHaveAttribute('data-transcript-session', /.+/);
+  // On a phone the right panel, open by default, covers the conversation.
+  await hidePanel(page);
   // The Android shell's Back: true exactly when a layer took it.
   const back = () => page.evaluate(() => !document.dispatchEvent(new Event('openseek-back', { cancelable: true })));
   expect(await back()).toBe(false);
@@ -506,6 +520,8 @@ test('long engine-start failures remain readable within the phone viewport and r
   await app.goto();
   // Layout checks begin after the initial conversation has finished activating.
   await expect(page.locator('#transcript')).toHaveAttribute('data-transcript-session', /.+/);
+  // On a phone the right panel, open by default, covers the conversation.
+  await hidePanel(page);
   await page.locator('.sidebar-toggle').click();
   await app.openSession();
   await expect(page.locator('.app')).toHaveClass(/sidebar-collapsed/);
@@ -621,6 +637,8 @@ test.describe('Cloud ask_user on a phone', () => {
     await expect(card).toContainText('Which plan?');
     await page.reload();
     await expect(card).toContainText('Which plan?');
+    // On a phone the right panel, open by default, covers the conversation.
+    await hidePanel(page);
     await card.getByRole('button', { name: 'Small change', exact: true }).click();
     await card.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(card).toHaveCount(0);

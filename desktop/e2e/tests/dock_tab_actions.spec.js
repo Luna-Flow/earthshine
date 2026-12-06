@@ -84,6 +84,7 @@ test('tab menu replaces sidebar menus, preserves selection and supports keyboard
   await expect(menu).toBeVisible();
   await expect(page.locator('.editor-tab.active')).toContainText('bravo.mbt');
   await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
   await tabs.last().focus();
   await page.keyboard.press('Shift+F10');
   await expect(menu).toBeVisible();

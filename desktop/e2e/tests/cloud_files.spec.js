@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { openDockTab, openNewTabMenu } from './support/dock.js';
 import { createHash } from 'node:crypto';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 import { CloudHarness, authOrigin, cloudOrigin, sessionA, sessionB } from './support/cloud_harness.js';
@@ -80,10 +81,11 @@ const source = page => page.locator('#viewer-host');
 
 async function openFiles(page, cloud) {
   await cloud.open();
-  await page.getByRole('button', { name: 'Show panel', exact: true }).click();
-  const launcher = page.locator('.dock-launcher');
-  await expect(launcher.getByRole('button')).toHaveText([...(cloud.desktop ? [/Browse/] : []), /Search/, /Files/, /Review/, /GitHub/, /Jobs/]);
-  await launcher.getByRole('button', { name: /^Files / }).click();
+  // The panel opens on the conversation's overview; `+` offers the rest.
+  await expect(page.locator('.editor-tab.active')).toHaveText('Overview');
+  const menu = await openNewTabMenu(page);
+  await expect(menu.getByRole('menuitem')).toHaveText([...(cloud.desktop ? [/Browse/] : []), /Search/, /Files/, /Review/, /GitHub/, /Jobs/]);
+  await menu.getByRole('menuitem', { name: 'Files', exact: true }).click();
   await expect(tree(page).getByRole('treeitem').first()).toBeVisible();
 }
 
@@ -356,8 +358,7 @@ test('Cloud keeps Office and PDF previews in existing tabs and unsupported binar
   cloud.contents.set(`${sessionA}:image.png`, { kind: 'binary_content', data_base64: 'AA==', media_type: 'image/png', sig: 'image' });
   cloud.contents.set(`${sessionA}:large.txt`, { kind: 'oversized' });
   await cloud.install(); await cloud.goto(); await cloud.open();
-  await page.getByRole('button', { name: 'Show panel', exact: true }).click();
-  await page.locator('.dock-launcher').getByRole('button', { name: /^Files / }).click();
+  await openDockTab(page, 'Files');
   await file(page, 'report.docx').click();
   await expect(page.locator('.word-page')).toBeVisible();
   const wordPage = await page.locator('.word-page').elementHandle();
@@ -448,8 +449,7 @@ test('Cloud directory and file errors are visible and retry without Host fallbac
   const cloud = new CloudFilesHarness(page);
   cloud.fileStatus = 403;
   await cloud.install(); await cloud.goto(); await cloud.open();
-  await page.getByRole('button', { name: 'Show panel', exact: true }).click();
-  await page.locator('.dock-launcher').getByRole('button', { name: /^Files / }).click();
+  await openDockTab(page, 'Files');
   await expect(page.locator('.file-panel-error')).toContainText('HTTP 403');
   cloud.fileStatus = 200;
   await page.getByRole('tab', { name: 'Files', exact: true }).click();
@@ -734,6 +734,7 @@ test('Cloud Quick Open finds files and workspace symbols without a host and atta
   await symbols.getByRole('combobox').fill('#hell');
   await expect.poll(() => queries).toContainEqual({ query: 'hell' });
   await symbols.getByRole('option').click();
+  await expect(symbols).toHaveCount(0);
   await expect(source(page)).toContainText('Cloud text');
 
   await page.locator('#task').fill('Explain #hello');
@@ -755,11 +756,17 @@ test('Host Quick Open retains both file and workspace-symbol shortcuts', async (
   }));
   await app.install(); await app.goto(); await app.openSession();
   await page.keyboard.press('ControlOrMeta+p');
-  await expect(page.getByRole('dialog', { name: 'Search workspace files', exact: true })).toBeVisible();
+  const files = page.getByRole('dialog', { name: 'Search workspace files', exact: true });
+  await expect(files).toBeVisible();
   await page.locator('#quick-open-input').press('Escape');
-  await page.keyboard.press('ControlOrMeta+t');
+  await expect(files).toHaveCount(0);
+  // The closing palette can still swallow a shortcut pressed right after
+  // Escape; press it again until the symbol palette opens.
   const palette = page.getByRole('dialog', { name: 'Search workspace symbols', exact: true });
-  await expect(palette).toBeVisible();
+  await expect(async () => {
+    if (!await palette.isVisible()) await page.keyboard.press('ControlOrMeta+t');
+    await expect(palette).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await expect(palette.getByRole('option')).toContainText(['fixture_symbol']);
   expect(app.requests.some(request => request.method === 'fs.search_files')).toBe(true);
   expect(app.requests.some(request => request.method === 'lsp.workspace_symbols')).toBe(true);

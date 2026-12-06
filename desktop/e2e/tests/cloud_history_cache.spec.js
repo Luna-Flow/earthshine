@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { historyCacheRows } from './support/cloud_history_cache.js';
 import { CloudHarness, cloudOrigin, sessionA, sessionB, settledResponse } from './support/cloud_harness.js';
 
@@ -170,7 +170,7 @@ test('logout clears only its account and fences a delayed history response befor
   const delayed = page.waitForRequest(request => new URL(request.url()).pathname.endsWith(`${sessionA}/messages`));
   await cloud.open(sessionA);
   await delayed;
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Account', exact: true }).click();
   const account = page.getByRole('region', { name: 'Account', exact: true });
   await account.getByRole('button', { name: 'Sign out', exact: true }).click();

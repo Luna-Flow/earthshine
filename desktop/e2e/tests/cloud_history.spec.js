@@ -1,5 +1,6 @@
 import { historyCacheRows } from './support/cloud_history_cache.js';
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
+import { hidePanel } from './support/dock.js';
 import { readFileSync } from 'node:fs';
 import { CloudHarness, settledResponse, authOrigin, sessionA, sessionB } from './support/cloud_harness.js';
 
@@ -210,6 +211,8 @@ test('Cloud uses the displayed history view across resize, pagination and reload
   const questions = transcript.locator('.msg.user .msg-content');
   await expect(questions).toHaveText(['Question 1']);
   expect(requests).toEqual([['minimal', null, null]]);
+  // On a phone the open panel covers the transcript.
+  await hidePanel(page);
   await transcript.hover();
   await page.mouse.wheel(0, -200);
   await expect(questions).toHaveText(['Question 0', 'Question 1']);
@@ -220,7 +223,7 @@ test('Cloud uses the displayed history view across resize, pagination and reload
   await expect(questions).toHaveText(['Question 0', 'Question 1']);
   await expect.poll(async () => (await historyCacheRows(page, 'pages'))[0]?.page.etag).toBe('"detail-1"');
   expect((await historyCacheRows(page))[0].page.etag).toBe('"minimal-1"');
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('button', { name: 'Minimal', exact: true }).click();
   await expect.poll(() => requests.at(-1)).toEqual(['minimal', null, '"minimal-1"']);
   await page.getByRole('button', { name: 'Detail', exact: true }).click();

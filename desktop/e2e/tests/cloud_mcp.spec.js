@@ -1,4 +1,5 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
+import { openDockTab } from './support/dock.js';
 import { CloudHarness, authOrigin, sessionA, sessionB } from './support/cloud_harness.js';
 
 function clientTools(app) {
@@ -58,8 +59,7 @@ test('Desktop Cloud Browse keeps native views with their conversation and hides 
   const native = [];
   app.device.onRpc(/^browser\./, request => { native.push(request); return {}; });
   await app.install(); await app.goto(); await app.open();
-  await page.getByRole('button', { name: 'Show panel', exact: true }).click();
-  await page.locator('.dock-launcher').getByRole('button', { name: /^Browse / }).click();
+  await openDockTab(page, 'Browse');
   const address = page.locator('.browser-address');
   await address.fill('https://example.test/manual'); await address.press('Enter');
   await expect.poll(() => native.find(r => r.method === 'browser.open')?.params.url).toBe('https://example.test/manual');
@@ -96,7 +96,7 @@ test('desktop sends wait for MCP ready and logout closes every connection', asyn
   await expect.poll(() => app.requests.filter(r => r.path.endsWith('/commands')).length).toBe(1);
   await app.open(sessionB);
   await connected(app, sessionB);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Account', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect.poll(() => app.mcpSockets.size).toBe(0);

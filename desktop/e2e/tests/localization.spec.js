@@ -15,8 +15,13 @@ test('Chinese covers feature pages, composer and dock after live switching', asy
   await page.locator('#task').fill('检查工作区');
   await expect(page.getByRole('button', { name: '发送', exact: true })).toBeVisible();
   await page.locator('#task').fill('');
-  await page.getByRole('button', { name: '显示面板', exact: true }).click();
-  await expect(page.getByRole('button', { name: /搜索 在工作区中搜索文本/ })).toBeVisible();
+  // The panel opens on the overview; its `+` menu lists the other tabs.
+  await expect(page.locator('.editor-tab.active')).toHaveText('概览');
+  await page.locator('#dock-new-tab').click();
+  const newTab = page.getByRole('menu', { name: '新建标签页', exact: true });
+  await expect(newTab.getByRole('menuitem', { name: '搜索', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(newTab).toBeHidden();
   await selectAccountMenuItem(page, '技能', '账户');
   await expect(page.getByRole('heading', { name: '技能', exact: true })).toBeVisible();
   const skills = page.getByRole('dialog', { name: '技能', exact: true });

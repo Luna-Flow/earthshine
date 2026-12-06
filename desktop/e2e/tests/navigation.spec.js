@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { selectAccountMenuItem } from './support/account_menu.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
@@ -20,7 +20,7 @@ test('management dialogs preserve the work surface, draft and browser entry', as
     ['Scheduled', 'Scheduled tasks'],
   ]) {
     if (entry === 'Settings') {
-      await page.getByRole('button', { name: entry, exact: true }).click();
+      await settingsButton(page).click();
     } else {
       await selectAccountMenuItem(page, entry);
     }
@@ -83,7 +83,7 @@ test('session deep links wait for catalogs, distinguish missing from failed load
   app.rpcDelays.delete('session.list');
   const invalid = '/device/%64evice-a/not-a-page';
   await page.goto(invalid); await expect(page.locator('.navigation-notice')).toBeVisible();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await expect(dialog(page)).toBeVisible(); await expect(page).toHaveURL(new RegExp(invalid + '$'));
   await page.keyboard.press('Escape'); await expect(page.locator('.navigation-notice')).toBeVisible();
 });
@@ -93,7 +93,7 @@ test('first send promotes an Earthshine draft in place without adding a history 
   await page.locator('#task').fill('Promote this draft'); await expect(page).toHaveURL(/\/chat\/draft\//);
   const draft = new URL(page.url()).pathname;
   const entries = await page.evaluate(() => history.length);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await expect(dialog(page)).toBeVisible();
   await page.keyboard.press('Escape'); await expect(dialog(page)).not.toBeVisible();
   await expect(page.locator('#task')).toHaveValue('Promote this draft');
@@ -116,7 +116,7 @@ test('sending a transferred draft behind Settings promotes its work URL', async 
   await page.getByRole('option', { name: 'Navigation Codex', exact: true }).click(); await expect(page).toHaveURL(/\/codex\/draft\//);
   const entries = await page.evaluate(() => history.length);
   await page.locator('#send').click();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click(); await expect(dialog(page)).toBeVisible();
+  await settingsButton(page).click(); await expect(dialog(page)).toBeVisible();
   finishStart(); await expect.poll(() => app.requests.some(r => r.method === 'codex.turn.start')).toBe(true);
   await expect(page).toHaveURL(new RegExp(path('codex/thread/codex-thread-e2e') + '$'));
   await expect(dialog(page)).toBeVisible();

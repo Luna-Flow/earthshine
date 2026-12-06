@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { hidePanel } from './support/dock.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 async function expectAlignedRows(page) {
@@ -18,6 +19,8 @@ test('context rows align and approval disclosure preserves draft focus and actio
   await app.install();
   await app.goto();
   await app.openSession();
+  // The composer is under test; at 560px the open panel would cover it.
+  await hidePanel(page);
   const composer = page.locator('#task');
   await composer.fill('Start a turn');
   await page.locator('#send').click();

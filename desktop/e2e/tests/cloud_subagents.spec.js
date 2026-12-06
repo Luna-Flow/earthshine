@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { CloudHarness, cloudOrigin, sessionA, sessionB } from './support/cloud_harness.js';
 
 const title = 'Subagent transcripts';
@@ -70,7 +70,7 @@ test('retry a saved child transcript from an archived Cloud parent', async ({ pa
     return route.fulfill({ json: history(child, 'Archived child') });
   });
   await cloud.goto();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Archive', exact: true }).click();
   await page.getByRole('tabpanel', { name: 'Archive' }).getByRole('button', { name: /^Cloud fixture B/ }).click();
   const chips = await expandReview(page);

@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { hidePanel } from './support/dock.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 test.use({ viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true });
@@ -66,6 +67,8 @@ test('Codex drafts use the same reconnecting notice and cannot send offline', as
   app.codexModels = [{ id: 'gpt-test', displayName: 'Codex offline', isDefault: true }];
   await app.install();
   await app.goto();
+  // On a phone the open panel covers the draft page.
+  await hidePanel(page);
   await page.getByRole('button', { name: 'Model', exact: true }).click();
   await page.getByRole('option', { name: 'Codex offline', exact: true }).click();
   await expect(page.locator('#task')).toHaveAttribute('placeholder', /Ask Codex/);

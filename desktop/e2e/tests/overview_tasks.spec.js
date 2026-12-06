@@ -45,10 +45,7 @@ test('the overview lists what the conversation runs in the background', async ({
   await app.install();
   await app.goto();
   await app.openSession();
-  // Nothing on screen reads the jobs yet.
-  expect(lists(app)).toBe(0);
-
-  await page.getByRole('button', { name: 'Show overview', exact: true }).click();
+  // The conversation opens on its overview.
   const panel = overview(page);
   const title = panel.getByRole('button', { name: 'Background tasks', exact: true });
   await expect(title).toBeVisible();
@@ -80,17 +77,16 @@ test('the overview lists what the conversation runs in the background', async ({
   await page.waitForTimeout(3500);
   expect(lists(app)).toBe(hidden);
 
-  // The card's button opens the Jobs panel, which lists every job, and hides
-  // it again like the titlebar's panel toggles.
+  // The card's button opens the Jobs panel, which lists every job, as a tab
+  // of the same panel beside the overview's.
   await page.getByRole('button', { name: 'Show overview', exact: true }).click();
   const open = panel.getByRole('button', { name: 'Open Jobs', exact: true });
   await expect(open).toHaveAttribute('aria-pressed', 'false');
   await open.click();
   await expect(page.locator('.jobs-panel')).toBeVisible();
   await expect(page.locator('.jobs-panel')).toContainText('just test');
-  const hide = panel.getByRole('button', { name: 'Hide Jobs', exact: true });
-  await expect(hide).toHaveAttribute('aria-pressed', 'true');
-  await hide.click();
+  await expect(panel).toBeHidden();
+  await page.locator('.editor-tab', { hasText: /^Overview$/ }).click();
   await expect(page.locator('.jobs-panel')).toBeHidden();
   await expect(open).toBeVisible();
 

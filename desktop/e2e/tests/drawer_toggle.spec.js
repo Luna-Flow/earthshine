@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { hidePanel } from './support/dock.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 test('panel toggle keeps its node, focus and position across drawer transitions', { tag: '@motion' }, async ({ page }) => {
@@ -6,6 +7,10 @@ test('panel toggle keeps its node, focus and position across drawer transitions'
   await app.install();
   await app.goto();
   await app.openSession();
+  // Start from a closed panel, which the conversation does not open with.
+  await hidePanel(page);
+  // Let its closing transition finish, as each step below does.
+  await page.waitForTimeout(500);
   const toggle = await page.getByRole('button', { name: 'Show panel', exact: true }).elementHandle();
   const initial = await toggle.boundingBox();
   for (const open of [true, false, true, false]) {

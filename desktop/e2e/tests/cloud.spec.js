@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { CloudHarness, authOrigin, sessionA } from './support/cloud_harness.js';
 
 test('browser creates Cloud on first send through the existing composer and unified account', async ({ page, context }) => {
@@ -69,7 +69,7 @@ test('browser account sign-out clears Cloud and never signs out the computer', a
   await cloud.install();
   await cloud.goto();
   await cloud.open();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Account', exact: true }).click();
   const section = page.getByRole('region', { name: 'Account', exact: true });
   await section.getByRole('button', { name: 'Sign out', exact: true }).click();

@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { hidePanel } from './support/dock.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 // The disclosure content is shared; cover both delivery modes and both widths in one session.
@@ -8,6 +9,8 @@ test('queue at 1440px and steer at 700px expand multiline follow-ups and survive
   await app.install();
   await app.goto();
   await app.openSession();
+  // The composer is under test; at 700px the open panel would cover it.
+  await hidePanel(page);
   const composer = page.locator('#task');
   await composer.fill('Start a turn');
   await page.locator('#send').click();
