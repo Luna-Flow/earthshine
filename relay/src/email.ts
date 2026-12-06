@@ -177,11 +177,8 @@ export async function sendCode(request: Request, env: Env): Promise<Response> {
     purpose === "signup" ? (existing ? "notice" : "code") : purpose === "bind" || existing ? "code" : null;
   if (send === null) return json({ ok: true });
   if (!(await allowDailySend(env))) return error(503, "daily_mail_limit");
-  const origin = new URL(request.url).origin;
   const message: MailMessage =
-    send === "notice"
-      ? alreadyRegisteredMail(email, origin)
-      : codeMail(email, purpose, await issueCode(env, email, purpose), origin);
+    send === "notice" ? alreadyRegisteredMail(email) : codeMail(email, purpose, await issueCode(env, email, purpose));
   try {
     await sender.send(message);
   } catch (e) {

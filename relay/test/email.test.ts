@@ -466,12 +466,13 @@ describe("an unconfigured relay", () => {
   });
 
   it("mails the code as text and as HTML", () => {
-    const message = codeMail("a@b.test", "signin", "042917", "https://earthshine.lunaflow.cn");
+    const message = codeMail("a@b.test", "signin", "042917");
     expect(message.text).toContain("    042917\n");
     expect(message.html).toContain(">042917</div>");
     expect(message.html).toContain("user-select:all");
     expect(message.html).toContain("to sign in to Earthshine");
-    expect(message.html).toContain('src="https://earthshine.lunaflow.cn/assets/icon-192.png"');
+    expect(message.html).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(message.html).not.toContain("<img");
     expect(message.html).not.toContain("<script");
   });
 });

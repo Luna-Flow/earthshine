@@ -61,18 +61,14 @@ const purposeLine: Record<CodePurpose, string> = {
   bind: "to link this address to your GitHub sign-in on Earthshine",
 };
 
-/**
- * The sign-in code, as text and as HTML. `origin` is the relay's own origin,
- * which serves the app icon the HTML shows.
- */
-export function codeMail(to: string, purpose: CodePurpose, code: string, origin: string): MailMessage {
+export function codeMail(to: string, purpose: CodePurpose, code: string): MailMessage {
   const intro = `Your code ${purposeLine[purpose]} is:`;
   const outro = "It expires in 10 minutes and works once. If you did not ask for it, ignore this message.";
   return {
     to,
     subject: `${code} is your Earthshine code`,
     text: `${intro}\n\n    ${code}\n\n${outro}\n`,
-    html: layout(origin, {
+    html: layout({
       preheader: `${code} is your Earthshine code`,
       heading: "Your code",
       body:
@@ -85,7 +81,7 @@ export function codeMail(to: string, purpose: CodePurpose, code: string, origin:
   };
 }
 
-export function alreadyRegisteredMail(to: string, origin: string): MailMessage {
+export function alreadyRegisteredMail(to: string): MailMessage {
   const lines = [
     "Someone asked to create an Earthshine account with this address, but it already has one.",
     'Sign in instead. If you forgot your password, choose "Forgot password?" on the sign-in page.',
@@ -95,7 +91,7 @@ export function alreadyRegisteredMail(to: string, origin: string): MailMessage {
     to,
     subject: "You already have an Earthshine account",
     text: `${lines[0]}\n\n${lines[1]}\n${lines[2]}\n`,
-    html: layout(origin, {
+    html: layout({
       preheader: "Sign in instead of creating a new account.",
       heading: "You already have an account",
       body: paragraph(lines[0]!) + paragraph(lines[1]!) + paragraph(lines[2]!, true),
@@ -106,7 +102,8 @@ export function alreadyRegisteredMail(to: string, origin: string): MailMessage {
 // The HTML mail wears the Desktop app's paper and ink
 // (desktop/styles/palette-*.css): a paper card on a slightly darker page,
 // serif headings over a sans body, and the one magenta accent on the only
-// thing the reader acts on, the code. Mail clients run no scripts and drop
+// thing the reader acts on, the code. The mark is inline SVG, so the mail
+// loads nothing. Mail clients run no scripts and drop
 // most CSS, so the layout is tables with inline styles in the light palette;
 // the <style> block switches to the night palette where a client reads it.
 
@@ -147,6 +144,7 @@ const DarkStyle =
   `.es-ink{color:${Dark.ink}!important}` +
   `.es-secondary{color:${Dark.secondary}!important}` +
   `.es-muted{color:${Dark.muted}!important}` +
+  `.es-mark-ring{stroke:#f4f1ec!important}` +
   `.es-code{background:${Dark.accentSoft}!important;border-color:${Dark.accentBorder}!important;color:${Dark.accent}!important}}`;
 
 function escapeHtml(text: string): string {
@@ -177,8 +175,17 @@ function codeBlock(code: string): string {
   );
 }
 
-function layout(origin: string, parts: { preheader: string; heading: string; body: string }): string {
-  const icon = `${origin}/assets/icon-192.png`;
+/**
+ * The app icon's mark without its tile (desktop/pwa/icon-full-bleed.svg,
+ * cropped to the ring): the ring in the tile's ink on paper, in the icon's
+ * own light colour at night, and the magenta moon in both.
+ */
+const Mark =
+  `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="189 189 646 646" role="img" aria-label="">` +
+  `<path class="es-mark-ring" d="M765.22 424.81 A267.82 267.82 0 1 1 599.19 258.78" fill="none" stroke="#121114" ` +
+  `stroke-width="110.28"/><circle cx="701.05" cy="322.95" r="70.89" fill="#e98ad6"/></svg>`;
+
+function layout(parts: { preheader: string; heading: string; body: string }): string {
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1">` +
@@ -191,14 +198,13 @@ function layout(origin: string, parts: { preheader: string; heading: string; bod
     `style="background:${Light.page}"><tr><td align="center" style="padding:40px 16px">` +
     `<table role="presentation" class="es-card" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
     `style="max-width:460px;background:${Light.card};border:1px solid ${Light.border};border-radius:17px">` +
-    // The app icon and the name, as the app's own title bar shows them.
-    `<tr><td class="es-rule" style="padding:20px 28px;border-bottom:1px solid ${Light.border}">` +
+    // The mark and the name, with no rule under them.
+    `<tr><td style="padding:28px 28px 0">` +
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
-    `<td style="padding-right:10px;vertical-align:middle">` +
-    `<img src="${escapeHtml(icon)}" width="28" height="28" alt="" style="display:block;border:0;border-radius:7px"></td>` +
-    `<td class="es-ink" style="vertical-align:middle;font-family:${Serif};font-size:19px;font-weight:600;` +
-    `letter-spacing:-.01em;color:${Light.ink}">Earthshine</td></tr></table></td></tr>` +
-    `<tr><td style="padding:28px 28px 12px">` +
+    `<td style="padding-right:12px;vertical-align:middle">${Mark}</td>` +
+    `<td class="es-ink" style="vertical-align:middle;font-family:${Serif};font-size:24px;font-weight:600;` +
+    `letter-spacing:-.015em;color:${Light.ink}">Earthshine</td></tr></table></td></tr>` +
+    `<tr><td style="padding:24px 28px 12px">` +
     `<h1 class="es-ink" style="margin:0 0 14px;font-family:${Serif};font-size:26px;font-weight:600;line-height:1.25;` +
     `letter-spacing:-.01em;color:${Light.ink}">${escapeHtml(parts.heading)}</h1>` +
     parts.body +
