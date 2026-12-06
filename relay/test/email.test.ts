@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { route } from "../src/index";
-import { codeMail, ResendSender } from "../src/mail";
+import { codeMail, expiryTime, ResendSender } from "../src/mail";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   bearer,
@@ -466,14 +466,25 @@ describe("an unconfigured relay", () => {
   });
 
   it("mails the code as text and as HTML", () => {
-    const message = codeMail("a@b.test", "signin", "042917");
-    expect(message.text).toContain("    042917\n");
+    const expiresAt = Date.UTC(2026, 11, 6, 8, 42);
+    const message = codeMail("a@b.test", "signin", "042917", { host: "earthshine.lunaflow.cn", expiresAt, timeZone: "Asia/Shanghai" });
+    expect(message.subject).toBe("042917 is your Earthshine code");
+    expect(message.text).toContain("Your code: 042917");
+    expect(message.text).toContain("Valid until 16:42");
     expect(message.html).toContain(">042917</div>");
     expect(message.html).toContain("user-select:all");
-    expect(message.html).toContain("to sign in to Earthshine");
+    expect(message.html).toContain("Sign in to Earthshine");
+    expect(message.html).toContain("on earthshine.lunaflow.cn.");
     expect(message.html).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
     expect(message.html).not.toContain("<img");
     expect(message.html).not.toContain("<script");
+  });
+
+  it("shows the expiry in the asker's zone, or in UTC", () => {
+    const at = Date.UTC(2026, 11, 6, 8, 42);
+    expect(expiryTime(at, "Asia/Shanghai")).toBe("16:42");
+    expect(expiryTime(at)).toBe("08:42 UTC");
+    expect(expiryTime(at, "Not/AZone")).toBe("08:42 UTC");
   });
 });
 

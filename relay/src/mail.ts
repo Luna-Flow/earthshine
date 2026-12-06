@@ -54,53 +54,77 @@ export function mailSender(env: Env): MailSender | null {
 
 export type CodePurpose = "signup" | "signin" | "reset" | "bind";
 
-const purposeLine: Record<CodePurpose, string> = {
-  signup: "to create your Earthshine account",
-  signin: "to sign in to Earthshine",
-  reset: "to reset your Earthshine password",
-  bind: "to link this address to your GitHub sign-in on Earthshine",
+/** What a code is for, as the mail's heading. */
+const purposeHeading: Record<CodePurpose, string> = {
+  signup: "Create your Earthshine account",
+  signin: "Sign in to Earthshine",
+  reset: "Reset your Earthshine password",
+  bind: "Link this address to Earthshine",
 };
 
-export function codeMail(to: string, purpose: CodePurpose, code: string): MailMessage {
-  const intro = `Your code ${purposeLine[purpose]} is:`;
-  const outro = "It expires in 10 minutes and works once. If you did not ask for it, ignore this message.";
+/** Where and when a code was asked for, as the mail shows it. */
+export interface CodeContext {
+  /** The relay's host, named in the footer so the reader can tell it from a lookalike. */
+  host: string;
+  /** When the code stops working (ms since the epoch). */
+  expiresAt: number;
+  /** The asker's IANA time zone, if known; the expiry is shown in it, else in UTC. */
+  timeZone?: string;
+}
+
+/** `16:42`, or `16:42 UTC` when the zone is unknown or invalid. */
+export function expiryTime(at: number, timeZone?: string): string {
+  const format = (zone: string) =>
+    new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone }).format(at);
+  if (timeZone) {
+    try {
+      return format(timeZone);
+    } catch {
+      // An unknown zone name: fall through to UTC.
+    }
+  }
+  return `${format("UTC")} UTC`;
+}
+
+export function codeMail(to: string, purpose: CodePurpose, code: string, context: CodeContext): MailMessage {
+  const heading = purposeHeading[purpose];
+  const validity = `Valid until ${expiryTime(context.expiresAt, context.timeZone)}, for one use.`;
+  const caution = "Earthshine never asks you for this code.";
+  const footer = `Someone entered this address on ${context.host}. If it wasn't you, ignore this message.`;
   return {
     to,
     subject: `${code} is your Earthshine code`,
-    text: `${intro}\n\n    ${code}\n\n${outro}\n`,
+    text: `${heading}\n\nYour code: ${code}\n\n${validity} ${caution}\n\n${footer}\n`,
     html: layout({
       preheader: `${code} is your Earthshine code`,
-      heading: "Your code",
-      body:
-        paragraph(`Use this code ${purposeLine[purpose]}.`) +
-        codeBlock(code) +
-        `<p class="es-muted" style="margin:0 0 22px;font-size:13px;line-height:1.5;color:${Light.muted};text-align:center">` +
-        "Tap the code to select it, then copy.</p>" +
-        paragraph(outro, true),
+      heading,
+      body: codeBlock(code) + paragraph(`${validity} ${caution}`),
+      footer,
     }),
   };
 }
 
-export function alreadyRegisteredMail(to: string): MailMessage {
+export function alreadyRegisteredMail(to: string, host: string): MailMessage {
   const lines = [
-    "Someone asked to create an Earthshine account with this address, but it already has one.",
+    "This address already has an Earthshine account.",
     'Sign in instead. If you forgot your password, choose "Forgot password?" on the sign-in page.',
-    "If this was not you, ignore this message.",
   ];
+  const footer = `Someone tried to create an account with this address on ${host}. If it wasn't you, ignore this message.`;
   return {
     to,
     subject: "You already have an Earthshine account",
-    text: `${lines[0]}\n\n${lines[1]}\n${lines[2]}\n`,
+    text: `${lines[0]}\n\n${lines[1]}\n\n${footer}\n`,
     html: layout({
       preheader: "Sign in instead of creating a new account.",
       heading: "You already have an account",
-      body: paragraph(lines[0]!) + paragraph(lines[1]!) + paragraph(lines[2]!, true),
+      body: paragraph(lines[0]!) + paragraph(lines[1]!),
+      footer,
     }),
   };
 }
 
 // The HTML mail wears the Desktop app's paper and ink
-// (desktop/styles/palette-*.css): a paper card on a slightly darker page,
+// (desktop/styles/palette-*.css): ink straight on the paper, no card;
 // serif headings over a sans body, and the one magenta accent on the only
 // thing the reader acts on, the code. The mark is inline SVG, so the mail
 // loads nothing. Mail clients run no scripts and drop
@@ -108,8 +132,7 @@ export function alreadyRegisteredMail(to: string): MailMessage {
 // the <style> block switches to the night palette where a client reads it.
 
 const Light = {
-  page: "#f1eee8",
-  card: "#fbfaf7",
+  page: "#fbfaf7",
   ink: "#1d1b18",
   secondary: "#45413b",
   muted: "#6b665e",
@@ -121,7 +144,6 @@ const Light = {
 
 const Dark = {
   page: "#151418",
-  card: "#1a191e",
   ink: "#ece9f0",
   secondary: "#b4afba",
   muted: "#9a95a1",
@@ -139,23 +161,20 @@ const DarkStyle =
   `:root{color-scheme:light dark;supported-color-schemes:light dark}` +
   `@media (prefers-color-scheme:dark){` +
   `.es-page{background:${Dark.page}!important}` +
-  `.es-card{background:${Dark.card}!important;border-color:${Dark.border}!important}` +
-  `.es-rule{border-color:${Dark.border}!important}` +
   `.es-ink{color:${Dark.ink}!important}` +
   `.es-secondary{color:${Dark.secondary}!important}` +
   `.es-muted{color:${Dark.muted}!important}` +
   `.es-mark-ring{stroke:#f4f1ec!important}` +
   `.es-mark-moon{fill:#e98ad6!important}` +
-  `.es-code{background:${Dark.accentSoft}!important;border-color:${Dark.accentBorder}!important;color:${Dark.accent}!important}}`;
+  `.es-code{background:${Dark.accentSoft}!important;color:${Dark.accent}!important}}`;
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-function paragraph(text: string, muted = false): string {
-  const [cls, color, size] = muted ? ["es-muted", Light.muted, 13] : ["es-secondary", Light.secondary, 15];
+function paragraph(text: string): string {
   return (
-    `<p class="${cls}" style="margin:0 0 16px;font-family:${Sans};font-size:${size}px;line-height:1.6;color:${color}">` +
+    `<p class="es-secondary" style="margin:0 0 14px;font-family:${Sans};font-size:15px;line-height:1.6;color:${Light.secondary}">` +
     `${escapeHtml(text)}</p>`
   );
 }
@@ -167,12 +186,10 @@ function paragraph(text: string, muted = false): string {
  */
 function codeBlock(code: string): string {
   return (
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 10px">` +
-    `<tr><td align="center">` +
-    `<div class="es-code" style="display:inline-block;padding:16px 26px 16px 34px;border:1px solid ${Light.accentBorder};` +
-    `border-radius:14px;background:${Light.accentSoft};color:${Light.accent};font-family:${Mono};font-size:34px;` +
-    `font-weight:600;letter-spacing:10px;line-height:1;-webkit-user-select:all;user-select:all;cursor:text">` +
-    `${escapeHtml(code)}</div></td></tr></table>`
+    `<div class="es-code" style="display:inline-block;margin:4px 0 18px;padding:18px 18px 18px 32px;border-radius:14px;` +
+    `background:${Light.accentSoft};color:${Light.accent};font-family:${Mono};font-size:40px;font-weight:600;` +
+    `letter-spacing:14px;line-height:1;-webkit-user-select:all;user-select:all;cursor:text">` +
+    `${escapeHtml(code)}</div>`
   );
 }
 
@@ -216,7 +233,7 @@ const Wordmark =
   `<path clip-path="url(#es-wm9)" d="M1256 0L1150 0A25 25 0 0 0 1125 25L1125 75A25 25 0 0 0 1150 100L1256 100 M1125 50L1256 50"/>` +
   `</g></svg>`;
 
-function layout(parts: { preheader: string; heading: string; body: string }): string {
+function layout(parts: { preheader: string; heading: string; body: string; footer: string }): string {
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1">` +
@@ -227,20 +244,18 @@ function layout(parts: { preheader: string; heading: string; body: string }): st
     `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(parts.preheader)}</div>` +
     `<table role="presentation" class="es-page" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
     `style="background:${Light.page}"><tr><td align="center" style="padding:40px 16px">` +
-    `<table role="presentation" class="es-card" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
-    `style="max-width:460px;background:${Light.card};border:1px solid ${Light.border};border-radius:17px">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:460px">` +
     // The mark and the name, with no rule under them.
     `<tr><td style="padding:28px 28px 0">` +
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
     `<td style="padding-right:14px;vertical-align:middle">${Mark}</td>` +
     `<td style="vertical-align:middle;line-height:0">${Wordmark}</td></tr></table></td></tr>` +
     `<tr><td style="padding:24px 28px 12px">` +
-    `<h1 class="es-ink" style="margin:0 0 14px;font-family:${Serif};font-size:26px;font-weight:600;line-height:1.25;` +
+    `<h1 class="es-ink" style="margin:0 0 16px;font-family:${Serif};font-size:22px;font-weight:600;line-height:1.3;` +
     `letter-spacing:-.01em;color:${Light.ink}">${escapeHtml(parts.heading)}</h1>` +
     parts.body +
-    `</td></tr></table>` +
-    `<p class="es-muted" style="margin:18px 0 0;font-family:${Sans};font-size:12px;line-height:1.5;color:${Light.muted}">` +
-    `Sent by Earthshine because this address was entered on its sign-in page.</p>` +
-    `</td></tr></table></body></html>`
+    `<p class="es-muted" style="margin:28px 0 0;font-family:${Sans};font-size:12px;line-height:1.5;color:${Light.muted}">` +
+    `${escapeHtml(parts.footer)}</p>` +
+    `</td></tr></table></td></tr></table></body></html>`
   );
 }
