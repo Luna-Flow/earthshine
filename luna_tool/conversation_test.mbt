@@ -238,3 +238,26 @@ async test "search_journal lists its matches a page at a time" {
   )
   assert_true(is_error)
 }
+
+///|
+async test "compact_window lists what was kept and marks new notes until the move" {
+  let fixture = Fixture::new()
+  defer @fs.remove(fixture.dir, recursive=true)
+  let luna = fixture.luna()
+  ignore(fixture.push(person("first")))
+  ignore(call(luna, "write_memory", { "text": "Kept before the compact." }))
+  ignore(fixture.push(person("second")))
+  ignore(fixture.push(person("third")))
+  assert_eq(luna.compact_window(1, 2), "- [r1] Kept before the compact.")
+  ignore(call(luna, "write_memory", { "text": "Kept in reply." }))
+  luna.window_moved()
+  ignore(call(luna, "write_memory", { "text": "Kept after the move." }))
+  // The reply records events 1..2; the later note does not.
+  assert_eq(
+    fixture.luna().memory
+    .kept_from({ from_seq: 1, to_seq: 2, })
+    .map(m => m.core),
+    ["Kept before the compact.", "Kept in reply."],
+  )
+  assert_eq(luna.compact_window(9, 9), "")
+}

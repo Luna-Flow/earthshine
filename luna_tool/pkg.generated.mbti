@@ -66,6 +66,7 @@ pub struct Luna {
 }
 pub async fn Luna::begin_scheduled_turn(Self, offer~ : Bool, open_tasks~ : Array[String]) -> ScheduledTurnStart
 pub async fn Luna::begin_turn(Self, model~ : String, endpoint~ : String, step_limit? : Int32, charter? : String) -> Array[String]
+pub fn Luna::compact_window(Self, Int32, Int32) -> String
 pub fn Luna::delivery(Self, @openseek_protocol.Content, sequence~ : Int32, interrupt~ : Bool) -> @agent_session.Delivery
 pub async fn Luna::end_scheduled_turn(Self, interrupted~ : Bool) -> Unit
 pub async fn Luna::load(String, session~ : () -> @agent_session.Session, clock~ : () -> Int64) -> Self
@@ -78,6 +79,7 @@ pub async fn Luna::sync_scheduled_turns(Self, Bool, limits? : @session.Scheduled
 pub fn Luna::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub async fn Luna::turn_ended(Self, error~ : Error?, scheduled? : Bool) -> @vocab.SuspendReason?
 pub fn Luna::view(Self) -> StatusView
+pub fn Luna::window_moved(Self) -> Unit
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum LunaEvent {
