@@ -1,9 +1,18 @@
-// Earthshine relay: accounts (GitHub OAuth), devices, the host tunnel and
+// Earthshine relay: accounts (e-mail and GitHub sign-in), devices, the host tunnel and
 // Web Push, on Workers + D1 + one Durable Object per device. Everything not
 // routed here is the browser frontend bundle, served from static assets.
 // Contract: docs/remote-protocol.md ("Authentication", "auth.*", "Relay tunnel").
 
-import { accountExchange, accountStart, browserLogin, browserSession, logout, me, oauthCallback } from "./auth";
+import {
+  accountExchange,
+  accountStart,
+  browserLogin,
+  browserSession,
+  githubStart,
+  logout,
+  me,
+  oauthCallback,
+} from "./auth";
 import {
   clientSocket,
   connectTicket,
@@ -13,9 +22,11 @@ import {
   listDevices,
   registerDevice,
 } from "./devices";
+import { bindGitHub, codeSignIn, passwordSignIn, resetPassword, sendCode, signUp } from "./email";
 import type { Env } from "./env";
 import { error, redirect } from "./http";
 import { deleteSubscription, pushKey, putSubscription, testPush } from "./push";
+import { signInPage, signInScript } from "./signin";
 
 export { DeviceHub } from "./hub";
 
@@ -30,6 +41,15 @@ const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/v2\/auth\/login$/, (r, e) => browserLogin(r, e)],
   ["GET", /^\/v2\/auth\/github$/, (r, e) => browserLogin(r, e)],
   ["GET", /^\/v2\/auth\/account\/start$/, (r, e) => accountStart(r, e)],
+  ["GET", /^\/v2\/auth\/signin$/, (r, e) => signInPage(r, e)],
+  ["GET", /^\/v2\/auth\/signin\.js$/, () => signInScript()],
+  ["GET", /^\/v2\/auth\/signin\/github$/, (r, e) => githubStart(r, e)],
+  ["POST", /^\/v2\/auth\/email\/code$/, (r, e) => sendCode(r, e)],
+  ["POST", /^\/v2\/auth\/email\/signup$/, (r, e) => signUp(r, e)],
+  ["POST", /^\/v2\/auth\/email\/password$/, (r, e) => passwordSignIn(r, e)],
+  ["POST", /^\/v2\/auth\/email\/signin$/, (r, e) => codeSignIn(r, e)],
+  ["POST", /^\/v2\/auth\/email\/reset$/, (r, e) => resetPassword(r, e)],
+  ["POST", /^\/v2\/auth\/github\/bind$/, (r, e) => bindGitHub(r, e)],
   ["POST", /^\/v2\/auth\/account\/exchange$/, (r, e) => accountExchange(r, e)],
   ["POST", /^\/v2\/auth\/session$/, (r, e) => browserSession(r, e)],
   ["GET", /^\/v2\/auth\/me$/, (r, e) => me(r, e)],

@@ -12,6 +12,14 @@ export interface Env {
   APP_RETURN_SCHEMES?: string;
   /** Optional comma-separated GitHub logins allowed to sign in; empty admits every GitHub account. */
   ALLOWED_GITHUB_LOGINS?: string;
+  /**
+   * Optional comma-separated e-mail addresses that may create an account (at
+   * sign-up, or when a GitHub sign-in binds a new address); empty admits every
+   * address.
+   */
+  ALLOWED_EMAILS?: string;
+  /** Sender of sign-in mail, e.g. `Earthshine <noreply@lunaflow.cn>`, on a domain verified at Resend. */
+  MAIL_FROM?: string;
   /** `sub` claim of VAPID tokens; defaults to PUBLIC_ORIGIN. */
   VAPID_SUBJECT?: string;
 
@@ -20,4 +28,8 @@ export interface Env {
   GITHUB_CLIENT_SECRET?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
+  /** Key of the stored password hashes: HMAC-SHA256(PASSWORD_PEPPER, client Argon2id hash). Never rotate it casually. */
+  PASSWORD_PEPPER?: string;
+  /** Resend API key for sign-in mail. */
+  RESEND_API_KEY?: string;
 }
