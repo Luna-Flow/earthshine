@@ -186,3 +186,22 @@ fn Luna::unlisted_muted(self : Luna) -> Array[(String, String)] {
   }
   muted
 }
+
+///|
+/// What the session has already kept from events `from` to `to`, before
+/// they leave its context: one line per note, oldest first, or an empty
+/// string when there is none. Until `window_moved`, every note the session writes records
+/// these events as its turns.
+pub fn Luna::compact_window(self : Luna, from : Int32, to : Int32) -> String {
+  let range : @regolith.SeqRange = { from_seq: from, to_seq: to, }
+  self.memory.set_compact_range(Some(range))
+  let kept = self.memory.kept_from(range)
+  kept.map(m => "- [\{m.id.value}] \{m.core}").join("\n")
+}
+
+///|
+/// The events of the last compact have left the context: notes written from
+/// now on record no turns.
+pub fn Luna::window_moved(self : Luna) -> Unit {
+  self.memory.set_compact_range(None)
+}

@@ -409,6 +409,16 @@ async fn run_serve(
       Some(tasks) => [..extra_tools, ..tasks.tools()]
       None => extra_tools
     }
+    // An Earthshine session's context is a window onto its journal (see
+    // "The context window" in docs/plans/earthshine-architecture.md): past
+    // half the model's context window, the oldest turns leave until it is
+    // under 30%, and what comes back of them comes back through memory.
+    let context_window = luna.map(luna => @agent.ContextWindow::{
+      high_percent: 50,
+      low_percent: 30,
+      compact: (from, to) => luna.compact_window(from, to),
+      moved: (_, _) => luna.window_moved(),
+    })
     // What this engine holds of its MCP servers goes out unasked: once now,
     // with the servers still connecting, and again on every `McpChanged`.
     // Only the loop reports, so nothing is sent once it has stopped and the
@@ -856,6 +866,7 @@ async fn run_serve(
           on_goal_met?,
           question_inputs?=mcp_service.map(service => service.begin_turn()),
           append_item=(_, item) => append_turn_item(item),
+          context_window?,
           max_steps?,
           thinking~,
           api_url?,
