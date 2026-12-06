@@ -128,6 +128,8 @@ fn complete_cloud_archive(model : Model, request : Int32) -> Model {
 
 ///|
 test "archiving the selected Cloud creates a new Cloud without retiring its archived history" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let pending = pending_cloud_archive(integrated_cloud_model())
   let save = pending.cloud.metadata_saves["cloud-a"]
   assert_eq(save.navigation, pending.chat_navigation_generation)
@@ -196,6 +198,8 @@ test "late background archives preserve navigation and archived Cloud has no sen
 
 ///|
 test "archiving the previous Cloud behind a new-chat page does not retry or retarget creation" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let (_, creating) = update(
     test_dispatch(),
     CloudAction(@cloud.Create),

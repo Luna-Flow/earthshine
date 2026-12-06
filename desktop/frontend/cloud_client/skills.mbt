@@ -12,6 +12,7 @@ async fn skills_request(
   token~ : String,
   body? : Json,
 ) -> Result[Json?, String] {
+  guard cloud_available() else { raise RequestError(ServiceNotConfigured) }
   let headers : Map[@http.CaseInsensitiveString, String] = {
     "Content-Type": "application/json",
     "Authorization": "Bearer \{token}",

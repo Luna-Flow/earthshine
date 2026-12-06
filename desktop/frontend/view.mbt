@@ -647,7 +647,8 @@ fn Model::sidebar_component_input(self : Model) -> @sidebar.Input {
     mode: self.sidebar_mode,
     has_host: self.has_host(),
     work_available: self.work_available(),
-    skills_available: self.has_host() || self.account is Some(_),
+    chat_available: self.chat_mode_available(),
+    skills_available: self.has_host() || self.cloud_skills_access() is Some(_),
     chat_sections: self.chat_sidebar_sections(),
     work_sections,
     update_label: self.self_update.sidebar_label(locale=self.locale),
@@ -893,7 +894,7 @@ fn settings_account_rows(
     )
   }
   rows.push(@ui.form_row(@settings.text(locale, Account), controls))
-  if account is Some(_) {
+  if @cloud_client.cloud_available() && account is Some(_) {
     let preferences = model.preferences
     let controls : Array[@html.Html] = []
     if preferences.value is Some(enabled) {
@@ -3162,6 +3163,9 @@ fn Model::chat_sidebar_sections(self : Model) -> Array[@section.Input] {
 
 ///|
 fn cloud_home_view(dispatch : @cmd.Emit[Msg], model : Model) -> @html.Html {
+  if !@cloud_client.cloud_available() && model.account is Some(_) {
+    return computers_home_view(model)
+  }
   let locale = model.locale
   let children : Array[@html.Html] = [
     @html.div(class="empty-badge", [@icons.icon(@icons.icon_logo)]),
@@ -3213,6 +3217,60 @@ fn cloud_home_view(dispatch : @cmd.Emit[Msg], model : Model) -> @html.Html {
     attrs=@html.Attrs::build().aria_busy(checking.to_string()),
     [@html.div(class="empty", children)],
   )
+}
+
+///|
+/// The signed-in browser's home while the relay provides no Cloud: the
+/// account's computers, each opening its own page.
+fn computers_home_view(model : Model) -> @html.Html {
+  let locale = model.locale
+  let children : Array[@html.Html] = [
+    @html.div(class="empty-badge", [@icons.icon(@icons.icon_logo)]),
+    @html.h2(class="empty-title", shell_text(locale, ChooseComputer)),
+  ]
+  let roster = model.console.roster
+  match model.console.roster_sync {
+    RosterFailed(message) =>
+      children.push(@html.p(class="empty-detail", message.text(locale)))
+    RosterLoading | RosterRefreshing if roster.is_empty() =>
+      children.push(
+        @html.p(class="empty-detail", shell_text(locale, LoadingDevice)),
+      )
+    _ if roster.is_empty() =>
+      children.push(
+        @html.p(class="empty-detail", shell_text(locale, NoDevices)),
+      )
+    _ =>
+      for device in roster {
+        let label = if device.online {
+          device.name
+        } else {
+          "\{device.name} · \{@settings.text(locale, DeviceOffline)}"
+        }
+        children.push(
+          @html.a(
+            class="button secondary",
+            href=@routes.device_entry_path(device.id),
+            escape=true,
+            label,
+          ),
+        )
+      }
+  }
+  if model.show_app_downloads() {
+    children.push(
+      @html.section(
+        class="cloud-home-downloads",
+        attrs=@html.Attrs::build().aria_label(
+          @sidebar_messages.text(locale, DownloadApps),
+        ),
+        model.downloads.list(locale),
+      ),
+    )
+  }
+  @html.section(class="cloud-home management-page", [
+    @html.div(class="empty", children),
+  ])
 }
 
 ///|

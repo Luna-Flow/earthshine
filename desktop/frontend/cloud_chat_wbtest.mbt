@@ -87,6 +87,8 @@ fn Model::with_cloud_baseline(self : Model, session : String) -> Model {
 
 ///|
 test "Cloud selection after Settings wins over the previous navigation destination" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let dispatch = test_dispatch()
   let model = integrated_cloud_model()
   let (_, settings) = update(dispatch, OpenSetup, model)
@@ -218,6 +220,8 @@ test "navigation cannot restore another account's Cloud conversation" {
 
 ///|
 test "another conversation prevents a pending Cloud creation from taking foreground later" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let dispatch = test_dispatch()
   let cloud = integrated_cloud_model()
   let (_, settings) = update(dispatch, OpenSetup, cloud)
@@ -245,6 +249,8 @@ test "another conversation prevents a pending Cloud creation from taking foregro
 
 ///|
 test "Cloud sidebar orders conversations by recency and offers creation" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let channel = @interop.ChannelId::Local
   let root = channel.test_resource("/app-data/workspaces")
   let managed = channel.test_resource("/app-data/workspaces/old-chat")
@@ -552,6 +558,8 @@ test "a roster focus change preserves remembered Cloud selection on other screen
 
 ///|
 test "notification navigation prevents a pending Cloud creation from stealing focus" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = {
     ..running_model(),
     cloud: integrated_cloud_model().cloud,
@@ -719,6 +727,8 @@ test "project New chat replaces Cloud selection before the host rotation arrives
 
 ///|
 test "late Cloud creation cannot replace a project New chat" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = integrated_cloud_model()
   let (_, creating) = update(test_dispatch(), CloudAction(@cloud.Create), model)
   let creating = submit_blank_cloud(creating)
@@ -747,6 +757,8 @@ test "late Cloud creation cannot replace a project New chat" {
 
 ///|
 test "the new-chat shortcut follows the visible conversation instead of the sidebar" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = integrated_cloud_model()
   let (_, cloud) = update(test_dispatch(), NewChatRequested, {
     ..model,
@@ -780,6 +792,8 @@ test "the new-chat shortcut follows the visible conversation instead of the side
 
 ///|
 test "managed local and Codex Chats start Cloud even when browsing Work" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let channel = @interop.ChannelId::Local
   let root = channel.test_resource("/app-data/workspaces")
   let managed = channel.test_resource("/app-data/workspaces/old-chat")

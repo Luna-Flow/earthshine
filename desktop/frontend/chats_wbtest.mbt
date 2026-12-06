@@ -122,6 +122,8 @@ test "managed Codex chats are excluded from Chat and Work lists" {
 
 ///|
 test "the sidebar mode follows the conversation on screen and keeps a manual pick" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let dispatch = test_dispatch()
   let channel = @interop.ChannelId::Local
   let root = channel.test_resource("/app-data/workspaces")

@@ -32,6 +32,7 @@ priv enum ShellMessage {
   CheckingSignIn
   TryAgain
   SignInLabel
+  ChooseComputer
   BrowserAccess
   CheckingDevice
   CannotLoadDevice
@@ -289,6 +290,11 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (SimplifiedChinese, SignInLabel) => "登录"
     (TraditionalChinese, SignInLabel) => "登入"
     (Japanese, SignInLabel) => "ログイン"
+    (English, ChooseComputer) => "Open one of your computers"
+    (Spanish, ChooseComputer) => "Abre uno de tus ordenadores"
+    (SimplifiedChinese, ChooseComputer) => "打开你的一台电脑"
+    (TraditionalChinese, ChooseComputer) => "開啟你的一台電腦"
+    (Japanese, ChooseComputer) => "コンピューターを開く"
     (English, BrowserAccess) =>
       "Access this Earthshine device from your browser."
     (Spanish, BrowserAccess) =>

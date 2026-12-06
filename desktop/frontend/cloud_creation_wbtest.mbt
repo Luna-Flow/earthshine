@@ -16,6 +16,8 @@ fn submit_blank_cloud(model : Model) -> Model {
 
 ///|
 test "new Cloud is an editable empty composer without a remote session" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let initial = integrated_cloud_model()
   let (_, settings) = update(test_dispatch(), OpenSetup, initial)
   let (_, blank) = update(test_dispatch(), CloudAction(@cloud.Create), settings)
@@ -49,6 +51,8 @@ test "new Cloud is an editable empty composer without a remote session" {
 
 ///|
 test "first Cloud submit creates once and sends its snapshot after creation" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let (_, blank) = update(
     test_dispatch(),
     CloudAction(@cloud.Create),
@@ -107,6 +111,8 @@ test "first Cloud submit creates once and sends its snapshot after creation" {
 
 ///|
 test "failed Cloud creation retains the composer owner and retries only on submit" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let (_, blank) = update(
     test_dispatch(),
     CloudAction(@cloud.Create),
@@ -172,6 +178,8 @@ test "signed-out Cloud New stays disabled and sign-in does not resume creation" 
 
 ///|
 test "Cloud blank selection survives a trip to Work and Settings" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let initial = integrated_cloud_model().with_active_project(
     Some(@interop.ChannelId::Local.test_project()),
   )
@@ -206,6 +214,8 @@ test "Cloud blank selection survives a trip to Work and Settings" {
 
 ///|
 test "Cloud creation behind Settings promotes its navigation without leaving Settings" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let (_, blank) = update(
     test_dispatch(),
     CloudAction(@cloud.Create),

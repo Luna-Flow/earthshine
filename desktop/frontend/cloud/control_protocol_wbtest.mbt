@@ -571,6 +571,8 @@ async fn check_control_state_requests() -> Unit {
 
 ///|
 async test "Cloud control HTTP and SSE preserve operation and ownership contracts" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   // All fetch substitutions stay sequential within one async test.
   check_native_command_requests()
   check_plain_command_refusals()

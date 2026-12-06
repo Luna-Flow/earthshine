@@ -32,7 +32,9 @@ fn State::list(
   token : String?,
   emit : @cmd.Emit[Msg],
 ) -> (State, @cmd.Cmd) {
-  guard token is Some(token) else { return (self, @cmd.none) }
+  guard @cloud_client.cloud_available() && token is Some(token) else {
+    return (self, @cmd.none)
+  }
   let request = self.sequence + 1
   (
     {

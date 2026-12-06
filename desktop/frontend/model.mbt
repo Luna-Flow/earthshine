@@ -3106,6 +3106,14 @@ fn Model::work_available(self : Model) -> Bool {
 }
 
 ///|
+/// Whether the sidebar offers the Chat list. Chats are Cloud conversations;
+/// without Cloud the list remains only as the sign-in list of a page with no
+/// Work to show.
+fn Model::chat_mode_available(self : Model) -> Bool {
+  @cloud_client.cloud_available() || !self.work_available()
+}
+
+///|
 /// Resolve the channel selected in `focused` to its connected device state.
 /// This is application navigation state, not DOM or window focus. `None`
 /// means the selected channel is not currently present in `devices`.
@@ -3191,8 +3199,10 @@ fn Model::bridge_state(self : Model) -> BridgeState {
 }
 
 ///|
-/// The signed-in account's Cloud access, as Cloud requests carry it.
+/// The signed-in account's Cloud access, as Cloud requests carry it. None
+/// while the relay provides no Cloud.
 fn Model::cloud_skills_access(self : Model) -> @cloud_client.Access? {
+  guard @cloud_client.cloud_available() else { return None }
   self.account.map(account => { token: account.token, epoch: self.cloud.epoch, })
 }
 

@@ -17,6 +17,8 @@ fn work_after_cloud() -> Model raise {
 
 ///|
 test "the mode switch moves the column between Cloud home and Work new chat" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let work = work_after_cloud()
   assert_true(work.sidebar_mode is WorkMode)
   assert_true(work.navigation.location is Some({ target: Session(_), .. }))
@@ -74,6 +76,8 @@ test "Work layout selection is a display preference, not navigation" {
 
 ///|
 test "the narrow drawer stays open across a mode switch" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let work = { ..work_after_cloud(), narrow: true, }.with_sidebar_open(true)
   let (_, chat) = update(test_dispatch(), SidebarModeSelected(ChatMode), work)
   assert_true(chat.cloud_selected())
@@ -104,6 +108,8 @@ test "a page without a host stays in Chat without navigating" {
 
 ///|
 test "signed-out Cloud home keeps Chat over the Codex thread it replaced" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let codex = @codex.State::from_thread_snapshot({
     "thread": {
       "id": "codex-thread-1",

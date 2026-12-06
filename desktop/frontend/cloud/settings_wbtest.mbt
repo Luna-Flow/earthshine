@@ -149,6 +149,8 @@ test "created sessions inherit both draft inference choices" {
 
 ///|
 test "uncertain option saves stay fenced until a fresh catalog succeeds" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   for
     (edit, failure) in [
       (SetModel(V4Pro), @cloud_client.Unreachable),

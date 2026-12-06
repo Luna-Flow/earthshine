@@ -27,6 +27,8 @@ test "Cloud delete captures its title and uses the shared confirmation" {
 
 ///|
 test "Cloud deletion falls back within Cloud regardless of the sidebar mode" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = {
     ..integrated_cloud_model(),
     is_desktop: false,
@@ -59,6 +61,8 @@ test "Cloud deletion falls back within Cloud regardless of the sidebar mode" {
 
 ///|
 test "Cloud deletion preserves another page and ignores another account's replies" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let pending = delete_cloud(integrated_cloud_model(), "cloud-a")
   let request = pending.cloud.deletions["cloud-a"]
   let (_, settings) = update(test_dispatch(), OpenSetup, pending)
@@ -98,6 +102,8 @@ test "a delete failure retains the selected Cloud conversation" {
 
 ///|
 test "Cloud deletion keeps a failed creation in Cloud and allows the normal new action" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let pending = delete_cloud(integrated_cloud_model(), "cloud-a")
   let request = pending.cloud.deletions["cloud-a"]
   let (_, removed) = update(
@@ -126,6 +132,8 @@ test "Cloud deletion keeps a failed creation in Cloud and allows the normal new 
 
 ///|
 test "deletion reuses an existing pending Cloud creation without losing its navigation" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = integrated_cloud_model()
   let (_, creating) = update(test_dispatch(), CloudAction(@cloud.Create), model)
   let creating = submit_blank_cloud(creating)

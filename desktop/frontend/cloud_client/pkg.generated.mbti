@@ -10,7 +10,11 @@ import {
 }
 
 // Values
+pub const SharingAvailable : Bool = false
+
 pub fn check_status(Int32) -> Unit raise RequestError
+
+pub fn cloud_available() -> Bool
 
 pub let cloud_origin : String
 
@@ -37,6 +41,8 @@ pub async fn read_file_index(String, String) -> Array[String]
 pub async fn read_moonide_source(String, String, String, allow_large? : Bool) -> @protocol.ReadFileReply
 
 pub async fn request(String, String, @http.RequestMethod, token? : String, body? : @json.Json) -> @json.Json
+
+pub fn set_cloud_available(Bool) -> Unit
 
 pub async fn skills_catalog(String) -> @protocol.SkillsCatalogReply
 

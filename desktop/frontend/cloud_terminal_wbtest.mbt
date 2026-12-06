@@ -1,5 +1,7 @@
 ///|
 test "a blank Cloud terminal cannot fall back to the selected local workspace" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let dispatch = test_dispatch()
   let (_, blank) = update(
     dispatch,

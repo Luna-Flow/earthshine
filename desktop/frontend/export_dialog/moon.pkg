@@ -1,6 +1,7 @@
 import {
   "moonbit-community/rui",
   "openseek_desktop/frontend/cloud",
+  "openseek_desktop/frontend/cloud_client",
   "moonbitlang/editor/base/browser" @base_browser,
   "moonbitlang/async/http",
   "moonbitlang/core/encoding/utf8",

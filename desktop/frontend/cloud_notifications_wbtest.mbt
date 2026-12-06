@@ -324,6 +324,8 @@ test "Cloud notification targets are isolated by account and retired conversatio
 
 ///|
 test "a Cloud draft does not read the remembered Local conversation" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let cloud = cloud_notification_model()
   let model = {
     ..running_model(),

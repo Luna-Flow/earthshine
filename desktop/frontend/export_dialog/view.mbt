@@ -31,15 +31,19 @@ pub fn Model::view(
           },
         )
       },
-      @rui.button(
-        disabled=busy || content.publication is Some(_),
-        on_click=emit(Share),
-        if content.operation is Sharing(_) {
-          ui(locale, SharingLabel)
-        } else {
-          ui(locale, ShareLabel)
-        },
-      ),
+      if @cloud_client.SharingAvailable {
+        @rui.button(
+          disabled=busy || content.publication is Some(_),
+          on_click=emit(Share),
+          if content.operation is Sharing(_) {
+            ui(locale, SharingLabel)
+          } else {
+            ui(locale, ShareLabel)
+          },
+        )
+      } else {
+        @html.nothing
+      },
     ])
     let status = match content.operation {
       Ready => @html.nothing
@@ -188,8 +192,10 @@ pub fn Model::view(
               locale,
               if file {
                 FileShareDescription
-              } else {
+              } else if @cloud_client.SharingAvailable {
                 ExportDescription
+              } else {
+                DownloadDescription
               },
             ),
           ),

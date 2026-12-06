@@ -73,7 +73,7 @@ fn settings_section_component(
         locale,
         state.map(model => model.select_menu),
         state.map(model => {
-          if model.has_host() {
+          if model.has_host() || !@cloud_client.cloud_available() {
             None
           } else {
             Some(model.cloud_followup_behavior)
@@ -219,7 +219,7 @@ fn settings_section_component(
         state.map(m => m.is_desktop),
         state.map(m => m.connectors),
         state.map(m => {
-          if m.account is Some(_) {
+          if @cloud_client.cloud_available() && m.account is Some(_) {
             Some(m.cloud.epoch)
           } else {
             None

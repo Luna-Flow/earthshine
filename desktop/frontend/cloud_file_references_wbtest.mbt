@@ -1,5 +1,7 @@
 ///|
 test "Cloud prepares file mentions in the same command before and after creation" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = integrated_cloud_model()
   let draft : @composer.Draft = {
     task: "",

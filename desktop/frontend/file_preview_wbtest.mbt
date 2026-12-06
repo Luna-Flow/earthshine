@@ -37,6 +37,8 @@ test "a late navigation event cannot resurrect a closed preview tab" {
 
 ///|
 test "Cloud HTML preview capability follows the signed-in file owner on both clients" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = integrated_cloud_model()
   for desktop in [true, false] {
     assert_true(file_ctx(model).can_preview_html(desktop~))

@@ -2438,7 +2438,8 @@ pub fn breadcrumb_view(
   // DOM node as a share button while a pointer action is in flight.
   path_row.push(
     @html.span(
-      if share is Some(command) &&
+      if @cloud_client.SharingAvailable &&
+        share is Some(command) &&
         ctx.active_file is Some(_) &&
         ctx.root() is Some(_) {
         let label = ui(locale, ShareFile)

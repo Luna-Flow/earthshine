@@ -23,6 +23,8 @@ test "account preferences require explicit boolean consent" {
 
 ///|
 test "preferences wait for confirmation, reject duplicates and retain saved values on failure" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let dispatch = test_dispatch()
   let (_, loading) = update(dispatch, OpenSetup, integrated_cloud_model())
   assert_true(loading.account_controls.preferences.pending)
@@ -159,6 +161,8 @@ test "browser logout retires preference callbacks before its HTTP request finish
 
 ///|
 test "an expired preference credential uses the existing account expiry flow" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let dispatch = test_dispatch()
   let (_, loading) = update(dispatch, OpenSetup, integrated_cloud_model())
   let (_, expired) = update(

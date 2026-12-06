@@ -113,6 +113,8 @@ test "import waits for the normal catalog without patching inventory and ignores
 
 ///|
 test "Cloud import belongs to the signed-in account's Chats section" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = integrated_cloud_model()
   let (_, opened) = update(test_dispatch(), OpenCloudImport, model)
   let (_, dialog) = model.session_import_dialog.open(
@@ -130,6 +132,8 @@ test "Cloud import belongs to the signed-in account's Chats section" {
 
 ///|
 test "a finished Cloud import refreshes the list and opens the new chat" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let emit = test_dispatch()
   let (_, opened) = update(emit, OpenCloudImport, integrated_cloud_model())
   let (_, typed) = update(

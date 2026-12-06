@@ -1,5 +1,7 @@
 ///|
 test "Cloud blank, expired and changed-account file contexts have no Host placement" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let model = integrated_cloud_model()
   let ctx = file_ctx(model)
   assert_true(ctx.owner is @interop.Cloud(..))

@@ -457,6 +457,14 @@ fn reconcile_sidebar_and_search(
       { ..model, sidebar_mode, sidebar_revealed: revealed, }
     _ => model
   }
+  // Without Cloud, a page with Work never stays on the hidden Chat list,
+  // whichever route (a stored pick, the /cloud page, devices arriving) put it
+  // there.
+  let model = if model.sidebar_mode is ChatMode && !model.chat_mode_available() {
+    { ..model, sidebar_mode: WorkMode, }
+  } else {
+    model
+  }
   let sidebar_mode_changed = model.sidebar_mode != previous.sidebar_mode
   let model = if sidebar_mode_changed {
     { ..model, session_search: @session_search.Model(), }

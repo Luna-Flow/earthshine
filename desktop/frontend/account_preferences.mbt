@@ -87,7 +87,9 @@ fn sync_account_preferences(
     model
   }
   let preferences = model.account_controls.preferences
-  guard model.management_dialog is Some(Settings(_)) &&
+  // Account preferences are a Cloud service.
+  guard @cloud_client.cloud_available() &&
+    model.management_dialog is Some(Settings(_)) &&
     !model.account_controls.connecting &&
     !model.console.busy &&
     !preferences.pending &&

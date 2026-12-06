@@ -2603,7 +2603,7 @@ fn update_msg(
           } else {
             @cmd.none
           },
-          if model.account is Some(_) {
+          if @cloud_client.cloud_available() && model.account is Some(_) {
             dispatch(CloudConnectors(model.cloud.epoch, Refresh))
           } else {
             @cmd.none
@@ -2726,6 +2726,9 @@ fn update_msg(
     SidebarModeSelected(sidebar_mode) => {
       guard model.work_available() else {
         return (@cmd.none, { ..model, sidebar_mode: ChatMode, })
+      }
+      guard sidebar_mode is WorkMode || model.chat_mode_available() else {
+        return (@cmd.none, model)
       }
       if model.mode_switch_moves_column(sidebar_mode) {
         let location : @routes.Location = match sidebar_mode {
@@ -3063,6 +3066,8 @@ fn update_msg(
             update(dispatch, NewChatIn(channel, Some(project)), model)
           None => update(dispatch, NewChat, model)
         }
+      } else if !@cloud_client.cloud_available() {
+        update(dispatch, NewChat, model)
       } else {
         update(dispatch, CloudAction(@cloud.Create), model)
       }

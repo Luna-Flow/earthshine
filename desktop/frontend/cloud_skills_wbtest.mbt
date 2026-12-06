@@ -33,6 +33,8 @@ fn hostless_test_model() -> Model {
 
 ///|
 test "the Skills page shows Cloud's library without a host and on request" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let account = cloud_skills_test_account("ts_A")
   let desktop = { ..test_model(), account: Some(account), }
   // A signed-in Desktop offers both libraries and starts on the device.
@@ -58,6 +60,8 @@ test "the Skills page shows Cloud's library without a host and on request" {
 
 ///|
 test "the selector selects the Cloud library and reads it" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let dispatch = test_dispatch()
   let model = {
     ..test_model(),
@@ -84,6 +88,8 @@ test "the selector selects the Cloud library and reads it" {
 
 ///|
 test "Cloud library reads apply only to the account that issued them" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let dispatch = test_dispatch()
   let model = {
     ..hostless_test_model(),

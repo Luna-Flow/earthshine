@@ -53,6 +53,8 @@ test "Cloud metadata codecs preserve false and reject malformed archive flags" {
 
 ///|
 test "metadata completion fences inventory reads issued before the PATCH completed" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let initial = deletion_state()
   let pending = metadata_update(
     initial,
@@ -162,6 +164,8 @@ test "metadata actions reject stale accounts, blank titles and pending deletions
 
 ///|
 test "archive and restore block sending until the owning PATCH completes" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   let initial = deletion_state()
   let owner = @interop.Cloud(account="fixture", session="a")
   let draft : @composer.Draft = {

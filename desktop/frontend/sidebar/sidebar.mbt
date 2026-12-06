@@ -65,6 +65,9 @@ pub(all) struct Input {
   // Whether the Work list has a device to show: the page's own, or any
   // device a browser page holds before it works on one.
   work_available : Bool
+  // Whether the Chat list is offered: while the relay provides Cloud, or as
+  // the sign-in list of a page that has no Work to show.
+  chat_available : Bool
   // A host's library or a signed-in Cloud account's.
   skills_available : Bool
   notices : Array[String]
@@ -508,12 +511,16 @@ pub fn component(
             .role("group")
             .aria_label(@messages.text(input.locale, ModeGroup)),
           [
-            actions.mode_option(
-              input,
-              ChatMode,
-              ModeChat,
-              @icons.icon_comment_discussion,
-            ),
+            if input.chat_available {
+              actions.mode_option(
+                input,
+                ChatMode,
+                ModeChat,
+                @icons.icon_comment_discussion,
+              )
+            } else {
+              @html.nothing
+            },
             if input.work_available {
               actions.mode_option(input, WorkMode, ModeWork, @icons.icon_code)
             } else {

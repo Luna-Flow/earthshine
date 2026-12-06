@@ -293,6 +293,8 @@ async fn check_attachment_requests() -> Unit {
 
 ///|
 async test "Cloud workspace HTTP preserves request, content, and failure contracts" {
+  @cloud_client.set_cloud_available(true)
+  defer @cloud_client.set_cloud_available(false)
   // The async test runner schedules tests concurrently. Keep these fetch
   // substitutions in one test so each request observes its own transport.
   check_directory_requests()

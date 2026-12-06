@@ -18,9 +18,11 @@ fn Model::session_import_target(
 }
 
 ///|
-/// The signed-in account whose Cloud chats this page shows.
+/// The signed-in account whose Cloud chats this page shows. None while the
+/// relay provides no Cloud, which keeps Cloud creation and import closed.
 fn Model::cloud_account(self : Model) -> String? {
-  guard self.account is Some(account) &&
+  guard @cloud_client.cloud_available() &&
+    self.account is Some(account) &&
     self.cloud.user_id == Some(account.user.user_id) else {
     return None
   }

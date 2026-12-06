@@ -27,6 +27,7 @@ pub async fn request(
   token? : String,
   body? : Json,
 ) -> Json {
+  guard cloud_available() else { raise RequestError(ServiceNotConfigured) }
   let headers : Map[@http.CaseInsensitiveString, String] = {
     "Content-Type": "application/json",
   }
