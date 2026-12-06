@@ -39,7 +39,7 @@
       "binding": "DB",
       "database_name": "earthshine-relay",
       // Replace with the id `wrangler d1 create earthshine-relay` prints.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "8320dd5b-6fe5-4e88-a021-d0e3257890a7",
       "migrations_dir": "migrations"
     }
   ],
