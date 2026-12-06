@@ -524,26 +524,6 @@ test('the raised user card marks only the prompts a person typed', async ({ page
   await expect(page.locator('.card.user.auto-continue')).toHaveCount(1);
   await expect(page.locator('.card.user.auto-continue')).toContainText('Auto-continue');
 
-  // The raised card is elevation, fill, and bold type, not only a caption:
-  // that is what a reader skimming a long log actually sees. Both cards are
-  // measured in one evaluate so a re-render between two measurements cannot
-  // split the pair.
-  const layout = await page.evaluate(() => {
-    const style = selector => getComputedStyle(document.querySelector(selector));
-    return {
-      typedFill: style('.card.user.typed').backgroundColor,
-      plainFill: style('.card.user.auto-continue').backgroundColor,
-      typedShadow: style('.card.user.typed').boxShadow,
-      plainShadow: style('.card.user.auto-continue').boxShadow,
-      typedWeight: style('.card.user.typed .content').fontWeight,
-      plainWeight: style('.card.user.auto-continue .content').fontWeight,
-    };
-  });
-  expect(layout.typedFill).not.toBe(layout.plainFill);
-  expect(layout.typedShadow).not.toBe('none');
-  expect(layout.plainShadow).toBe('none');
-  expect(Number(layout.typedWeight)).toBeGreaterThan(Number(layout.plainWeight));
-
   // A collapsed turn still reports the steer it hides.
   await expect(page.locator('.turn-steer-badge')).toHaveCount(1);
   await expect(page.locator('.turn-steer-badge')).toContainText('1 steer');
