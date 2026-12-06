@@ -9,7 +9,7 @@ import java.net.URI
  * and must match `@protocol.RelayOrigin` and the deployed Worker.
  */
 internal object ConsoleOrigin {
-    const val HOST = "earthshine-relay.luna-flow.workers.dev"
+    const val HOST = "earthshine.lunaflow.cn"
     const val ORIGIN = "https://$HOST"
     const val ASSET_PATH = "/console/android/"
     const val ENTRY_URL = "${ORIGIN}${ASSET_PATH}index.html"

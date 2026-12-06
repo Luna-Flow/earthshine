@@ -859,7 +859,7 @@ The status shape, also the params of every `auth.changed` notification:
 
 ```jsonc
 {
-  "server_url": "https://earthshine-relay.luna-flow.workers.dev",
+  "server_url": "https://earthshine.lunaflow.cn",
                                  // signed in: the token's issuer; signed out: the
                                  // Cloud relay origin — always present now that
                                  // the relay no longer depends on the chat provider

@@ -22,7 +22,7 @@ pub const MaxImageBytes : Int32 = 20971520
 
 pub const MinCustomModelContextWindow : Int32 = 1_024
 
-pub const RelayOrigin : String = "https://earthshine-relay.luna-flow.workers.dev"
+pub const RelayOrigin : String = "https://earthshine.lunaflow.cn"
 
 pub const SideChatTokenLength : Int32 = 8
 

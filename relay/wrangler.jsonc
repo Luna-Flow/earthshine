@@ -7,6 +7,16 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
+  // The single public origin: the browser console, account sign-in (GitHub's
+  // callback is https://earthshine.lunaflow.cn/v1/auth/callback), the device
+  // API, browser sockets and the host tunnel. `wrangler deploy` creates the
+  // DNS record and certificate; the lunaflow.cn zone must be on this
+  // Cloudflare account. The workers.dev address stays off so the relay has
+  // no second origin.
+  "routes": [{ "pattern": "earthshine.lunaflow.cn", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+
   // The browser frontend bundle (desktop/dist/browser), staged by
   // scripts/stage-frontend.sh. API and tunnel paths reach the Worker first;
   // every other path is a static file, and application routes such as
@@ -35,10 +45,10 @@
   ],
 
   "vars": {
-    // Must equal the origin the Worker is deployed at, and the origin
-    // compiled into the clients (desktop/protocol/relay_origin.mbt and the
-    // Android and iOS constants listed in README.md).
-    "PUBLIC_ORIGIN": "https://earthshine-relay.luna-flow.workers.dev",
+    // Must equal the custom domain above and the origin compiled into the
+    // clients (desktop/protocol/relay_origin.mbt and the Android and iOS
+    // constants listed in README.md).
+    "PUBLIC_ORIGIN": "https://earthshine.lunaflow.cn",
     // Android receives its sign-in code at <applicationId>://oauth/complete.
     "APP_RETURN_SCHEMES": "cn.lunaflow.earthshine,cn.lunaflow.earthshine.debug",
     // Empty admits every GitHub account; e.g. "alice,bob" admits only those.

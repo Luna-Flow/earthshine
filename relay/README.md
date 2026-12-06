@@ -14,13 +14,16 @@ tunnel") and `desktop/pwa/README.md` (the push payload).
 | Piece | What it holds |
 |---|---|
 | Worker (`src/index.ts`) | Routing, GitHub OAuth, sessions, devices, tickets, push subscriptions |
-| D1 database `DB` (`migrations/`) | `users`, `sessions` (`ts_`), `auth_codes` (`ac_`), `devices` (`odt_`), `connect_tickets` (`wst_`), `push_subscriptions` |
+| D1 database `DB` (`migrations/`) | `users`, `sessions` (`ts_`), `oauth_flows` (`os_`), `auth_codes` (`ac_`), `devices` (`odt_`), `connect_tickets` (`wst_`), `push_subscriptions` |
 | Durable Object `DeviceHub` (`src/hub.ts`) | One per device, SQLite-backed. Holds the host's control socket and splices each browser socket to the data socket the host dials back |
 | Static assets `ASSETS` (`public/`) | The browser frontend bundle, served at `/` |
 
-Credentials are stored only as SHA-256 hashes. OAuth state is sealed with
-`SESSION_SECRET` (HMAC) and bound to the starting browser with a short-lived
-cookie, so the relay keeps no row for a sign-in in progress.
+Credentials are stored only as SHA-256 hashes. A sign-in in progress is an
+`oauth_flows` row keyed by the hash of GitHub's `state` (an `os_` token),
+deleted by the first callback that presents it. The Desktop and mobile flow
+uses no cookie; the browser flow, which ends in a session cookie, is also
+bound to the browser that started it by a short-lived `__Host-es_oauth_…`
+cookie.
 
 Every socket uses the WebSocket Hibernation API: an idle device's hub is
 evicted from memory while its sockets stay open, and protocol pings are
@@ -64,108 +67,180 @@ and idle sockets cost nothing. WebSocket messages are limited to 32 MiB by the
 platform, below the 128 MiB request frames the desktop host accepts, so very
 large attachments over remote access fail at the relay.
 
-## What you do yourself
+## Deploying it yourself
 
-You need a Cloudflare account (the free plan is enough), Node.js 20 or later,
-and owner rights on the Luna-Flow GitHub organization.
+Everything runs at one address, `https://earthshine.lunaflow.cn`: the
+browser console at `/`, sign-in (including GitHub's callback), the device
+API, browser sockets and the Desktop host tunnel. That origin is compiled
+into the clients, so the relay must be deployed there.
 
-### 1. Choose the origin
+The steps below assume no prior Cloudflare or GitHub OAuth experience. Run
+the commands in a terminal; lines starting with `#` are comments.
 
-The default is `https://earthshine-relay.luna-flow.workers.dev`: the Worker
-name `earthshine-relay` on a `workers.dev` subdomain named `luna-flow`. Pick
-the subdomain in the Cloudflare dashboard (Workers & Pages, "Your subdomain").
-If you choose another subdomain or a custom domain, the origin changes, and
-then it must be changed in all of these, in the same commit:
+### 0. What you need
 
-- `relay/wrangler.jsonc`, `vars.PUBLIC_ORIGIN`;
-- `desktop/protocol/relay_origin.mbt`, `RelayOrigin` (Desktop, the desktop
-  frontend and the console proxy);
-- `android/app/src/main/java/cn/lunaflow/earthshine/ConsoleOrigin.kt`, `HOST`;
-- `ios/Earthshine/AccountFlow.swift`, `Console.origin`,
-  `ios/Earthshine/ConsoleNavigation.js` and `ios/package-browser.py`;
-- the GitHub OAuth App's callback URL (step 2).
+- The Cloudflare account that holds the `lunaflow.cn` zone (it shows as
+  "Active" under Websites in the dashboard). The free plan is enough.
+- Owner rights on the Luna-Flow GitHub organization.
+- Node.js 20 or later (`node --version`; install from <https://nodejs.org>
+  if missing). `npx`, used below, comes with it.
+- This repository checked out, and a terminal in its `relay/` directory:
 
-### 2. Register the GitHub OAuth App
+  ```sh
+  cd relay
+  npm ci        # installs wrangler (Cloudflare's CLI) and the test tools
+  ```
 
-In GitHub: Luna-Flow organization, Settings, Developer settings, OAuth Apps,
-New OAuth App.
+### 1. Create the GitHub OAuth App
 
-- Application name: Earthshine
-- Homepage URL: the origin, e.g. `https://earthshine-relay.luna-flow.workers.dev`
-- Authorization callback URL: `<origin>/v1/auth/callback`
-- Leave "Enable Device Flow" off.
+The relay signs people in with their GitHub account; GitHub needs to know the
+relay first.
 
-The relay asks only for the `read:user` scope (identity). Generate a client
-secret and keep it for step 4.
+1. Open <https://github.com/organizations/Luna-Flow/settings/applications>
+   (organization Settings, then Developer settings, then OAuth Apps).
+2. Click **New OAuth App** and fill in:
+   - Application name: `Earthshine`
+   - Homepage URL: `https://earthshine.lunaflow.cn`
+   - Authorization callback URL:
+     `https://earthshine.lunaflow.cn/v1/auth/callback` (exactly this)
+   - Leave **Enable Device Flow** unchecked.
+3. Click **Register application**. The page shows a **Client ID**; copy it
+   somewhere temporary.
+4. Click **Generate a new client secret** and copy the secret immediately:
+   GitHub shows it only once. If you lose it, generate another.
 
-### 3. Log in and create the database
+The relay asks GitHub only for the `read:user` scope: the account's id, login
+and avatar. It cannot see repositories or e-mail addresses.
+
+### 2. Log wrangler in to Cloudflare
 
 ```sh
-cd relay
-npm ci
 npx wrangler login
+```
+
+A browser window opens; sign in to Cloudflare and click **Allow**. Check the
+result with `npx wrangler whoami`, which prints the account name. If the
+login has more than one account, wrangler asks which one to use; pick the one
+that holds `lunaflow.cn`.
+
+### 3. Create the database
+
+```sh
 npx wrangler d1 create earthshine-relay
 ```
 
-Copy the printed `database_id` into `wrangler.jsonc`, then create the tables:
+The output contains a line like `"database_id": "1a2b3c4d-…"`. Open
+`wrangler.jsonc`, find `"database_id": "00000000-0000-0000-0000-000000000000"`
+and replace the zeros with that id. Commit the change; the id is not a secret.
+
+Then create the tables:
 
 ```sh
 npx wrangler d1 migrations apply earthshine-relay --remote
 ```
 
-### 4. Set the secrets
+Answer `y` when asked. Run this command again whenever a new file appears in
+`migrations/`; already applied migrations are skipped.
 
-Each command prompts for the value; nothing is written to a file.
+### 4. Store the secrets
+
+Secrets live only in Cloudflare, never in a file. Each command asks for the
+value; paste it and press Enter. Wrangler may offer to create the Worker
+first; answer `y`.
 
 ```sh
-npx wrangler secret put GITHUB_CLIENT_ID
-npx wrangler secret put GITHUB_CLIENT_SECRET
-openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET
-node scripts/vapid-keys.mjs        # prints a key pair
-npx wrangler secret put VAPID_PUBLIC_KEY
-npx wrangler secret put VAPID_PRIVATE_KEY
+npx wrangler secret put GITHUB_CLIENT_ID       # the Client ID from step 1
+npx wrangler secret put GITHUB_CLIENT_SECRET   # the client secret from step 1
+```
+
+For notifications in the browser console (Web Push), generate a key pair and
+store both halves:
+
+```sh
+node scripts/vapid-keys.mjs                    # prints VAPID_PUBLIC_KEY=… and VAPID_PRIVATE_KEY=…
+npx wrangler secret put VAPID_PUBLIC_KEY       # paste the value after VAPID_PUBLIC_KEY=
+npx wrangler secret put VAPID_PRIVATE_KEY      # paste the value after VAPID_PRIVATE_KEY=
 ```
 
 Without the VAPID keys the relay runs with push off: `/v2/push/key` answers
 404, the console hides its notification switch, and `notify` frames are
-dropped. Rotating `SESSION_SECRET` only invalidates sign-ins that are in
-progress. Rotating the VAPID keys invalidates every push subscription.
+dropped. Changing the VAPID keys later invalidates every push subscription;
+changing the GitHub secret invalidates nothing.
 
-Optional variables in `wrangler.jsonc`: `ALLOWED_GITHUB_LOGINS` (a
-comma-separated allowlist; empty admits every GitHub account) and
-`VAPID_SUBJECT` (defaults to the origin).
+`npx wrangler secret list` shows which secrets are set (not their values).
 
-### 5. Stage the frontend and deploy
+### 5. Build and stage the browser console
 
 The relay serves the browser console from `public/`, which is not committed.
-Build the bundle from the repository root (one heavy build; it compiles the
+From the repository root, build the bundle (one heavy build; it compiles the
 frontend to JavaScript):
 
 ```sh
 moon run ./desktop/package/browser -- --release
 ```
 
-then stage it and deploy:
+then stage it:
 
 ```sh
 cd relay
 ./scripts/stage-frontend.sh          # copies ../desktop/dist/browser
-npx wrangler deploy
-curl https://earthshine-relay.luna-flow.workers.dev/healthz
 ```
 
-`stage-frontend.sh <dir>` stages another bundle, for example one extracted
-from a Browser release archive. Without a bundle it stages a placeholder page:
-sign-in, remote access from Desktop and push still work, but browsers get no
-console. Redeploy after each frontend release; hosts and the browser bundle
-are versioned together (see `desktop/AGENTS.md`).
+`./scripts/stage-frontend.sh <dir>` stages another bundle, for example one
+extracted from a Browser release archive. Without a bundle it stages a
+placeholder page: sign-in, remote access from Desktop and push still work,
+but browsers get no console. Cloudflare limits each static file to 25 MiB.
 
-### 6. Optional: a custom domain
+### 6. Deploy
 
-Add the domain to Cloudflare, then in the Worker's settings add it under
-Domains & Routes (Custom Domain). Change the origin everywhere listed in
-step 1, including the OAuth App's callback URL, and rebuild the clients. The
-`workers.dev` route can then be turned off.
+```sh
+npx wrangler deploy
+```
+
+The first deploy also attaches the custom domain listed under `routes` in
+`wrangler.jsonc`: Cloudflare creates the DNS record for
+`earthshine.lunaflow.cn` and its certificate. This fails if the name already
+has a DNS record; delete that record in the dashboard (`lunaflow.cn`, DNS,
+Records) and deploy again. The certificate can take a few minutes. Then:
+
+```sh
+curl https://earthshine.lunaflow.cn/healthz       # prints: ok
+```
+
+Open `https://earthshine.lunaflow.cn` in a browser and sign in with GitHub to
+try it end to end. The Worker has no `workers.dev` address
+(`"workers_dev": false`), so this domain is its only origin. No second
+domain (such as `relay.lunaflow.cn`) is bound: static files are served before
+the Worker runs, so an alias would serve the whole console and its sign-in
+on a second origin.
+
+Redeploy (steps 5 and 6) after each frontend release; hosts and the browser
+bundle are versioned together (see `desktop/AGENTS.md`).
+
+### Optional settings
+
+In `wrangler.jsonc`, under `vars`:
+
+- `ALLOWED_GITHUB_LOGINS`: a comma-separated list of GitHub logins admitted
+  to sign in, e.g. `"alice,bob"`. Empty admits every GitHub account.
+- `VAPID_SUBJECT`: the contact claim in push requests, e.g.
+  `"mailto:ops@lunaflow.cn"`. Defaults to the origin.
+
+Logs: `npx wrangler tail` streams the Worker's requests and errors live;
+the dashboard (Workers & Pages, `earthshine-relay`, Logs) keeps them too.
+
+### Changing the origin
+
+The origin appears in all of these, which must change in the same commit:
+
+- `relay/wrangler.jsonc`: `routes` and `vars.PUBLIC_ORIGIN`;
+- `desktop/protocol/relay_origin.mbt`, `RelayOrigin` (Desktop, the desktop
+  frontend and the console proxy derive from it, including the host tunnel
+  `wss://<host>/v1/tunnel`);
+- `android/app/src/main/java/cn/lunaflow/earthshine/ConsoleOrigin.kt`, `HOST`;
+- `ios/Earthshine/AccountFlow.swift`, `Console.origin`,
+  `ios/Earthshine/ConsoleNavigation.js` and `ios/package-browser.py`;
+- the GitHub OAuth App's callback URL.
 
 ## Development
 

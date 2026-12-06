@@ -2,7 +2,7 @@
 // owns the catalog, device connections and routing; reuse its mounted controls.
 (() => {
     function isConsole() {
-        return location.origin === 'https://earthshine-relay.luna-flow.workers.dev' &&
+        return location.origin === 'https://earthshine.lunaflow.cn' &&
             /^\/(cloud(?:\/|$)|device\/)/.test(location.pathname);
     }
     if (!isConsole() || document.documentElement.hasAttribute('data-earthshine-account')) return;

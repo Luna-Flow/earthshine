@@ -4,4 +4,4 @@
 /// hosted browser console. Every Desktop, frontend and console-proxy use of
 /// the relay derives from this constant; it must equal the deployed Worker's
 /// origin and `PUBLIC_ORIGIN` in `relay/wrangler.jsonc`.
-pub const RelayOrigin : String = "https://earthshine-relay.luna-flow.workers.dev"
+pub const RelayOrigin : String = "https://earthshine.lunaflow.cn"

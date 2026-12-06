@@ -97,7 +97,7 @@ def resource(path, url):
 
 # An empty main-resource URL lets WKWebView use the requested /cloud or
 # /device/... route as the document URL, including on a cold launch.
-origin = "https://earthshine-relay.luna-flow.workers.dev/"  # Console.origin in Earthshine/AccountFlow.swift
+origin = "https://earthshine.lunaflow.cn/"  # Console.origin in Earthshine/AccountFlow.swift
 files = [
     path
     for path in [browser / "sw.js", *sorted((browser / "assets").rglob("*"))]

@@ -8,7 +8,7 @@ import {
 }
 
 // Values
-pub const AccountOrigin : String = "https://earthshine-relay.luna-flow.workers.dev"
+pub const AccountOrigin : String = "https://earthshine.lunaflow.cn"
 
 // Errors
 pub suberror AuthError {
