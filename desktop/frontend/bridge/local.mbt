@@ -161,7 +161,7 @@ fn LocalBridgeSub::wire(
     }
     scheduler.add((self.dispatch)(MenuCommand(command_id~)))
   })
-  // The payload is a local run ID or an account-scoped Cloud conversation key.
+  // The payload is a local run ID.
   self.subscribe(extension_events, "notification.click", event => {
     guard event_payload(event) is Some(payload) &&
       payload.get("payload") is Some(String(run_id)) &&

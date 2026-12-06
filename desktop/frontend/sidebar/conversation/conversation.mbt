@@ -3,8 +3,6 @@
 #derive(Debug, Eq, Hash)
 pub(all) enum ConversationSource {
   OpenSeekLive
-  CloudLive
-  CloudArchived
   OpenSeekArchived
   CodexLive
   CodexArchived
@@ -14,8 +12,6 @@ pub(all) enum ConversationSource {
 ///|
 fn ConversationSource::key(self : ConversationSource) -> String {
   match self {
-    CloudLive => "cloud.live"
-    CloudArchived => "cloud.archived"
     OpenSeekLive => "openseek.live"
     OpenSeekArchived => "openseek.archived"
     CodexLive => "codex.live"
@@ -318,8 +314,8 @@ fn Input::menu_kind(self : Input) -> MenuKind? {
     return None
   }
   match self.id.source() {
-    OpenSeekLive | CodexLive | CloudLive => Some(LiveMenu)
-    OpenSeekArchived | CloudArchived => Some(OpenSeekArchivedMenu)
+    OpenSeekLive | CodexLive => Some(LiveMenu)
+    OpenSeekArchived => Some(OpenSeekArchivedMenu)
     CodexArchived => Some(CodexArchivedMenu)
     CodexDraft => None
   }
@@ -350,9 +346,7 @@ fn Input::menu_entries_for_kind(
           label: ui(locale, ArchiveLabel),
           // The menu is the row's only Archive control, so it carries the
           // source's own hint about what archiving keeps.
-          title: if self.id.source() is CloudLive {
-            ui(locale, ArchiveConversation)
-          } else if self.trailing is [Archive(title~), ..] {
+          title: if self.trailing is [Archive(title~), ..] {
             title
           } else {
             ui(locale, ArchiveConversation)

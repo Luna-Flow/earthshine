@@ -41,11 +41,11 @@ priv struct TermHost {
   /// Root-owned terminal state projected into the imperative output path.
   /// The projection is refreshed only after terminal lifecycle transitions;
   /// raw output reads it without publishing a Rabbita message.
-  mut owners : Map[(Connection, String), String]
-  mut opening_channels : Array[Connection]
+  mut owners : Map[(@interop.ChannelId, String), String]
+  mut opening_channels : Array[@interop.ChannelId]
   /// Output that arrived before `terminal_open` identified its tab:
   /// `(sequence, base64_data)`.
-  pending : Map[(Connection, String), Array[(Int32, String)]]
+  pending : Map[(@interop.ChannelId, String), Array[(Int32, String)]]
   /// Command-tab reports issued but not yet delivered, by tab key: each is
   /// waiting for its emulator to finish rendering what the PTY sent. A tab
   /// disposed meanwhile keeps its emulator until the report has read it, so
@@ -407,8 +407,8 @@ pub fn apply_font_size(font_size : Double) -> @cmd.Cmd {
 /// `opening_channels` always describe the same accepted State without making
 /// raw output enter the root update loop.
 fn State::sync_host_routes(self : State) -> @cmd.Cmd {
-  let owners : Map[(Connection, String), String] = Map([])
-  let opening_channels : Array[Connection] = []
+  let owners : Map[(@interop.ChannelId, String), String] = Map([])
+  let opening_channels : Array[@interop.ChannelId] = []
   for tab in self.tabs {
     match tab.id {
       Some(id) => owners[(tab.workspace.channel(), id)] = tab.key
@@ -434,7 +434,7 @@ fn State::sync_host_routes(self : State) -> @cmd.Cmd {
 fn TermHost::write_now(
   self : TermHost,
   scheduler : &@cmd.Scheduler,
-  channel : Connection,
+  channel : @interop.ChannelId,
   key : String,
   id : String,
   sequence : Int32,
@@ -457,7 +457,7 @@ fn TermHost::write_now(
 ///|
 fn TermHost::write_to_tab(
   self : TermHost,
-  channel : Connection,
+  channel : @interop.ChannelId,
   key : String,
   id : String,
   sequence : Int32,
@@ -474,7 +474,7 @@ fn TermHost::write_to_tab(
 /// channel has an opening tab; an unrelated/stale session is acknowledged and
 /// dropped so it cannot consume the host's flow-control window.
 pub fn output(
-  channel : Connection,
+  channel : @interop.ChannelId,
   id : String,
   sequence : Int32,
   data : String,
@@ -501,7 +501,11 @@ pub fn output(
 /// acknowledged as it renders. The writes are queued in the emulator by the
 /// time this command returns, so a command tab's report issued right behind
 /// it reads a screen that includes them.
-fn flush_pending(channel : Connection, key : String, id : String) -> @cmd.Cmd {
+fn flush_pending(
+  channel : @interop.ChannelId,
+  key : String,
+  id : String,
+) -> @cmd.Cmd {
   @cmd.custom_cmd(scheduler => {
     guard term_host.pending.get((channel, id)) is Some(chunks) else { return }
     term_host.pending.remove((channel, id))
@@ -516,7 +520,7 @@ fn flush_pending(channel : Connection, key : String, id : String) -> @cmd.Cmd {
 ///|
 /// Drop any buffer for a session that ended unclaimed, acknowledging the
 /// bytes so the host's window is released before the session's teardown.
-fn drop_pending(channel : Connection, id : String) -> @cmd.Cmd {
+fn drop_pending(channel : @interop.ChannelId, id : String) -> @cmd.Cmd {
   @cmd.custom_cmd(scheduler => {
     guard term_host.pending.get((channel, id)) is Some(chunks) else { return }
     term_host.pending.remove((channel, id))
@@ -530,7 +534,10 @@ fn drop_pending(channel : Connection, id : String) -> @cmd.Cmd {
 /// Forget pre-open output owned by a dead WebSocket. Its host-side PTYs and
 /// flow-control window disappeared with that connection, so these chunks need
 /// neither rendering nor acknowledgement on the replacement connection.
-fn TermHost::clear_pending(self : TermHost, channel : Connection) -> @cmd.Cmd {
+fn TermHost::clear_pending(
+  self : TermHost,
+  channel : @interop.ChannelId,
+) -> @cmd.Cmd {
   @cmd.custom_cmd(_ => {
     term_host.owners.retain((owner, _) => owner.0 != channel)
     term_host.opening_channels = term_host.opening_channels.filter(existing => {

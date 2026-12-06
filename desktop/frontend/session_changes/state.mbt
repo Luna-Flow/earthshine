@@ -49,13 +49,10 @@ pub(all) enum Msg {
   /// Resolve pull request summaries in bulk (for sidebar badges) on `channel`.
   /// When `force` is false, pull requests already known to be `Merged` are
   /// skipped since merged pull requests do not change state.
-  BatchLookup(host~ : @github.GithubHost, urls~ : Array[String], force~ : Bool)
+  BatchLookup(host~ : @interop.ChannelId, urls~ : Array[String], force~ : Bool)
   /// GitHub answered a batch summary request. Failed lookups leave cached
   /// summaries standing.
-  BatchSummarized(
-    @interop.ConversationIdentity?,
-    Result[@protocol.GithubPullRequestSummariesReply, String],
-  )
+  BatchSummarized(Result[@protocol.GithubPullRequestSummariesReply, String])
   /// Seed the shared summary cache from another lookup (e.g. checkout PR probe).
   RecordSummary(PullRequest)
 }
@@ -119,20 +116,8 @@ pub struct Lookup {
 
 ///|
 /// What GitHub last said about the pull request at `url`.
-fn lookup_key(url : String, owner : @interop.ConversationIdentity?) -> String {
-  match owner {
-    Some(Cloud(..) as conversation) => conversation.key() + "\n" + url
-    _ => url
-  }
-}
-
-///|
-pub fn State::summary(
-  self : State,
-  url : String,
-  owner? : @interop.ConversationIdentity,
-) -> PullRequest? {
-  self.lookups.get(lookup_key(url, owner)).bind(lookup => lookup.summary)
+pub fn State::summary(self : State, url : String) -> PullRequest? {
+  self.lookups.get(url).bind(lookup => lookup.summary)
 }
 
 ///|
@@ -168,7 +153,6 @@ pub fn update(
   emit : @cmd.Emit[Msg],
   msg : Msg,
   state : State,
-  account? : @protocol.AccountSession,
 ) -> (@cmd.Cmd, State) {
   match msg {
     // One question at a time per conversation; another conversation's
@@ -183,16 +167,9 @@ pub fn update(
             conversation,
             state.next_generation(),
             waiting=Reloading(artifacts),
-            account?,
           )
         Unchecked | CheckFailed(_) =>
-          ask(
-            emit,
-            conversation,
-            state.next_generation(),
-            waiting=Checking,
-            account?,
-          )
+          ask(emit, conversation, state.next_generation(), waiting=Checking)
       }
     // A change to a list the overview is not showing changes nothing here:
     // that conversation is asked about when the overview shows it. For the
@@ -206,7 +183,7 @@ pub fn update(
         Loaded(artifacts) | Reloading(artifacts) => Reloading(artifacts)
         Unchecked | Checking | CheckFailed(_) => Checking
       }
-      ask(emit, conversation, state.next_generation(), waiting~, account?)
+      ask(emit, conversation, state.next_generation(), waiting~)
     }
     Listed(serial~, result) => {
       guard serial == state.serial &&
@@ -216,13 +193,10 @@ pub fn update(
       }
       match result {
         Ok(list) =>
-          look_up(
-            emit,
-            conversation,
-            list.artifacts,
-            { ..state, phase: Loaded(list.artifacts), },
-            account?,
-          )
+          look_up(emit, conversation, list.artifacts, {
+            ..state,
+            phase: Loaded(list.artifacts),
+          })
         Err(message) => (@cmd.none, { ..state, phase: CheckFailed(message), })
       }
     }
@@ -233,9 +207,9 @@ pub fn update(
       (@cmd.none, { ..state, merged_open: !state.merged_open, })
     }
     Remove(conversation, artifact) =>
-      remove(emit, conversation, [artifact], state, account?)
+      remove(emit, conversation, [artifact], state)
     RemoveAll(conversation, artifacts) =>
-      remove(emit, conversation, artifacts, state, account?)
+      remove(emit, conversation, artifacts, state)
     // The reply is the list as the removal left it, which another client may
     // already have changed again, and an answer still out may predate the
     // removal. Neither is the last word: the list is asked for again, showing
@@ -252,7 +226,6 @@ pub fn update(
             conversation,
             { ..state, removing, remove_error: None, },
             waiting=Reloading(list.artifacts),
-            account?,
           )
         Err(message) =>
           (@cmd.none, { ..state, removing, remove_error: Some(message), })
@@ -278,15 +251,10 @@ pub fn update(
       }
     }
     BatchLookup(host~, urls~, force~) => {
-      let owner = match host {
-        Desktop(_) => None
-        Cloud(account~, session~, ..) =>
-          Some(@interop.Cloud(account~, session~))
-      }
       let to_fetch : Array[String] = []
       for url in urls {
         guard !url.is_blank() && !to_fetch.contains(url) else { continue }
-        if !force && state.summary(url, owner?) is Some({ state: Merged, .. }) {
+        if !force && state.summary(url) is Some({ state: Merged, .. }) {
           continue
         }
         to_fetch.push(url)
@@ -294,25 +262,25 @@ pub fn update(
       guard !to_fetch.is_empty() else { return (@cmd.none, state) }
       let cmd = @cmd.attempt(
         result => {
-          emit(
-            BatchSummarized(owner, result.map_err(@interop.bridge_error_text)),
-          )
+          emit(BatchSummarized(result.map_err(@interop.bridge_error_text)))
         },
         () => {
-          host.request(@commands.github_pull_request_summaries, {
-            urls: to_fetch,
-          })
+          @interop.bridge_request(
+            host,
+            @commands.github_pull_request_summaries,
+            { urls: to_fetch, },
+          )
         },
       )
       (cmd, state)
     }
-    BatchSummarized(owner, result) =>
+    BatchSummarized(result) =>
       match result {
         Ok(reply) => {
           let lookups = state.lookups.copy()
           let mut changed = false
           for url, pr in reply.pull_requests {
-            let key = lookup_key(url, owner)
+            let key = url
             guard PullRequest::from_reply(pr) is Some(summary) else { continue }
             let generation = lookups
               .get(key)
@@ -357,7 +325,6 @@ fn remove(
   conversation : @interop.ConversationIdentity,
   artifacts : Array[@protocol.SessionArtifact],
   state : State,
-  account? : @protocol.AccountSession,
 ) -> (@cmd.Cmd, State) {
   guard state.conversation == Some(conversation) else {
     return (@cmd.none, state)
@@ -386,16 +353,6 @@ fn remove(
                 @commands.session_artifacts_remove,
                 { session: key.session, artifact, },
               )
-            Cloud(..) =>
-              @json.from_json(
-                cloud_request(
-                  conversation,
-                  account,
-                  "artifacts",
-                  Delete,
-                  body=artifact.to_json(),
-                ),
-              )
           }
         },
       ),
@@ -418,7 +375,6 @@ fn look_up(
   conversation : @interop.ConversationIdentity,
   artifacts : Array[@protocol.SessionArtifact],
   state : State,
-  account? : @protocol.AccountSession,
 ) -> (@cmd.Cmd, State) {
   let generation = state.generation
   let lookups = state.lookups.copy()
@@ -426,7 +382,7 @@ fn look_up(
   for artifact in artifacts {
     guard artifact.type_ is PullRequest else { continue }
     let url = artifact.url
-    let key = lookup_key(url, Some(conversation))
+    let key = url
     // A new lookup keeps what the last one found until it answers.
     let summary = match lookups.get(key) {
       Some(lookup) if lookup.generation == generation => continue
@@ -457,16 +413,6 @@ fn look_up(
                 @commands.github_pull_request_summary,
                 { url, },
               )
-            Cloud(..) =>
-              @json.from_json(
-                cloud_request(
-                  conversation,
-                  account,
-                  "github/github.pull_request_summary",
-                  Post,
-                  body={ "url": url },
-                ),
-              )
           }
         },
       ),
@@ -484,7 +430,6 @@ fn ask(
   conversation : @interop.ConversationIdentity,
   state : State,
   waiting~ : Phase,
-  account? : @protocol.AccountSession,
 ) -> (@cmd.Cmd, State) {
   let serial = state.serial + 1
   let cmd = @cmd.attempt(
@@ -496,10 +441,6 @@ fn ask(
             key.channel,
             @commands.session_artifacts_list,
             { session: key.session, },
-          )
-        Cloud(..) =>
-          @json.from_json(
-            cloud_request(conversation, account, "artifacts", Get),
           )
       }
     },
@@ -525,26 +466,4 @@ fn PullRequest::from_reply(reply : @protocol.GitPullRequest) -> PullRequest? {
     _ => return None
   }
   Some({ number: reply.number, title: reply.title, state, url: reply.url, })
-}
-
-///|
-async fn cloud_request(
-  owner : @interop.ConversationIdentity,
-  account : @protocol.AccountSession?,
-  path : String,
-  method_ : @http.RequestMethod,
-  body? : Json,
-) -> Json {
-  guard owner is Cloud(account=id, session~) &&
-    account is Some(auth) &&
-    auth.user.user_id == id else {
-    fail("Cloud account changed")
-  }
-  @cloud_client.request(
-    @cloud_client.cloud_origin,
-    "/v1/sessions/\{@uri.encode_component(session)}/" + path,
-    method_,
-    token=auth.token,
-    body?,
-  )
 }

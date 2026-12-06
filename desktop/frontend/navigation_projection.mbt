@@ -4,20 +4,7 @@ fn Model::navigation_location(self : Model) -> @routes.Location? {
   let target : @routes.Target = match self.screen {
     Codex => self.codex.navigation_target()
     Chat =>
-      if self.cloud_draft_identity()
-        is Some(@interop.Cloud(account~, session=id)) {
-        // The landing draft can be recreated after a reload at /cloud.
-        if self.navigation.location is Some({ target: Cloud, .. }) {
-          Cloud
-        } else {
-          CloudDraft(account=Some(account), id~)
-        }
-      } else if self.cloud_identity()
-        is Some(@interop.Cloud(account~, session~)) {
-        CloudSession(account=Some(account), session~)
-      } else if self.cloud_selected() {
-        Cloud
-      } else if self.host_selection() is Some(selection) &&
+      if self.selected_conversation is Some(selection) &&
         self.loading_conversation is Some(_) {
         Session(selection.session)
       } else if self.active_conversation() is Some(conv) {
@@ -38,22 +25,17 @@ fn Model::navigation_location(self : Model) -> @routes.Location? {
         ChatNew
       }
   }
-  match target {
-    Cloud | CloudSession(..) | CloudDraft(..) => Some({ device: None, target, })
-    _ => if device is Some(_) { Some({ device, target, }) } else { None }
+  if device is Some(_) {
+    Some({ device, target, })
+  } else {
+    None
   }
 }
 
 ///|
 fn navigation_screen(target : @routes.Target) -> Screen {
   match target {
-    Chat
-    | ChatNew
-    | Session(_)
-    | ChatDraft(_)
-    | Cloud
-    | CloudSession(..)
-    | CloudDraft(..) => Chat
+    Chat | ChatNew | Session(_) | ChatDraft(_) => Chat
     Codex | CodexNew | Thread(_) | CodexDraft(_) => Codex
   }
 }

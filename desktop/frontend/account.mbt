@@ -252,19 +252,11 @@ fn account_loaded(
   }
   let account = match result {
     Ok(account) => account
-    Err(failure) => {
-      let (command, export_dialog) = model.export_dialog.account_changed(
-        Err(failure),
-      )
-      let (file_command, file_share_dialog) = model.file_share_dialog.account_changed(
-        Err(failure),
-      )
+    Err(failure) =>
       return (
-        @cmd.batch([command, file_command]),
+        @cmd.none,
         {
           ..model,
-          export_dialog,
-          file_share_dialog,
           account_controls: {
             ..model.account_controls,
             connecting: false,
@@ -280,35 +272,12 @@ fn account_loaded(
           },
         },
       )
-    }
   }
   let changed = model.account.map(account => account.token) !=
     account.map(account => account.token)
-  let feedback_command = if changed ||
-    (model.account_controls.login is Some(Waiting) && account is Some(_)) {
-    dispatch(
-      ComposerCommandResult(
-        @composer.FeedbackAccountUpdated(signed_in=account is Some(_), changed~),
-      ),
-    )
-  } else {
-    @cmd.none
-  }
-  let (export_command, export_dialog) = if changed {
-    model.export_dialog.account_changed(Ok(()))
-  } else {
-    (@cmd.none, model.export_dialog)
-  }
-  let (file_command, file_share_dialog) = if changed {
-    model.file_share_dialog.account_changed(Ok(()))
-  } else {
-    (@cmd.none, model.file_share_dialog)
-  }
   let next = {
     ..model,
     account,
-    export_dialog,
-    file_share_dialog,
     account_controls: {
       ..model.account_controls,
       connecting: false,
@@ -320,15 +289,6 @@ fn account_loaded(
   }
   let (retire_command, next) = if changed && model.is_relay_console() {
     console_signed_out(dispatch, next)
-  } else {
-    (@cmd.none, next)
-  }
-  let (command, next) = if changed {
-    update_cloud(
-      dispatch,
-      @cloud.AccountChanged(account.map(account => account.user.user_id)),
-      next,
-    )
   } else {
     (@cmd.none, next)
   }
@@ -366,21 +326,6 @@ fn account_loaded(
   } else {
     @cmd.none
   }
-  // The Cloud skills mirror belongs to one account: drop the old one and read
-  // the new one, which the Cloud composer's `$` completion lists.
-  let (skills_command, next) = if changed {
-    let next = { ..next, cloud_skills: [], }
-    (
-      next
-      .cloud_skills_access()
-      .map_or(@cmd.none, access => {
-        fetch_cloud_skills(dispatch, access, next.locale)
-      }),
-      next,
-    )
-  } else {
-    (@cmd.none, next)
-  }
   // A browser's push state belongs to the account it registers with; a new
   // sign-in probes again, and the probe re-registers an existing
   // subscription for it.
@@ -402,8 +347,7 @@ fn account_loaded(
     next
   }
   let command = @cmd.batch([
-    feedback_command, export_command, file_command, retire_command, command, persistence,
-    console_command, remote_status, skills_command, push_command,
+    retire_command, persistence, console_command, remote_status, push_command,
   ])
   (command, next)
 }
@@ -419,13 +363,7 @@ fn sign_out_account(
       sign_out(dispatch, token?=model.account.map(account => account.token)),
       {
         ..model,
-        account_controls: {
-          ..model.account_controls,
-          error: None,
-          preferences: AccountPreferences::empty(
-            request=model.account_controls.preferences.request + 1,
-          ),
-        },
+        account_controls: { ..model.account_controls, error: None, },
         console: { ..model.console, busy: true, access_error: None, },
       },
     )

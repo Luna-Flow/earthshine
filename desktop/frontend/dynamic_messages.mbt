@@ -7,7 +7,6 @@ priv enum DynamicMessage {
   DSession(String)
   DConnecting(String)
   DDeleteConversation(String)
-  DDeleteCloudConversation(String)
   DDeleteWorktreeConversation(String, String)
   DDeleteDirtyWorktreeConversation(String, String, String)
 }
@@ -58,16 +57,6 @@ fn dynamic_text(locale : @i18n.Locale, message : DynamicMessage) -> String {
     (SimplifiedChinese, DConnecting(p0)) => "正在连接 \{p0}…"
     (TraditionalChinese, DConnecting(p0)) => "正在連線 \{p0}…"
     (Japanese, DConnecting(p0)) => "\{p0} に接続中…"
-    (English, DDeleteCloudConversation(p0)) =>
-      "“\{p0}” will be permanently deleted. This cannot be undone. Published shares will remain."
-    (Spanish, DDeleteCloudConversation(p0)) =>
-      "«\{p0}» se eliminará de forma permanente. Esta acción no se puede deshacer. Se conservarán los enlaces compartidos publicados."
-    (SimplifiedChinese, DDeleteCloudConversation(p0)) =>
-      "“\{p0}”将被永久删除，且无法撤销。已发布的分享将被保留。"
-    (TraditionalChinese, DDeleteCloudConversation(p0)) =>
-      "“\{p0}”將被永久刪除，且無法復原。已發布的分享將被保留。"
-    (Japanese, DDeleteCloudConversation(p0)) =>
-      "「\{p0}」は完全に削除され、元に戻せません。公開済みの共有は保持されます。"
     (English, DDeleteConversation(p0)) =>
       "Permanently delete “\{p0}” and its subagent history? Project files and Git branches remain."
     (Spanish, DDeleteConversation(p0)) =>

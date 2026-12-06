@@ -2,10 +2,7 @@
 fn preview_request_owner(
   request : @protocol.PreviewOpenRequest,
 ) -> @interop.ConversationIdentity {
-  match request {
-    Local(session~, ..) => @interop.Host({ channel: Local, session, })
-    Cloud(account~, session~, ..) => @interop.Cloud(account~, session~)
-  }
+  @interop.Host({ channel: Local, session: request.session, })
 }
 
 ///|
@@ -14,10 +11,6 @@ fn Model::queue_preview(
   request : @protocol.PreviewOpenRequest,
 ) -> Model {
   guard self.is_desktop else { return self }
-  if request is Cloud(account~, ..) &&
-    self.account.map(a => a.user.user_id) != Some(account) {
-    return self
-  }
   let owner = preview_request_owner(request)
   let pending_previews = self.pending_previews.copy()
   pending_previews[owner] = [
@@ -51,15 +44,12 @@ fn Model::open_pending_preview(
   }
   let model = { ..self, pending_previews, }
   let more = if rest.is_empty() { @cmd.none } else { dispatch(OpenNextPreview) }
-  let (path, current) = match request {
-    Local(workspace~, path~, ..) =>
-      (path, @resource.of_path(Local, workspace) == Some(root))
-    Cloud(account~, path~, ..) =>
-      (path, model.account.map(a => a.user.user_id) == Some(account))
-  }
+  let path = request.path
   // A retained request must not silently move into a replacement worktree.
   // TODO: surface a parked request whose original workspace is no longer available.
-  guard current else { return (more, model) }
+  guard @resource.of_path(Local, request.workspace) == Some(root) else {
+    return (more, model)
+  }
   let resource = @resource.join_relative(root, Relative(path))
   let (open, model) = if @fileeditor.is_html_file(path) {
     model.preview_file(dispatch, resource.to_string())

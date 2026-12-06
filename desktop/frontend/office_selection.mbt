@@ -3,10 +3,7 @@ fn owns_office_selection(
   model : Model,
   owner : @interop.ConversationIdentity,
 ) -> Bool {
-  if owner is @interop.Cloud(..) {
-    return model.screen is Chat && model.cloud_identity() == Some(owner)
-  }
-  guard owner is @interop.Host(owner) else { return false }
+  let @interop.Host(owner) = owner
   if model.screen is Codex {
     owner.channel == model.focused &&
     model.codex.active_id() == Some(owner.session)

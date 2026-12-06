@@ -29,16 +29,10 @@ fn request_git_history(
   snapshot : @protocol.GitHistorySnapshot?,
   skip : Int32,
   workspace~ : @common.Uri?,
-  cloud? : CloudFiles,
   locale~ : @i18n.Locale = English,
 ) -> @cmd.Cmd {
-  guard owner is @interop.Cloud(..) ||
-    (
-      workspace is Some(root) &&
-      owner
-      .host()
-      .map_or(false, host => @resource.belongs_to(root, host.channel))
-    ) else {
+  let Host(host) = owner
+  guard workspace is Some(root) && @resource.belongs_to(root, host.channel) else {
     // Settle the in-flight request even when its workspace is unavailable.
     return dispatch(
       GitHistoryFailed(
@@ -51,19 +45,13 @@ fn request_git_history(
   }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let reply = read_review_source(
-        owner,
-        cloud,
-        @commands.git_history,
-        {
-          session: owner.session(),
-          workspace: workspace.map_or("", value => value.path),
-          snapshot,
-          skip,
-          limit: GitHistoryPageSize,
-        },
-        endpoint="history",
-      ) catch {
+      let reply = read_review_source(owner, @commands.git_history, {
+        session: owner.session(),
+        workspace: workspace.map_or("", value => value.path),
+        snapshot,
+        skip,
+        limit: GitHistoryPageSize,
+      }) catch {
         error => {
           scheduler.add(
             dispatch(
@@ -93,7 +81,6 @@ fn request_git_commit_changes(
   generation : Int32,
   commit : String,
   workspace~ : @common.Uri?,
-  cloud? : CloudFiles,
   locale~ : @i18n.Locale = English,
 ) -> @cmd.Cmd {
   match workspace {
@@ -112,17 +99,11 @@ fn request_git_commit_changes(
   }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let reply = read_review_source(
-        owner,
-        cloud,
-        @commands.git_commit_changes,
-        {
-          session: owner.session(),
-          workspace: workspace.map(value => value.path),
-          commit,
-        },
-        endpoint="commit-changes",
-      ) catch {
+      let reply = read_review_source(owner, @commands.git_commit_changes, {
+        session: owner.session(),
+        workspace: workspace.map(value => value.path),
+        commit,
+      }) catch {
         error => {
           scheduler.add(
             dispatch(
@@ -155,7 +136,6 @@ fn request_history_blob(
   path : @pathx.Relative,
   revision : String,
   workspace~ : @common.Uri?,
-  cloud? : CloudFiles,
   locale~ : @i18n.Locale = English,
 ) -> @cmd.Cmd {
   match workspace {
@@ -175,18 +155,12 @@ fn request_history_blob(
   }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let blob = read_review_source(
-        owner,
-        cloud,
-        @commands.git_original_file,
-        {
-          session: owner.session(),
-          workspace: workspace.map(value => value.path),
-          path: path.0,
-          revision: Some(revision),
-        },
-        endpoint="original-file",
-      ) catch {
+      let blob = read_review_source(owner, @commands.git_original_file, {
+        session: owner.session(),
+        workspace: workspace.map(value => value.path),
+        path: path.0,
+        revision: Some(revision),
+      }) catch {
         error => {
           scheduler.add(
             dispatch(
@@ -215,7 +189,6 @@ fn refresh_git_graph(
   dispatch : @cmd.Emit[Msg],
   state : State,
   ctx : Ctx,
-  background~ : Bool = false,
 ) -> (@cmd.Cmd, State) {
   let owner = ctx.owner
 
@@ -235,19 +208,14 @@ fn refresh_git_graph(
       None,
       0,
       workspace=ctx.workspace(),
-      cloud?=ctx.cloud_files,
       locale=ctx.locale,
     ),
-    if background && state.git_graph is GitGraphReady(loading_more=false, ..) {
-      { ..state, git_graph_generation: generation, }
-    } else {
-      {
-        ..state,
-        git_graph: GitGraphLoading,
-        git_graph_generation: generation,
-        git_graph_selected: None,
-        git_commit_files: GitCommitFilesIdle,
-      }
+    {
+      ..state,
+      git_graph: GitGraphLoading,
+      git_graph_generation: generation,
+      git_graph_selected: None,
+      git_commit_files: GitCommitFilesIdle,
     },
   )
 }
@@ -284,7 +252,6 @@ fn load_more_git_history(
       Some(snapshot),
       commits.length(),
       workspace=ctx.workspace(),
-      cloud?=ctx.cloud_files,
       locale=ctx.locale,
     ),
     {
@@ -333,7 +300,6 @@ fn select_git_commit(
       generation,
       commit,
       workspace=ctx.workspace(),
-      cloud?=ctx.cloud_files,
       locale=ctx.locale,
     ),
     {
@@ -368,7 +334,6 @@ fn retry_git_commit_changes(
       generation,
       commit,
       workspace=ctx.workspace(),
-      cloud?=ctx.cloud_files,
       locale=ctx.locale,
     ),
     {
@@ -448,7 +413,6 @@ pub fn open_history_diff(
         diff.original_path.unwrap_or(diff.path),
         parent,
         workspace=ctx.workspace(),
-        cloud?=ctx.cloud_files,
         locale=ctx.locale,
       ),
     )
@@ -463,7 +427,6 @@ pub fn open_history_diff(
       diff.path,
       diff.commit,
       workspace=ctx.workspace(),
-      cloud?=ctx.cloud_files,
       locale=ctx.locale,
     ),
   )

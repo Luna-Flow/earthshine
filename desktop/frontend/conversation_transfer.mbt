@@ -3,7 +3,7 @@ fn Model::session_import_target(
   self : Model,
   channel : @interop.ChannelId,
   workspace : @common.Uri,
-) -> @session_import.HostTarget? {
+) -> @session_import.Target? {
   guard self.device_state(channel) is Some(dev) &&
     dev.projects.contains(workspace) &&
     !dev.is_chat_workspace(workspace) else {
@@ -15,18 +15,6 @@ fn Model::session_import_target(
     workspace: workspace.path,
     worktree_of: None,
   })
-}
-
-///|
-/// The signed-in account whose Cloud chats this page shows. None while the
-/// relay provides no Cloud, which keeps Cloud creation and import closed.
-fn Model::cloud_account(self : Model) -> String? {
-  guard @cloud_client.cloud_available() &&
-    self.account is Some(account) &&
-    self.cloud.user_id == Some(account.user.user_id) else {
-    return None
-  }
-  self.cloud.user_id
 }
 
 ///|

@@ -25,10 +25,6 @@ priv enum UiMessage {
   AttachHint
   AttachImages
   ReadingImages
-  SubmittingFeedback
-  FeedbackSubmittedLabel
-  FeedbackNeedsSignIn
-  FeedbackLoginLabel
   UploadAttachment
   UploadAttachmentQuestion
   CancelAttachment
@@ -128,11 +124,6 @@ priv enum UiMessage {
   ShellRunning
   ShellShowTerminal
   ShellShowTerminalHint
-  MoonBit365PrivacyNoticeText
-  SwitchProviderLabel
-  SwitchProviderHint
-  GotItLabel
-  DismissPrivacyNoticeHint
 }
 
 ///|
@@ -259,54 +250,30 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, AttachImages) => "添加附件"
     (TraditionalChinese, AttachImages) => "新增附件"
     (Japanese, AttachImages) => "ファイルを添付"
-    (English, FeedbackNeedsSignIn) => "Sign in to submit feedback."
-    (English, FeedbackLoginLabel) => "Sign in"
-    (English, SubmittingFeedback) => "Submitting feedback…"
-    (English, FeedbackSubmittedLabel) => "Feedback submitted"
     (English, ReadingImages) => "Reading attachments…"
     (English, PreparingAttachment) => "Preparing attachment…"
     (English, CancelAttachment) => "Cancel"
     (English, UploadAttachmentQuestion) =>
       "Upload this file to the current workspace? The original file will be kept."
     (English, UploadAttachment) => "Upload to workspace"
-    (Spanish, FeedbackNeedsSignIn) => "Inicia sesión para enviar comentarios."
-    (Spanish, FeedbackLoginLabel) => "Iniciar sesión"
-    (Spanish, SubmittingFeedback) => "Enviando comentarios…"
-    (Spanish, FeedbackSubmittedLabel) => "Comentarios enviados"
     (Spanish, ReadingImages) => "Leyendo archivos adjuntos…"
     (Spanish, PreparingAttachment) => "Preparando archivo adjunto…"
     (Spanish, CancelAttachment) => "Cancelar"
     (Spanish, UploadAttachmentQuestion) =>
       "¿Subir este archivo al espacio de trabajo actual? Se conservará el original."
     (Spanish, UploadAttachment) => "Subir al espacio de trabajo"
-    (SimplifiedChinese, FeedbackNeedsSignIn) =>
-      "请先登录，再提交反馈。"
-    (SimplifiedChinese, FeedbackLoginLabel) => "登录"
-    (SimplifiedChinese, SubmittingFeedback) => "正在提交反馈…"
-    (SimplifiedChinese, FeedbackSubmittedLabel) => "反馈已提交"
     (SimplifiedChinese, ReadingImages) => "正在读取附件…"
     (SimplifiedChinese, PreparingAttachment) => "正在准备附件…"
     (SimplifiedChinese, CancelAttachment) => "取消"
     (SimplifiedChinese, UploadAttachmentQuestion) =>
       "将此文件上传到当前工作区？原文件会保留。"
     (SimplifiedChinese, UploadAttachment) => "上传到工作区"
-    (TraditionalChinese, FeedbackNeedsSignIn) =>
-      "請先登入，再提交意見回饋。"
-    (TraditionalChinese, FeedbackLoginLabel) => "登入"
-    (TraditionalChinese, SubmittingFeedback) => "正在提交意見回饋…"
-    (TraditionalChinese, FeedbackSubmittedLabel) => "意見回饋已提交"
     (TraditionalChinese, ReadingImages) => "正在讀取附件…"
     (TraditionalChinese, PreparingAttachment) => "正在準備附件…"
     (TraditionalChinese, CancelAttachment) => "取消"
     (TraditionalChinese, UploadAttachmentQuestion) =>
       "將此文件上傳到目前工作區？原文件會保留。"
     (TraditionalChinese, UploadAttachment) => "上傳到工作區"
-    (Japanese, FeedbackNeedsSignIn) =>
-      "フィードバックを送信するにはログインしてください。"
-    (Japanese, FeedbackLoginLabel) => "ログイン"
-    (Japanese, SubmittingFeedback) => "フィードバックを送信中…"
-    (Japanese, FeedbackSubmittedLabel) =>
-      "フィードバックを送信しました"
     (Japanese, ReadingImages) => "添付ファイルを読み込み中…"
     (Japanese, PreparingAttachment) => "添付ファイルを準備中…"
     (Japanese, CancelAttachment) => "キャンセル"
@@ -886,39 +853,5 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
       "在終端機中顯示此命令（在終端機按 Ctrl+C 可停止）"
     (Japanese, ShellShowTerminalHint) =>
       "このコマンドをターミナルに表示（そこで Ctrl+C を押すと停止）"
-    (English, MoonBit365PrivacyNoticeText) =>
-      "Using the Cloud provider uploads request data to improve Cloud."
-    (Spanish, MoonBit365PrivacyNoticeText) =>
-      "Al usar el proveedor de Cloud, los datos de las solicitudes se suben para mejorar Cloud."
-    (SimplifiedChinese, MoonBit365PrivacyNoticeText) =>
-      "使用 Cloud 服务商时，请求数据会上传并用于改进 Cloud。"
-    (TraditionalChinese, MoonBit365PrivacyNoticeText) =>
-      "使用 Cloud 服務商時，請求資料會上傳並用於改進 Cloud。"
-    (Japanese, MoonBit365PrivacyNoticeText) =>
-      "Cloud プロバイダーを使用すると、リクエストデータがアップロードされ Cloud の改善に使用されます。"
-    (English, SwitchProviderLabel) => "Switch provider"
-    (Spanish, SwitchProviderLabel) => "Cambiar proveedor"
-    (SimplifiedChinese, SwitchProviderLabel) => "切换服务商"
-    (TraditionalChinese, SwitchProviderLabel) => "切換服務商"
-    (Japanese, SwitchProviderLabel) => "プロバイダーを変更"
-    (English, SwitchProviderHint) => "Switch to your own API key in settings"
-    (Spanish, SwitchProviderHint) =>
-      "Cambiar a tu propia clave de API en ajustes"
-    (SimplifiedChinese, SwitchProviderHint) =>
-      "前往 API 设置切换自有密钥"
-    (TraditionalChinese, SwitchProviderHint) =>
-      "前往 API 設定切換自有金鑰"
-    (Japanese, SwitchProviderHint) =>
-      "API 設定で独自の API キーに切り替え"
-    (English, GotItLabel) => "Got it"
-    (Spanish, GotItLabel) => "Entendido"
-    (SimplifiedChinese, GotItLabel) => "知道了"
-    (TraditionalChinese, GotItLabel) => "知道了"
-    (Japanese, GotItLabel) => "了解"
-    (English, DismissPrivacyNoticeHint) => "Dismiss this notice"
-    (Spanish, DismissPrivacyNoticeHint) => "Descartar este aviso"
-    (SimplifiedChinese, DismissPrivacyNoticeHint) => "关闭此提示"
-    (TraditionalChinese, DismissPrivacyNoticeHint) => "關閉此提示"
-    (Japanese, DismissPrivacyNoticeHint) => "この通知を閉じる"
   }
 }

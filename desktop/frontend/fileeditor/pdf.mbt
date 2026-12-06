@@ -72,7 +72,7 @@ fn State::accepts_pdf_runtime(
 ) -> Bool {
   self.owner == Some(owner) &&
   ctx.owner == owner &&
-  self.accepts_surface_epoch(ctx, owner, epoch) &&
+  self.request_epoch == epoch &&
   ctx.active_history_diff is None &&
   ctx.active_file == Some(path) &&
   (match self.docs.get(path) {
@@ -131,7 +131,7 @@ fn show_pdf_document(
       dispatch(
         PdfSelectionChanged(
           owner=ctx.owner,
-          epoch=state.surface_epoch(ctx.owner),
+          epoch=state.request_epoch,
           path~,
           sig~,
           generation=document.generation,
@@ -143,7 +143,7 @@ fn show_pdf_document(
       dispatch(
         PdfStateChanged(
           owner=ctx.owner,
-          epoch=state.surface_epoch(ctx.owner),
+          epoch=state.request_epoch,
           path~,
           sig~,
           generation=document.generation,
@@ -322,13 +322,12 @@ fn update_pdf(state : State, ctx : Ctx, msg : Msg) -> (@cmd.Cmd, State) {
   }
   match msg {
     PdfStateChanged(owner~, epoch~, path=event_path, sig~, generation~, event~) => {
-      // An unchanged Cloud document keeps its PDF runtime across read-epoch
-      // invalidation. Its version and render generation still fence events;
-      // interaction callbacks additionally wait for successful validation.
+      // The document version and render generation fence events; a stale
+      // document waits for its reload.
       guard state.accepts_pdf_runtime(
           ctx, owner, epoch, event_path, sig, generation,
         ) &&
-        (owner is @interop.Cloud(..) || !state.docs[path].stale) else {
+        !state.docs[path].stale else {
         return (@cmd.none, state)
       }
       apply_pdf_event(locale=ctx.locale, state, path, document, event)

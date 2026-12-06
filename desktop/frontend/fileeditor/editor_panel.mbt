@@ -134,7 +134,7 @@ priv struct ViewerHost {
   // review file still shows its HEAD baseline under an inert model URI, so
   // that preview takes no diagnostics and no working-side comments.
   mut live : Bool
-  // Workspace-relative feedback applies to both Host and Cloud files.
+  // Workspace-relative feedback applies to Host files.
   mut feedback_root : @common.Uri?
   // The active conversation/workspace route for Definition/References and
   // cross-file Peek previews. Cleared together with the document so a late
@@ -479,18 +479,14 @@ fn request_viewer_mount(dispatch : @cmd.Emit[Msg]) -> @cmd.Cmd {
         register_tokenizers()
         register_hover_provider()
         let services = DesktopViewerServices(
-          navigation_location_opener((owner, path, range, cloud_epoch) => {
+          navigation_location_opener((owner, path, range) => {
             scheduler.add(
-              dispatch(
-                OpenNavigationLocation(owner~, path~, range~, cloud_epoch~),
-              ),
+              dispatch(OpenNavigationLocation(owner~, path~, range~)),
             )
           }),
           navigation_text_model_resolver(),
-          (owner, message, cloud_epoch) => {
-            scheduler.add(
-              dispatch(LanguageRequestFailed(owner~, message~, cloud_epoch~)),
-            )
+          (owner, message) => {
+            scheduler.add(dispatch(LanguageRequestFailed(owner~, message~)))
           },
         )
         viewer_state.services = Some(services)
@@ -868,12 +864,10 @@ fn original_revision_model_uri(
   owner : @interop.ConversationIdentity,
   document : @common.Uri,
 ) -> @common.Uri? {
+  let Host(host) = owner
   let uri = @common.Uri::from(
     scheme=OriginalRevisionScheme,
-    authority=match owner {
-      Host(host) => host.channel.uri_authority()
-      Cloud(..) => document.authority
-    },
+    authority=host.channel.uri_authority(),
     path=document.path,
   ) catch {
     _ => return None
@@ -929,10 +923,7 @@ fn show_diff_comparison(
   }
   // The HEAD side takes comments only while the document has a workspace
   // name for their chips.
-  let commentable = match owner {
-    Host(_) => viewer_state.navigation is Some(_)
-    Cloud(..) => viewer_state.feedback_root is Some(_)
-  }
+  let commentable = viewer_state.navigation is Some(_)
   if diff_editor.get_model() is Some(current) &&
     current.original.uri.to_string() == original_uri.to_string() &&
     current.modified.uri.to_string() == modified_uri.to_string() &&
@@ -986,17 +977,11 @@ fn history_revision_model_uri(
   side : String,
   path : @pathx.Relative,
 ) -> @common.Uri? {
+  let Host(host) = owner
   let uri = @common.Uri::from(
     scheme=HistoryRevisionScheme,
-    authority=match owner {
-      Host(host) => host.channel.uri_authority()
-      Cloud(..) => "cloud"
-    },
-    path=match owner {
-      Host(_) => "/\{revision}/\{side}/\{path.0}"
-      Cloud(account~, session~) =>
-        "/\{account}/\{session}/\{revision}/\{side}/\{path.0}"
-    },
+    authority=host.channel.uri_authority(),
+    path="/\{revision}/\{side}/\{path.0}",
   ) catch {
     _ => return None
   }
@@ -1426,7 +1411,6 @@ fn after_render_effect(action : () -> Unit) -> @cmd.Cmd {
 fn show_file_in_viewer(
   owner : @interop.ConversationIdentity,
   root~ : @common.Uri?,
-  cloud? : CloudFiles,
   name : String,
   content : String,
   document~ : @common.Uri,
@@ -1593,12 +1577,7 @@ fn show_file_in_viewer(
     viewer_state.document = Some(document)
     viewer_state.feedback_root = root
     viewer_state.live = live
-    viewer_state.navigation = navigation_context_for_file(
-      owner,
-      root,
-      document,
-      cloud?,
-    )
+    viewer_state.navigation = navigation_context_for_file(owner, root, document)
     // Commenting (select → inline input → composer chip) is for real files;
     // a notice document has nothing behind it to comment on.
     if viewer_state.services is Some(services) {
@@ -1622,10 +1601,7 @@ fn show_file_in_viewer(
       )
       // Code, rendered Markdown, and modified diff panes share the live
       // resource's feedback permission.
-      services.feedback.set_feedback_enabled(
-        uri,
-        live && feedback_enabled && document.scheme != "openseek-cloud-stdlib",
-      )
+      services.feedback.set_feedback_enabled(uri, live && feedback_enabled)
       if live && !show_markdown {
         // A fresh document view starts with no bubbles (comments become
         // chips the moment they are filed, so anything lingering here is a
@@ -1758,20 +1734,14 @@ fn should_auto_fold_top_level(text_model : @model.TextModel) -> Bool {
 
 ///|
 /// Drop the viewer's current document so it falls back to the placeholder.
-/// Used when the active conversation changes. Cloud reading positions stay
-/// with their open documents; Host checkout positions keep their old lifecycle.
-/// and when the last tab closes: the viewer is imperative state outside the
+/// Used when the active conversation changes and when the last tab closes: the viewer is imperative state outside the
 /// model, so it would otherwise keep showing the previous document. A no-op
 /// until the viewer has been attached.
 fn clear_viewer() -> @cmd.Cmd {
   let clear = @cmd.custom_cmd(_scheduler => {
     detach_viewer_models()
-    viewer_state.view_states.retain((key, _) => {
-      key.has_prefix("openseek-cloud:")
-    })
-    viewer_state.markdown_view_states.retain((key, _) => {
-      key.has_prefix("openseek-cloud:")
-    })
+    viewer_state.view_states.clear()
+    viewer_state.markdown_view_states.clear()
     clear_diff_comparison()
     clear_semantic_review_editors()
   })
@@ -1791,10 +1761,8 @@ fn clear_document() -> @cmd.Cmd {
 
 ///|
 /// Detach and dispose the mounted source and markdown models, clearing their
-/// highlights and the generated diagram surfaces. Cloud reading positions are
-/// parked first so they survive the disposal.
+/// highlights and the generated diagram surfaces.
 fn detach_viewer_models() -> Unit {
-  park_cloud_view_state()
   // A document still waiting for the mount is older than this detach.
   viewer_state.pending_show.invalidate()
   if viewer_state.viewer is Some(viewer) {
@@ -1889,33 +1857,6 @@ fn language_id(name : String) -> String {
 }
 
 ///|
-/// Save value-only reading positions before the mounted model is disposed.
-fn park_cloud_view_state() -> Unit {
-  guard viewer_state.document is Some(path) && path.scheme == "openseek-cloud" else {
-    return
-  }
-  if viewer_state.viewer is Some(viewer) &&
-    viewer.get_model() is Some(_) &&
-    viewer.save_view_state() is Some(position) {
-    viewer_state.view_states[path.to_string()] = position
-  }
-  if viewer_state.markdown_viewer is Some(viewer) &&
-    viewer.get_model() is Some(_) &&
-    viewer.save_view_state() is Some(position) {
-    viewer_state.markdown_view_states[path.to_string()] = position
-  }
-}
-
-///|
-fn forget_cloud_view_states(root : @common.Uri) -> @cmd.Cmd {
-  @cmd.custom_cmd(_ => {
-    let prefix = root.to_string()
-    viewer_state.view_states.retain((key, _) => !key.has_prefix(prefix))
-    viewer_state.markdown_view_states.retain((key, _) => !key.has_prefix(prefix))
-  })
-}
-
-///|
 /// Refresh read-only permission without replacing the current text model.
 pub fn sync_feedback_permission(ctx : Ctx) -> @cmd.Cmd {
   after_render_effect(() => {
@@ -1932,17 +1873,7 @@ pub fn sync_feedback_permission(ctx : Ctx) -> @cmd.Cmd {
 }
 
 ///|
-/// Revision and semantic models keep their own feedback keys while routing
-/// Cloud comments through the owning workspace file and composer.
+/// Revision and semantic models keep their own feedback keys.
 fn feedback_model_uri(resource : @common.Uri) -> ModelUri {
-  let source = viewer_state.document.filter(document => {
-    document.scheme == "openseek-cloud" &&
-    (
-      semantic_feedback_model_projection(resource) is Some(_) ||
-      viewer_state.diff_editor
-      .bind(editor => editor.get_model())
-      .map_or(false, pair => pair.original.uri == resource)
-    )
-  })
-  ModelUri(resource.to_string(), feedback_source?=source)
+  ModelUri(resource.to_string())
 }

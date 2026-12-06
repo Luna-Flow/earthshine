@@ -25,7 +25,6 @@ priv struct DeleteConfirm {
 #derive(Eq)
 priv enum DeletePrompt {
   HostDelete(DeleteConfirm)
-  CloudDelete(account~ : String, session~ : String, title~ : String)
 }
 
 ///|
@@ -485,20 +484,14 @@ fn delete_modal(
   locale~ : @i18n.Locale = English,
   dispatch : @cmd.Emit[Msg],
   confirm : DeleteDialogState,
-  cloud : @cloud.State,
 ) -> @html.Html {
   let message = match confirm {
     Open(HostDelete(confirm)) | Closed(HostDelete(confirm)) =>
       confirm.message(locale~)
-    Open(CloudDelete(title~, ..)) | Closed(CloudDelete(title~, ..)) =>
-      dynamic_text(locale, DDeleteCloudConversation(title))
     Empty => ""
   }
   let enabled = match confirm {
     Open(HostDelete(_)) | Closed(HostDelete(_)) => true
-    Open(CloudDelete(account~, session~, ..))
-    | Closed(CloudDelete(account~, session~, ..)) =>
-      cloud.user_id == Some(account) && cloud.can_delete(session)
     Empty => false
   }
   @rui.dialog(

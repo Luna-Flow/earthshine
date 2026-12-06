@@ -66,11 +66,8 @@ pub fn Entry::conversations(self : Entry) -> Array[@conversation.Input] {
 pub(all) enum Intent {
   PickProject(@interop.ChannelId)
   NewWorkConversation
-  NewCloudConversation
-  ImportCloudConversation
-  CloudSignIn
-  CancelCloudSignIn
-  RefreshCloudConversations
+  SignIn
+  CancelSignIn
 }
 
 ///|
@@ -79,12 +76,6 @@ pub(all) struct Action {
   title : String
   disabled : Bool
   intent : Intent
-}
-
-///|
-#derive(Debug, Eq)
-pub(all) enum SecondaryAction {
-  ImportConversation(disabled~ : Bool)
 }
 
 ///|
@@ -110,36 +101,12 @@ fn Action::tool_button(
 }
 
 ///|
-fn SecondaryAction::button(
-  self : SecondaryAction,
-  key : String,
-  actions : Actions,
-  locale : @i18n.Locale,
-) -> @html.Html {
-  match self {
-    ImportConversation(disabled~) => {
-      let action : Action = {
-        title: @messages.text(locale, Import),
-        disabled,
-        intent: ImportCloudConversation,
-      }
-      action.tool_button(
-        key + ":import",
-        @icons.icon(@icons.icon_chat_import),
-        actions,
-      )
-    }
-  }
-}
-
-///|
 #derive(Debug, Eq)
 pub(all) struct Input {
   id : String
   // In project focus, the recent list owns the unscoped keyboard search IDs.
   project_row_scope : String?
   action : Action?
-  secondary_actions : Array[SecondaryAction]
   entries : Array[Entry]
 }
 
@@ -361,7 +328,7 @@ pub fn component(
         }
       },
     )
-  input.map3(entry_rows, locale, (input, entry_rows, locale) => {
+  input.map2(entry_rows, (input, entry_rows) => {
     // The shipped iPhone shell uses the legacy class and `section:<id>:` prefix.
     let key = "section:\{input.id}:group"
     let tools : Array[@html.Html] = []
@@ -373,9 +340,6 @@ pub fn component(
           actions,
         ),
       )
-    }
-    for action in input.secondary_actions {
-      tools.push(action.button(key, actions, locale))
     }
     {
       tools: @html.fragment(tools),

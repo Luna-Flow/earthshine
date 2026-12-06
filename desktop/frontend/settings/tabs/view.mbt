@@ -37,8 +37,7 @@ pub fn Section::available(
     General | Account | ArchivedChats => true
     Devices => !desktop && account
     Engine => host
-    Connectors => desktop || account
-    Connections | SystemSettings => desktop
+    Connectors | Connections | SystemSettings => desktop
   }
 }
 

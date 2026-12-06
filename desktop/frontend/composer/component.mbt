@@ -5,7 +5,7 @@
 ///|
 #derive(Eq)
 priv enum PendingSubmission {
-  PromptSubmission(sequence_before~ : Int32, Draft, attachments~ : Array[Int32])
+  PromptSubmission(sequence_before~ : Int32, Draft)
   GoalSubmission(sequence_before~ : Int32, String)
 }
 
@@ -83,8 +83,6 @@ priv struct Entry {
   symbol_cache : SymbolCache
   file_completion : FileCompletion
   root : @common.Uri?
-  cloud_access : @cloud_client.Access?
-  source_attachments : Array[@protocol.AttachmentSource]
   installed_skills : Array[@skills.InstalledItem]
   context_generation : Int32
   turn_id : String?
@@ -95,7 +93,6 @@ priv struct Entry {
   image_reads : Int32
   image_error : AttachmentFailure?
   image_warning_id : String?
-  feedback : FeedbackStatus?
   attachment_requests : Array[AttachmentRequest]
   attachment_sequence : Int32
   images_enabled : Bool
@@ -121,8 +118,6 @@ fn Entry::Entry(input : Input) -> Entry {
     symbol_cache: SymbolCache(),
     file_completion: Local(files~, loading~, epoch=input.file_index.epoch()),
     root: input.root,
-    cloud_access: input.cloud_access,
-    source_attachments: input.staged_attachments,
     installed_skills: input.installed_skills,
     context_generation: input.context_generation,
     turn_id: input.turn_id,
@@ -133,15 +128,8 @@ fn Entry::Entry(input : Input) -> Entry {
     image_reads: 0,
     image_error: None,
     image_warning_id: None,
-    feedback: None,
-    attachment_requests: input.staged_attachments.mapi((index, source) => {
-      id: index + 1,
-      source,
-      root: input.root,
-      cloud_access: input.cloud_access,
-      phase: AttachmentStaged(name=attachment_name(source)),
-    }),
-    attachment_sequence: input.staged_attachments.length(),
+    attachment_requests: [],
+    attachment_sequence: 0,
     images_enabled: input.presentation.images_enabled,
     pending_submission: None,
     results: [],
@@ -195,41 +183,6 @@ fn Entry::reconciled(self : Entry, input : Input) -> Entry {
   } else {
     self
   }
-  let self = if self.cloud_access != input.cloud_access {
-    let mut sequence = self.attachment_sequence
-    let requests = self.attachment_requests.map(request => {
-      sequence += 1
-      {
-        ..request,
-        id: sequence,
-        cloud_access: input.cloud_access,
-        phase: if request.phase is AttachmentStaged(_) {
-          request.phase
-        } else {
-          AttachmentConfirming(name=attachment_name(request.source))
-        },
-      }
-    })
-    {
-      ..self,
-      cloud_access: input.cloud_access,
-      symbol_cache: SymbolCache(),
-      attachment_sequence: sequence,
-      attachment_requests: requests,
-    }
-  } else {
-    self
-  }
-  let removed = self.source_attachments.filter(source => {
-    !input.staged_attachments.contains(source)
-  })
-  let self = {
-    ..self,
-    source_attachments: input.staged_attachments,
-    attachment_requests: self.attachment_requests.filter(request => {
-      !removed.contains(request.source)
-    }),
-  }
   let self = if self.turn_id == input.turn_id &&
     input.presentation.primary_action
     is Running(queue_available=true, submit=Steer | Queue, ..) {
@@ -249,7 +202,7 @@ fn Entry::reconciled(self : Entry, input : Input) -> Entry {
   let context_changed = self.context_generation != input.context_generation
   let skills_changed = self.installed_skills != input.installed_skills
   let acknowledged : Draft? = match self.pending_submission {
-    Some(PromptSubmission(sequence_before~, submitted, ..)) if input.submission_sequence >
+    Some(PromptSubmission(sequence_before~, submitted)) if input.submission_sequence >
       sequence_before =>
       Some(self.draft.reconciled(source=submitted, incoming~))
     Some(GoalSubmission(sequence_before~, _)) if input.submission_sequence >
@@ -258,10 +211,6 @@ fn Entry::reconciled(self : Entry, input : Input) -> Entry {
     _ => None
   }
   if acknowledged is Some(draft) {
-    let sent_attachments = match self.pending_submission {
-      Some(PromptSubmission(_, attachments~, ..)) => attachments
-      _ => []
-    }
     return {
       ..self,
       moved: false,
@@ -279,7 +228,6 @@ fn Entry::reconciled(self : Entry, input : Input) -> Entry {
       },
       file_completion: self.file_completion_for(input, draft.task, input.root),
       root: input.root,
-      cloud_access: input.cloud_access,
       image_reads: if discard_inputs {
         0
       } else {
@@ -288,9 +236,7 @@ fn Entry::reconciled(self : Entry, input : Input) -> Entry {
       attachment_requests: if discard_inputs {
         []
       } else {
-        self.attachment_requests.filter(request => {
-          !sent_attachments.contains(request.id)
-        })
+        self.attachment_requests
       },
       images_enabled: input.presentation.images_enabled,
       installed_skills: input.installed_skills,
@@ -352,7 +298,7 @@ fn Entry::reconciled(self : Entry, input : Input) -> Entry {
     self.completion
   }
   let pending_submission = match self.pending_submission {
-    Some(PromptSubmission(sequence_before=_, submitted, ..)) if incoming ==
+    Some(PromptSubmission(sequence_before=_, submitted)) if incoming ==
       submitted => None
     Some(GoalSubmission(sequence_before=_, submitted)) if incoming_goal ==
       Some(submitted) => None
@@ -373,7 +319,6 @@ fn Entry::reconciled(self : Entry, input : Input) -> Entry {
     symbol_cache,
     file_completion,
     root: input.root,
-    cloud_access: input.cloud_access,
     image_reads: if discard_inputs {
       0
     } else {
@@ -396,19 +341,11 @@ fn Entry::reconciled(self : Entry, input : Input) -> Entry {
 priv struct Model {
   entries : Array[Entry]
   applied_changes : Int32
-  review_context_snapshot : (
-    @interop.ConversationIdentity,
-    Array[@mention_context.ReviewChanges],
-  )?
 }
 
 ///|
 fn Model::Model(input : Input) -> Model {
-  {
-    entries: [Entry(input)],
-    applied_changes: input.entry_changes.length(),
-    review_context_snapshot: None,
-  }
+  { entries: [Entry(input)], applied_changes: input.entry_changes.length(), }
 }
 
 ///|
@@ -420,20 +357,14 @@ fn Model::with_entry_changes_applied(self : Model, input : Input) -> Model {
       Move(from~, to~) =>
         entries = entries.map(entry => {
           if entry.owner == from {
-            {
-              ..entry,
-              owner: to,
-              action_generation: index + 1,
-              moved: true,
-              feedback: None,
-            }
+            { ..entry, owner: to, action_generation: index + 1, moved: true, }
           } else {
             entry
           }
         })
     }
   }
-  { ..self, entries, applied_changes: input.entry_changes.length(), }
+  { entries, applied_changes: input.entry_changes.length(), }
 }
 
 ///|
@@ -526,7 +457,6 @@ priv enum Msg {
   MentionJumped(Int32)
   GoalCancelled
   SubmitRequested
-  RetryFeedback
   NoticeExpired(String)
   QuoteReplied(QuoteReply)
   CommandResultReceived(CommandResult)
@@ -568,12 +498,10 @@ priv enum Msg {
 fn Entry::can_send(self : Entry, input : Input) -> Bool {
   !input.presentation.disabled &&
   self.image_reads == 0 &&
-  self.attachment_requests.all(request => request.phase is AttachmentStaged(_)) &&
+  self.attachment_requests.is_empty() &&
   (match input.presentation.primary_action {
     Send(available~) | SaveQueuedInput(available~) => available
-    Running(steer_available~, ..) =>
-      steer_available &&
-      (self.owner is @interop.Cloud(..) || self.attachment_requests.is_empty())
+    Running(steer_available~, ..) => steer_available
   })
 }
 
@@ -654,7 +582,7 @@ fn Entry::accept_completion(
     return ({ ..self, completion: None, }, @cmd.none)
   }
   let mention : Mention? = match completion.kind {
-    SlashCommands if item.prompt is Some(_) || item.command == "feedback" =>
+    SlashCommands if item.prompt is Some(_) =>
       return (
         {
           ..self,
@@ -784,67 +712,6 @@ fn Model::commit_entry_change(
 }
 
 ///|
-priv enum FeedbackSubmission {
-  Disabled
-  Ready(String)
-}
-
-///|
-fn Entry::feedback_submission(
-  self : Entry,
-  input : Input,
-) -> FeedbackSubmission? {
-  guard input.feedback_message(self.draft) is Some(message) else { return None }
-  if input.presentation.disabled ||
-    message.is_blank() ||
-    self.feedback is Some(Sending(_, _)) {
-    Some(Disabled)
-  } else {
-    Some(Ready(message))
-  }
-}
-
-///|
-fn Model::send_feedback(
-  self : Model,
-  entry : Entry,
-  command : String,
-  message : String,
-  clear~ : Bool,
-  action_emit : @cmd.Emit[Action],
-) -> (Model, @cmd.Cmd) {
-  let request = (@uuid.mint() + @uuid.mint()).replace_all(old="-", new="")
-  self.commit_entry_change(
-    entry,
-    {
-      ..entry,
-      draft: if clear {
-        { ..entry.draft, task: "", }
-      } else {
-        entry.draft
-      },
-      completion: if clear {
-        None
-      } else {
-        entry.completion
-      },
-      feedback: Some(Sending(request, command)),
-    },
-    @cmd.batch([
-      if clear {
-        clear_submitted_feedback_draft(entry.identity(), command)
-      } else {
-        @cmd.none
-      },
-      action_emit(
-        FeedbackSubmitted(identity=entry.identity(), request~, message~),
-      ),
-    ]),
-    action_emit,
-  )
-}
-
-///|
 fn expire_notice(emit : @cmd.Emit[Msg], id : String) -> @cmd.Cmd {
   @cmd.delay(emit(NoticeExpired(id)), 3000)
 }
@@ -875,13 +742,10 @@ fn Model::update(
     )
   }
   match msg {
-    CommandResultReceived(result) =>
-      self.command_result(result, emit, action_emit)
+    CommandResultReceived(result) => self.command_result(result, action_emit)
     NoticeExpired(id) => {
       for target in self.entries {
-        let next = if target.feedback == Some(Submitted(id)) {
-          { ..target, feedback: None, }
-        } else if target.image_warning_id == Some(id) {
+        let next = if target.image_warning_id == Some(id) {
           let image_error = match target.image_error {
             Some(ImagesUnsupported) => None
             other => other
@@ -1022,17 +886,6 @@ fn Model::update(
         is Some(request) else {
         return (self, @cmd.none)
       }
-      if root is None && identity.owner is @interop.Cloud(..) {
-        return self.commit_entry_change(
-          target,
-          target.with_attachment_phase(
-            id,
-            AttachmentStaged(name=attachment_name(request.source)),
-          ),
-          @cmd.none,
-          action_emit,
-        )
-      }
       self.commit_entry_change(
         target,
         target.with_attachment_phase(id, AttachmentImporting),
@@ -1046,8 +899,7 @@ fn Model::update(
       }
       guard self.callback_entry(input, identity, root) is Some(target) &&
         target.attachment_requests.any(request => {
-          request.id == id &&
-          request.phase is (AttachmentConfirming(_) | AttachmentStaged(_))
+          request.id == id && request.phase is AttachmentConfirming(_)
         }) else {
         return (self, @cmd.none)
       }
@@ -1133,11 +985,6 @@ fn Model::update(
     }
     TextChanged(value) => {
       let (next, command) = entry.edited(input, value, action_emit)
-      let next = if entry.feedback is Some(Submitted(_) | Failed(_, held=None)) {
-        { ..next, feedback: None, }
-      } else {
-        next
-      }
       self.commit_entry_change(entry, next, command, action_emit)
     }
     HistoryMoved(delta) =>
@@ -1221,14 +1068,6 @@ fn Model::update(
       for selection in selections {
         remaining = remaining.with_review_changes(selection, adding=false)
       }
-      if entry.owner is @interop.Cloud(..) {
-        return self.commit_entry_change(
-          entry,
-          { ..entry, draft: remaining, changes_open: false, },
-          @cmd.none,
-          action_emit,
-        )
-      }
       (
         self.with_entry({
           ..entry,
@@ -1279,31 +1118,6 @@ fn Model::update(
         action_emit(GoalCancelled(identity=entry.identity())),
         action_emit,
       )
-    RetryFeedback => {
-      let command = match entry.feedback {
-        Some(Failed(Diagnostic(_), held=Some(command)) | RetryReady(command)) =>
-          command
-        _ => return (self, @cmd.none)
-      }
-      guard !input.presentation.disabled &&
-        input.feedback_message({ ..entry.draft, task: command, })
-        is Some(message) else {
-        return (self, @cmd.none)
-      }
-      self.send_feedback(entry, command, message, clear=false, action_emit)
-    }
-    SubmitRequested if entry.feedback_submission(input) is Some(submission) =>
-      match submission {
-        Disabled => (self, @cmd.none)
-        Ready(message) =>
-          self.send_feedback(
-            entry,
-            entry.draft.task,
-            message,
-            clear=true,
-            action_emit,
-          )
-      }
     // A shell command is acknowledged like a prompt: the root clears the
     // draft and advances the submission sequence once it accepts the command.
     SubmitRequested if input.shell_command(entry.draft) is Some(command) => {
@@ -1319,7 +1133,6 @@ fn Model::update(
             PromptSubmission(
               sequence_before=input.submission_sequence,
               entry.draft,
-              attachments=[],
             ),
           ),
         }),
@@ -1355,20 +1168,12 @@ fn Model::update(
           ),
         )
       } else {
-        guard entry.can_send(input) &&
-          (!entry.draft.is_blank() || !entry.attachment_requests.is_empty()) &&
-          entry.image_reads == 0 &&
-          entry.attachment_requests.all(request => {
-            request.phase is AttachmentStaged(_)
-          }) else {
+        guard entry.can_send(input) && !entry.draft.is_blank() else {
           return (self.with_entry(entry), @cmd.none)
         }
         // Expand the draft itself, not just the payload, so the pending
         // submission records the text that was sent, as the root holds it.
         let entry = { ..entry, draft: input.expanded(entry.draft), }
-        let attachments = entry.attachment_requests.map(request => {
-          request.source
-        })
         (
           self.with_entry({
             ..entry,
@@ -1377,7 +1182,6 @@ fn Model::update(
               PromptSubmission(
                 sequence_before=input.submission_sequence,
                 entry.draft,
-                attachments=entry.attachment_requests.map(request => request.id),
               ),
             ),
           }),
@@ -1388,18 +1192,9 @@ fn Model::update(
                   identity=entry.identity(),
                   draft=entry.draft,
                   choice~,
-                  attachments~,
                 )
               None =>
-                if attachments.is_empty() {
-                  DraftSubmitted(identity=entry.identity(), draft=entry.draft)
-                } else {
-                  DraftAttachmentsSubmitted(
-                    identity=entry.identity(),
-                    draft=entry.draft,
-                    attachments~,
-                  )
-                }
+                DraftSubmitted(identity=entry.identity(), draft=entry.draft)
             },
           ),
         )
@@ -1545,7 +1340,6 @@ fn Model::editing_subscriptions(
         subs.push(
           @symbols.searching(
             owner,
-            cloud?=input.cloud_access,
             query,
             root~,
             loaded=items => emit(SymbolsLoaded(owner~, root~, query~, items~)),
@@ -1590,25 +1384,7 @@ pub fn component(
     input~,
     init=(_, input) => (Model(input), @cmd.none),
     update=(state, input, msg, emit) => {
-      let (next, command) = state.update(input, msg, emit, action_emit)
-      let entry = next.active(input)
-      let snapshot = if entry.owner is @interop.Cloud(..) {
-        Some((entry.owner, entry.review_changes()))
-      } else {
-        None
-      }
-      let context = if next.review_context_snapshot != snapshot &&
-        snapshot is Some((_, selections)) {
-        action_emit(
-          ReviewContextChanged(identity=entry.identity(), selections~),
-        )
-      } else {
-        @cmd.none
-      }
-      (
-        { ..next, review_context_snapshot: snapshot, },
-        @cmd.batch([command, context]),
-      )
+      state.update(input, msg, emit, action_emit)
     },
     subscriptions=(state, input, emit) => state.subscriptions(input, emit),
   )

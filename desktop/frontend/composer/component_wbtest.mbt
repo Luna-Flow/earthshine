@@ -13,8 +13,6 @@ fn Input::fixture(task : String) -> Input {
     shell_available: false,
     history: [],
     root: Some(@common.Uri::file("/workspace")),
-    cloud_access: None,
-    staged_attachments: [],
     installed_skills: [],
     context_generation: 0,
     submission_sequence: 0,
@@ -510,7 +508,7 @@ test "a mention-only draft is a submit-ready prompt" {
   )
   assert_true(
     submitted.active(input).pending_submission
-    is Some(PromptSubmission(sequence_before=_, _, ..)),
+    is Some(PromptSubmission(sequence_before=_, _)),
   )
 }
 
@@ -770,86 +768,73 @@ test "image-only drafts submit and preserve pictures until acknowledged" {
 }
 
 ///|
-test "draft acknowledgement removes its snapshot once and retains later image reads for Local and Cloud" {
-  for cloud in [false, true] {
-    let base = Input::fixture("")
-    let input = if cloud {
-      {
-        ..base,
-        identity: {
-          owner: @interop.Cloud(account="account", session="session"),
-          archive_generation: 0,
-        },
-      }
-    } else {
-      base
-    }
-    let image : Image = { name: "same.png", url: "data:image/png;base64,YQ==", }
-    let submitted : Draft = {
-      task: "sent",
-      images: [image],
-      mentions: [{ ref_: File(path="sent.pdf"), range: None, }],
-    }
-    let model = Model(input).with_entry({ ..Entry(input), draft: submitted, })
-    let (sending, _) = model.update(
+test "draft acknowledgement removes its snapshot once and retains later image reads" {
+  let input = Input::fixture("")
+  let image : Image = { name: "same.png", url: "data:image/png;base64,YQ==", }
+  let submitted : Draft = {
+    task: "sent",
+    images: [image],
+    mentions: [{ ref_: File(path="sent.pdf"), range: None, }],
+  }
+  let model = Model(input).with_entry({ ..Entry(input), draft: submitted, })
+  let (sending, _) = model.update(
+    input,
+    SubmitRequested,
+    Msg::test_emit(),
+    Action::test_emit(),
+  )
+  let edited = sending.update(
       input,
-      SubmitRequested,
+      TextChanged("text-only next draft"),
+      Msg::test_emit(),
+      Action::test_emit(),
+    ).0
+  let text_only = edited.active({ ..input, submission_sequence: 1, }).draft
+  assert_eq(text_only.task, "text-only next draft")
+  assert_true(text_only.images.is_empty() && text_only.mentions.is_empty())
+  for
+    event in [
+      @image_input.Ready([("same.png", image.url)]),
+      @image_input.DocumentsReady(images=[("same.png", image.url)], documents=[]),
+    ] {
+    let (reading, _) = sending.update(
+      input,
+      ImageRead(input.identity, input.root, @image_input.Reading),
       Msg::test_emit(),
       Action::test_emit(),
     )
-    let edited = sending.update(
-        input,
-        TextChanged("text-only next draft"),
-        Msg::test_emit(),
-        Action::test_emit(),
-      ).0
-    let text_only = edited.active({ ..input, submission_sequence: 1, }).draft
-    assert_eq(text_only.task, "text-only next draft")
-    assert_true(text_only.images.is_empty() && text_only.mentions.is_empty())
-    for
-      event in [
-        @image_input.Ready([("same.png", image.url)]),
-        @image_input.DocumentsReady(images=[("same.png", image.url)], documents=[]),
-      ] {
-      let (reading, _) = sending.update(
-        input,
-        ImageRead(input.identity, input.root, @image_input.Reading),
-        Msg::test_emit(),
-        Action::test_emit(),
-      )
-      let (added, _) = reading.update(
-        input,
-        ImageRead(input.identity, input.root, event),
-        Msg::test_emit(),
-        Action::test_emit(),
-      )
-      assert_eq(added.active(input).draft.images.length(), 2)
-      let acknowledged = { ..input, submission_sequence: 1, }
-      for edit_text in [false, true] {
-        let changed = if edit_text {
-          added.update(
-            input,
-            TextChanged("next draft"),
-            Msg::test_emit(),
-            Action::test_emit(),
-          ).0
-        } else {
-          added
-        }
-        let next = changed.active(acknowledged).draft
-        assert_eq(next.task, if edit_text { "next draft" } else { "" })
-        assert_true(next.mentions.is_empty())
-        assert_eq(next.images, [image])
+    let (added, _) = reading.update(
+      input,
+      ImageRead(input.identity, input.root, event),
+      Msg::test_emit(),
+      Action::test_emit(),
+    )
+    assert_eq(added.active(input).draft.images.length(), 2)
+    let acknowledged = { ..input, submission_sequence: 1, }
+    for edit_text in [false, true] {
+      let changed = if edit_text {
+        added.update(
+          input,
+          TextChanged("next draft"),
+          Msg::test_emit(),
+          Action::test_emit(),
+        ).0
+      } else {
+        added
       }
-      let retired = { ..input, entry_changes: [Retire(input.identity.owner)], }
-      let (ignored, _) = reading.update(
-        retired,
-        ImageRead(input.identity, input.root, event),
-        Msg::test_emit(),
-        Action::test_emit(),
-      )
-      assert_true(ignored.active(retired).draft.is_empty())
+      let next = changed.active(acknowledged).draft
+      assert_eq(next.task, if edit_text { "next draft" } else { "" })
+      assert_true(next.mentions.is_empty())
+      assert_eq(next.images, [image])
     }
+    let retired = { ..input, entry_changes: [Retire(input.identity.owner)], }
+    let (ignored, _) = reading.update(
+      retired,
+      ImageRead(input.identity, input.root, event),
+      Msg::test_emit(),
+      Action::test_emit(),
+    )
+    assert_true(ignored.active(retired).draft.is_empty())
   }
 }
 
@@ -1179,10 +1164,14 @@ test "a shell command is accepted only where sending is" {
 
 ///|
 test "editor ownership moves preserve drafts and settle the original prompt once" {
+  let base = Input::fixture("")
   let input = {
-    ..Input::fixture(""),
+    ..base,
     identity: {
-      owner: @interop.Cloud(account="a", session="draft:1"),
+      owner: @interop.Host({
+        ..base.identity.owner.host().unwrap(),
+        session: "draft:1",
+      }),
       archive_generation: 0,
     },
   }
@@ -1200,12 +1189,14 @@ test "editor ownership moves preserve drafts and settle the original prompt once
         id: 1,
         source: @protocol.AttachmentBytes(name="notes.txt", data_base64="eA=="),
         root: input.root,
-        cloud_access: None,
-        phase: AttachmentStaged(name="notes.txt"),
+        phase: AttachmentConfirming(name="notes.txt"),
       },
     ],
   })
-  let owner = @interop.Cloud(account="a", session="session")
+  let owner = @interop.Host({
+    ..base.identity.owner.host().unwrap(),
+    session: "session",
+  })
   let moved = {
     ..input,
     identity: { owner, archive_generation: 1, },
@@ -1227,15 +1218,13 @@ test "editor ownership moves preserve drafts and settle the original prompt once
   assert_true(applied.active(moved) == entry)
   let submitted = {
     ..entry,
-    pending_submission: Some(
-      PromptSubmission(sequence_before=0, entry.draft, attachments=[1]),
-    ),
+    attachment_requests: [],
+    pending_submission: Some(PromptSubmission(sequence_before=0, entry.draft)),
   }
   let pending = applied.with_entry(submitted)
   let acknowledged = { ..moved, submission_sequence: 1, }
   let settled = pending.active(acknowledged)
   assert_true(settled.draft.is_blank())
-  assert_true(settled.attachment_requests.is_empty())
   let retired = {
     ..moved,
     entry_changes: [..moved.entry_changes, Retire(owner)],
@@ -1245,14 +1234,18 @@ test "editor ownership moves preserve drafts and settle the original prompt once
 
 ///|
 test "image reads follow an editor move but cannot outlive its retirement" {
+  let base = Input::fixture("")
   let input = {
-    ..Input::fixture(""),
+    ..base,
     root: None,
     identity: {
-      owner: @interop.Cloud(account="a", session="draft:1"),
+      owner: @interop.Host({
+        ..base.identity.owner.host().unwrap(),
+        session: "draft:1",
+      }),
       archive_generation: 0,
     },
-    presentation: { ..Input::fixture("").presentation, images_enabled: true, },
+    presentation: { ..base.presentation, images_enabled: true, },
   }
   let (reading, _) = Model(input).update(
     input,
@@ -1260,11 +1253,14 @@ test "image reads follow an editor move but cannot outlive its retirement" {
     Msg::test_emit(),
     Action::test_emit(),
   )
-  let owner = @interop.Cloud(account="a", session="session")
+  let owner = @interop.Host({
+    ..base.identity.owner.host().unwrap(),
+    session: "session",
+  })
   let moved = {
     ..input,
     identity: { owner, archive_generation: 1, },
-    root: Some(@common.Uri::file("/cloud-session")),
+    root: Some(@common.Uri::file("/moved-session")),
     entry_changes: [Move(from=input.identity.owner, to=owner)],
   }
   let reply = ImageRead(
@@ -1297,86 +1293,18 @@ test "image reads follow an editor move but cannot outlive its retirement" {
 }
 
 ///|
-test "a feedback receipt from the previous account cannot settle a retry" {
-  let input = Input::fixture("/feedback keep this")
-  let model = Model(input)
-  let sending = model.with_entry({
-    ..model.active(input),
-    feedback: Some(Sending("first", input.draft.task)),
-  })
-  let emit = Action::test_emit()
-  let (reset, _) = sending.command_result(
-    FeedbackAccountUpdated(signed_in=true, changed=true),
-    Msg::test_emit(),
-    emit,
-  )
-  assert_true(reset.active(input).feedback is None)
-  let retry = reset.with_entry({
-    ..reset.active(input),
-    feedback: Some(Sending("retry", input.draft.task)),
-  })
-  let (late, _) = retry.command_result(
-    FeedbackSettled(input.identity, "first", Ok(())),
-    Msg::test_emit(),
-    emit,
-  )
-  assert_true(late.active(input).feedback is Some(Sending("retry", _)))
-  assert_eq(late.active(input).draft.task, "/feedback keep this")
-}
-
-///|
-test "expiring an inline notice clears only its matching feedback or image warning" {
+test "expiring an inline notice clears only its matching image warning" {
   let input = Input::fixture("")
-  let model = Model(input)
-  let entry = {
+  let model = Model(input).with_entry({
     ..Entry(input),
     image_error: Some(ImagesUnsupported),
     image_warning_id: Some("image"),
+  })
+  let expire = id => {
+    attachment_step(model, input, NoticeExpired(id)).active(input)
   }
-  for status in [Sending("new", "/feedback again"), Submitted("new")] {
-    let both = model.with_entry({ ..entry, feedback: Some(status), })
-    let expire = id => {
-      attachment_step(both, input, NoticeExpired(id)).active(input)
-    }
-    assert_true(expire("old").feedback == Some(status))
-    let expired = expire("image")
-    assert_true(expired.feedback == Some(status) && expired.image_error is None)
-    assert_true(expire("new").image_error is Some(ImagesUnsupported))
-  }
-}
-
-///|
-test "Earthshine privacy notice renders across locales and scopes its actions to the composer identity" {
-  let input = Input::fixture("")
-  let locales : Array[@i18n.Locale] = [
-    English,
-    Spanish,
-    SimplifiedChinese,
-    TraditionalChinese,
-    Japanese,
-  ]
-  for locale in locales {
-    assert_true(
-      MoonBit365PrivacyNotice.render(
-        locale~,
-        holds_draft=false,
-        input.identity,
-        Action::test_emit(),
-      )
-      is Some(_),
-    )
-    assert_false(ui(locale, MoonBit365PrivacyNoticeText).is_blank())
-    assert_false(ui(locale, SwitchProviderLabel).is_blank())
-    assert_false(ui(locale, GotItLabel).is_blank())
-  }
-  assert_eq(
-    MoonBit365PrivacySettingsRequested(identity=input.identity).identity(),
-    input.identity,
-  )
-  assert_eq(
-    MoonBit365PrivacyDismissed(identity=input.identity).identity(),
-    input.identity,
-  )
+  assert_true(expire("old").image_error is Some(ImagesUnsupported))
+  assert_true(expire("image").image_error is None)
 }
 
 ///|

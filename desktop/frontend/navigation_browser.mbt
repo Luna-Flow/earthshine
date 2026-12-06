@@ -20,12 +20,14 @@ fn navigation_initial_path(return_to : String, device : String?) -> String {
   if @routes.is_application_path(path) {
     return path
   }
-  if device is Some(device) {
-    @routes.Location::{ device: Some(device), target: ChatNew, }
-    .path()
-    .unwrap_or(path)
-  } else {
-    "/cloud"
+  // A device-less page stays at its own path, the home that offers sign-in
+  // or lists the account's computers.
+  match device {
+    Some(device) =>
+      @routes.Location::{ device: Some(device), target: ChatNew, }
+      .path()
+      .unwrap_or(path)
+    None => path
   }
 }
 
@@ -39,11 +41,9 @@ fn apply_browser_navigation(
     snapshot.path.split("?").next().unwrap_or(snapshot.path[:]).to_owned(),
   )
   match parsed {
-    Ok(location) if location.target.is_cloud() ||
-      model.navigates_in_page(location.device) => {
+    Ok(location) if model.navigates_in_page(location.device) => {
       let (enter, model) = model.enter_location_device(dispatch, location)
       let navigation = { ..model.navigation, browser_ready: true, }
-      let location = model.bind_cloud_location(location)
       // An invalid URL retains the covered destination, but returning to that
       // destination must activate it again rather than retain the error phase.
       let changed = navigation.location != Some(location) ||
@@ -85,6 +85,24 @@ fn apply_browser_navigation(
       (@cmd.batch([enter, activate]), model)
     }
     Ok(location) if location.device is Some(_) =>
+      (@nav.load(snapshot.path), model)
+    // The home of a device-less page lives outside the application routes.
+    Err(OutsideApplication) if !model.has_host() =>
+      (
+        @cmd.none,
+        {
+          ..model,
+          navigation: {
+            ..model.navigation,
+            browser_ready: true,
+            location: None,
+            phase: Active,
+          },
+        },
+      )
+    // A relay page that went to work on a device returns to that home by
+    // loading it again.
+    Err(OutsideApplication) if model.is_relay_console() =>
       (@nav.load(snapshot.path), model)
     _ => {
       let navigation = { ..model.navigation, browser_ready: true, }
@@ -130,10 +148,8 @@ fn follow_page_path(
   model : Model,
 ) -> (@cmd.Cmd, Model)? {
   match @routes.parse(path) {
-    Ok(location) if location.target.is_cloud() ||
-      model.navigates_in_page(location.device) => {
+    Ok(location) if model.navigates_in_page(location.device) => {
       let (enter, model) = model.enter_location_device(dispatch, location)
-      let location = model.bind_cloud_location(location)
       // Explicit navigation cancels an in-flight creation even when the
       // chosen page is the one still covered by that creation request.
       let model = {
@@ -149,34 +165,6 @@ fn follow_page_path(
       Some((@cmd.batch([enter, visit]), model))
     }
     _ => None
-  }
-}
-
-///|
-/// URL identities resolve against the signed-in account. Desktop history keeps
-/// its original account binding instead of reinterpreting another account's ID.
-fn Model::bind_cloud_location(
-  self : Model,
-  location : @routes.Location,
-) -> @routes.Location {
-  match location.target {
-    CloudSession(account=None, session~) =>
-      {
-        ..location,
-        target: CloudSession(
-          account=self.account.map(account => account.user.user_id),
-          session~,
-        ),
-      }
-    CloudDraft(account=None, id~) =>
-      {
-        ..location,
-        target: CloudDraft(
-          account=self.account.map(account => account.user.user_id),
-          id~,
-        ),
-      }
-    _ => location
   }
 }
 

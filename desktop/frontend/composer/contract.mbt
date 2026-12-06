@@ -206,10 +206,9 @@ pub(all) enum ContextComponent {
   ConnectionBanner(device_name~ : String?)
   SubrunDock(lanes~ : Array[@subrun.Lane])
   ApiSetupNotice(text~ : String)
-  // The provider balance or Cloud quota is about to stop runs; the
-  // button opens API settings where the details live.
+  // The provider balance is about to stop runs; the button opens API
+  // settings where the details live.
   BalanceNotice(text~ : String, button~ : String)
-  MoonBit365PrivacyNotice
   ApprovalRequest(ApprovalNotice)
   CodexRequests(requests~ : Array[CodexRequestInput])
   PendingSteerPanel(items~ : Array[PendingSteerInput])
@@ -308,9 +307,6 @@ pub(all) struct Input {
   // composer recalls them with the arrow keys.
   history : Array[String]
   root : @common.Uri?
-  cloud_access : @cloud_client.Access?
-  // New Cloud sessions restore confirmed in-memory uploads with the draft.
-  staged_attachments : Array[@protocol.AttachmentSource]
   installed_skills : Array[@skills.InstalledItem]
   context_generation : Int32
   submission_sequence : Int32
@@ -327,25 +323,15 @@ pub(all) struct Input {
 /// navigation, debounce ticks, and async replies remain private to the package.
 pub(all) enum Action {
   DraftSubmitted(identity~ : Identity, draft~ : Draft)
-  DraftAttachmentsSubmitted(
-    identity~ : Identity,
-    draft~ : Draft,
-    attachments~ : Array[@protocol.AttachmentSource],
-  )
   FollowupSubmitted(
     identity~ : Identity,
     draft~ : Draft,
     choice~ : FollowupChoice,
-    attachments~ : Array[@protocol.AttachmentSource],
   )
   DraftPresenceChanged(
     identity~ : Identity,
     present~ : Bool,
     cleared_source~ : Draft?,
-  )
-  ReviewContextChanged(
-    identity~ : Identity,
-    selections~ : Array[@mention_context.ReviewChanges],
   )
   ReviewChangesRemoved(
     identity~ : Identity,
@@ -356,8 +342,6 @@ pub(all) enum Action {
     selection~ : @mention_context.ReviewChanges,
   )
   RootMentionRemoved(identity~ : Identity, mention~ : Mention)
-  FeedbackSignIn(identity~ : Identity, draft~ : String, held~ : String?)
-  FeedbackSubmitted(identity~ : Identity, request~ : String, message~ : String)
   SlashCommand(identity~ : Identity, command~ : String)
   // A `!` draft was submitted: run `command` (the text after `!`, trimmed and
   // non-empty) and hand its output to the conversation.
@@ -416,8 +400,6 @@ pub(all) enum Action {
   ApprovalMenuToggled(identity~ : Identity)
   ApprovalSelected(identity~ : Identity, mode~ : @protocol.OpenSeekApproval)
   ApiSetupRequested(identity~ : Identity)
-  MoonBit365PrivacySettingsRequested(identity~ : Identity)
-  MoonBit365PrivacyDismissed(identity~ : Identity)
   QueuedInputEditRequested(identity~ : Identity, id~ : String)
   QueuedInputSteerRequested(identity~ : Identity, id~ : String)
   // Interrupt the running turn and deliver this queued message now.
@@ -434,15 +416,11 @@ pub(all) enum Action {
 pub fn Action::identity(self : Action) -> Identity {
   match self {
     DraftSubmitted(identity~, ..)
-    | DraftAttachmentsSubmitted(identity~, ..)
     | FollowupSubmitted(identity~, ..)
     | DraftPresenceChanged(identity~, ..)
-    | ReviewContextChanged(identity~, ..)
     | ReviewChangesRemoved(identity~, ..)
     | ReviewChangesOpened(identity~, ..)
     | RootMentionRemoved(identity~, ..)
-    | FeedbackSignIn(identity~, ..)
-    | FeedbackSubmitted(identity~, ..)
     | SlashCommand(identity~, ..)
     | ShellCommandSubmitted(identity~, ..)
     | CommandResultRecovered(identity~)
@@ -474,8 +452,6 @@ pub fn Action::identity(self : Action) -> Identity {
     | ApprovalMenuToggled(identity~)
     | ApprovalSelected(identity~, ..)
     | ApiSetupRequested(identity~)
-    | MoonBit365PrivacySettingsRequested(identity~)
-    | MoonBit365PrivacyDismissed(identity~)
     | QueuedInputEditRequested(identity~, ..)
     | QueuedInputSteerRequested(identity~, ..)
     | QueuedInputSendNowRequested(identity~, ..)

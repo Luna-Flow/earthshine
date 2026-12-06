@@ -10,10 +10,8 @@ fn covering_overlay(model : Model) -> Bool {
   model.project_picker is Some(_) ||
   model.ssh_ui.editor_open ||
   model.ssh_ui.details is Some(_) ||
-  model.cloud_subagents is Some(_) ||
   model.artifact_followup is Some(_) ||
   model.export_dialog.is_open() ||
-  model.file_share_dialog.is_open() ||
   model.session_import_dialog.is_open() ||
   model.workspace_settings_dialog is Some(_) ||
   model.archive_confirm is Some(_) ||
@@ -54,12 +52,6 @@ fn desired_browser_view(model : Model) -> Int32? {
     page.url is Some(_) else {
     return None
   }
-  // Explicit Cloud browser tabs, previews, and client-tool opens share placement.
-  // Ordinary links keep their existing behavior.
-  guard !model.cloud_selected() ||
-    (page.cloud_preview && model.file_panel_visible()) else {
-    return None
-  }
   Some(id)
 }
 
@@ -91,35 +83,27 @@ fn sync_browser_view(
 }
 
 ///|
-fn Msg::navigates_conversation(self : Msg, model : Model) -> Bool {
+fn Msg::navigates_conversation(self : Msg) -> Bool {
   match self {
-    OpenCloudConversation(..)
-    | OpenSession(_, _)
+    OpenSession(_, _)
     | OpenArchivedSession(_, ..)
     | OpenSessionHere(_)
     | NewChat
     | NewChatIn(_, _)
-    | CloudAction(@cloud.Create)
     | CodexOpenThread(_)
     | OpenCodex
     | NewChatRequested
     | ExplorerRequested(_)
     | NotificationLinkOpened(_) => true
-    SidebarModeSelected(mode) => model.mode_switch_moves_column(mode)
     _ => false
   }
 }
 
 ///|
 /// Host file selections first ask the host to classify the path, so only the
-/// resolved editor reply opens a document during this transition. A Cloud
-/// Quick Open pick names an indexed file and opens it synchronously.
-fn Msg::opens_file_before_panel_reconciliation(
-  self : Msg,
-  model : Model,
-) -> Bool {
-  self is OpenPathResolved(_, Editor(_)) ||
-  (model.cloud_selected() && self is QuickOpen(@quick_open.Pick(_)))
+/// resolved editor reply opens a document during this transition.
+fn Msg::opens_file_before_panel_reconciliation(self : Msg) -> Bool {
+  self is OpenPathResolved(_, Editor(_))
 }
 
 ///|
@@ -160,11 +144,6 @@ fn native_dialog_ops(previous : Model, model : Model) -> Array[NativeDialogOp] {
       "api-setup-dialog",
       previous.api_setup.is_open(),
       model.api_setup.is_open(),
-    ),
-    (
-      CloudSubagentsDialog,
-      previous.cloud_subagents is Some(_),
-      model.cloud_subagents is Some(_),
     ),
     (
       "artifact-followup-dialog",
@@ -209,30 +188,6 @@ fn sync_native_dialogs(previous : Model, model : Model) -> @cmd.Cmd {
     }
   })
   @cmd.batch(commands)
-}
-
-///|
-fn reconcile_cloud_history_view(
-  dispatch : @cmd.Emit[Msg],
-  model : Model,
-) -> (@cmd.Cmd, Model) {
-  let view : @protocol.CloudHistoryView = if model.minimal_transcript_effective() {
-    Minimal
-  } else {
-    Detail
-  }
-  if model.cloud.history_view != view {
-    let (cloud, refresh) = model.cloud.switch_history_view(
-      view,
-      model.cloud_identity().map(owner => owner.session()),
-      model.chat_navigation_generation,
-      model.account.map(account => account.token),
-      dispatch.map(message => CloudAction(message)),
-    )
-    (refresh, { ..model, cloud, })
-  } else {
-    (@cmd.none, model)
-  }
 }
 
 ///|
@@ -296,24 +251,9 @@ fn reconcile_skills_dialog(
 ///|
 /// Reconcile transient root-owned overlays, popovers, and context-bound UI
 /// state after navigation has settled.
-fn reconcile_transient_overlays(
-  msg : Msg,
-  previous : Model,
-  model : Model,
-) -> Model {
+fn reconcile_transient_overlays(previous : Model, model : Model) -> Model {
   let account_changed = previous.account.map(a => a.token) !=
     model.account.map(a => a.token)
-  let model = if model.cloud_subagents is Some(page) &&
-    (
-      model.screen != Chat ||
-      model.cloud_identity() != Some(page.owner) ||
-      account_changed ||
-      model.cloud.epoch != page.epoch
-    ) {
-    { ..model, cloud_subagents: None, }
-  } else {
-    model
-  }
   let model = if account_changed ||
     (
       model.console.device_removal is Confirming(_) &&
@@ -387,11 +327,9 @@ fn reconcile_transient_overlays(
   // On the narrow layout the sidebar is a full-screen drawer, so any
   // navigation that lands somewhere else — switching or creating a
   // conversation, opening Skills or Settings — closes it; centralizing the
-  // rule here keeps every navigation handler drawer-agnostic. The Chat/Work
-  // switch is the exception so the newly picked list stays visible.
+  // rule here keeps every navigation handler drawer-agnostic.
   let model = if model.narrow &&
     model.sidebar.drawer_open &&
-    !(msg is SidebarModeSelected(_)) &&
     (
       model.active_session != previous.active_session ||
       model.focused != previous.focused ||
@@ -408,12 +346,7 @@ fn reconcile_transient_overlays(
     (
       model.active_session != previous.active_session ||
       model.focused != previous.focused ||
-      previous.cloud_identity() != model.cloud_identity() ||
-      !(if model.cloud_identity() is Some(_) {
-        model.cloud_git is Some(_)
-      } else {
-        model.active_conversation() is Some(conv) && conv.shows_git_chip()
-      })
+      !(model.active_conversation() is Some(conv) && conv.shows_git_chip())
     ) {
     { ..model, git_details_open: false, }
   } else {
@@ -424,11 +357,6 @@ fn reconcile_transient_overlays(
   // popover for a task that is no longer the visible conversation.
   let model = if !(model.screen is Codex) && model.codex.git_details_open() {
     { ..model, codex: model.codex.with_git_details_closed(), }
-  } else {
-    model
-  }
-  let model = if model.cloud.epoch != previous.cloud.epoch {
-    { ..model, cloud_connectors: @connectors.State::empty(), }
   } else {
     model
   }
@@ -443,49 +371,13 @@ fn reconcile_transient_overlays(
 }
 
 ///|
-/// Reconcile sidebar mode activation, persistence, and host session search.
-fn reconcile_sidebar_and_search(
-  previous : Model,
-  model : Model,
-) -> (@cmd.Cmd, Model) {
-  // The sidebar lists one kind of conversation at a time, so a conversation
-  // arriving on screen by any route — a click, Cmd+N, a toast, a restored
-  // session — brings its own list with it. The stamp makes this an edge: the
-  // header switch can browse the other list while the conversation stays up.
-  let model = match model.sidebar_activation() {
-    Some((sidebar_mode, _)) as revealed if revealed != model.sidebar_revealed =>
-      { ..model, sidebar_mode, sidebar_revealed: revealed, }
-    _ => model
-  }
-  // Without Cloud, a page with Work never stays on the hidden Chat list,
-  // whichever route (a stored pick, the /cloud page, devices arriving) put it
-  // there.
-  let model = if model.sidebar_mode is ChatMode && !model.chat_mode_available() {
-    { ..model, sidebar_mode: WorkMode, }
-  } else {
-    model
-  }
-  let sidebar_mode_changed = model.sidebar_mode != previous.sidebar_mode
-  let model = if sidebar_mode_changed {
-    { ..model, session_search: @session_search.Model(), }
-  } else {
-    model
-  }
+/// Reconcile host session search with the query and the connected devices.
+fn reconcile_session_search(model : Model) -> Model {
   let session_search_hosts = model.session_search_hosts.reconcile(
-    model.sidebar_mode,
     model.session_search.query(),
     model.devices,
   )
-  let model = { ..model, session_search_hosts, }
-  let sidebar_mode_cmd = if sidebar_mode_changed {
-    @cmd.batch([
-      save_sidebar_mode(model.sidebar_mode),
-      @session_search.clear_input(focus=false),
-    ])
-  } else {
-    @cmd.none
-  }
-  (sidebar_mode_cmd, model)
+  { ..model, session_search_hosts, }
 }
 
 ///|
@@ -506,8 +398,7 @@ fn reconcile_quick_open(
 }
 
 ///|
-/// Reconcile pending previews, right-panel visibility, GitHub/Cloud Git
-/// scopes, the file panel, and dock strip focus/visibility.
+/// Reconcile pending previews, right-panel visibility, GitHub scopes, the file panel, and dock strip focus/visibility.
 fn reconcile_right_panel_and_github(
   dispatch : @cmd.Emit[Msg],
   msg : Msg,
@@ -531,7 +422,7 @@ fn reconcile_right_panel_and_github(
   // still take the generic path so an older active document is restored.
   let file_opened_with_panel = !previous.right_panel_open &&
     model.right_panel_open &&
-    (preview_file_opened || msg.opens_file_before_panel_reconciliation(model)) &&
+    (preview_file_opened || msg.opens_file_before_panel_reconciliation()) &&
     model.file_panel.error is None &&
     @dock.active_file(model.dock_state()) is Some(_)
   let (panel_visibility_cmd, model) = if panel_visibility_changed &&
@@ -548,44 +439,34 @@ fn reconcile_right_panel_and_github(
   }
   let ctx = file_ctx(model)
   let owns_panel = model.file_panel.owner == Some(ctx.owner)
-  let source : (@github.GithubHost, String)? = match ctx.owner {
-    Host(owner) =>
-      ctx.placement
-      .bind(placement => placement.checkout_root())
-      .map(root => (@github.Desktop(owner.channel), root.path))
-    Cloud(account~, session~) =>
-      ctx.cloud_files.map(files => {
-        (@github.Cloud(account~, session~, token=files.token), "/")
+  let Host(owner) = ctx.owner
+  let checkout = ctx.placement
+    .bind(placement => placement.checkout_root())
+    .map(root => {
+      let host = owner.channel
+      let cwd = root.path
+      let previous = model.github.scope.filter(scope => {
+        scope.host == host && scope.cwd == cwd
       })
-  }
-  let checkout = source.map(source => {
-    let (host, cwd) = source
-    let previous = model.github.scope.filter(scope => {
-      scope.host == host && scope.cwd == cwd
+      @github.CheckoutScope::{
+        host,
+        cwd,
+        head: if owns_panel {
+          model.file_panel.git_actual_head
+        } else {
+          previous.bind(scope => scope.head)
+        },
+        branch: match (owns_panel, model.file_panel.git_graph) {
+          (true, GitGraphReady(snapshot~, ..)) => snapshot.branch
+          _ => previous.bind(scope => scope.branch)
+        },
+      }
     })
-    @github.CheckoutScope::{
-      host,
-      cwd,
-      head: if owns_panel {
-        model.file_panel.git_actual_head
-      } else {
-        previous.bind(scope => scope.head)
-      },
-      branch: match (owns_panel, model.file_panel.git_graph) {
-        (true, GitGraphReady(snapshot~, ..)) => snapshot.branch
-        _ => previous.bind(scope => scope.branch)
-      },
-    }
-  })
   let github_visible = model.file_panel_visible() &&
-    (match ctx.owner {
-      Cloud(..) => ctx.cloud_files is Some(_)
-      Host(owner) =>
-        model.devices.any(dev => {
-          dev.channel == owner.channel &&
-          dev.bridge is Connected &&
-          dev.reconnect_failures == 0
-        })
+    model.devices.any(dev => {
+      dev.channel == owner.channel &&
+      dev.bridge is Connected &&
+      dev.reconnect_failures == 0
     })
   let (github_cmd, github) = @github.reconcile(
     dispatch.map(msg => Github(msg)),
@@ -602,24 +483,12 @@ fn reconcile_right_panel_and_github(
     review_busy=model.file_panel.github_review.busy &&
       model.file_panel.github_review.checkout == checkout,
   )
-  let (cloud_git_cmd, model) = refresh_cloud_git(
-    dispatch,
-    { ..model, github, },
-    previous,
-    checkout,
-  )
-  let (model, panel_cmd) = sync_file_panel(dispatch, model)
+  let (model, panel_cmd) = sync_file_panel(dispatch, { ..model, github, })
   let model = {
     ..model,
     pending_review_context: model.pending_review_context.filter(pending => {
       pending.is_current(model)
     }),
-  }
-  let feedback_cmd = if previous.editor_feedback_enabled() !=
-    model.editor_feedback_enabled() {
-    @fileeditor.sync_feedback_permission(file_ctx(model))
-  } else {
-    @cmd.none
   }
   let dock_focus_cmd = if msg is Dock(TabClosed(_)) {
     focus_dock_after_render()
@@ -632,13 +501,13 @@ fn reconcile_right_panel_and_github(
     model.dock_owner() != previous.dock_owner() ||
     panel_visibility_changed ||
     preview_file_opened ||
-    msg.opens_file_before_panel_reconciliation(model) ||
+    msg.opens_file_before_panel_reconciliation() ||
     msg is Dock(TabActivated(_)),
   )
   (
     @cmd.batch([
-      preview_open_cmd, panel_visibility_cmd, panel_cmd, feedback_cmd, cloud_git_cmd,
-      github_cmd, dock_focus_cmd, dock_visibility_cmd,
+      preview_open_cmd, panel_visibility_cmd, panel_cmd, github_cmd, dock_focus_cmd,
+      dock_visibility_cmd,
     ]),
     model,
   )
@@ -659,7 +528,6 @@ fn reconcile_overview_terminal_jobs(
         dispatch.map(msg => Changes(msg)),
         Opened(conversation),
         model.changes,
-        account?=model.account,
       )
       (changes_cmd, { ..model, changes, })
     }
@@ -676,7 +544,6 @@ fn reconcile_overview_terminal_jobs(
   let model = { ..model, terminal, }
   let owner = model.jobs_owner()
   let connected = match owner {
-    Some(Cloud(_, connection)) => connection is Some(_)
     Some(Host(channel, _)) =>
       model.devices.any(dev => {
         dev.channel == channel &&
@@ -763,7 +630,6 @@ fn reconcile_update(
   model : Model,
   navigates~ : Bool,
 ) -> (@cmd.Cmd, Model) {
-  let (history_view_cmd, model) = reconcile_cloud_history_view(dispatch, model)
   let model = reconcile_pre_navigation_invariants(model, navigates~)
   let (navigation_cmd, model) = reconcile_navigation(
     dispatch, msg, previous, model,
@@ -771,17 +637,14 @@ fn reconcile_update(
   let (skills_cmd, model) = reconcile_skills_dialog(
     dispatch, msg, previous, model,
   )
-  let (preferences_cmd, model) = sync_account_preferences(
-    dispatch, previous, model,
-  )
-  let model = reconcile_transient_overlays(msg, previous, model)
+  let model = reconcile_transient_overlays(previous, model)
   let dialogs_cmd = sync_native_dialogs(previous, model)
   let notification_badge_cmd = notification_badge_command(
     previous,
     model,
     msg is Init,
   )
-  let (sidebar_cmd, model) = reconcile_sidebar_and_search(previous, model)
+  let model = reconcile_session_search(model)
   let (quick_open_cmd, model) = reconcile_quick_open(dispatch, model)
   let (right_panel_cmd, model) = reconcile_right_panel_and_github(
     dispatch, msg, previous, model,
@@ -794,9 +657,8 @@ fn reconcile_update(
   )
   (
     @cmd.batch([
-      history_view_cmd, navigation_cmd, skills_cmd, dialogs_cmd, preferences_cmd,
-      notification_badge_cmd, sidebar_cmd, quick_open_cmd, right_panel_cmd, overview_terminal_jobs_cmd,
-      browser_preview_cmd,
+      navigation_cmd, skills_cmd, dialogs_cmd, notification_badge_cmd, quick_open_cmd,
+      right_panel_cmd, overview_terminal_jobs_cmd, browser_preview_cmd,
     ]),
     model,
   )

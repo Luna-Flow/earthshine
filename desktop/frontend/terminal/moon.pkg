@@ -1,7 +1,4 @@
 import {
-  "openseek_desktop/frontend/cloud_client",
-  "openseek_desktop/uri",
-  "moonbitlang/core/json",
   "moonbitlang/core/encoding/utf8",
   "openseek_desktop/frontend/i18n",
   "moonbit-community/rabbita/svg",

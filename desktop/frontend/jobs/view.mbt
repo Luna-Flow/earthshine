@@ -162,7 +162,6 @@ pub fn panel(
     ),
   ])
   let body : Array[@html.Html] = [header]
-  let cloud = state.owner is Some(Cloud(_, _))
   if state.owner is Some(Host(channel, scope)) {
     body.push(
       @html.div(
@@ -201,11 +200,7 @@ pub fn panel(
             ui(locale, NoJobs)
           },
         ),
-        if cloud {
-          @html.nothing
-        } else {
-          @html.p(ui(locale, JobsDescription))
-        },
+        @html.p(ui(locale, JobsDescription)),
       ]),
     )
   } else {
@@ -396,7 +391,7 @@ pub fn panel(
           ui(locale, CopyId),
         ),
       ]
-      if !cloud && job.subagent is Some(info) {
+      if job.subagent is Some(info) {
         actions.push(
           @html.button(
             class="jobs-action",
@@ -530,9 +525,7 @@ pub fn panel(
       } else {
         note
       }
-      if !cloud {
-        details.push(@html.div(class="jobs-output-note", note))
-      }
+      details.push(@html.div(class="jobs-output-note", note))
       if view.output_path is Some(_) {
         details.push(
           @html.div(
@@ -567,11 +560,9 @@ pub fn panel(
           ),
         )
       }
-      if !cloud {
-        details.push(
-          @html.div(class="jobs-footnote", ui(locale, StopDescription)),
-        )
-      }
+      details.push(
+        @html.div(class="jobs-footnote", ui(locale, StopDescription)),
+      )
       body.push(@html.div(class="jobs-detail", details))
     }
   }

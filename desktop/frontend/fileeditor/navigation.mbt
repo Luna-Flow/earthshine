@@ -1,63 +1,46 @@
 // Definition, References, and Peek integration for the embedded Viewer.
-// Language queries use the host operations or authenticated Cloud endpoints;
+// Language queries use the host operations;
 // moon-lsp is deliberately not part of this path. Viewer owns the UI and
 // request lifecycle, while Desktop owns routing, file opening, and preview
 // model leases.
 
 ///|
 /// The active root needed by cross-resource navigation: the checkout root
-/// supplied by `Ctx`, plus the Cloud credentials for this account lifecycle.
+/// supplied by `Ctx`.
 #derive(Eq)
 priv struct NavigationContext {
   owner : @interop.ConversationIdentity
   root : @common.Uri
-  cloud : CloudFiles?
 }
 
 ///|
 /// Bring one Viewer model URI back into this editor root. The root is the
 /// exact main checkout, linked worktree, or Codex cwd reconstructed when the
-/// file was read. Cloud standard-library documents have a separate source root.
+/// file was read.
 fn NavigationContext::relative_path(
   self : NavigationContext,
   absolute : @common.Uri,
 ) -> @pathx.Relative? {
-  self.target(absolute).map(target => target.1)
-}
-
-///|
-fn NavigationContext::target(
-  self : NavigationContext,
-  absolute : @common.Uri,
-) -> (String, @pathx.Relative)? {
-  if @resource.relative_to(absolute, self.root) is Some(path) && !path.is_root() {
-    return Some(("workspace", path))
-  }
-  guard self.owner is @interop.Cloud(account~, session~) &&
-    @resource.cloud_stdlib_root(@cloud.cloud_origin, account, session)
-    is Some(root) &&
-    @resource.relative_to(absolute, root) is Some(path) &&
+  guard @resource.relative_to(absolute, self.root) is Some(path) &&
     !path.is_root() else {
     return None
   }
-  Some(("stdlib", path))
+  Some(path)
 }
 
 ///|
+/// Host results have already been restricted to workspace/toolchain files.
 fn NavigationContext::accepts_location(
   self : NavigationContext,
   uri : @common.Uri,
 ) -> Bool {
-  match self.owner {
-    // Host results have already been restricted to workspace/toolchain files.
-    Host(owner) => @resource.belongs_to(uri, owner.channel)
-    Cloud(..) => self.target(uri) is Some(_)
-  }
+  let Host(owner) = self.owner
+  @resource.belongs_to(uri, owner.channel)
 }
 
 ///|
 /// Preserve the project context for either source. Host standard-library
-/// queries use absolute paths; Cloud sources remain relative to their root.
+/// queries use absolute paths; checkout sources remain relative to the root.
 fn NavigationContext::query_path(
   self : NavigationContext,
   absolute : @common.Uri,
@@ -70,25 +53,17 @@ fn NavigationContext::query_path(
 
 ///|
 /// The navigation root for the document now on screen: the checkout root,
-/// retained for Host and Cloud standard-library documents alike.
+/// retained for Host standard-library documents.
 fn navigation_context_for_file(
   owner : @interop.ConversationIdentity,
   root : @common.Uri?,
   document : @common.Uri,
-  cloud? : CloudFiles,
 ) -> NavigationContext? {
-  guard root is Some(root) else { return None }
-  match owner {
-    Host(host) => if !@resource.belongs_to(root, host.channel) { return None }
-    Cloud(account~, session~) => {
-      guard cloud is Some(_) &&
-        @resource.cloud_root(@cloud.cloud_origin, account, session) ==
-        Some(root) else {
-        return None
-      }
-    }
+  let Host(host) = owner
+  guard root is Some(root) && @resource.belongs_to(root, host.channel) else {
+    return None
   }
-  let context : NavigationContext = { owner, root, cloud, }
+  let context : NavigationContext = { owner, root, }
   if context.query_path(document) is Some(_) {
     Some(context)
   } else {
@@ -157,7 +132,7 @@ priv struct MoonIdeNavigationProvider {
   // Viewer providers run outside Rabbita's update function. This callback
   // re-enters the owning app through a scheduled `Msg`; it never mutates the
   // panel model directly.
-  on_error : (@interop.ConversationIdentity, Failure, Int32?) -> Unit
+  on_error : (@interop.ConversationIdentity, Failure) -> Unit
 }
 
 ///|
@@ -184,7 +159,6 @@ impl @language.DefinitionProvider for MoonIdeNavigationProvider with fn provide_
         (self.on_error)(
           projection.context.owner,
           language_request_failure(error, problem => DefinitionFailed(problem)),
-          projection.context.cloud.map(files => files.epoch),
         )
       }
       return []
@@ -223,7 +197,6 @@ impl @language.ReferencesProvider for MoonIdeNavigationProvider with fn provide_
         (self.on_error)(
           projection.context.owner,
           language_request_failure(error, problem => ReferencesFailed(problem)),
-          projection.context.cloud.map(files => files.epoch),
         )
       }
       return []
@@ -243,7 +216,7 @@ impl @language.ReferencesProvider for MoonIdeNavigationProvider with fn provide_
 /// The returned handles are retained by `DesktopViewerServices` for the full
 /// lifetime of the one mounted Viewer.
 fn register_moon_ide_navigation_providers(
-  on_error : (@interop.ConversationIdentity, Failure, Int32?) -> Unit,
+  on_error : (@interop.ConversationIdentity, Failure) -> Unit,
 ) -> Array[@common.Disposable] {
   let provider = MoonIdeNavigationProvider::{ on_error, }
   [
@@ -342,24 +315,14 @@ fn project_moonide_location(
 /// accepted because the file panel has no second editor group; returning
 /// false lets Viewer preserve its current state and report that limitation.
 fn navigation_location_opener(
-  open_location : (
-    @interop.ConversationIdentity,
-    @common.Uri,
-    @common.Range,
-    Int32?,
-  ) -> Unit,
+  open_location : (@interop.ConversationIdentity, @common.Uri, @common.Range) -> Unit,
 ) -> @navigation_api.LocationOpenerHandle {
   LocationOpenerHandle(open=request => {
     guard request.mode is Current else { return false }
     guard viewer_state.navigation is Some(context) else { return false }
     let absolute = request.location.uri
     guard context.accepts_location(absolute) else { return false }
-    open_location(
-      context.owner,
-      absolute,
-      request.location.range,
-      context.cloud.map(files => files.epoch),
-    )
+    open_location(context.owner, absolute, request.location.range)
     true
   })
 }
@@ -387,9 +350,7 @@ async fn resolve_navigation_preview(
   let document = viewer_state.document
   let version = viewer_state.version
   guard context.accepts_location(resource) else { return None }
-  let reply = read_source(context.owner, context.cloud, resource) catch {
-    _ => return None
-  }
+  let reply = read_source(context.owner, resource) catch { _ => return None }
   let file = FileContent::from_reply(reply)
   if token.is_cancellation_requested() ||
     viewer_state.navigation != Some(context) ||
@@ -455,7 +416,6 @@ test "navigation context follows the checkout root and its documents" {
   }
   let windows : NavigationContext = {
     owner: context.owner,
-    cloud: None,
     root: @common.Uri::parse("openseek://local/C:/work/project/"),
   }
   assert_eq(
@@ -473,7 +433,6 @@ test "semantic navigation projects fragment-local lines onto the source" {
       channel: @interop.ChannelId::Local,
       session: "test",
     }),
-    cloud: None,
     root: @common.Uri::parse("openseek://local/work"),
   }
   let projection : MoonIdeModelProjection = {

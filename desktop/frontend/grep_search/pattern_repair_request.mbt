@@ -9,7 +9,6 @@ priv suberror PatternRepairRequestSub {
   PatternRepairRequest(
     @interop.ConversationIdentity,
     @protocol.PatternRepairPayload,
-    @cloud_client.Access?,
     Int32,
     @cmd.Emit[Msg],
   )
@@ -24,7 +23,6 @@ fn pattern_repair_request_loader(
     is PatternRepairRequestSub::PatternRepairRequest(
       owner,
       request,
-      access,
       delay_ms,
       emit,
     ) else {
@@ -45,24 +43,6 @@ fn pattern_repair_request_loader(
                 @commands.pattern_repair,
                 request,
               )
-            Cloud(..) => {
-              guard access is Some(access) else {
-                raise @cloud_client.RequestError(Unauthorized)
-              }
-              let json = @cloud_client.request(
-                @cloud_client.cloud_origin,
-                "/v1/sessions/\{@uri.encode_component(owner.session())}/files/search/semantic/repair",
-                Post,
-                token=access.token,
-                body={
-                  "pattern": request.pattern,
-                  "generation": request.generation,
-                },
-              )
-              let fields : Map[String, Json] = @json.from_json(json)
-              fields["root"] = Json(request.root)
-              @json.from_json(Json(fields))
-            }
           },
         ) catch {
           _ => None
@@ -94,7 +74,7 @@ fn pattern_repair_request_loader(
     },
     update_tagger: payload => {
       guard payload
-        is PatternRepairRequestSub::PatternRepairRequest(_, _, _, _, next_emit) else {
+        is PatternRepairRequestSub::PatternRepairRequest(_, _, _, next_emit) else {
         return
       }
       emit = next_emit
@@ -144,23 +124,16 @@ fn State::pattern_repair_subscription(
   let page = self.page
   guard page.pattern_repair_phase is PatternRepairRequested &&
     input.root is Some(root) &&
-    input.owns_root(root) &&
-    (input.owner is Host(_) || input.cloud_access is Some(_)) else {
+    input.owns_root(root) else {
     return @sub.none
   }
   guard page.pattern_repair_request_payload(input) is Some(request) else {
     return @sub.none
   }
   @sub.custom_sub(
-    "grep-pattern-repair:\{input.owner.key()}:\{input.cloud_access.map(access => access.epoch).unwrap_or(0)}:\{request.root}:\{request.generation}",
+    "grep-pattern-repair:\{input.owner.key()}:\{request.root}:\{request.generation}",
     Local,
-    PatternRepairRequestSub::PatternRepairRequest(
-      input.owner,
-      request,
-      input.cloud_access,
-      0,
-      emit,
-    ),
+    PatternRepairRequestSub::PatternRepairRequest(input.owner, request, 0, emit),
     @sub.SubLoader(pattern_repair_request_loader),
   )
 }

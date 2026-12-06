@@ -6,7 +6,6 @@ import {
   "moonbit-community/rabbita/cmd",
   "moonbit-community/rabbita/html",
   "moonbitlang/core/debug",
-  "openseek_desktop/frontend/cloud_client",
   "openseek_desktop/frontend/i18n",
   "openseek_desktop/frontend/interop",
   "openseek_desktop/protocol",
@@ -56,7 +55,6 @@ pub(all) struct InstalledItem {
 #derive(Eq)
 pub(all) enum Library {
   Host(@interop.ChannelId)
-  Cloud(@cloud_client.Access)
 }
 
 #derive(Eq)

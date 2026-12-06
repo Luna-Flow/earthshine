@@ -1,7 +1,6 @@
 ///|
 #derive(Eq)
 pub(all) enum Failure {
-  Cloud(@cloud_client.Failure)
   Bridge(@interop.BridgeProblem)
   Diagnostic(String)
   FileTooLarge
@@ -10,7 +9,6 @@ pub(all) enum Failure {
 ///|
 fn Failure::text(self : Failure, locale : @i18n.Locale) -> String {
   match (locale, self) {
-    (_, Cloud(failure)) => failure.text(locale)
     (_, Bridge(problem)) => problem.text(locale)
     (_, Diagnostic(detail)) => detail
     (English, FileTooLarge) => "JSON must be no larger than 16 MiB."

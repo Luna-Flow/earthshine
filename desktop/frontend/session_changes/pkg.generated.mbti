@@ -6,7 +6,6 @@ import {
   "moonbit-community/rabbita/html",
   "moonbitlang/core/debug",
   "moonbitlang/github_workspace/types",
-  "openseek_desktop/frontend/github",
   "openseek_desktop/frontend/i18n",
   "openseek_desktop/frontend/interop",
   "openseek_desktop/protocol",
@@ -17,7 +16,7 @@ pub fn rows(locale? : @i18n.Locale, @interop.ConversationIdentity, Checkout?, St
 
 pub fn summary(locale? : @i18n.Locale, @interop.ConversationIdentity, Checkout?, State) -> String?
 
-pub fn update(@cmd.Emit[Msg], Msg, State, account? : @protocol.AccountSession) -> (@cmd.Cmd, State)
+pub fn update(@cmd.Emit[Msg], Msg, State) -> (@cmd.Cmd, State)
 
 // Errors
 
@@ -52,8 +51,8 @@ pub(all) enum Msg {
   RemoveAll(@interop.ConversationIdentity, Array[@protocol.SessionArtifact])
   Removed(@interop.ConversationIdentity, @protocol.SessionArtifact, Result[@protocol.SessionArtifacts, String])
   Summarized(key~ : String, generation~ : Int32, Result[@types.GitPullRequest?, String])
-  BatchLookup(host~ : @github.GithubHost, urls~ : Array[String], force~ : Bool)
-  BatchSummarized(@interop.ConversationIdentity?, Result[@protocol.GithubPullRequestSummariesReply, String])
+  BatchLookup(host~ : @interop.ChannelId, urls~ : Array[String], force~ : Bool)
+  BatchSummarized(Result[@protocol.GithubPullRequestSummariesReply, String])
   RecordSummary(PullRequest)
 }
 
@@ -96,7 +95,7 @@ pub struct State {
 }
 pub fn State::initial() -> Self
 pub fn State::phase_for(Self, @interop.ConversationIdentity) -> Phase
-pub fn State::summary(Self, String, owner? : @interop.ConversationIdentity) -> PullRequest?
+pub fn State::summary(Self, String) -> PullRequest?
 
 // Type aliases
 

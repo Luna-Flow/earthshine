@@ -1,17 +1,14 @@
 ///|
 /// The target of an operation, independent of how its owner reaches it.
-/// Cloud is a Skills source, not an engine host.
 #derive(Eq)
 pub(all) enum Source {
   Device(@interop.ChannelId)
-  Cloud
 }
 
 ///|
 fn Source::key(self : Source) -> String {
   match self {
     Device(channel) => "device:\{channel.uri_authority()}"
-    Cloud => "cloud"
   }
 }
 

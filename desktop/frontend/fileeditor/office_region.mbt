@@ -91,7 +91,7 @@ pub fn State::start_office_region(
   let request : OfficeRegionRequest = {
     id: self.office_region_id + 1L,
     owner,
-    epoch: self.surface_epoch(ctx.owner),
+    epoch: self.request_epoch,
     path,
     sig,
     pdf_generation,
@@ -170,7 +170,7 @@ fn OfficeRegionPreview::materialized_selection(
     "mode": "full",
     "selection": Json::object(selection),
     "source": {
-      "file": Json(reference_file(self.request.owner, self.request.path)),
+      "file": Json(self.request.path.path),
       "format": Json(capture.format.name()),
       "capture": capture.source,
       "readable": false,

@@ -12,25 +12,6 @@ test "management dialogs preserve the work destination" {
   assert_true(conversation.screen is Chat)
   assert_true(conversation.management_dialog is None)
   assert_eq(conversation.active_session, "desktop-test")
-  let (_, home) = apply_browser_navigation(
-    dispatch,
-    { path: "/cloud", },
-    initial,
-  )
-  let (_, rotated) = update(
-    dispatch,
-    SessionRotated({ channel: Local, session: "desktop-test", }),
-    home,
-  )
-  assert_true(rotated.cloud_selected() && rotated.cloud_identity() is None)
-  assert_true(rotated.selected_conversation is None)
-  let (_, rotated_again) = update(
-    dispatch,
-    SessionRotated({ channel: Local, session: "desktop-test", }),
-    home,
-  )
-  assert_true(rotated.navigation == rotated_again.navigation)
-  assert_true(home.selected_conversation is None)
 }
 
 ///|
@@ -301,7 +282,7 @@ test "expired draft replaces its entry with a fresh new page" {
   assert_true(fresh.navigation.phase is Active)
   assert_true(fresh.navigation.location is Some({ target: ChatNew, .. }))
   assert_eq(fresh.active_session, "fresh")
-  assert_true(fresh.host_selection() is Some({ session: "fresh", .. }))
+  assert_true(fresh.selected_conversation is Some({ session: "fresh", .. }))
   assert_true(fresh.active_conversation() is Some(conv) && conv.draft_empty())
   assert_true(
     fresh.find_conversation(Local, "desktop-test") is Some(conv) &&

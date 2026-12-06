@@ -9,8 +9,10 @@ struct Model {
 }
 
 ///|
+/// Imports stay within their origin: a host imports into one of its
+/// workspaces.
 #derive(Eq, Debug)
-pub(all) struct HostTarget {
+pub(all) struct Target {
   channel : @interop.ChannelId
   connection_generation : Int32
   workspace : String
@@ -18,19 +20,9 @@ pub(all) struct HostTarget {
 }
 
 ///|
-/// Imports stay within their origin: a host imports into one of its
-/// workspaces, Cloud imports into the signed-in account's chats.
-#derive(Eq, Debug)
-pub(all) enum Target {
-  Host(HostTarget)
-  Cloud(account~ : String)
-}
-
-///|
 #derive(Eq)
 priv struct Content {
   target : Target
-  link : String
   operation : Operation
 }
 
@@ -47,8 +39,6 @@ priv enum Operation {
 pub(all) enum Msg {
   Close
   PickFile
-  LinkChanged(String)
-  ImportLink
   Picked(Int32, Result[String?, Failure])
   Imported(Int32, Result[String, Failure])
 }
@@ -69,7 +59,7 @@ pub fn Model::open(self : Model, target : Target) -> (@cmd.Cmd, Model) {
     @dialog.show(DialogId),
     {
       generation: self.generation + 1,
-      content: Some({ target, link: "", operation: Ready, }),
+      content: Some({ target, operation: Ready, }),
     },
   )
 }
@@ -88,12 +78,10 @@ fn Msg::generation(self : Msg) -> Int32? {
 }
 
 ///|
-/// `account` is the current Cloud sign-in, used by Cloud targets only.
 pub fn Model::update(
   self : Model,
   emit : @cmd.Emit[Msg],
   msg : Msg,
-  account? : @protocol.AccountSession,
 ) -> (@cmd.Cmd, Model, (Target, String)?) {
   guard self.content is Some(content) else { return (@cmd.none, self, None) }
   if msg.generation() is Some(g) && g != self.generation {
@@ -102,20 +90,15 @@ pub fn Model::update(
   let generation = self.generation + 1
   match msg {
     Close => (@dialog.close(DialogId), { ..self, content: None, }, None)
-    LinkChanged(link) =>
-      (@cmd.none, { ..self, content: Some({ ..content, link, }), }, None)
     PickFile if !content.operation.busy() =>
       (
         pick_file(generation, emit),
         { generation, content: Some({ ..content, operation: Reading, }), },
         None,
       )
-    ImportLink if !content.operation.busy() && !content.link.is_blank() =>
-      self.import_source(emit, @protocol.ShareLink(url=content.link), account~)
     Picked(_, result) if content.operation is Reading =>
       match result {
-        Ok(Some(text)) =>
-          self.import_source(emit, @protocol.JsonFile(text~), account~)
+        Ok(Some(text)) => self.import_text(emit, text)
         Ok(None) =>
           (
             @cmd.none,
@@ -155,16 +138,15 @@ pub fn Model::update(
 }
 
 ///|
-fn Model::import_source(
+fn Model::import_text(
   self : Model,
   emit : @cmd.Emit[Msg],
-  source : @protocol.SessionImportSource,
-  account~ : @protocol.AccountSession?,
+  text : String,
 ) -> (@cmd.Cmd, Model, (Target, String)?) {
   guard self.content is Some(content) else { return (@cmd.none, self, None) }
   let generation = self.generation + 1
   (
-    import_source(content.target, source, generation, emit, account~),
+    import_text(content.target, text, generation, emit),
     { generation, content: Some({ ..content, operation: Importing, }), },
     None,
   )

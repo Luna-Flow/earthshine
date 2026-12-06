@@ -2,13 +2,8 @@
 /// File-operation causes stay semantic until the current locale is rendered.
 #derive(Eq)
 pub(all) enum Failure {
-  CloudFileOwnershipLost
-  CloudDirectoryOwnershipLost
   HostFileOwnerChanged
   HostDirectoryOwnerChanged
-  SavedButNotRevealed(String)
-  BrowserDownloadFailed
-  Cloud(@cloud_client.Failure)
   Bridge(@interop.BridgeProblem)
   FileWatchingFailed(@interop.BridgeProblem)
   DefinitionFailed(@interop.BridgeProblem)
@@ -26,25 +21,6 @@ pub(all) enum Failure {
 ///|
 pub fn Failure::text(self : Failure, locale : @i18n.Locale) -> String {
   match self {
-    CloudFileOwnershipLost =>
-      match locale {
-        English => "Cloud file no longer belongs to this conversation."
-        SimplifiedChinese => "云端文件已不再属于此对话。"
-        TraditionalChinese => "雲端檔案已不再屬於此對話。"
-        Japanese =>
-          "クラウドファイルはこの会話に属していません。"
-        Spanish => "El archivo de Cloud ya no pertenece a esta conversación."
-      }
-    CloudDirectoryOwnershipLost =>
-      match locale {
-        English => "Cloud directory no longer belongs to this conversation."
-        SimplifiedChinese => "云端目录已不再属于此对话。"
-        TraditionalChinese => "雲端目錄已不再屬於此對話。"
-        Japanese =>
-          "クラウドディレクトリはこの会話に属していません。"
-        Spanish =>
-          "El directorio de Cloud ya no pertenece a esta conversación."
-      }
     HostFileOwnerChanged =>
       match locale {
         English => "File root moved before read."
@@ -63,25 +39,6 @@ pub fn Failure::text(self : Failure, locale : @i18n.Locale) -> String {
           "ディレクトリ読み取り前にルートが別ホストへ移動しました。"
         Spanish => "La raíz cambió de host antes de leer el directorio."
       }
-    SavedButNotRevealed(path) =>
-      match locale {
-        English => "Saved to \{path}, but couldn't reveal file."
-        SimplifiedChinese => "已保存到 \{path}，但无法显示文件。"
-        TraditionalChinese => "已儲存至 \{path}，但無法顯示檔案。"
-        Japanese =>
-          "\{path} に保存しましたが、ファイルを表示できませんでした。"
-        Spanish => "Guardado en \{path}, pero no se pudo mostrar el archivo."
-      }
-    BrowserDownloadFailed =>
-      match locale {
-        English => "Could not start the browser download."
-        SimplifiedChinese => "无法启动浏览器下载。"
-        TraditionalChinese => "無法啟動瀏覽器下載。"
-        Japanese =>
-          "ブラウザーでのダウンロードを開始できませんでした。"
-        Spanish => "No se pudo iniciar la descarga en el navegador."
-      }
-    Cloud(failure) => failure.text(locale)
     Bridge(problem) => problem.text(locale)
     FileWatchingFailed(problem) => {
       let detail = problem.text(locale)

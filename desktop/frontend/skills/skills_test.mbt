@@ -422,102 +422,27 @@ test "detail navigation preserves library errors without mutating state" {
 }
 
 ///|
-fn cloud_library(epoch~ : Int32 = 1) -> @skills.Library {
-  @skills.Cloud({ token: "ts_A", epoch, })
-}
-
-///|
-fn builtin_widget() -> @skills.InstalledItem {
-  {
-    id: "acme-widget",
-    name: "widget",
-    description: "",
-    source: "acme/widget@0.9.0",
-    registry: Some({ module_name: "acme/widget", }),
-    enabled: true,
-    builtin: true,
-  }
-}
-
-///|
-test "Cloud built-ins offer no enablement or update" {
-  let cloud : @skills.Input = {
-    library: cloud_library(),
-    installed: [builtin_widget()],
-    choices: [
-      { library: cloud_library(), name: None, available: true, },
-      {
-        library: @skills.Host(@interop.ChannelId::Local),
-        name: None,
-        available: true,
-      },
-    ],
-    locale: English,
-  }
-  let (_, ready, _) = @skills.State::empty().handle(
-    emit(),
-    @skills.CatalogLoaded(library=cloud_library(), items=[market_item()]),
-    cloud,
-  )
-  for
-    msg in [
-      @skills.ToggleEnabled("acme-widget"),
-      @skills.Update(market_item()),
-      @skills.Uninstall(builtin_widget()),
-    ] {
-    let (_, after, outcome) = ready.handle(emit(), msg, cloud)
-    assert_true(after == ready)
-    assert_true(outcome is None)
-  }
-  // A device library's built-in can still be switched off.
-  let device = { ..cloud, library: @skills.Host(@interop.ChannelId::Local), }
-  let (_, toggled, _) = ready.handle(
-    emit(),
-    @skills.ToggleEnabled("acme-widget"),
-    device,
-  )
-  assert_true(toggled != ready)
-}
-
-///|
-test "Cloud replies cannot cross an account change" {
-  let first : @skills.Input = {
-    library: cloud_library(epoch=1),
-    installed: [],
-    choices: [{ library: cloud_library(epoch=1), name: None, available: true, }],
-    locale: English,
-  }
-  let second = {
-    ..first,
-    library: cloud_library(epoch=2),
-    choices: [{ library: cloud_library(epoch=2), name: None, available: true, }],
-  }
-  let (_, opened) = @skills.State::empty().opening(emit(), first)
-  let (_, stale, _) = opened.handle(
-    emit(),
-    @skills.CatalogLoaded(library=cloud_library(epoch=1), items=[market_item()]),
-    second,
-  )
-  assert_true(stale == opened)
-}
-
-///|
 test "the library switch reports a choice only when it changes the library" {
   let switchable = {
     ..input(),
     choices: [
       ..input().choices,
-      { library: cloud_library(), name: None, available: true, },
+      {
+        library: @skills.Host(@interop.Remote("other-device")),
+        name: None,
+        available: true,
+      },
     ],
   }
   let state = @skills.State::empty()
   let (_, _, chosen) = state.handle(
     emit(),
-    @skills.SelectLibrary(cloud_library()),
+    @skills.SelectLibrary(@skills.Host(@interop.Remote("other-device"))),
     switchable,
   )
   assert_true(
-    chosen is Some(LibrarySelected(library)) && library == cloud_library(),
+    chosen is Some(LibrarySelected(library)) &&
+    library == @skills.Host(@interop.Remote("other-device")),
   )
   let (_, _, same) = state.handle(
     emit(),
@@ -527,7 +452,7 @@ test "the library switch reports a choice only when it changes the library" {
   assert_true(same is None)
   let (_, _, fixed) = state.handle(
     emit(),
-    @skills.SelectLibrary(cloud_library()),
+    @skills.SelectLibrary(@skills.Host(@interop.Remote("other-device"))),
     input(),
   )
   assert_true(fixed is None)

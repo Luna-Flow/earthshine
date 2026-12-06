@@ -274,41 +274,6 @@ test "tab menus resolve only targets from their explicit conversation owner" {
 }
 
 ///|
-test "tab menus isolate Cloud accounts and Host conversations" {
-  let state = @dock.DockState::empty() |> @dock.open_picker()
-  let dispatch : @cmd.Emit[@dock.Msg] = Emit(_ => @cmd.none)
-  let close : @cmd.Emit[@dock.CloseSelection] = Emit(_ => @cmd.none)
-  let target = "dock:cloud:7:account:alpha:picker"
-  let cloud = @interop.Cloud(account="account", session="alpha")
-  assert_true(
-    @dock.tab_menu(state, target, dispatch, close, owner=cloud) is Some(_),
-  )
-  assert_true(
-    @dock.tab_menu(
-      state,
-      target,
-      dispatch,
-      close,
-      owner=Cloud(account="another", session="alpha"),
-    )
-    is None,
-  )
-  assert_true(
-    @dock.tab_menu(
-      state,
-      target,
-      dispatch,
-      close,
-      owner=Cloud(account="account", session="beta"),
-    )
-    is None,
-  )
-  assert_true(
-    @dock.tab_menu(state, target, dispatch, close, owner=owner("alpha")) is None,
-  )
-}
-
-///|
 test "historical diffs deduplicate exact commits and distinguish revisions" {
   let first : @dock.GitHistoryDiff = {
     commit: "1111111111111111111111111111111111111111",

@@ -44,44 +44,6 @@
   padding-inline: var(--sidebar-toggle-reserved-width) var(--sidebar-header-inset);
 }
 
-.sidebar-mode {
-  /* Keep the switch's padding and gap out of the native window drag region. */
-  -webkit-app-region: no-drag;
-  display: flex;
-  gap: var(--titlebar-control-gap);
-  box-sizing: border-box;
-  height: var(--sidebar-mode-height);
-  padding: var(--sidebar-mode-padding);
-  border-radius: var(--radius-control);
-  background: var(--color-bg-subtle);
-}
-.sidebar-mode-option {
-  --icon-size: var(--titlebar-icon-size);
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--titlebar-control-size);
-  height: var(--titlebar-control-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-.sidebar-mode-option:hover {
-  color: var(--color-text-primary);
-}
-.sidebar-mode-option.active {
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  box-shadow: 0 0 0 1px var(--color-seam);
-}
-.sidebar-mode-option:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
 .sidebar-main {
   display: grid;
   align-content: start;

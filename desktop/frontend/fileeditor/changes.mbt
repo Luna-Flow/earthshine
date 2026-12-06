@@ -54,16 +54,10 @@ fn list_changes(
   owner : @interop.ConversationIdentity,
   generation : Int32,
   workspace~ : @common.Uri?,
-  cloud? : CloudFiles,
   locale~ : @i18n.Locale = English,
 ) -> @cmd.Cmd {
-  guard owner is @interop.Cloud(..) ||
-    (
-      workspace is Some(root) &&
-      owner
-      .host()
-      .map_or(false, host => @resource.belongs_to(root, host.channel))
-    ) else {
+  let Host(host) = owner
+  guard workspace is Some(root) && @resource.belongs_to(root, host.channel) else {
     // Settle the in-flight request even when its workspace is unavailable.
     return dispatch(
       ChangesFailed(
@@ -75,16 +69,10 @@ fn list_changes(
   }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let reply = read_review_source(
-        owner,
-        cloud,
-        @commands.git_changes,
-        {
-          session: owner.session(),
-          workspace: workspace.map_or("", value => value.path),
-        },
-        endpoint="changes",
-      ) catch {
+      let reply = read_review_source(owner, @commands.git_changes, {
+        session: owner.session(),
+        workspace: workspace.map_or("", value => value.path),
+      }) catch {
         error => {
           scheduler.add(
             dispatch(
@@ -135,7 +123,6 @@ fn read_git_original(
   background~ : Bool = false,
   revision~ : String?,
   workspace~ : @common.Uri?,
-  cloud? : CloudFiles,
   locale~ : @i18n.Locale = English,
 ) -> @cmd.Cmd {
   match workspace {
@@ -155,18 +142,12 @@ fn read_git_original(
   }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let original = read_review_source(
-        owner,
-        cloud,
-        @commands.git_original_file,
-        {
-          session: owner.session(),
-          workspace: workspace.map(value => value.path),
-          path: source.0,
-          revision,
-        },
-        endpoint="original-file",
-      ) catch {
+      let original = read_review_source(owner, @commands.git_original_file, {
+        session: owner.session(),
+        workspace: workspace.map(value => value.path),
+        path: source.0,
+        revision,
+      }) catch {
         error => {
           scheduler.add(
             dispatch(

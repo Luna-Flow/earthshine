@@ -14,15 +14,14 @@ fn read_directory(
   epoch : Int32,
   path : @pathx.Relative,
   root~ : @common.Uri?,
-  cloud? : CloudFiles,
 ) -> @cmd.Cmd {
-  guard root is Some(root) else { return @cmd.none }
-  if owner is @interop.Host(host) && !@resource.belongs_to(root, host.channel) {
+  let Host(host) = owner
+  guard root is Some(root) && @resource.belongs_to(root, host.channel) else {
     return @cmd.none
   }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let reply = read_directory_source(owner, cloud, root, path) catch {
+      let reply = read_directory_source(owner, root, path) catch {
         error => {
           let message = match error {
             SourceError(message) => message
@@ -50,40 +49,14 @@ fn list_files(
   owner : @interop.ConversationIdentity,
   epoch : Int32,
   root~ : @common.Uri?,
-  cloud? : CloudFiles,
 ) -> @cmd.Cmd {
-  match owner {
-    Host(host) =>
-      @files.Request(host.channel, host.session, root).run(
-        (files, truncated) => {
-          dispatch(FilesIndexed(owner~, epoch~, files~, truncated~))
-        },
-        () => dispatch(FileIndexFailed(owner~, epoch~)),
-      )
-    Cloud(account~, session~) => {
-      guard root is Some(root) &&
-        cloud is Some(cloud) &&
-        @resource.cloud_root(@cloud.cloud_origin, account, session) ==
-        Some(root) else {
-        return @cmd.none
-      }
-      @cmd.custom_cmd(scheduler => {
-        @js.Promise::from_async(() => {
-          let paths = @cloud.read_file_index(cloud.token, session) catch {
-            _ => {
-              scheduler.add(dispatch(FileIndexFailed(owner~, epoch~)))
-              return
-            }
-          }
-          let files = paths.map(path => @pathx.Relative(path))
-          scheduler.add(
-            dispatch(FilesIndexed(owner~, epoch~, files~, truncated=false)),
-          )
-        })
-        |> ignore
-      })
-    }
-  }
+  let Host(host) = owner
+  @files.Request(host.channel, host.session, root).run(
+    (files, truncated) => {
+      dispatch(FilesIndexed(owner~, epoch~, files~, truncated~))
+    },
+    () => dispatch(FileIndexFailed(owner~, epoch~)),
+  )
 }
 
 ///|
@@ -105,11 +78,9 @@ fn read_file(
   review_generation? : Int32,
   range~ : @common.Range?,
   annotation? : String,
-  cloud? : CloudFiles,
-  allow_large~ : Bool = false,
-  cached_sig? : String,
 ) -> @cmd.Cmd {
-  if owner is @interop.Host(host) && !@resource.belongs_to(path, host.channel) {
+  let Host(host) = owner
+  if !@resource.belongs_to(path, host.channel) {
     // Settle the request through the same typed failure path as an async
     // bridge rejection. Review-loading tabs deliberately do not start an
     // untagged duplicate read on activation, so a silent no-op here would
@@ -127,18 +98,7 @@ fn read_file(
   }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let reply = try {
-        if cached_sig is Some(sig) {
-          let unchanged = check_source(owner, cloud, path, sig)
-          scheduler.add(
-            dispatch(
-              FileVersionChecked(owner~, epoch~, path~, sig~, unchanged~),
-            ),
-          )
-          return
-        }
-        read_source(owner, cloud, path, allow_large~)
-      } catch {
+      let reply = read_source(owner, path) catch {
         error => {
           let message = match error {
             SourceError(message) => message
@@ -191,13 +151,7 @@ fn read_package_graph(
 ) -> @cmd.Cmd {
   let owner = ctx.owner
   let epoch = ctx.request_epoch
-  guard navigation_context_for_file(
-      owner,
-      ctx.root(),
-      path,
-      cloud?=ctx.cloud_files,
-    )
-    is Some(context) &&
+  guard navigation_context_for_file(owner, ctx.root(), path) is Some(context) &&
     ctx.relative(path) is Some(relative) else {
     return dispatch(
       PackageGraphRequestFailed(
@@ -211,13 +165,11 @@ fn read_package_graph(
   }
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let reply = request_moonide(
-        context,
-        path,
-        @commands.moon_package_graph,
-        { session: owner.session(), root: context.root.path, path: relative.0, },
-        "package-graph",
-      ) catch {
+      let reply = request_moonide(context, @commands.moon_package_graph, {
+        session: owner.session(),
+        root: context.root.path,
+        path: relative.0,
+      }) catch {
         error => {
           scheduler.add(
             dispatch(
@@ -404,71 +356,6 @@ fn stat_files(
       }
     ],
   )
-}
-
-///|
-fn cloud_stat_files(
-  dispatch : @cmd.Emit[Msg],
-  ctx : Ctx,
-  session : String,
-  epoch : Int32,
-  paths : Array[@common.Uri],
-  docs : Map[@common.Uri, Doc],
-  baseline~ : Bool,
-  recheck_diagnostics~ : Bool,
-) -> @cmd.Cmd {
-  guard ctx.cloud_files is Some(files) else { return @cmd.none }
-  @cmd.custom_cmd(scheduler => {
-    @js.Promise::from_async(() => {
-      @interop.in_ordered_lane(
-        "cloud-file-stats:\{ctx.owner.key()}:\{files.epoch}",
-        () => {
-          let stats : Array[FileStat] = []
-          for path in paths {
-            guard ctx.relative(path) is Some(relative) else { continue }
-            // A baseline compares cached representations. A pending initial read or
-            // a withheld document has no validator; hashing it cannot refresh it.
-            let doc = docs.get(path)
-            if baseline &&
-              !ctx.preview_files.contains(path) &&
-              doc
-              is Some(
-                {
-                  state: TabLoading
-                  | TabOversized
-                  | TabBinary
-                  | TabUnavailable(_),
-                  ..
-                },
-              ) {
-              continue
-            }
-            let signature = @cloud_client.file_signature(
-              files.token,
-              session,
-              relative.0,
-              cached?=doc.bind(doc => doc.cloud_signature(ctx.owner)),
-            ) catch {
-              error => Failed(review_error_text(error, ctx.locale))
-            }
-            // A 404 before the first successful read belongs to that read. Only a
-            // previously observed document can be reported as deleted on disk.
-            if signature is Missing &&
-              doc is Some({ state: TabLoading | TabReadFailed(_), .. }) {
-              continue
-            }
-            stats.push({ path, signature, })
-          }
-          scheduler.add(
-            dispatch(
-              StatsLoaded(owner=ctx.owner, epoch~, stats~, recheck_diagnostics~),
-            ),
-          )
-        },
-      )
-    })
-    |> ignore
-  })
 }
 
 ///|
@@ -668,4 +555,18 @@ test "raster previews accept only the shared validated image formats" {
     )
     is Binary,
   )
+}
+
+///|
+pub fn FileChange::from_event(item : @protocol.FsEventPayload) -> FileChange? {
+  match item.kind_ {
+    "modify" => Some(Modified(@pathx.Relative(item.path)))
+    "create" => Some(Created(@pathx.Relative(item.path)))
+    "remove" => Some(Removed(@pathx.Relative(item.path)))
+    "rename" =>
+      item.old_path.map(old => {
+        Renamed(old=@pathx.Relative(old), new=@pathx.Relative(item.path))
+      })
+    _ => None
+  }
 }

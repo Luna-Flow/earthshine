@@ -18,8 +18,6 @@ priv enum ShellMessage {
   RestoreBeforeContinue
   RestoreLabel
   ExportConversation
-  SubagentTranscripts
-  EmptySubagentTranscript
   HideTerminal
   ShowTerminal
   ShowPanel
@@ -46,7 +44,6 @@ priv enum ShellMessage {
   SigningOut
   SignOutLabel
   LoadingConversation
-  LoadingConversations
   StatusWaitingBridge
   StatusReconnecting
   StatusReady
@@ -59,7 +56,6 @@ priv enum ShellMessage {
   StatusFailed
   StatusErrored
   CannotLoadConversation
-  CannotLoadConversations
   RetryLabel
   ScheduleReadOnly
   ViewTask
@@ -67,7 +63,6 @@ priv enum ShellMessage {
   SetupDeepSeek
   SetupGlm
   SetupOpenRouter
-  SetupMoonBit365
   SetupEndpoint
   NotNow
   DismissLabel
@@ -77,9 +72,7 @@ priv enum ShellMessage {
   NoEndpoint
   NoGlmKey
   NoOpenRouterKey
-  NoMoonBit365Account
   NoDeepSeekKey
-  SubmitFeedback
   CompactContext
   ShellTerminalUnavailable
   ShellWorktreeFailed
@@ -99,17 +92,6 @@ priv enum ShellMessage {
 ///|
 fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
   match (locale, message) {
-    (English, SubagentTranscripts) => "Subagent transcripts"
-    (SimplifiedChinese, SubagentTranscripts) => "子智能体对话记录"
-    (TraditionalChinese, SubagentTranscripts) => "子代理程式對話記錄"
-    (Japanese, SubagentTranscripts) => "サブエージェントの会話履歴"
-    (Spanish, SubagentTranscripts) => "Conversaciones de subagentes"
-    (English, EmptySubagentTranscript) => "No messages yet."
-    (SimplifiedChinese, EmptySubagentTranscript) => "暂无消息。"
-    (TraditionalChinese, EmptySubagentTranscript) => "尚無訊息。"
-    (Japanese, EmptySubagentTranscript) =>
-      "メッセージはまだありません。"
-    (Spanish, EmptySubagentTranscript) => "Todavía no hay mensajes."
     (English, NavigationLoading) => "Loading destination…"
     (Spanish, NavigationLoading) => "Cargando destino…"
     (SimplifiedChinese, NavigationLoading) => "正在加载目标…"
@@ -460,24 +442,11 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (SimplifiedChinese, LoadingConversation) => "正在加载对话…"
     (TraditionalChinese, LoadingConversation) => "正在載入對話…"
     (Japanese, LoadingConversation) => "チャットを読み込み中…"
-    (English, LoadingConversations) => "Loading chats…"
-    (Spanish, LoadingConversations) => "Cargando conversaciones…"
-    (SimplifiedChinese, LoadingConversations) => "正在加载对话…"
-    (TraditionalChinese, LoadingConversations) => "正在載入對話…"
-    (Japanese, LoadingConversations) =>
-      "チャット一覧を読み込み中…"
     (English, CannotLoadConversation) => "Could not load conversation"
     (Spanish, CannotLoadConversation) => "No se pudo cargar la conversación"
     (SimplifiedChinese, CannotLoadConversation) => "无法加载对话"
     (TraditionalChinese, CannotLoadConversation) => "無法載入對話"
     (Japanese, CannotLoadConversation) => "チャットを読み込めません"
-    (English, CannotLoadConversations) => "Couldn’t load chats"
-    (Spanish, CannotLoadConversations) =>
-      "No se pudieron cargar las conversaciones"
-    (SimplifiedChinese, CannotLoadConversations) => "无法加载对话"
-    (TraditionalChinese, CannotLoadConversations) => "無法載入對話"
-    (Japanese, CannotLoadConversations) =>
-      "チャット一覧を読み込めません"
     (English, RetryLabel) => "Retry"
     (Spanish, RetryLabel) => "Reintentar"
     (SimplifiedChinese, RetryLabel) => "重试"
@@ -517,11 +486,6 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
     (SimplifiedChinese, SetupOpenRouter) => "设置 OpenRouter"
     (TraditionalChinese, SetupOpenRouter) => "設定 OpenRouter"
     (Japanese, SetupOpenRouter) => "OpenRouter を設定"
-    (English, SetupMoonBit365) => "Sign in to Earthshine"
-    (Spanish, SetupMoonBit365) => "Inicia sesión en Earthshine"
-    (SimplifiedChinese, SetupMoonBit365) => "登录 Cloud 账号"
-    (TraditionalChinese, SetupMoonBit365) => "登入 Cloud 帳號"
-    (Japanese, SetupMoonBit365) => "Earthshine にログイン"
     (English, SetupEndpoint) => "Set your endpoint URL"
     (Spanish, SetupEndpoint) => "Configura la URL de tu endpoint"
     (SimplifiedChinese, SetupEndpoint) => "设置端点 URL"
@@ -582,16 +546,6 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
       "尚未設定 OpenRouter API 金鑰，無法傳送。"
     (Japanese, NoOpenRouterKey) =>
       "OpenRouter API キーが未設定のため送信できません。"
-    (English, NoMoonBit365Account) =>
-      "Not signed in to Earthshine — Send is disabled."
-    (Spanish, NoMoonBit365Account) =>
-      "No has iniciado sesión en Earthshine; Enviar está deshabilitado."
-    (SimplifiedChinese, NoMoonBit365Account) =>
-      "尚未登录 Cloud 账号，无法发送。"
-    (TraditionalChinese, NoMoonBit365Account) =>
-      "尚未登入 Cloud 帳號，無法傳送。"
-    (Japanese, NoMoonBit365Account) =>
-      "Earthshine にログインしていないため送信できません。"
     (English, NoDeepSeekKey) =>
       "No DeepSeek API key configured — Send is disabled."
     (Spanish, NoDeepSeekKey) =>
@@ -602,16 +556,6 @@ fn shell_text(locale : @i18n.Locale, message : ShellMessage) -> String {
       "尚未設定 DeepSeek API 金鑰，無法傳送。"
     (Japanese, NoDeepSeekKey) =>
       "DeepSeek API キーが未設定のため送信できません。"
-    (English, SubmitFeedback) =>
-      "Include runtime environment details. Anyone with the link can read the full conversation."
-    (Spanish, SubmitFeedback) =>
-      "Adjunta los datos del entorno de ejecución. Cualquiera con el enlace puede leer la conversación completa."
-    (SimplifiedChinese, SubmitFeedback) =>
-      "附上运行环境。持链接者可查看完整对话。"
-    (TraditionalChinese, SubmitFeedback) =>
-      "附上執行環境。持連結者可查看完整對話。"
-    (Japanese, SubmitFeedback) =>
-      "実行環境の情報を添付します。リンクを知っている人は誰でも会話の全履歴を閲覧できます。"
     (English, CompactContext) =>
       "Summarize and shrink this conversation's context"
     (Spanish, CompactContext) =>

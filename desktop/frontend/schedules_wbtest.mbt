@@ -33,7 +33,6 @@ test "scheduled session blocks direct send until the host reports completion" {
       @composer.FollowupSubmitted(
         identity=model.composer_input().identity,
         draft={ task: conv.task, mentions: [], images: [], },
-        attachments=[],
         choice=@composer.SteerNow,
       ),
     ),

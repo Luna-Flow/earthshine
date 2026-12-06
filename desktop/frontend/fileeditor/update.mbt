@@ -202,7 +202,6 @@ fn show_tab_impl(
         clear_document(),
         read_file(
           dispatch,
-          cloud?=ctx.cloud_files,
           ctx.owner,
           ctx.request_epoch,
           path,
@@ -214,7 +213,6 @@ fn show_tab_impl(
       let show = show_file_in_viewer(
         ctx.owner,
         root=ctx.root(),
-        cloud?=ctx.cloud_files,
         doc.name,
         content,
         document=path,
@@ -236,7 +234,6 @@ fn show_tab_impl(
             ctx.request_epoch,
             root,
             path,
-            cloud?=ctx.cloud_files,
           ),
         ])
       } else {
@@ -262,7 +259,6 @@ fn show_tab_impl(
           show_file_in_viewer(
             ctx.owner,
             root=ctx.root(),
-            cloud?=ctx.cloud_files,
             doc.name,
             content,
             document=path,
@@ -288,14 +284,12 @@ fn show_tab_impl(
       show,
       read_file(
         dispatch,
-        cloud?=ctx.cloud_files,
         ctx.owner,
         ctx.request_epoch,
         path,
         doc.name,
         review_generation?=doc.review_generation(),
         range=None,
-        cached_sig?=doc.cloud_signature(ctx.owner),
       ),
     ])
   } else {
@@ -384,7 +378,6 @@ fn show_activated_tab(
       ),
       read_file(
         dispatch,
-        cloud?=ctx.cloud_files,
         ctx.owner,
         ctx.request_epoch,
         path,
@@ -570,7 +563,6 @@ fn open_document(
   }
   let read = read_file(
     dispatch,
-    cloud?=ctx.cloud_files,
     ctx.owner,
     ctx.request_epoch,
     path,
@@ -728,7 +720,6 @@ pub fn open_changed_document(
         generation,
         revision=state.changes_head,
         workspace=ctx.workspace(),
-        cloud?=ctx.cloud_files,
         locale=ctx.locale,
       ),
     )
@@ -769,7 +760,6 @@ pub fn open_changed_document(
     cmds.push(
       read_file(
         dispatch,
-        cloud?=ctx.cloud_files,
         ctx.owner,
         ctx.request_epoch,
         path,
@@ -928,7 +918,6 @@ fn reconcile_reviews_after_changes(
           cmds.push(
             read_file(
               dispatch,
-              cloud?=ctx.cloud_files,
               ctx.owner,
               ctx.request_epoch,
               path,
@@ -1059,7 +1048,6 @@ fn reconcile_reviews_after_changes(
               generation,
               revision=head,
               workspace=ctx.workspace(),
-              cloud?=ctx.cloud_files,
               locale=ctx.locale,
             ),
           )
@@ -1084,7 +1072,6 @@ fn reconcile_reviews_after_changes(
           cmds.push(
             read_file(
               dispatch,
-              cloud?=ctx.cloud_files,
               ctx.owner,
               ctx.request_epoch,
               path,
@@ -1407,7 +1394,6 @@ fn active_moonbit_diagnostics(
   root : @common.Uri?,
   docs : Map[@common.Uri, Doc],
   active : @common.Uri?,
-  cloud? : CloudFiles,
 ) -> @cmd.Cmd? {
   guard root is Some(root) &&
     active is Some(active) &&
@@ -1415,7 +1401,7 @@ fn active_moonbit_diagnostics(
     language_id(name) == "moonbit" else {
     return None
   }
-  Some(request_diagnostics(dispatch, owner, epoch, root, active, cloud?))
+  Some(request_diagnostics(dispatch, owner, epoch, root, active))
 }
 
 ///|
@@ -1522,7 +1508,7 @@ fn FileIndex::failed(self : FileIndex) -> (FileIndex, Bool) {
 /// while the panel is hidden, so empty directories and paths beyond the
 /// bounded result can still invalidate the cached path set.
 fn State::watched_paths(self : State, ctx : Ctx) -> WatchedPaths? {
-  guard ctx.owner is @interop.Host(owner) else { return None }
+  let Host(owner) = ctx.owner
   guard ctx.root() is Some(root) && self.watch_selection(ctx) is Some(selection) else {
     return None
   }
@@ -1533,6 +1519,22 @@ fn State::watched_paths(self : State, ctx : Ctx) -> WatchedPaths? {
     directories: selection.directories,
     recursive: selection.recursive,
   })
+}
+
+///|
+fn State::accepts_watch(
+  self : State,
+  ctx : Ctx,
+  root : @common.Uri,
+  generation : String,
+) -> Bool {
+  guard ctx.root() == Some(root) &&
+    self.owner is Some(Host(owner)) &&
+    ctx.owner is Host(current) else {
+    return false
+  }
+  owner.channel == current.channel &&
+  generation == ctx.watch_identity(self.watch_generation)
 }
 
 ///|
@@ -1547,18 +1549,11 @@ fn State::watch_selection(self : State, ctx : Ctx) -> WatchSelection? {
   guard ctx.root() is Some(_) else { return None }
   let index_live = self.index is IndexLoading(..) ||
     self.index is IndexReady(..)
-  let overview = ctx.owner is @interop.Cloud(..) && ctx.cloud_overview_open
   let previews = ctx.preview_files.filter_map(file => ctx.relative(file))
-  if (
-      ctx.owner is @interop.Host(_) &&
-      (
-        ctx.placement is None ||
-        ctx.placement is Some(@interop.MissingWorktree(..))
-      )
-    ) ||
+  if ctx.placement is None ||
+    ctx.placement is Some(@interop.MissingWorktree(..)) ||
     (
       !ctx.panel_open &&
-      !overview &&
       ctx.open_files.is_empty() &&
       previews.is_empty() &&
       !index_live
@@ -1571,10 +1566,6 @@ fn State::watch_selection(self : State, ctx : Ctx) -> WatchSelection? {
     if !files.contains(path) {
       files.push(path)
     }
-  }
-  // The Cloud overview displays the branch even with the code panel closed.
-  if overview && !files.contains(Relative(".git/HEAD")) {
-    files.push(Relative(".git/HEAD"))
   }
   files.sort_by((left, right) => left.0.lexical_compare(right.0))
   let recursive = index_live
@@ -1697,8 +1688,7 @@ fn explorer_visible(state : State, ctx : Ctx) -> Bool {
 
 ///|
 fn changes_visible(state : State, ctx : Ctx) -> Bool {
-  ctx.cloud_overview_open ||
-  (explorer_visible(state, ctx) && state.explorer_mode is ExplorerChanges)
+  explorer_visible(state, ctx) && state.explorer_mode is ExplorerChanges
 }
 
 ///|
@@ -1770,7 +1760,6 @@ pub fn subscriptions(
       @sub.none
     },
     changes_poll_subscription(state, ctx, dispatch),
-    cloud_files_subscription(state, ctx, dispatch),
     review_diff_navigation_subscription(state, ctx, dispatch),
     review_context_dismiss_subscription(),
     match ctx.search_input() {
@@ -1880,7 +1869,6 @@ fn refresh_unknown_head_reviews(
         background=true,
         revision=None,
         workspace=ctx.workspace(),
-        cloud?=ctx.cloud_files,
         locale=ctx.locale,
       ),
     )
@@ -1941,7 +1929,6 @@ fn refresh_changes(
             owner,
             generation,
             workspace=ctx.workspace(),
-            cloud?=ctx.cloud_files,
             locale=ctx.locale,
           ),
           {
@@ -1964,7 +1951,6 @@ fn refresh_changes(
           owner,
           generation,
           workspace=ctx.workspace(),
-          cloud?=ctx.cloud_files,
           locale=ctx.locale,
         ),
         {
@@ -2023,8 +2009,8 @@ fn sync_package_graph(
 ///|
 /// Reconcile the file subsystem with the active conversation after every
 /// message: rebuild the document table and drop the tree cache when the
-/// conversation changed (restoring settled Cloud documents for its open tabs
-/// and seeding Host documents from the fresh `Ctx` projection), list the concrete
+/// conversation changed (seeding documents from the fresh `Ctx` projection),
+/// list the concrete
 /// root once its path is known, and keep the host's file watcher pointed at
 /// that root. The main update runs this post-dispatch — after the
 /// dock's own sync, so the projection is already the new conversation's.
@@ -2055,22 +2041,16 @@ pub fn sync(
   // `ReconciledPlacement`), so a conversation that comes back as a different
   // checkout — another client unbound its worktree while this connection was
   // down — reroots instead of restoring the previous checkout's documents.
-  let cloud_epoch = ctx.cloud_files.map(files => files.epoch)
   let placement_identity_changed = same_owner &&
-    (
-      state.cloud_epoch != cloud_epoch ||
-      (match (state.placement.identity(), ctx.placement) {
-        (Some(previous), Some(current)) => !previous.same_identity(current)
-        (None, _) | (Some(_), None) => false
-      })
-    )
-  let parking_existing_owner = ctx.owner.host() is Some(_) &&
-    !checkout_ready &&
+    (match (state.placement.identity(), ctx.placement) {
+      (Some(previous), Some(current)) => !previous.same_identity(current)
+      (None, _) | (Some(_), None) => false
+    })
+  let parking_existing_owner = !checkout_ready &&
     same_owner &&
     !placement_identity_changed &&
     !state.placement.is_parked()
-  let restoring_existing_owner = ctx.owner.host() is Some(_) &&
-    checkout_ready &&
+  let restoring_existing_owner = checkout_ready &&
     same_owner &&
     state.placement.is_parked() &&
     !placement_identity_changed
@@ -2082,7 +2062,7 @@ pub fn sync(
       owner_changed || placement_identity_changed || parking_existing_owner
     ) &&
     !(state.index is IndexEmpty) &&
-    state.owner is Some(@interop.Host(old_owner)) &&
+    state.owner is Some(Host(old_owner)) &&
     state.placement.identity().bind(value => value.checkout_root())
     is Some(old_root) {
     @files.Request(old_owner.channel, old_owner.session, Some(old_root)).retire()
@@ -2110,9 +2090,9 @@ pub fn sync(
     state.watch_generation
   }
   let reroot_watch_identity = ctx.watch_identity(reroot_watch_generation)
-  // Retire the mounted viewer and tree at an owner boundary. Cloud document
-  // data follows the dock's still-open bookmarks; Host documents keep their
-  // checkout lifecycle. Request epochs advance independently of either cache.
+  // Retire the mounted viewer and tree at an owner boundary. Documents keep
+  // their checkout lifecycle. Request epochs advance independently of the
+  // cache.
   let (state, reroot_cmd) = if same_owner && !placement_identity_changed {
     // The real owner remains stable across an unresolved/missing checkout so
     // its review selection survives. Clear the imperative Viewer exactly once
@@ -2120,32 +2100,8 @@ pub fn sync(
     // every host-backed action parked until placement is healthy again.
     (state, if parking_existing_owner { clear_viewer() } else { @cmd.none })
   } else {
-    let (docs, cloud_documents) = if owner_changed {
-      state.switch_documents(ctx.owner, ctx.open_files)
-    } else {
-      // A credential/placement change retires content, even for the same URI.
-      let empty = { ..state, owner: None, cloud_documents: Map([]), }
-      let (docs, _) = empty.switch_documents(ctx.owner, ctx.open_files)
-      (docs, state.cloud_documents)
-    }
-    // Parked Cloud tabs retain text, but requests from their previous visit
-    // must not settle a restored review, including an A → B → A switch.
-    let mut review_generation = state.review_generation
-    if ctx.owner is @interop.Cloud(..) {
-      for path, doc in docs {
-        if doc.review is Some(review) {
-          review_generation += 1
-          docs[path] = {
-            ..doc,
-            review: Some({
-              ..review,
-              generation: review_generation,
-              working_generation: review_generation,
-            }),
-          }
-        }
-      }
-    }
+    // A placement change retires content, even for the same URI.
+    let docs = loading_documents(ctx.open_files)
     let cmds = [clear_viewer()]
     // A workspace or resolved root/worktree transition can leave an otherwise
     // identical watch configuration attached to the old checkout. Explicitly
@@ -2162,15 +2118,13 @@ pub fn sync(
     }
     // A hidden panel's restored active document is not worth a read yet; it
     // stays TabLoading and the panel-open toggle reads it on reopen.
-    if ctx.owner is @interop.Host(_) &&
-      checkout_ready &&
+    if checkout_ready &&
       ctx.panel_open &&
       ctx.active_file is Some(path) &&
       docs.contains(path) {
       cmds.push(
         read_file(
           dispatch,
-          cloud?=ctx.cloud_files,
           ctx.owner,
           ctx.request_epoch,
           path,
@@ -2184,10 +2138,6 @@ pub fn sync(
         ..State::empty(),
         github_review: state.github_review,
         owner: Some(ctx.owner),
-        cloud_epoch,
-        cloud_surface_epoch: state.cloud_surface_epoch + 1,
-        download_generation: state.download_generation,
-        cloud_documents,
         // A new incarnation must not inherit the identity it replaced, so this
         // reconciles from `PlacementUnknown` rather than the outgoing value.
         placement: PlacementUnknown.reconcile(ctx.placement),
@@ -2228,7 +2178,7 @@ pub fn sync(
         } else {
           state.file_link_generation
         },
-        review_generation,
+        review_generation: state.review_generation,
         package_graph_generation: state.package_graph_generation + 1,
         git_graph_generation: if owner_changed || placement_identity_changed {
           state.git_graph_generation + 1
@@ -2240,7 +2190,6 @@ pub fn sync(
         // Like filesystem request epochs, watcher identities must outlive the
         // per-conversation cache or an A→B→A cycle could reuse one.
         watch_generation: reroot_watch_generation,
-        review_recovery_pending: ctx.owner is @interop.Cloud(..),
         background_review_requests: Map([]),
         // Preserve the last host configuration long enough for `with_watch`
         // to retire or replace it on the way out.
@@ -2253,18 +2202,6 @@ pub fn sync(
       },
       @cmd.batch(cmds),
     )
-  }
-  // Cloud restores settled documents through the same activation path as a
-  // tab click; PDF bytes get a fresh runtime generation, never a parked loader.
-  let (state, reroot_cmd) = if (!same_owner || placement_identity_changed) &&
-    ctx.owner is @interop.Cloud(..) &&
-    checkout_ready &&
-    ctx.panel_open &&
-    ctx.active_file is Some(path) {
-    let (show, state) = activate(dispatch, state, ctx, path)
-    (state, @cmd.batch([reroot_cmd, show]))
-  } else {
-    (state, reroot_cmd)
   }
   // A checkout can disappear while a Git request is in flight. The parked
   // update path correctly refuses its late host reply; clear the in-flight
@@ -2397,11 +2334,7 @@ pub fn sync(
   // shallow root-directory watch alive. The actual hide/show transition
   // therefore invalidates a ready Changes snapshot; watcher ownership and
   // workspace gaps cover the remaining reroot cases.
-  let explorer_is_visible = if ctx.owner is Cloud(..) {
-    changes_visible(state, ctx)
-  } else {
-    explorer_visible(state, ctx)
-  }
+  let explorer_is_visible = explorer_visible(state, ctx)
   let explorer_reopened = explorer_is_visible && !state.explorer_was_visible
   let changes_are_live = changes_live(state, ctx)
   let changes_may_be_stale = changes_are_live &&
@@ -2414,7 +2347,7 @@ pub fn sync(
           explorer_is_visible &&
           !watching.directories.contains(@pathx.Relative::root())
         )
-      None => ctx.owner.host() is Some(_) || explorer_reopened
+      None => true
     })
   let state = { ..state, explorer_was_visible: explorer_is_visible, }
   // The mode selection survives re-rooting, but its inventory does not. Load
@@ -2429,8 +2362,7 @@ pub fn sync(
         changes_may_be_stale &&
         (
           state.changes is ChangeListLoading(_) ||
-          state.changes is ChangeListReady(..) ||
-          (ctx.cloud_overview_open && state.changes is ChangeListFailed(_))
+          state.changes is ChangeListReady(..)
         )
       )
     ) {
@@ -2526,7 +2458,6 @@ pub fn sync(
       pending_cmd,
       read_directory(
         dispatch,
-        cloud?=ctx.cloud_files,
         ctx.owner,
         ctx.request_epoch,
         @pathx.Relative::root(),
@@ -2621,11 +2552,6 @@ fn update_inner(
   state : State,
   ctx : Ctx,
 ) -> (@cmd.Cmd, State) {
-  // Cache invalidation is local state even when the visible Host checkout
-  // is unavailable or the shell is showing a different Cloud draft.
-  if msg is RunSettled(owner=@interop.Cloud(..) as owner) && owner != ctx.owner {
-    return (@cmd.none, state.invalidate_cloud_documents(owner))
-  }
   // `sync` parks the old owner while placement is unresolved or its checkout
   // is missing. Refuse file-editor actions until there is a concrete root to
   // put into their absolute filesystem or root-relative language addresses.
@@ -2646,44 +2572,6 @@ fn update_inner(
     }
   }
   match msg {
-    DownloadFile(desktop~, path~) =>
-      start_download(dispatch, state, ctx, path, desktop~)
-    // The application checks the current account before the browser handoff.
-    FileDownloadReady(..) => (@cmd.none, state)
-    FileDownloaded(owner~, auth_epoch~, generation~, path~, ..) => {
-      guard accepts_download(state, ctx, owner, auth_epoch, generation, path) else {
-        return (@cmd.none, state)
-      }
-      (@cmd.none, { ..state, download: None, })
-    }
-    PreviewLargeFile(owner~, epoch~, path~) => {
-      guard owner == ctx.owner &&
-        epoch == state.request_epoch &&
-        state.large_preview_file(ctx) is Some((current, doc)) &&
-        current == path else {
-        return (@cmd.none, state)
-      }
-      let generation = state.file_link_generation + 1
-      let docs = state.docs.copy()
-      docs[path] = { ..doc, state: TabLoading, }
-      (
-        @cmd.batch([
-          clear_document(),
-          read_file(
-            dispatch,
-            owner,
-            epoch,
-            path,
-            doc.name,
-            range=None,
-            cloud?=ctx.cloud_files,
-            allow_large=true,
-            file_link_generation=generation,
-          ),
-        ]),
-        { ..state, docs, error: None, file_link_generation: generation, },
-      )
-    }
     ExcelSelectionCopyRequested(preview, format) =>
       state.copy_excel_selection(ctx, dispatch, preview, format)
     ExcelSelectionCleared(preview) =>
@@ -2927,7 +2815,7 @@ fn update_inner(
     OfficeSlideReported(owner~, epoch~, path~, slide~) => {
       guard state.owner == Some(owner) &&
         ctx.owner == owner &&
-        state.accepts_surface_epoch(ctx, owner, epoch) &&
+        state.request_epoch == epoch &&
         ctx.active_history_diff is None &&
         ctx.active_file == Some(path) &&
         state.docs.get(path) is Some({ state: TabOffice(document~, ..), .. }) &&
@@ -3021,7 +2909,7 @@ fn update_inner(
     OfficeSearchCounted(owner~, epoch~, path~, query~, current~, total~) => {
       guard state.owner == Some(owner) &&
         ctx.owner == owner &&
-        state.accepts_surface_epoch(ctx, owner, epoch) &&
+        state.request_epoch == epoch &&
         ctx.active_history_diff is None &&
         ctx.active_file == Some(path) &&
         state.office_query == query &&
@@ -3181,10 +3069,7 @@ fn update_inner(
       moon_mod_view_modes[path] = mode
       let package_graphs = state.package_graphs.copy()
       if mode is MoonModDependencies &&
-        (
-          ctx.owner is Cloud(..) ||
-          package_graphs.get(path) is Some(PackageGraphFailed(_, _))
-        ) {
+        package_graphs.get(path) is Some(PackageGraphFailed(_, _)) {
         package_graphs.remove(path)
       }
       (
@@ -3194,7 +3079,7 @@ fn update_inner(
     }
     PackageGraphRequestLoaded(owner~, epoch~, path~, generation~, source~) =>
       if state.owner == Some(owner) &&
-        (owner is Cloud(..) || state.request_epoch == epoch) &&
+        state.request_epoch == epoch &&
         state.package_graphs.get(path) is Some(PackageGraphLoading(current)) &&
         current == generation {
         let package_graphs = state.package_graphs.copy()
@@ -3205,7 +3090,7 @@ fn update_inner(
       }
     PackageGraphRequestFailed(owner~, epoch~, path~, generation~, message~) =>
       if state.owner == Some(owner) &&
-        (owner is Cloud(..) || state.request_epoch == epoch) &&
+        state.request_epoch == epoch &&
         state.package_graphs.get(path) is Some(PackageGraphLoading(current)) &&
         current == generation {
         let package_graphs = state.package_graphs.copy()
@@ -3483,18 +3368,6 @@ fn update_inner(
     }
     SemanticSelectionChanged(..) => (@cmd.none, state)
     ExplorerModeSelected(mode) => {
-      if ctx.owner is @interop.Cloud(..) {
-        match mode {
-          ExplorerFiles =>
-            return refresh_cloud_files(
-              dispatch,
-              { ..state, explorer_mode: ExplorerFiles, },
-              ctx,
-            )
-          ExplorerChanges => ()
-          ExplorerSearch => ()
-        }
-      }
       let already_selected = state.explorer_mode == mode
       let selected = { ..state, explorer_mode: mode, }
       let search_highlights = if mode is ExplorerSearch {
@@ -3568,7 +3441,6 @@ fn update_inner(
           (
             read_directory(
               dispatch,
-              cloud?=ctx.cloud_files,
               ctx.owner,
               ctx.request_epoch,
               path,
@@ -3613,7 +3485,6 @@ fn update_inner(
         (
           read_directory(
             dispatch,
-            cloud?=ctx.cloud_files,
             ctx.owner,
             ctx.request_epoch,
             path,
@@ -3625,32 +3496,20 @@ fn update_inner(
     }
     EnsureFileIndex =>
       if state.owner != Some(ctx.owner) ||
-        (ctx.owner.host() is Some(_) && state.placement.is_parked()) ||
+        state.placement.is_parked() ||
         ctx.root() is None ||
         !ctx.checkout_ready() ||
         ctx.owner.session().is_empty() {
         (@cmd.none, state)
       } else if state.index is IndexEmpty || state.index is IndexFailed {
         (
-          list_files(
-            dispatch,
-            ctx.owner,
-            ctx.request_epoch,
-            root=ctx.root(),
-            cloud?=ctx.cloud_files,
-          ),
+          list_files(dispatch, ctx.owner, ctx.request_epoch, root=ctx.root()),
           { ..state, index: IndexLoading(refresh_again=false), },
         )
       } else if state.index
         is IndexReady(files~, truncated~, refreshing=false, refresh_again=true) {
         (
-          list_files(
-            dispatch,
-            ctx.owner,
-            ctx.request_epoch,
-            root=ctx.root(),
-            cloud?=ctx.cloud_files,
-          ),
+          list_files(dispatch, ctx.owner, ctx.request_epoch, root=ctx.root()),
           {
             ..state,
             index: IndexReady(
@@ -3674,14 +3533,7 @@ fn update_inner(
       removed_directory_reads.remove(path)
       (
         if retry {
-          read_directory(
-            dispatch,
-            owner,
-            epoch,
-            path,
-            root=ctx.root(),
-            cloud?=ctx.cloud_files,
-          )
+          read_directory(dispatch, owner, epoch, path, root=ctx.root())
         } else {
           @cmd.none
         },
@@ -3764,13 +3616,7 @@ fn update_inner(
       } else {
         let (index, retry) = state.index.loaded(files, truncated)
         let cmd = if retry {
-          list_files(
-            dispatch,
-            owner,
-            epoch,
-            root=ctx.root(),
-            cloud?=ctx.cloud_files,
-          )
+          list_files(dispatch, owner, epoch, root=ctx.root())
         } else {
           @cmd.none
         }
@@ -3782,13 +3628,7 @@ fn update_inner(
       } else {
         let (index, retry) = state.index.failed()
         let cmd = if retry {
-          list_files(
-            dispatch,
-            owner,
-            epoch,
-            root=ctx.root(),
-            cloud?=ctx.cloud_files,
-          )
+          list_files(dispatch, owner, epoch, root=ctx.root())
         } else {
           @cmd.none
         }
@@ -3977,10 +3817,8 @@ fn update_inner(
         // baseline there when present; modern root conversations use resolved
         // HEAD. An unborn root or legacy host can leave `None`; rows that make
         // the latter ambiguous trigger live-HEAD revalidation below.
-        let head_changed = (
-            ctx.owner is @interop.Cloud(..) && state.review_recovery_pending
-          ) ||
-          (state.changes_head_known && state.changes_head != head)
+        let head_changed = state.changes_head_known &&
+          state.changes_head != head
         let (review_cmds, docs, review_generation) = if follow_up {
           ([], state.docs, state.review_generation)
         } else {
@@ -4018,7 +3856,6 @@ fn update_inner(
             owner,
             next_generation,
             workspace=ctx.workspace(),
-            cloud?=ctx.cloud_files,
             locale=ctx.locale,
           )
         } else {
@@ -4098,7 +3935,6 @@ fn update_inner(
                   owner,
                   next_generation,
                   workspace=ctx.workspace(),
-                  cloud?=ctx.cloud_files,
                   locale=ctx.locale,
                 ),
                 {
@@ -4123,7 +3959,6 @@ fn update_inner(
                   owner,
                   next_generation,
                   workspace=ctx.workspace(),
-                  cloud?=ctx.cloud_files,
                   locale=ctx.locale,
                 ),
                 {
@@ -4312,56 +4147,6 @@ fn update_inner(
       history_docs[key] = doc
       (@cmd.none, { ..state, history_docs, })
     }
-    FileVersionChecked(owner~, epoch~, path~, sig~, unchanged~) => {
-      guard ctx.owner == owner &&
-        state.owner == Some(owner) &&
-        state.cloud_epoch == ctx.cloud_files.map(files => files.epoch) &&
-        state.request_epoch == epoch &&
-        state.docs.get(path) is Some(doc) &&
-        doc.cloud_signature(owner) == Some(sig) else {
-        return (@cmd.none, state)
-      }
-      if !unchanged {
-        return (
-          read_file(
-            dispatch,
-            owner,
-            epoch,
-            path,
-            doc.name,
-            range=None,
-            cloud?=ctx.cloud_files,
-            review_generation?=doc.review.map(review => {
-              review.working_generation
-            }),
-          ),
-          state,
-        )
-      }
-      let docs = state.docs.copy()
-      docs[path] = { ..doc, stale: false, }
-      let diagnostics = if ctx.active_file == Some(path) &&
-        language_id(doc.name) == "moonbit" &&
-        ctx.root() is Some(root) {
-        request_diagnostics(
-          dispatch,
-          owner,
-          epoch,
-          root,
-          path,
-          cloud?=ctx.cloud_files,
-        )
-      } else {
-        @cmd.none
-      }
-      (
-        @cmd.batch([
-          diagnostics,
-          @cmd.custom_cmd(_ => moon_ide_code_lens_changes.fire(())),
-        ]),
-        { ..state, docs, },
-      )
-    }
     FileLoaded(
       owner~,
       epoch~,
@@ -4455,7 +4240,6 @@ fn update_inner(
               let show = show_file_in_viewer(
                 ctx.owner,
                 root=ctx.root(),
-                cloud?=ctx.cloud_files,
                 name,
                 content,
                 document=path,
@@ -4479,7 +4263,6 @@ fn update_inner(
                     ctx.request_epoch,
                     root,
                     path,
-                    cloud?=ctx.cloud_files,
                   ),
                 ])
               } else {
@@ -4562,23 +4345,6 @@ fn update_inner(
         (@cmd.none, state)
       }
     }
-    WorkspaceInvalidated(owner~, auth_epoch~) =>
-      if owner == ctx.owner &&
-        ctx.cloud_files.map(files => files.epoch) == Some(auth_epoch) {
-        refresh_cloud_files(dispatch, state, ctx)
-      } else {
-        (@cmd.none, state)
-      }
-    RunSettled(owner=@interop.Cloud(..) as owner) =>
-      if state.owner == Some(owner) {
-        refresh_cloud_files(
-          dispatch,
-          { ..state, package_graphs: Map([]), },
-          ctx,
-        )
-      } else {
-        (@cmd.none, state)
-      }
     RunSettled(owner=@interop.Host(owner)) =>
       if state.owner is Some(state_owner) && state_owner == @interop.Host(owner) {
         // A completed agent run can write files outside the pruned watcher.
@@ -4763,28 +4529,15 @@ fn update_inner(
           )
         }
         if !stat_paths.is_empty() {
+          let Host(owner) = ctx.owner
           cmds.push(
-            match ctx.owner {
-              Host(owner) =>
-                stat_files(
-                  dispatch,
-                  owner,
-                  state.request_epoch,
-                  stat_paths,
-                  recheck_diagnostics=moonbit_changed || changes is None,
-                )
-              Cloud(session~, ..) =>
-                cloud_stat_files(
-                  dispatch,
-                  ctx,
-                  session,
-                  state.request_epoch,
-                  stat_paths,
-                  state.docs,
-                  baseline=changes is None,
-                  recheck_diagnostics=moonbit_changed || changes is None,
-                )
-            },
+            stat_files(
+              dispatch,
+              owner,
+              state.request_epoch,
+              stat_paths,
+              recheck_diagnostics=moonbit_changed || changes is None,
+            ),
           )
         } else if moonbit_changed &&
           active_moonbit_diagnostics(
@@ -4794,7 +4547,6 @@ fn update_inner(
             ctx.root(),
             state.docs,
             ctx.active_file,
-            cloud?=ctx.cloud_files,
           )
           is Some(recheck) {
           // A MoonBit change that touched no open tab still moves the
@@ -4810,7 +4562,6 @@ fn update_inner(
           cmds.push(
             read_directory(
               dispatch,
-              cloud?=ctx.cloud_files,
               ctx.owner,
               state.request_epoch,
               directory,
@@ -4835,7 +4586,6 @@ fn update_inner(
               ctx.owner,
               state.request_epoch,
               root=ctx.root(),
-              cloud?=ctx.cloud_files,
             ),
           )
         }
@@ -4869,15 +4619,6 @@ fn update_inner(
           (@cmd.none, next)
         }
         cmds.push(changes_cmd)
-        let (graph, next) = if ctx.cloud_overview_open &&
-          changes.map_or(true, events => {
-            events.any(event => event.touches(Relative(".git/HEAD")))
-          }) {
-          refresh_git_graph(dispatch, next, ctx, background=true)
-        } else {
-          (@cmd.none, next)
-        }
-        cmds.push(graph)
         (@cmd.batch(cmds), next)
       } else {
         (@cmd.none, state)
@@ -4885,7 +4626,6 @@ fn update_inner(
     StatsLoaded(owner~, epoch~, stats~, recheck_diagnostics~) =>
       if state.owner != Some(owner) ||
         ctx.owner != owner ||
-        state.cloud_epoch != ctx.cloud_files.map(files => files.epoch) ||
         state.request_epoch != epoch {
         (@cmd.none, state)
       } else {
@@ -5046,7 +4786,6 @@ fn update_inner(
               cmds.push(
                 read_file(
                   dispatch,
-                  cloud?=ctx.cloud_files,
                   owner,
                   state.request_epoch,
                   stat.path,
@@ -5081,7 +4820,6 @@ fn update_inner(
             ctx.root(),
             docs,
             ctx.active_file,
-            cloud?=ctx.cloud_files,
           )
           is Some(recheck) {
           cmds.push(recheck)
@@ -5092,22 +4830,11 @@ fn update_inner(
       if state.owner is Some(state_owner) &&
         state_owner == owner &&
         ctx.owner == owner &&
-        state.cloud_epoch == ctx.cloud_files.map(files => files.epoch) &&
         state.request_epoch == epoch {
         (apply_diagnostics(absolute, diagnostics), state)
       } else {
         (@cmd.none, state)
       }
-    CloudDiagnosticsPublished(root~, generation~, path~, diagnostics~) => {
-      let absolute = @resource.join_relative(root, @pathx.Relative(path))
-      if ctx.owner is Cloud(..) &&
-        state.accepts_watch(ctx, root, generation) &&
-        @resource.contains(root, absolute) {
-        (apply_diagnostics(absolute, diagnostics), state)
-      } else {
-        (@cmd.none, state)
-      }
-    }
     DiagnosticsPublished(channel~, absolute~, diagnostics~) =>
       if state.owner is Some(@interop.Host(owner)) &&
         owner.channel == channel &&
@@ -5266,8 +4993,6 @@ fn test_ctx() -> Ctx {
       channel: @interop.ChannelId::Local,
       session: "desktop-test",
     }),
-    cloud_files: None,
-    cloud_overview_open: false,
     feedback_enabled: true,
     request_epoch: 0,
     watch_namespace: "test-page",
@@ -5609,7 +5334,6 @@ test "language request failures remain a pure no-op below the root toast owner" 
   let state = owned_state()
   let msg = LanguageRequestFailed(
     owner=test_ctx().owner,
-    cloud_epoch=None,
     message=Diagnostic("definition failed"),
   )
   let (_, first) = update(emit, msg, state, test_ctx())

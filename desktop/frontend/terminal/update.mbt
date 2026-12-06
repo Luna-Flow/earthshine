@@ -53,18 +53,7 @@ fn open_new_tab(
     command,
     input: InputQueue::empty(),
   }
-  let state = {
-    ..state,
-    tabs: state.tabs + [tab],
-    cloud_failures: state.cloud_failures.filter(failed => {
-      failed.0 != ctx.channel
-    }),
-    interrupted_channels: if ctx.channel is Cloud(..) {
-      state.interrupted_channels.filter(connection => connection != ctx.channel)
-    } else {
-      state.interrupted_channels
-    },
-  }
+  let state = { ..state, tabs: state.tabs + [tab], }
   let mount = @cmd.batch([
     terminal_resizer.mount(),
     mount_tab(dispatch, key, focus=command is None, show=on_screen),
@@ -257,14 +246,6 @@ fn update(
 ) -> (@cmd.Cmd, State) {
   let checkout_ready = ctx.placement is Some(placement) && placement.is_ready()
   match msg {
-    CloudDisconnected(connection~, authenticated~, reason~) =>
-      disconnect(
-        dispatch,
-        state,
-        connection,
-        never_started=!authenticated,
-        reason~,
-      )
     ToggleMaximized =>
       if state.open {
         (@cmd.none, { ..state, maximized: !state.maximized, })
@@ -285,16 +266,13 @@ fn update(
           // tab once `open` flips.
           Some(_) => (@cmd.none, { ..state, open: true, })
           // First open in this workspace: start its first shell.
-          None if ctx.connected &&
-            !(ctx.channel is Cloud(..) &&
-            state.interrupted_channels.contains(ctx.channel)) => {
+          None if ctx.connected => {
             let (cmd, state) = open_new_tab(dispatch, state, ctx)
             (cmd, { ..state, open: true, })
           }
           // A remote socket can be between attempts. Keep the panel visible
           // with its disconnected status; `sync` starts a fresh PTY only
-          // after this channel reports ready again. A disconnected Cloud
-          // terminal stays ended until the user requests a new terminal.
+          // after this channel reports ready again.
           None => (@cmd.none, { ..state, open: true, })
         }
       }
@@ -554,25 +532,14 @@ fn update(
 fn disconnect(
   dispatch : @cmd.Emit[Msg],
   state : State,
-  channel : Connection,
-  never_started~ : Bool = false,
-  reason~ : String? = None,
+  channel : @interop.ChannelId,
 ) -> (@cmd.Cmd, State) {
   let commands : Array[@cmd.Cmd] = [term_host.clear_pending(channel)]
   let retired_keys : Array[String] = []
   for tab in state.tabs {
     if tab.workspace.channel() == channel {
       retired_keys.push(tab.key)
-      if never_started && tab.command is Some(command) {
-        commands.push(
-          dispatch(
-            CommandNotStarted(
-              shell=command.shell,
-              message=reason.unwrap_or(ui(English, ConnectionFailed(None))),
-            ),
-          ),
-        )
-      } else if tab.abandoned(dispatch) is Some(report) {
+      if tab.abandoned(dispatch) is Some(report) {
         commands.push(report)
       }
       commands.push(dispose_tab(tab.key))
@@ -586,14 +553,6 @@ fn disconnect(
     @cmd.batch(commands),
     {
       ..state,
-      cloud_failures: if never_started && !retired_keys.is_empty() {
-        [
-          ..state.cloud_failures.filter(failed => failed.0 != channel),
-          (channel, reason),
-        ]
-      } else {
-        state.cloud_failures
-      },
       interrupted_channels: if !retired_keys.is_empty() &&
         !state.interrupted_channels.contains(channel) {
         state.interrupted_channels + [channel]
@@ -668,11 +627,7 @@ fn sync(
       @cmd.batch(commands),
     )
   }
-  if state.open &&
-    ctx.connected &&
-    state.visible_tabs(ctx).is_empty() &&
-    !(ctx.channel is Cloud(..) &&
-    state.interrupted_channels.contains(ctx.channel)) {
+  if state.open && ctx.connected && state.visible_tabs(ctx).is_empty() {
     let (cmd, state) = open_new_tab(dispatch, state, ctx)
     let theme_changed = state.synced_dark_mode != Some(ctx.dark_mode)
     let state = { ..state, synced_dark_mode: Some(ctx.dark_mode), }

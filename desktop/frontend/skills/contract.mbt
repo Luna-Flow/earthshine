@@ -4,15 +4,13 @@
 // and keeps the composer's installed library separate from page selection.
 
 ///|
-/// The skills library the page acts on: a selected device's engine library,
-/// or the signed-in account's Cloud library. Every request the page issues
-/// carries it, and every reply is fenced against it, so a result that outlived
-/// a switch — to another device, another account, or between the two — is
-/// dropped instead of being applied to another library.
+/// The skills library the page acts on: a selected device's engine library.
+/// Every request the page issues carries it, and every reply is fenced against
+/// it, so a result that outlived a switch to another device is dropped instead
+/// of being applied to another library.
 #derive(Eq)
 pub(all) enum Library {
   Host(@interop.ChannelId)
-  Cloud(@cloud_client.Access)
 }
 
 ///|
@@ -33,25 +31,16 @@ pub struct LibrarySelection {
 }
 
 ///|
-/// A stable key for DOM identity and the preview cache. A Cloud library is
-/// keyed by its account epoch, so another account's documents never match.
+/// A stable key for DOM identity and the preview cache.
 fn Library::key(self : Library) -> String {
   match self {
     Host(channel) => "host:\{channel.uri_authority()}"
-    Cloud(access) => "cloud:\{access.epoch}"
   }
 }
 
 ///|
-/// Cloud's built-ins are always on: the service refuses to disable, update or
-/// uninstall them, so the page offers none of those actions.
-fn Library::locks_builtins(self : Library) -> Bool {
-  self is Cloud(_)
-}
-
-///|
 /// The root-owned facts the page draws against. Each choice names a specific
-/// device's library or the account's Cloud library.
+/// device's library.
 /// `locale` renders request failures the page reports.
 #derive(Eq)
 pub(all) struct Input {

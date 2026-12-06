@@ -54,16 +54,12 @@ pub(all) enum Message {
   RemoteControl
   LocalConsole
   LocalConsoleDescription
-  HelpImproveSeekMoon
-  ContentImprovementDescription
   PushNotifications
   PushNotificationsDescription
   PushNotificationsBlocked
   PushNotificationsNeedInstall
   SendTestNotification
   TestNotificationSent
-  PreferencesReadFailed(String)
-  PreferencesSaveFailed(String)
   CheckingSignIn
   EnvironmentRelay
   OnlineRelay
@@ -80,13 +76,10 @@ pub(all) enum Message {
   CheckingUpdate
   UpToDate
   DeepseekHint
-  MoonBit365Hint
   GlmHint
   OpenRouterHint
   CustomHint
   DeepseekStepOne
-  MoonBit365StepOne
-  MoonBit365StepTwo
   CreateKey
   DeepseekPasteKey
   GlmStepOne
@@ -97,14 +90,10 @@ pub(all) enum Message {
   EnterEndpoint
   OptionalEndpointKey
   OwnProviderDescription
-  MoonBit365ProviderDescription
   DeepseekKeysLink
   GlmKeysLink
   ApiEndpoint
   DeepseekOfficial
-  MoonBit365AccountSignIn
-  MoonBit365AccountSignedIn
-  MoonBit365AccountDescription
   GlmOfficial
   CustomUrl
   EndpointUrl
@@ -121,27 +110,12 @@ pub(all) enum Message {
   SaveApiKey
   KeyStorageDescription
   Balance
-  Quota
   CheckingBalance
   BalanceExhausted
-  QuotaLimitReached
-  QuotaDisabled
-  QuotaUnlimited
-  QuotaPeriodFiveHour
-  QuotaPeriodWeekly
-  QuotaPeriodMonthly
-  QuotaPeriodTotal
-  QuotaAvailableCredits(String)
-  QuotaAvailableCreditsWithExpiry(String, String)
   OpenRouterBalanceDescription
   OpenRouterUncapped
   LowBalanceNotice(String, String)
   ExhaustedBalanceNotice(String)
-  QuotaDisabledNotice
-  LowCreditsNotice(String)
-  ExhaustedCreditsNotice
-  LowQuotaNotice(String, String)
-  ExhaustedQuotaNotice(String)
   ViewBalance
   Language
   LanguageDescription

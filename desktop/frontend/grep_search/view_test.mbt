@@ -15,7 +15,6 @@ test "Search exposes an accessible Whole Word toggle" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner: Host({ channel: @interop.ChannelId::Local, session: "icons", }),
-    cloud_access: None,
     root: Some(@common.Uri::parse("file:///work")),
   }
   let html = render_search(State::empty(), input)
@@ -34,7 +33,6 @@ test "Search view groups files and marks matching UTF-16 slices" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty()
@@ -95,7 +93,6 @@ test "large Search replies render incrementally without changing totals" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty()

@@ -227,10 +227,8 @@ fn ApprovalSelect::render(
   let modes : Array[(@protocol.OpenSeekApproval, UiMessage, UiMessage)] = [
     (ApprovalAsk, RequestApproval, RequestApprovalDescription),
     (ApprovalReview, AutoReviewLabel, AutoReviewDescription),
+    (ApprovalAlways, AlwaysApproveLabel, AlwaysApproveDescription),
   ]
-  if identity.owner is Host(_) {
-    modes.push((ApprovalAlways, AlwaysApproveLabel, AlwaysApproveDescription))
-  }
   let mut title = ui(locale, ApprovalLocked)
   if self.enabled {
     for mode in modes {
@@ -467,29 +465,6 @@ fn ContextComponent::render(
           action_emit(ApiSetupRequested(identity~)),
           title=button,
         ),
-      )
-    MoonBit365PrivacyNotice =>
-      Some(
-        @html.div(class="composer-context-row composer-notice", [
-          @html.span(
-            class="composer-notice-text",
-            ui(locale, MoonBit365PrivacyNoticeText),
-          ),
-          @html.button(
-            class="composer-notice-btn",
-            type_="button",
-            title=ui(locale, SwitchProviderHint),
-            on_click=action_emit(MoonBit365PrivacySettingsRequested(identity~)),
-            ui(locale, SwitchProviderLabel),
-          ),
-          @html.button(
-            class="composer-notice-btn",
-            type_="button",
-            title=ui(locale, DismissPrivacyNoticeHint),
-            on_click=action_emit(MoonBit365PrivacyDismissed(identity~)),
-            ui(locale, GotItLabel),
-          ),
-        ]),
       )
     ApprovalRequest(approval) =>
       Some(approval.render(locale~, identity, action_emit))

@@ -1,10 +1,6 @@
 ///|
 fn State::review_root(self : State) -> @common.Uri? {
-  match self.owner {
-    Some(@interop.Cloud(account~, session~)) =>
-      @resource.cloud_root(@cloud.cloud_origin, account, session)
-    _ => self.placement.identity().bind(placement => placement.checkout_root())
-  }
+  self.placement.identity().bind(placement => placement.checkout_root())
 }
 
 ///|
@@ -38,11 +34,7 @@ fn State::review_source(
     return None
   }
   Some({
-    workspace: if self.owner is Some(@interop.Cloud(..)) {
-      "."
-    } else {
-      root.path
-    },
+    workspace: root.path,
     file: change.path.0,
     original_file: change.original_path.map(path => path.0),
     base: self.changes_head,

@@ -73,7 +73,6 @@ fn Input::semantic_session_key(self : Input) -> String {
   match self.owner {
     Host(owner) =>
       "semantic-search:\{owner.channel.uri_authority()}:\{owner.session}:\{self.root_text()}"
-    Cloud(..) => "semantic-search:\{self.owner.key()}:\{self.root_text()}"
   }
 }
 
@@ -668,7 +667,6 @@ fn Page::text_request_payload(
     session_key: match input.owner {
       Host(owner) =>
         "grep-search:\{owner.channel.uri_authority()}:\{owner.session}:\{root.path}"
-      Cloud(..) => ""
     },
     generation: self.generation,
     max_results: MaxSearchResults,
@@ -703,7 +701,6 @@ test "checkout reset clears results while preserving the generation fence" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner: Host({ channel: @interop.ChannelId::Local, session: "first", }),
-    cloud_access: None,
     root: Some(@common.Uri::parse("file:///work/a")),
   }
   let state = State::empty().handle(QueryChanged("moon"), input)
@@ -721,7 +718,6 @@ test "mode changes preserve each search input and shared details" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner: Host({ channel: @interop.ChannelId::Local, session: "mode-state", }),
-    cloud_access: None,
     root: Some(@common.Uri::parse("file:///work")),
   }
   let state = State::empty()
@@ -753,7 +749,6 @@ test "query changes debounce and stale replies cannot replace the page" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty().handle(QueryChanged("moon"), input)
@@ -788,7 +783,6 @@ test "semantic progress streams partial hits and late progress is fenced" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty()
@@ -849,7 +843,6 @@ test "semantic progress batches append only new hits" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty()
@@ -906,7 +899,6 @@ test "new semantic search clears partial results and cancellation clears them" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty()
@@ -969,7 +961,6 @@ test "active result helpers share file grouping and highlight projection" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty().handle(QueryChanged("moon"), input)
@@ -1027,7 +1018,6 @@ test "parking a checkout keeps its draft and fences the in-flight reply" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let running = State::empty()
@@ -1069,7 +1059,6 @@ test "refresh is immediate and loaded file groups can collapse and clear" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty()
@@ -1129,7 +1118,6 @@ test "editor highlights include every retained match for the file" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty()
@@ -1203,7 +1191,6 @@ test "invalid regex replies retain their actionable Host error" {
     model: "deepseek-v4-flash",
     thinking: Some(ThinkingHigh),
     owner,
-    cloud_access: None,
     root: Some(root),
   }
   let state = State::empty()

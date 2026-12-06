@@ -24,7 +24,7 @@ pub fn capture_pdf_region(
       emit.map(result => {
         PdfCaptureFinished(
           owner~,
-          epoch=state.surface_epoch(ctx.owner),
+          epoch=state.request_epoch,
           path~,
           sig~,
           generation=document.generation,
@@ -127,7 +127,7 @@ fn PdfCapturePreview::materialized_selection(
     "mode": "full",
     "selection": Json::object(selection),
     "source": {
-      "file": reference_file(self.owner, self.path),
+      "file": self.path.path,
       "format": "pdf",
       "capture": self.capture.source,
       "readable": false,

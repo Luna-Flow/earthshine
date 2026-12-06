@@ -21,9 +21,6 @@ fn Model::connection_banner(self : Model) -> @composer.ContextComponent {
 /// simply does not place it — so a model with no conversation projects a
 /// dormant composer rather than inventing one to draft against.
 fn Model::composer_input(self : Model) -> @composer.Input {
-  if self.cloud_composer_input() is Some(input) {
-    return input
-  }
   guard self.active_conversation() is Some(conv) else {
     return self.dormant_composer_input()
   }
@@ -150,9 +147,7 @@ fn Model::composer_input(self : Model) -> @composer.Input {
     ModelReady => ()
   }
   if self.api_setup_banner_visible() {
-    let text = if self.api_provider() is MoonBit365 {
-      shell_text(self.locale, NoMoonBit365Account)
-    } else if self.settings_status() is SetupRequired {
+    let text = if self.settings_status() is SetupRequired {
       shell_text(self.locale, NoEndpoint)
     } else if self.api_provider() is Glm {
       shell_text(self.locale, NoGlmKey)
@@ -165,9 +160,6 @@ fn Model::composer_input(self : Model) -> @composer.Input {
   }
   if self.balance_notice() is Some(notice) {
     context.push(notice)
-  }
-  if self.moonbit365_privacy_notice_visible() {
-    context.push(@composer.MoonBit365PrivacyNotice)
   }
   // First among the notices, because it is the only one the turn is waiting
   // on: everything else here is advice, and this is a question with a tool
@@ -284,15 +276,11 @@ fn Model::composer_input(self : Model) -> @composer.Input {
     // rendered by the composer above the draft rather than persisted into the
     // transcript.
     goal: conv.controls.input(),
-    slash_commands: self.openseek_commands(
-      editing_queue=conv.queue_edit is Some(_),
-    ),
+    slash_commands: self.openseek_commands(),
     // Editing a queued message rewrites that message; it never runs one.
     shell_available: conv.queue_edit is None,
     history: conv.sent_prompts(shell=conv.queue_edit is None),
     root: self.conversation_root(conv),
-    cloud_access: None,
-    staged_attachments: [],
     installed_skills: self.installed_skills,
     context_generation: self.composer_context_generation,
     turn_id: match conv.run {
@@ -331,7 +319,7 @@ fn Model::composer_input(self : Model) -> @composer.Input {
         conv.engine_model is Custom(_) ||
         (
           conv.engine_model is Deepseek(V4Flash) &&
-          self.api_provider() is (Deepseek | MoonBit365 | Custom)
+          self.api_provider() is (Deepseek | Custom)
         )
       ),
       context,
@@ -472,8 +460,6 @@ fn Model::dormant_composer_input(self : Model) -> @composer.Input {
     shell_available: false,
     history: [],
     root: None,
-    cloud_access: None,
-    staged_attachments: [],
     installed_skills: self.installed_skills,
     context_generation: self.composer_context_generation,
     turn_id: None,
@@ -582,11 +568,8 @@ const DreamPrompt : String =
   #|Focus:
 
 ///|
-fn Model::openseek_commands(
-  self : Model,
-  editing_queue~ : Bool,
-) -> Array[@composer.SlashCommand] {
-  let commands : Array[@composer.SlashCommand] = [
+fn Model::openseek_commands(self : Model) -> Array[@composer.SlashCommand] {
+  [
     {
       label: "/compact",
       detail: shell_text(self.locale, CompactContext),
@@ -624,13 +607,4 @@ fn Model::openseek_commands(
       prompt: Some(DreamPrompt),
     },
   ]
-  if !editing_queue {
-    commands.push({
-      label: "/feedback",
-      detail: shell_text(self.locale, SubmitFeedback),
-      command: "feedback",
-      prompt: None,
-    })
-  }
-  commands
 }

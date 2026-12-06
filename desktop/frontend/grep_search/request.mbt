@@ -15,9 +15,7 @@ priv suberror SearchRequestSub {
 /// other mode.
 priv enum SearchRequest {
   Text(@protocol.SearchTextPayload)
-  CloudText(@cloud_client.Access, @protocol.SearchTextPayload)
   Semantic(@protocol.SearchSemanticPayload)
-  CloudSemantic(@cloud_client.Access, @protocol.SearchSemanticPayload)
 }
 
 ///|
@@ -31,9 +29,9 @@ struct SearchRequestIdentity {
 ///|
 fn SearchRequest::identity(self : SearchRequest) -> SearchRequestIdentity {
   match self {
-    Text(payload) | CloudText(_, payload) =>
+    Text(payload) =>
       { root: payload.root, generation: payload.generation, kind: "text", }
-    Semantic(payload) | CloudSemantic(_, payload) =>
+    Semantic(payload) =>
       { root: payload.root, generation: payload.generation, kind: "semantic", }
   }
 }
@@ -55,7 +53,7 @@ fn SearchRequest::cancel(
   self : SearchRequest,
   owner : @interop.ConversationIdentity,
 ) -> Unit {
-  guard owner is Host(owner) else { return }
+  let Host(owner) = owner
   @js.Promise::from_async(() => {
     match self {
       Text(payload) =>
@@ -71,7 +69,6 @@ fn SearchRequest::cancel(
         ) catch {
           _ => ()
         }
-      CloudText(_, _) | CloudSemantic(_, _) => ()
       Semantic(payload) =>
         ignore(
           @interop.bridge_request(
@@ -102,7 +99,6 @@ fn search_request_loader(
   let mut emit = emit
   let mut active = true
   let mut settled = false
-  let mut cancel_cloud : (() -> Unit)? = None
   let identity = request.identity()
   let request_root = identity.root
   let request_generation = request.generation()
@@ -129,51 +125,6 @@ fn search_request_loader(
               ),
             ) catch {
               error => RequestFailed(Bridge(@interop.bridge_problem(error)))
-            }
-          CloudText(access, payload) =>
-            TextLoaded(
-              decode_cloud_search_reply(
-                @cloud_client.request(
-                  @cloud_client.cloud_origin,
-                  "/v1/sessions/\{@uri.encode_component(owner.session())}/files/search",
-                  Post,
-                  token=access.token,
-                  body=cloud_search_body(payload),
-                ),
-                payload.root,
-              ),
-            ) catch {
-              @cloud_client.RequestError(failure) =>
-                RequestFailed(Cloud(failure))
-              _ => RequestFailed(Cloud(@cloud_client.Failure::Malformed))
-            }
-          CloudSemantic(access, payload) =>
-            SemanticLoaded(
-              cloud_semantic_search(
-                access.token,
-                owner.session(),
-                payload,
-                cancel => cancel_cloud = Some(cancel),
-                () => active,
-                progress => {
-                  scheduler.add(
-                    emit(
-                      SemanticProgress(
-                        root=progress.root,
-                        session_key=progress.session_key,
-                        generation=progress.generation,
-                        matches=progress.matches,
-                        match_count=progress.match_count,
-                        file_count=progress.file_count,
-                      ),
-                    ),
-                  )
-                },
-              ),
-            ) catch {
-              @cloud_client.RequestError(failure) =>
-                RequestFailed(Cloud(failure))
-              _ => RequestFailed(Cloud(@cloud_client.Failure::Malformed))
             }
           Semantic(payload) =>
             SemanticLoaded(
@@ -234,9 +185,6 @@ fn search_request_loader(
     unload: _ => {
       active = false
       @dom.window().clear_timeout(timer)
-      if cancel_cloud is Some(cancel) {
-        cancel()
-      }
       if !settled {
         request.cancel(owner)
       }
@@ -248,6 +196,13 @@ fn search_request_loader(
       emit = next_emit
     },
   })
+}
+
+///|
+fn Input::owns_root(self : Input, root : @common.Uri) -> Bool {
+  match self.owner {
+    Host(owner) => @resource.belongs_to(root, owner.channel)
+  }
 }
 
 ///|
@@ -274,10 +229,6 @@ fn State::search_subscription(
       .bind(payload => {
         match input.owner {
           Host(_) => Some(SearchRequest::Text(payload))
-          Cloud(..) =>
-            input.cloud_access.map(access => {
-              SearchRequest::CloudText(access, payload)
-            })
         }
       })
     Semantic =>
@@ -286,10 +237,6 @@ fn State::search_subscription(
       .bind(payload => {
         match input.owner {
           Host(_) => Some(SearchRequest::Semantic(payload))
-          Cloud(..) =>
-            input.cloud_access.map(access => {
-              SearchRequest::CloudSemantic(access, payload)
-            })
         }
       })
   }
@@ -297,7 +244,7 @@ fn State::search_subscription(
   let identity = request.identity()
   let request_root = identity.root
   @sub.custom_sub(
-    "grep-search:\{input.owner.key()}:\{input.cloud_access.map(access => access.epoch).unwrap_or(0)}:\{request_root}:\{identity.generation}:\{identity.kind}",
+    "grep-search:\{input.owner.key()}:\{request_root}:\{identity.generation}:\{identity.kind}",
     Local,
     SearchRequestSub::SearchRequest(input.owner, request, page.delay_ms, emit),
     @sub.SubLoader(search_request_loader),

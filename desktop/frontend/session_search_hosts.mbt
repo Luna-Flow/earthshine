@@ -39,12 +39,11 @@ fn HostSessionSearchState::empty() -> HostSessionSearchState {
 ///|
 fn HostSessionSearchState::reconcile(
   self : HostSessionSearchState,
-  mode : @sidebar.Mode,
   query : String,
   devices : Array[DeviceState],
 ) -> HostSessionSearchState {
   let trimmed = query.trim().to_owned()
-  if mode != WorkMode || trimmed.is_empty() {
+  if trimmed.is_empty() {
     if self.query.is_empty() && self.hosts.is_empty() {
       return self
     }
@@ -202,9 +201,7 @@ fn Model::session_search_subscriptions(
   emit : @cmd.Emit[Msg],
 ) -> @sub.Sub {
   let state = self.session_search_hosts
-  guard self.sidebar_mode is WorkMode && !state.query.is_empty() else {
-    return @sub.none
-  }
+  guard !state.query.is_empty() else { return @sub.none }
   let subs : Array[@sub.Sub] = []
   for dev in self.devices {
     guard dev.bridge is Connected &&
@@ -270,7 +267,7 @@ fn section_has_codex_rows(sections : Array[@section.Input]) -> Bool {
 }
 
 ///|
-/// Project the active mode's host body-search matches, excerpts, loading/error
+/// Project the host body-search matches, excerpts, loading/error
 /// status, and source coverage into `@sidebar.SearchState`.
 fn Model::sidebar_search_state(
   self : Model,
@@ -278,14 +275,6 @@ fn Model::sidebar_search_state(
 ) -> @sidebar.SearchState {
   if self.session_search.query().trim().is_empty() {
     return @sidebar.SearchState::empty()
-  }
-  if self.sidebar_mode is ChatMode {
-    return {
-      ..@sidebar.SearchState::empty(),
-      coverage_note: Some(
-        @sidebar_messages.text(self.locale, SearchTitlesOnlyCloud),
-      ),
-    }
   }
   let state = self.session_search_hosts
   let body_matches : Set[@conversation.Id] = Set([])
@@ -365,8 +354,7 @@ fn Model::unlisted_search_hit_items(
   archived~ : (String) -> Bool,
   existing~ : Array[@transcript.SessionListItem],
 ) -> Array[@transcript.SessionListItem] {
-  guard self.sidebar_mode is WorkMode &&
-    !self.session_search_hosts.query.is_empty() &&
+  guard !self.session_search_hosts.query.is_empty() &&
     self.session_search_hosts.hosts.get(dev.channel) is Some(Ready(hits~, ..)) else {
     return []
   }

@@ -2,18 +2,12 @@
 /// The conversation whose dock the right panel shows. Checkout readiness
 /// affects file operations, while this identity keeps its tabs available.
 fn Model::dock_owner(self : Model) -> @interop.ConversationIdentity {
-  let host = @interop.Host(
-    (if self.cloud_selected() { None } else { self.active_checkout() })
+  @interop.Host(
+    self
+    .active_checkout()
     .map(active => active.owner)
     .unwrap_or({ channel: self.focused, session: "", }),
   )
-  if self.cloud_selected() {
-    self
-    .cloud_identity()
-    .unwrap_or_else(() => self.cloud_draft_identity().unwrap_or(host))
-  } else {
-    host
-  }
 }
 
 ///|

@@ -9,7 +9,6 @@ struct Input {
   // console closes the panel. `live_channels` separately retires the dead PTY
   // generation.
   has_devices : Bool
-  cloud_access : (String, String, Int32)?
 }
 
 ///|
@@ -17,9 +16,8 @@ pub fn Input::Input(
   ctx~ : Ctx,
   live_channels~ : Array[@interop.ChannelId],
   has_devices~ : Bool,
-  cloud_access? : (String, String, Int32),
 ) -> Input {
-  { ctx, live_channels, has_devices, cloud_access, }
+  { ctx, live_channels, has_devices, }
 }
 
 ///|
@@ -45,47 +43,16 @@ pub fn State::reconcile(
   input : Input,
 ) -> (State, @cmd.Cmd) {
   let commands : Array[@cmd.Cmd] = []
-  commands.push(sync_cloud_account(input.cloud_access))
-  let live_channels = input.live_channels.map(channel => {
-    Connection::Host(channel)
-  })
-  for
-    connection in self.live_channels +
-    self.tabs.map(tab => tab.workspace.channel()) {
-    if connection is Cloud(account~, epoch~, ..) &&
-      input.cloud_access.map(access => (access.0, access.2)) ==
-      Some((account, epoch)) &&
-      !live_channels.contains(connection) {
-      live_channels.push(connection)
-    }
-  }
+  let live_channels = input.live_channels
   let mut state = self
   for channel in self.live_channels {
     if !live_channels.contains(channel) {
-      let was_shown = state.shown
-        .bind(key => state.tab_by_key(key))
-        .map_or(false, tab => tab.workspace.channel() == channel)
       let (command, next) = disconnect(dispatch, state, channel)
       commands.push(command)
-      state = if channel is Cloud(..) {
-        {
-          ..next,
-          open: next.open && !was_shown,
-          cloud_failures: next.cloud_failures.filter(failed => {
-            failed.0 != channel
-          }),
-          interrupted_channels: next.interrupted_channels.filter(current => {
-            current != channel
-          }),
-        }
-      } else {
-        next
-      }
+      state = next
     }
   }
-  state = state.close_without_devices(
-    input.has_devices || input.cloud_access is Some(_),
-  )
+  state = state.close_without_devices(input.has_devices)
   let (state, sync_command) = sync(dispatch, state, input.ctx)
   commands.push(sync_command)
   // Output bypasses Rabbita, so refresh the terminal package's imperative

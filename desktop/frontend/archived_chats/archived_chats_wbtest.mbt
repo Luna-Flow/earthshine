@@ -28,7 +28,7 @@ fn row(id : String, label : String) -> @conversation.Input {
 ///|
 test "the filter keeps matching rows and whole matching groups" {
   let groups : Array[Group] = [
-    { kind: Chats, rows: [row("a", "Weekly notes"), row("b", "Trip plan")], },
+    { kind: Other, rows: [row("a", "Weekly notes"), row("b", "Trip plan")], },
     {
       kind: Project("parser"),
       rows: [row("c", "Fix lexer"), row("d", "Notes on errors")],
@@ -44,6 +44,5 @@ test "the filter keeps matching rows and whole matching groups" {
   assert_eq(ids(filtered(@i18n.English, groups, "trip")), [["b"]])
   // A group whose name matches keeps all of its rows.
   assert_eq(ids(filtered(@i18n.English, groups, "parser")), [["c", "d"]])
-  assert_eq(ids(filtered(@i18n.English, groups, "chats")), [["a", "b"]])
   assert_eq(filtered(@i18n.English, groups, "missing"), [])
 }

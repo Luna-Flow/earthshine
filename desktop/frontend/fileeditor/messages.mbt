@@ -3,9 +3,6 @@
 ///|
 priv enum UiMessage {
   PreviewHtml
-  ShareFile
-  DownloadToLocal
-  DownloadingFile
   ExcelCopyTable
   ExcelCopyTableHint
   ExcelCopyMarkdown
@@ -82,7 +79,6 @@ priv enum UiMessage {
   WaitingPlacement
   MissingCheckout
   NoConversation
-  PreviewAnyway
   LoadingFile
   ExplorerViews
   WorkspaceFiles
@@ -231,31 +227,11 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, PreviewHtml) => "预览"
     (TraditionalChinese, PreviewHtml) => "預覽"
     (Japanese, PreviewHtml) => "プレビュー"
-    (English, ShareFile) => "Share"
-    (Spanish, ShareFile) => "Compartir"
-    (SimplifiedChinese, ShareFile) => "分享"
-    (TraditionalChinese, ShareFile) => "分享"
-    (Japanese, ShareFile) => "共有"
-    (English, DownloadToLocal) => "Download to local"
-    (SimplifiedChinese, DownloadToLocal) => "下载到本地"
-    (TraditionalChinese, DownloadToLocal) => "下載到本機"
-    (Japanese, DownloadToLocal) => "ローカルにダウンロード"
-    (Spanish, DownloadToLocal) => "Descargar al equipo"
-    (English, DownloadingFile) => "Downloading…"
-    (SimplifiedChinese, DownloadingFile) => "正在下载…"
-    (TraditionalChinese, DownloadingFile) => "正在下載…"
-    (Japanese, DownloadingFile) => "ダウンロード中…"
-    (Spanish, DownloadingFile) => "Descargando…"
     (English, LoadingFile) => "Loading file…"
     (SimplifiedChinese, LoadingFile) => "正在加载文件…"
     (TraditionalChinese, LoadingFile) => "正在載入檔案…"
     (Japanese, LoadingFile) => "ファイルを読み込み中…"
     (Spanish, LoadingFile) => "Cargando archivo…"
-    (English, PreviewAnyway) => "Preview anyway"
-    (SimplifiedChinese, PreviewAnyway) => "仍要预览"
-    (TraditionalChinese, PreviewAnyway) => "仍要預覽"
-    (Japanese, PreviewAnyway) => "それでもプレビュー"
-    (Spanish, PreviewAnyway) => "Previsualizar de todos modos"
     (English, ExcelCopyTable) => "Copy table"
     (SimplifiedChinese, ExcelCopyTable) => "复制表格"
     (TraditionalChinese, ExcelCopyTable) => "複製表格"

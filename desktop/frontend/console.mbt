@@ -2,8 +2,8 @@
 // browser console signs in against the relay, fetches the devices the
 // account owns, and holds a channel to every online one, so the Work list
 // shows all of them. The page works on the device its `/device/<id>/` route
-// names; without one, it serves Cloud Chat until the user opens a device's
-// project or conversation, which moves the page there in place. The roster
+// names; without one, it shows the account's devices until the user opens a
+// device's project or conversation, which moves the page there in place. The roster
 // verifies the page's device and reports its availability; it never makes
 // the page fall through to another device. The desktop window owns its host outright, so it carries the same state already settled: it
 // is signed in to its one device `local` from the first render
@@ -73,7 +73,7 @@ priv struct ConsoleState {
   roster_request_generation : Int32
   // The device the page works on: first the `/device/<id>/` path (or a
   // legacy `?device=`), then whichever device the user moves to in place.
-  // Cloud Chat needs no host; a page never falls through to another roster
+  // The device-less home needs no host; a page never falls through to another roster
   // entry on its own.
   page_device : String?
   // The exact page-local pathname and query to restore after OAuth. Packaged
@@ -90,7 +90,7 @@ priv struct ConsoleState {
   // A sign-out on the wire; gates the account buttons.
   busy : Bool
   // The last page-access failure: the local console's own `/v1/auth/me`
-  // check or host sign-out. The relay's page sign-in is the Cloud account,
+  // check or host sign-out. The relay's page sign-in is the relay account,
   // whose failures live in `Model.account_error`.
   access_error : @account_failure.Failure?
 }
@@ -154,22 +154,6 @@ fn local_console_state(login_return_to~ : String) -> ConsoleState {
 /// Encoding the complete return target keeps its path and query as one value.
 fn ConsoleState::login_url(self : ConsoleState) -> String {
   "/v2/auth/login?prompt=select_account&return_to=\{@uri.encode_component(self.login_return_to)}"
-}
-
-///|
-test "a Cloud route keeps the Chat list over the stored sidebar pick" {
-  let model = {
-    ..console_test_model(),
-    console: empty_console_state(None, None, login_return_to="/cloud"),
-    navigation: {
-      ..console_test_model().navigation,
-      location: Some({ device: None, target: Cloud, }),
-    },
-    sidebar_mode: ChatMode,
-    sidebar_revealed: None,
-  }
-  let (_, next) = update(test_dispatch(), SidebarModeLoaded(WorkMode), model)
-  assert_true(next.sidebar_mode is ChatMode)
 }
 
 ///|
@@ -420,7 +404,7 @@ fn update_console_msg(
         return (@cmd.none, model)
       }
       let console = { ..model.console, busy: false, }
-      // A token names the Cloud account's sign-out; without one, the local
+      // A token names the relay account's sign-out; without one, the local
       // console signed out of its own host.
       (
         @cmd.none,
@@ -455,7 +439,7 @@ fn update_console_msg(
 /// Fold one device-roster reply into the model. Every device the roster
 /// grants keeps or gains a channel, so the Work list shows all of them; the
 /// page works on `page_device`, and a missing, revoked, or offline target
-/// never falls through to another device. A page opened without one (Cloud)
+/// never falls through to another device. A page opened without one
 /// works on no device until the user opens one. A retired device loses its
 /// state here;
 /// if the same relay id is later re-added, its fresh WebSocket epoch also
@@ -581,12 +565,6 @@ fn apply_roster(
     (@cmd.none, reconciled)
   }
   commands.push(focus_cmd)
-  let reconciled = if model.cloud_identity() is Some(_) ||
-    model.cloud_draft_identity() is Some(_) {
-    { ..reconciled, selected_conversation: model.selected_conversation, }
-  } else {
-    reconciled
-  }
   (@cmd.batch(commands), reconciled)
 }
 
@@ -611,7 +589,7 @@ fn console_test_roster() -> Array[DeviceMeta] {
 }
 
 ///|
-test "the account row stays the same when navigating between devices and Cloud" {
+test "the account row stays the same when navigating between devices and the device-less home" {
   let roster = [
     ..console_test_roster(),
     { id: "d_air", name: "Air", hostname: None, online: true, },
@@ -629,9 +607,9 @@ test "the account row stays the same when navigating between devices and Cloud" 
     fail("a signed-in browser page shows its account")
   }
   assert_eq(account.login, "octocat")
-  let cloud = { ..model, console: { ..model.console, page_device: None, }, }
-  guard cloud.sidebar_component_input().account is Some(account) else {
-    fail("a Cloud page shows its account")
+  let home = { ..model, console: { ..model.console, page_device: None, }, }
+  guard home.sidebar_component_input().account is Some(account) else {
+    fail("a device-less page shows its account")
   }
   assert_eq(account.login, "octocat")
 }
@@ -685,10 +663,11 @@ test "the roster connects every online device and the page works only on its own
     page.device_state(Remote("d_two")) is Some({ active_project: Some(p), .. }) &&
     p == workspace,
   )
-  // A Cloud page lists them too but works on none until the user opens one.
-  let cloud = roster_test_model(None, metas)
-  assert_true(cloud.focused == @interop.ChannelId::Local)
-  assert_true(cloud.work_available() && !cloud.has_host())
+  // A device-less page lists them too but works on none until the user opens
+  // one.
+  let home = roster_test_model(None, metas)
+  assert_true(home.focused == @interop.ChannelId::Local)
+  assert_true(home.work_available() && !home.has_host())
   // An offline page device never falls through to an online one.
   let offline = roster_test_model(Some("d_off"), metas)
   assert_true(offline.focused == @interop.ChannelId::Local)
@@ -879,15 +858,15 @@ test "opening another device's work moves the page onto that device" {
     routed,
   )
   assert_true(missing.is_console_gated())
-  // An import from a Cloud page opens on the device it imported into.
-  let cloud = roster_test_model(None, metas)
-  guard cloud.device_state(Remote("d_b")) is Some(dev) else {
+  // An import from a device-less page opens on the device it imported into.
+  let home = roster_test_model(None, metas)
+  guard home.device_state(Remote("d_b")) is Some(dev) else {
     fail("device B not held")
   }
   let (_, imported) = open_host_import(
     dispatch,
     @cmd.none,
-    cloud,
+    home,
     {
       channel: Remote("d_b"),
       connection_generation: dev.connection_generation,

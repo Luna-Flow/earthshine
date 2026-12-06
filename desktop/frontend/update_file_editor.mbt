@@ -14,10 +14,7 @@ fn PendingReviewContext::is_current(
   let ctx = file_ctx(model)
   self.owner == ctx.owner &&
   self.navigation == model.file_panel.file_link_generation &&
-  ctx
-  .root()
-  .map(root => if ctx.owner is @interop.Cloud(..) { "." } else { root.path }) ==
-  Some(self.selection.source.workspace)
+  ctx.root().map(root => root.path) == Some(self.selection.source.workspace)
 }
 
 ///|
@@ -28,10 +25,7 @@ fn open_review_context(
 ) -> (@cmd.Cmd, Model) {
   let ctx = file_ctx(model)
   let owner = ctx.owner
-  guard ctx
-    .root()
-    .map(root => if ctx.owner is @interop.Cloud(..) { "." } else { root.path }) ==
-    Some(selection.source.workspace) else {
+  guard ctx.root().map(root => root.path) == Some(selection.source.workspace) else {
     return model.notify_notice(dispatch, ReviewSelectionUnavailable)
   }
   if model.file_panel.changes
@@ -119,26 +113,17 @@ fn open_loaded_review_context(
 fn Model::accepts_editor_owner(
   self : Model,
   owner : @interop.ConversationIdentity,
-  cloud_epoch : Int32?,
 ) -> Bool {
-  let ctx = file_ctx(self)
-  self.file_panel.owner == Some(owner) &&
-  ctx.owner == owner &&
-  ctx.cloud_files.map(files => files.epoch) == cloud_epoch
+  self.file_panel.owner == Some(owner) && file_ctx(self).owner == owner
 }
 
 ///|
 fn editor_checkout_ready(ctx : @fileeditor.Ctx) -> Bool {
-  ctx.root() is Some(_) &&
-  (
-    ctx.owner is @interop.Cloud(..) ||
-    (ctx.placement is Some(value) && value.is_ready())
-  )
+  ctx.root() is Some(_) && ctx.placement is Some(value) && value.is_ready()
 }
 
 ///|
 fn apply_review_context_change(
-  dispatch : @cmd.Emit[Msg],
   model : Model,
   owner : @interop.ConversationIdentity,
   selection : @mention_context.ReviewChanges,
@@ -152,25 +137,6 @@ fn apply_review_context_change(
     return (
       @cmd.none,
       { ..model, codex: model.codex.with_review_changes(selection, adding~), },
-    )
-  }
-  if owner is @interop.Cloud(..) {
-    guard model.composer_input().quote_target() is Some(identity) &&
-      identity.owner == owner else {
-      return (@cmd.none, model)
-    }
-    return (
-      dispatch(
-        ComposerReply({
-          identity,
-          content: @composer.ReviewChanges(selection, adding~),
-          images: [],
-          send: false,
-          accepted: @cmd.none,
-          declined: @cmd.none,
-        }),
-      ),
-      model,
     )
   }
   guard model.active_conversation() is Some(conv) else {
@@ -310,52 +276,25 @@ fn update_file_editor(
       (@cmd.batch([command, notice]), next)
     }
     @fileeditor.ReviewContextChanged(owner~, selection~, adding~) =>
-      apply_review_context_change(dispatch, model, owner, selection, adding~)
+      apply_review_context_change(model, owner, selection, adding~)
     @fileeditor.SemanticSelectionChanged(owner~, reference~) =>
       apply_semantic_selection_change(model, owner, reference)
     @fileeditor.SearchMatchSelected(path~, range~) =>
-      match model.cloud_identity() {
-        Some(owner) =>
-          open_cloud_file(dispatch, model, owner, path, Some(range))
-        None => request_open_path(dispatch, model, path, Some(range))
-      }
+      request_open_path(dispatch, model, path, Some(range))
     @fileeditor.FileSelected(path~, ..) =>
-      if model.cloud_selected() {
-        guard file_ctx(model).root() is Some(root) else {
-          return (@cmd.none, model)
-        }
-        open_cloud_relative(dispatch, model, root, path, None)
-      } else {
-        request_open_path(dispatch, model, path.0, None)
-      }
+      request_open_path(dispatch, model, path.0, None)
     @fileeditor.ChangedFileSelected(change) =>
       open_changed_file(dispatch, model, change, navigation_last=None)
     @fileeditor.ChangedFileNavigated(change, last) =>
       open_changed_file(dispatch, model, change, navigation_last=Some(last))
     @fileeditor.HistoricalFileSelected(diff) =>
       open_historical_file(dispatch, model, diff)
-    @fileeditor.OpenNavigationLocation(owner~, path~, range~, cloud_epoch~) => {
-      guard model.accepts_editor_owner(owner, cloud_epoch) else {
-        return (@cmd.none, model)
-      }
-      match owner {
-        Host(_) => request_open_path(dispatch, model, path.path, Some(range))
-        Cloud(..) => {
-          let model = model.begin_editor_navigation()
-          show_editor_resource(
-            dispatch,
-            model,
-            path,
-            Some(range),
-            file_link_generation=model.file_panel.file_link_generation,
-          )
-        }
-      }
+    @fileeditor.OpenNavigationLocation(owner~, path~, range~) => {
+      guard model.accepts_editor_owner(owner) else { return (@cmd.none, model) }
+      request_open_path(dispatch, model, path.path, Some(range))
     }
-    @fileeditor.LanguageRequestFailed(owner~, message~, cloud_epoch~) => {
-      guard model.accepts_editor_owner(owner, cloud_epoch) else {
-        return (@cmd.none, model)
-      }
+    @fileeditor.LanguageRequestFailed(owner~, message~) => {
+      guard model.accepts_editor_owner(owner) else { return (@cmd.none, model) }
       if model.notifications.any(toast => toast.message == FileFailure(message)) {
         (@cmd.none, model)
       } else {
@@ -385,36 +324,6 @@ fn delegate_file_editor_update(
   msg : @fileeditor.Msg,
   model : Model,
 ) -> (@cmd.Cmd, Model) {
-  if msg
-    is (@fileeditor.FileDownloadReady(owner~, auth_epoch~, ..)
-    | @fileeditor.FileDownloaded(owner~, auth_epoch~, ..)) {
-    guard owner is @interop.Cloud(account~, ..) &&
-      model.cloud.epoch == auth_epoch &&
-      model.account is Some(credentials) &&
-      credentials.user.user_id == account else {
-      return (@cmd.none, model)
-    }
-  }
-  if msg
-    is @fileeditor.FileDownloadReady(
-      owner~,
-      auth_epoch~,
-      generation~,
-      path~,
-      bytes~,
-    ) {
-    return (
-      @fileeditor.browser_download(
-        dispatch.map(next => FileEditor(next)),
-        owner,
-        auth_epoch,
-        generation,
-        path,
-        bytes,
-      ),
-      model,
-    )
-  }
   let preview = if msg is @fileeditor.StatsLoaded(owner~, epoch~, stats~, ..) &&
     model.file_panel.owner == Some(owner) &&
     model.file_panel.request_epoch == epoch {
@@ -444,12 +353,6 @@ fn delegate_file_editor_update(
       return (@cmd.batch([cmd, toast]), next)
     }
     return (cmd, next)
-  }
-  if msg is @fileeditor.FileDownloaded(result=Err(message), ..) {
-    let (notice, next) = { ..model, file_panel: panel, }.notify_file_error(
-      dispatch, message,
-    )
-    return (@cmd.batch([cmd, notice]), next)
   }
   let github = if msg
     is @fileeditor.GithubReview(Loaded(epoch, Ok(ReviewLoaded(review)), _)) &&

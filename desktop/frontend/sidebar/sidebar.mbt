@@ -20,15 +20,7 @@ pub(all) enum AccountAction {
 pub const ResizeHandleId : String = "sidebar-resize-handle"
 
 ///|
-/// Chats are Cloud conversations; Work conversations belong to registered projects.
-#derive(Debug, Eq)
-pub(all) enum Mode {
-  ChatMode
-  WorkMode
-}
-
-///|
-/// Host body-search state attached to the active sidebar list.
+/// Host body-search state attached to the sidebar list.
 #derive(Debug, Eq)
 pub(all) struct SearchState {
   searching_bodies : Bool
@@ -60,19 +52,11 @@ pub(all) struct Input {
   search : @session_search.Model
   search_state : SearchState
   locale : @i18n.Locale
-  mode : Mode
   has_host : Bool
-  // Whether the Work list has a device to show: the page's own, or any
-  // device a browser page holds before it works on one.
-  work_available : Bool
-  // Whether the Chat list is offered: while the relay provides Cloud, or as
-  // the sign-in list of a page that has no Work to show.
-  chat_available : Bool
-  // A host's library or a signed-in Cloud account's.
+  // Whether a host's skill library is reachable.
   skills_available : Bool
   notices : Array[String]
-  chat_sections : Array[@section.Input]
-  work_sections : Array[@section.Input]
+  sections : Array[@section.Input]
   update_label : String?
   update_enabled : Bool
   settings_active : Bool
@@ -81,14 +65,6 @@ pub(all) struct Input {
   downloads : Bool
   account : Account?
   account_action : AccountAction
-}
-
-///|
-fn Input::sections(self : Input, mode : Mode) -> Array[@section.Input] {
-  match mode {
-    ChatMode => self.chat_sections
-    WorkMode => self.work_sections
-  }
 }
 
 ///|
@@ -102,36 +78,7 @@ pub(all) struct Actions {
   sign_in : @cmd.Cmd
   cancel_sign_in : @cmd.Cmd
   open_downloads : @cmd.Cmd
-  select_mode : (Mode) -> @cmd.Cmd
   section : @section.Actions
-}
-
-///|
-/// One segment of the header's Chat/Work switch. The glyph carries no text,
-/// so the mode name is both the tooltip and the accessible name.
-fn Actions::mode_option(
-  self : Actions,
-  input : Input,
-  mode : Mode,
-  label : @messages.Message,
-  image : () -> @html.Html,
-) -> @html.Html {
-  let title = @messages.text(input.locale, label)
-  let selected = input.mode == mode
-  @html.button(
-    class=if selected {
-      "sidebar-mode-option active"
-    } else {
-      "sidebar-mode-option"
-    },
-    type_="button",
-    title~,
-    attrs=@html.Attrs::build()
-      .aria_label(title)
-      .aria_pressed(selected.to_string()),
-    on_click=(self.select_mode)(mode),
-    @icons.icon(image),
-  )
 }
 
 ///|
@@ -145,13 +92,11 @@ priv struct RenderedList {
 fn Actions::list_component(
   self : Actions,
   input : @rabbita.Val[Input],
-  mode : Mode,
 ) -> @rabbita.Val[RenderedList] {
   // Locale and search presentation travel with the keyed section data.
-  // The hidden list keeps its catalog and receives no search presentation.
   let section_inputs = input.map(input => {
     let results = input.search_results()
-    let query = if input.mode == mode { input.search.query() } else { "" }
+    let query = input.search.query()
     let search : @conversation.Search = {
       query,
       selected: if query.is_blank() {
@@ -159,14 +104,14 @@ fn Actions::list_component(
       } else {
         results.get(input.search.selected(results.length()))
       },
-      excerpts: if input.mode == mode && !query.is_blank() {
+      excerpts: if !query.is_blank() {
         input.search_state.excerpts
       } else {
         Map([])
       },
     }
     @vector.from_array(
-      input.sections(mode).map(section => (input.locale, section, search)),
+      input.sections.map(section => (input.locale, section, search)),
     )
   })
   let section_rows = section_inputs.assoc_by(
@@ -181,7 +126,6 @@ fn Actions::list_component(
     by=section => section.1.id,
   )
   input.map2(section_rows, (input, section_rows) => {
-    let hidden = input.mode != mode
     // Sections key their own content rows; retain their DOM on reordering.
     let rows : Map[String, @html.Html] = Map([])
     let tools : Array[@html.Html] = []
@@ -190,7 +134,7 @@ fn Actions::list_component(
       let (key, row) = section.row
       rows[key] = row
     }
-    if !hidden && !input.search.query().is_blank() {
+    if !input.search.query().is_blank() {
       let state = input.search_state
       let results = input.search_results()
       if state.searching_bodies {
@@ -242,16 +186,8 @@ fn Actions::list_component(
       }
     }
     {
-      tools: @html.div(class="sidebar-list-tools", hidden~, tools),
-      content: @html.div(
-        class=if mode is WorkMode {
-          "sidebar-list sidebar-work-list"
-        } else {
-          "sidebar-list"
-        },
-        hidden~,
-        rows,
-      ),
+      tools: @html.div(class="sidebar-list-tools", tools),
+      content: @html.div(class="sidebar-list sidebar-work-list", rows),
     }
   })
 }
@@ -426,15 +362,13 @@ fn Actions::account_menu(
 }
 
 ///|
-/// Both lists stay mounted: selecting a mode only hides the other list,
-/// preserving its keyed Project and Conversation component state.
+/// The keyed list retains its Project and Conversation component state.
 pub fn component(
   input : @rabbita.Val[Input],
   actions : Actions,
   auto_hide_scrollbar~ : Bool,
 ) -> @rabbita.Val[@html.Html] {
-  let chat_list = actions.list_component(input, ChatMode)
-  let work_list = actions.list_component(input, WorkMode)
+  let list = actions.list_component(input)
   let scroll_attrs = if auto_hide_scrollbar {
     scroll_pane_attrs()
   } else {
@@ -492,7 +426,7 @@ pub fn component(
       ),
     ])
   })
-  input.map4(chat_list, work_list, menu, (input, chat_list, work_list, menu) => {
+  input.map3(list, menu, (input, list, menu) => {
     let rows : Map[String, @html.Html] = Map([])
     for index, notice in input.notices {
       rows["notice:\{index}"] = @html.div(
@@ -502,37 +436,12 @@ pub fn component(
     }
     let settings_title = @messages.text(input.locale, Settings)
     @html.aside(attrs=@action_menu.content_attrs("sidebar"), [
-      // The leading edge stays clear for the shell-owned fixed toggle and
-      // native controls; the mode switch sits at the trailing edge.
-      @html.div(class="sidebar-header", [
-        @html.div(
-          class="sidebar-mode",
-          attrs=@html.Attrs::build()
-            .role("group")
-            .aria_label(@messages.text(input.locale, ModeGroup)),
-          [
-            if input.chat_available {
-              actions.mode_option(
-                input,
-                ChatMode,
-                ModeChat,
-                @icons.icon_comment_discussion,
-              )
-            } else {
-              @html.nothing
-            },
-            if input.work_available {
-              actions.mode_option(input, WorkMode, ModeWork, @icons.icon_code)
-            } else {
-              @html.nothing
-            },
-          ],
-        ),
-      ]),
+      // The header stays clear for the shell-owned fixed toggle and native
+      // controls.
+      @html.div(class="sidebar-header", ([] : Array[@html.Html])),
       @html.div(class="sidebar-tools", [
         input.search.view(input.locale, actions.search),
-        chat_list.tools,
-        work_list.tools,
+        list.tools,
       ]),
       @html.div(class="sidebar-main", attrs=scroll_attrs, [
         if input.notices.is_empty() {
@@ -540,8 +449,7 @@ pub fn component(
         } else {
           @html.div(class="sidebar-list", rows)
         },
-        chat_list.content,
-        work_list.content,
+        list.content,
       ]),
       @html.div(class="sidebar-footer", [
         menu,

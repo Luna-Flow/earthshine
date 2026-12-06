@@ -144,26 +144,6 @@ fn Input::shell_command(self : Input, draft : Draft) -> String? {
 }
 
 ///|
-/// Consume one separator, preserving every character of the user's message.
-fn Input::feedback_message(self : Input, draft : Draft) -> String? {
-  guard self.goal.draft is None &&
-    self.slash_commands.any(command => command.command == "feedback") else {
-    return None
-  }
-  feedback_body(draft.task)
-}
-
-///|
-fn feedback_body(task : String) -> String? {
-  guard task.strip_prefix("/feedback") is Some(rest) else { return None }
-  match rest {
-    "" => Some("")
-    [' ' | '\t' | '\n' | '\r', .. message] => Some(message.to_owned())
-    _ => None
-  }
-}
-
-///|
 /// The draft as sent: one that is a prompt command's label, optionally
 /// followed by text, becomes that command's prompt followed by the text.
 fn Input::expanded(self : Input, draft : Draft) -> Draft {
@@ -356,10 +336,7 @@ fn Input::completion(
       }
     }
     Symbols => {
-      guard self.root is Some(_) &&
-        (owner is Host(_) || self.cloud_access is Some(_)) else {
-        return None
-      }
+      guard self.root is Some(_) else { return None }
       let items = symbols.items.filter(item => {
         trigger.matches([item.label, item.detail])
       })

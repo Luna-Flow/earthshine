@@ -190,11 +190,6 @@ const MinimalTranscriptStorageKey : String = "openseek.minimal_transcript"
 const OverviewStorageKey : String = "openseek.overview_open"
 
 ///|
-/// Whether the one-time privacy notice for the Cloud API provider has
-/// been dismissed on this browser profile.
-const MoonBit365PrivacyNoticeDismissedStorageKey : String = "openseek.moonbit365_privacy_notice_dismissed"
-
-///|
 /// The page-local type scale shared by the app chrome, editor, and terminal.
 const AppFontSizeStorageKey : String = "openseek.font_size"
 
@@ -230,14 +225,6 @@ const OpenSeekReasoningStorageKey : String = "openseek.reasoning_effort"
 /// kept apart from DeepSeek's reasoning preference. A user who wants Max for
 /// DeepSeek should not inherit it merely by switching the endpoint to GLM.
 const GlmReasoningStorageKey : String = "openseek.glm_reasoning_effort"
-
-///|
-/// The sidebar list (Chat or Work) this page last showed.
-const SidebarModeStorageKey : String = "openseek.sidebar_mode"
-
-///|
-/// Browser Cloud preferences must not replace any connected host's settings.
-const CloudFollowupBehaviorStorageKey : String = "openseek.cloud_followup_behavior"
 
 ///|
 /// Non-default local conversation approval modes, newest first. Older values
@@ -337,7 +324,6 @@ fn AppFontSize::base_pixels(self : AppFontSize) -> Int32 {
 #derive(Eq, Compare)
 priv enum ApiProvider {
   Deepseek
-  MoonBit365
   Glm
   OpenRouter
   Custom
@@ -368,21 +354,9 @@ fn FollowupBehavior::wire(self : FollowupBehavior) -> String {
 }
 
 ///|
-/// Lifecycle of the one-time composer privacy notice for the Cloud
-/// provider. Stays `Pending` until localStorage is read on boot so a previously
-/// dismissed notice cannot flash on reload.
-#derive(Eq)
-priv enum MoonBit365PrivacyNoticeState {
-  Pending
-  Shown
-  Dismissed
-}
-
-///|
 fn ApiProvider::wire(self : ApiProvider) -> String {
   match self {
     Deepseek => "deepseek"
-    MoonBit365 => "moonbit365"
     Glm => "glm"
     OpenRouter => "openrouter"
     Custom => "custom"
@@ -396,7 +370,6 @@ fn ApiProvider::wire(self : ApiProvider) -> String {
 fn ApiProvider::parse(value : String) -> ApiProvider {
   match value.trim() {
     "openseek" | "openseek-staging" | "deepseek" => Deepseek
-    "moonbit365" => MoonBit365
     "glm" => Glm
     "openrouter" => OpenRouter
     "custom" => Custom
@@ -409,7 +382,7 @@ fn ApiProvider::parse(value : String) -> ApiProvider {
 /// the page's last model choice belong to different known model families.
 fn ApiProvider::default_model(self : ApiProvider) -> @deepseek.Model {
   match self {
-    Deepseek | MoonBit365 | OpenRouter | Custom => Deepseek(V4Flash)
+    Deepseek | OpenRouter | Custom => Deepseek(V4Flash)
     Glm => Glm(G53)
   }
 }
@@ -427,7 +400,7 @@ fn @deepseek.Model::matches_provider(
   match (provider, self) {
     (Custom, Custom(_)) => true
     (_, Kimi(_)) => true
-    (Deepseek | MoonBit365 | OpenRouter, Deepseek(_)) | (Glm, Glm(_)) => true
+    (Deepseek | OpenRouter, Deepseek(_)) | (Glm, Glm(_)) => true
     _ => false
   }
 }
@@ -1320,14 +1293,6 @@ priv struct ConversationLoadFailure {
 
 ///|
 #derive(Eq)
-priv enum ChatSelection {
-  HostSelection(ConversationSelection)
-  CloudSelection(account~ : String, session~ : String)
-  CloudDraftSelection(account~ : String, id~ : String)
-}
-
-///|
-#derive(Eq)
 priv enum WorkSidebarLayout {
   BrowseByProject
   RecentConversations
@@ -1372,7 +1337,6 @@ priv struct Model {
     @interop.ConversationIdentity,
     Array[@protocol.PreviewOpenRequest],
   ]
-  cloud : @cloud.State
   chat_navigation_generation : Int32
   ssh_ui : SshUi
   // Connected device channels in stable order: the desktop window's one
@@ -1409,16 +1373,13 @@ priv struct Model {
   openseek_reasoning : @protocol.Thinking
   glm_reasoning : @protocol.Thinking
   max_steps : String
-  // Device-less Cloud's follow-up behavior, kept in the browser (see
-  // `CloudFollowupBehaviorStorageKey`); a page with a host uses its settings.
-  cloud_followup_behavior : FollowupBehavior
   // A new API key typed into the focused host's form, staged here until
   // saved through `settings.set`. The host settings themselves live on each
   // `DeviceState`.
   setup_api_key : String
   api_connection_probe : ApiConnectionProbe?
-  // What the focused host's provider says the configured credential or
-  // Cloud account can still spend, read through `settings.balance`.
+  // What the focused host's provider says the configured credential can
+  // still spend, read through `settings.balance`.
   api_balance : ApiBalanceState
   // The custom-model editor, open while `Some`. Its draft lives here rather
   // than in the settings page so navigating cannot lose typed fields.
@@ -1430,10 +1391,7 @@ priv struct Model {
   session_search : @session_search.Model
   session_search_hosts : HostSessionSearchState
   session_import_dialog : @session_import.Model
-  cloud_subagents : CloudSubagents?
-  cloud_subagents_generation : Int32
   export_dialog : @export_dialog.Model
-  file_share_dialog : @export_dialog.Model
   downloads : @downloads.Model
   workspace_settings_dialog : WorkspaceSettingsDialog?
   // Whether this page is the desktop window (the proton webview) rather than
@@ -1484,12 +1442,6 @@ priv struct Model {
   narrow : Bool
   // Wide-column and narrow-drawer visibility for the left sidebar.
   sidebar : SidebarState
-  // Which list the sidebar shows. The switch in its header sets this, and it
-  // follows the conversation on screen: `sidebar_revealed` is the activation
-  // the mode last followed, so only a different one moves it again and a
-  // manual pick holds while the same conversation stays up.
-  sidebar_mode : @sidebar.Mode
-  sidebar_revealed : (@sidebar.Mode, String)?
   // Right-panel visibility is shared by the shell grid, file-editor lifecycle,
   // and native Browser geometry, so the application root is its single owner.
   // The right-panel component receives these values as read-only input.
@@ -1509,9 +1461,6 @@ priv struct Model {
   // the detailed transcript: it stays across conversation switches and
   // launches. The stylesheet decides whether it is a rail or a panel.
   overview_open : Bool
-  // Whether the one-time Cloud provider privacy notice above the Work
-  // composer is pending load, visible, or acknowledged.
-  moonbit365_privacy_notice : MoonBit365PrivacyNoticeState
   // Which overview cards are folded.
   overview : @conversation_overview.State
   github : @github.State
@@ -1543,7 +1492,7 @@ priv struct Model {
   fork_focus : ConversationSelection?
   // Immediate sidebar intent. The loaded `active_session` remains separate so
   // an older async snapshot cannot steal highlight or expose stale content.
-  selected_conversation : ChatSelection?
+  selected_conversation : ConversationSelection?
   conversation_load_failure : ConversationLoadFailure?
   // The conversation on screen; always present in `conversations` once the
   // startup session rotation lands.
@@ -1597,15 +1546,11 @@ priv struct Model {
   // in-flight actions, the last failure — which only that page can see.
   schedules : SchedulePage
   connectors : @connectors.State
-  cloud_connectors : @connectors.State
   skills : @skills.State
   // The focused host's skills library. Root-owned rather than page-owned
   // because the composer's `$` completion reads the same list, which is why
   // it refreshes on connect instead of when the Skills page opens.
   installed_skills : Array[@skills.InstalledItem]
-  // The signed-in account's Cloud skills library, mirrored for the same two
-  // readers: the Skills page and the Cloud composer's `$` completion.
-  cloud_skills : Array[@skills.InstalledItem]
   // Advances only when navigation changes which composer is visible. Local
   // component entries use it to dismiss an old completion menu while keeping
   // each conversation's unsent draft; textarea edits never touch this field or
@@ -1629,8 +1574,6 @@ priv struct Model {
   // counter living on it restarts at zero and hands the old checkout's
   // outstanding replies a number the new one accepts. Kept whole while the
   // frontend runs, it can only ever be spent.
-  cloud_git : @composer.GitPresentation?
-  cloud_git_generation : Int32
   git_request_generation : Int32
   // Whether the composer's git chip has its details popover open. Global UI
   // for the focused conversation like `quick_open`, not conversation state:
@@ -1673,8 +1616,8 @@ priv struct Model {
   account_epoch : Int32
   account_controls : AccountControls
   remote_access : RemoteAccess?
-  // Whether an account read has settled since the page started, so the Cloud
-  // home can tell an account it has not heard about from a signed-out one.
+  // Whether an account read has settled since the page started, so the
+  // console can tell an account it has not heard about from a signed-out one.
   account_checked : Bool
   // The last failure of the Remote access switch, shown in Connections.
   remote_access_error : String?
@@ -1686,19 +1629,12 @@ priv struct AccountControls {
   connecting : Bool
   login : AccountLogin?
   error : @account_failure.Failure?
-  preferences : AccountPreferences
   web_push : @web_push.State
 }
 
 ///|
 fn AccountControls::initial() -> AccountControls {
-  {
-    connecting: false,
-    login: None,
-    error: None,
-    preferences: AccountPreferences::empty(),
-    web_push: @web_push.State(),
-  }
+  { connecting: false, login: None, error: None, web_push: @web_push.State(), }
 }
 
 ///|
@@ -1823,13 +1759,9 @@ priv enum Msg {
     glm_effort~ : String?,
   )
   WorkSidebarLayoutLoaded(WorkSidebarLayout)
-  CloudFollowupLoaded(String?)
   // Deliberate actions emitted by the component-local input composer. Raw
   // keystrokes never enter this root message loop.
-  CloudAction(@cloud.Msg)
-  OpenCloudConversation(account~ : String, session~ : String)
   ComposerAction(@composer.Action)
-  ComposerReply(@composer.QuoteReply)
   ComposerCommandResult(@composer.CommandResult)
   TranscriptArtifactContextRequested(
     slot~ : String,
@@ -1879,7 +1811,7 @@ priv enum Msg {
   ModelPicked(String, draft~ : @composer.Draft)
   Prompt(@prompt.Msg)
   RetryHostSettings
-  // Re-read the focused host's provider balance or Cloud quota.
+  // Re-read the focused host's provider balance.
   RefreshApiBalance
   MaxStepsChanged(String)
   SetupApiKeyChanged(String)
@@ -1906,14 +1838,6 @@ priv enum Msg {
     Int32,
     Result[@protocol.AccountSession?, @account_failure.Failure],
   )
-  AccountPreferencesChanged(Bool)
-  AccountPreferencesLoaded(Int32, Result[Bool, @cloud_client.Failure])
-  // A Cloud skills library read, fenced by the access it was issued with.
-  CloudSkillsLoaded(
-    @cloud_client.Access,
-    Result[Array[@skills.InstalledItem], String],
-  )
-  CloudSkillsExpired(@cloud_client.Access)
   WebPush(@web_push.Msg)
   DeviceAccountExpired(@interop.ChannelId, Int32, String)
   RemoteAccessSet(Bool)
@@ -1922,7 +1846,7 @@ priv enum Msg {
   // round-trip, so the section shows an in-progress state until a
   // finished/failed message settles it.
   RemoteConnectClicked
-  // The Cloud home's retry after a failed account read: reads the account
+  // The console's retry after a failed account read: reads the account
   // again from wherever this page keeps it.
   AccountRetryClicked
   // Cancel browser sign-in and wait for both host operations to settle.
@@ -1965,10 +1889,6 @@ priv enum Msg {
   // root rejects it after focus moves instead of applying it to another host.
   Codex(channel~ : @interop.ChannelId, @codex.Msg)
   ToggleSidebar
-  // The sidebar header's Chat/Work switch, and the stored pick read back at
-  // startup.
-  SidebarModeSelected(@sidebar.Mode)
-  SidebarModeLoaded(@sidebar.Mode)
   // A Settings selection fixes the page to Light or Dark and persists it.
   ThemeChanged(String)
   LanguageLoaded(@i18n.Preference?, Array[String])
@@ -1999,7 +1919,6 @@ priv enum Msg {
   // Everything the Skills page does with itself once it is open.
   Connectors(@connectors.Msg)
   RefreshConnectors
-  CloudConnectors(Int32, @connectors.Msg)
   Skills(@skills.Msg)
   Send
   UserQuestions(
@@ -2058,7 +1977,7 @@ priv enum Msg {
     workspace~ : @common.Uri,
   )
   // The user clicked the system notification posted through Proton's
-  // notification extension: open the owning local run or Cloud conversation.
+  // notification extension: open the owning local run.
   // The native extension brings the window forward before emitting the click.
   NotificationClicked(run_id~ : String)
   // A clicked push notification's path, on this page; it opens like a link
@@ -2076,31 +1995,13 @@ priv enum Msg {
     generation~ : Int32,
     result~ : Result[@protocol.SessionSearchReply, @interop.BridgeProblem],
   )
-  ShareFile(String)
   PreviewOpenRequested(@protocol.PreviewOpenRequest)
   OpenNextPreview
   PreviewFile(String)
-  CloudFilePreviewCreated(
-    owner~ : @interop.ConversationIdentity,
-    auth_epoch~ : Int32,
-    result~ : Result[String, @fileeditor.Failure],
-  )
-  DownloadFile(String)
   OpenExport(@interop.ChannelId, @protocol.SessionExportPayload)
-  OpenCloudTranscriptChild(@interop.ConversationIdentity, String)
-  CloudSubagentsLoaded(
-    Int32,
-    Result[Array[@transcript.TranscriptItem], @cloud_client.Failure],
-  )
-  CloudSubagentMarkdown(Int32)
-  CloudSubagentLink(String)
-  CloseCloudSubagents
-  OpenCloudExport
   OpenSessionImport(@interop.ChannelId, @common.Uri)
-  OpenCloudImport
   SessionImport(@session_import.Msg)
   ExportDialog(@export_dialog.Msg)
-  FileShareDialog(@export_dialog.Msg)
   OpenDownloads
   OpenAddDevice
   Downloads(@downloads.Msg)
@@ -2154,7 +2055,6 @@ priv enum Msg {
   // confirmation's display title comes from the listed record itself.
   DeleteSession(@interop.ChannelId, ArchiveRecordKey, ConversationRecord)
   ConfirmDeleteSession
-  DeleteCloudSession(account~ : String, session~ : String)
   CancelDeleteSession
   ConversationRenameRequested(
     id~ : @conversation.Id,
@@ -2184,12 +2084,10 @@ priv enum Msg {
   RevealFile(String)
   // The host chooses the viewer; the frontend retains the navigation context.
   OpenPathResolved(FileOpenContext, @protocol.OpenPathReply)
-  CloudGitLoaded(Int32, @composer.GitPresentation?)
   // Show or hide the conversation overview, and the stored choice read back
   // at startup.
   ToggleOverview
   OverviewLoaded(Bool)
-  MoonBit365PrivacyNoticeLoaded(Bool)
   Overview(@conversation_overview.Msg)
   // Clicks away from a transient menu, one per menu, and Back on a narrow
   // layout's overlays. Each is separate from its toggle on purpose: a
@@ -2201,7 +2099,6 @@ priv enum Msg {
   // The transcript component reports where its reader was as it leaves the
   // screen; the root remembers it for the conversation's next visit.
   TranscriptLeft(slot~ : String, scroll~ : @transcript_component.ScrollPosition)
-  TranscriptLoadOlder(String)
   TranscriptReviewChangesOpened(
     slot~ : String,
     selection~ : @mention_context.ReviewChanges,
@@ -2237,18 +2134,6 @@ priv enum Msg {
   // of that conversation's agent (`browser.event` kind `open_requested`).
   // The page allocates the tab, as it does every tab, and names `request`
   // in the `browser.open` that creates the view.
-  CloudQuestions(
-    account~ : String,
-    session~ : String,
-    task~ : String,
-    @user_questions.Msg,
-  )
-  CloudBrowserOpenRequested(
-    account~ : String,
-    request~ : String,
-    session~ : String,
-    url~ : String,
-  )
   BrowserOpenRequested(request~ : String, session~ : String, url~ : String)
   ExplorerRequested(@fileeditor.ExplorerMode)
   // Open the Workflows tab in the right panel.
@@ -2817,7 +2702,7 @@ fn initial_model(
   }
   // The device a Connect page first works on. The desktop window's is its
   // own host, `local`; a browser page names it with `/device/<id>/` (or a
-  // legacy `?device=`). Without one, the page serves Cloud Chat. An
+  // legacy `?device=`). Without one, the page lists the account's devices. An
   // optional `?workspace=` places that device's first conversation.
   let page_device = if desktop {
     Some(@interop.LocalDeviceId)
@@ -2860,7 +2745,6 @@ fn initial_model(
     // place from the start; a browser page starts empty and fills `devices`
     // from the fetched roster (`apply_roster`).
     pending_previews: Map([]),
-    cloud: @cloud.State::empty(),
     chat_navigation_generation: 0,
     devices: if desktop {
       [
@@ -2882,7 +2766,6 @@ fn initial_model(
     openseek_reasoning: ThinkingHigh,
     glm_reasoning: ThinkingOff,
     max_steps: DefaultMaxSteps,
-    cloud_followup_behavior: FollowupSteer,
     api_connection_probe: None,
     api_balance: ApiBalanceState::empty(),
     setup_api_key: "",
@@ -2920,12 +2803,6 @@ fn initial_model(
     narrow,
     // An iPhone keeps its native drawer when rotation exposes a wide viewport.
     sidebar: { desktop_open: !native_sidebar, drawer_open: false, },
-    sidebar_mode: if !desktop && page_device is None {
-      ChatMode
-    } else {
-      WorkMode
-    },
-    sidebar_revealed: None,
     right_panel_open: false,
     right_panel_menu_open: false,
     dock_tab_menu_open: false,
@@ -2933,7 +2810,6 @@ fn initial_model(
     jobs: @jobs.State::empty(),
     changes: @session_changes.State::initial(),
     overview_open: false,
-    moonbit365_privacy_notice: Pending,
     overview: @conversation_overview.State::initial(),
     github: @github.State::empty(),
     terminal: @terminal.State::empty(),
@@ -2968,16 +2844,12 @@ fn initial_model(
     codex: @codex.State(),
     schedules: SchedulePage::empty(),
     connectors: @connectors.State::empty(),
-    cloud_connectors: @connectors.State::empty(),
     skills: @skills.State::empty(),
     installed_skills: [],
-    cloud_skills: [],
     composer_context_generation: 0,
     select_menu: None,
     composer_entry_changes: [],
     quick_open: @quick_open.State::empty(),
-    cloud_git: None,
-    cloud_git_generation: 0,
     git_request_generation: 0,
     git_details_open: false,
     docks: Map([]),
@@ -2992,10 +2864,7 @@ fn initial_model(
     session_search: @session_search.Model(),
     session_search_hosts: HostSessionSearchState::empty(),
     session_import_dialog: @session_import.Model(),
-    cloud_subagents: None,
-    cloud_subagents_generation: 0,
     export_dialog: @export_dialog.Model(),
-    file_share_dialog: @export_dialog.Model(id_prefix="file-share"),
     downloads: @downloads.Model(),
     workspace_settings_dialog: None,
     account: None,
@@ -3063,7 +2932,7 @@ fn Model::toggle_select_menu(self : Model, menu : SelectMenu) -> Model {
 }
 
 ///|
-/// Local host access and Cloud sign-in are independent on this page.
+/// Local host access and relay sign-in are independent on this page.
 fn Model::is_local_console(self : Model) -> Bool {
   !self.is_desktop && self.console.page_device == Some("host")
 }
@@ -3093,24 +2962,16 @@ fn Model::device_state(
 
 ///|
 /// Whether this page owns host features, including while its selected device
-/// is offline. A browser Cloud page has no device; Desktop always owns its host.
+/// is offline. A device-less browser page has none; Desktop always owns its host.
 fn Model::has_host(self : Model) -> Bool {
   self.is_desktop || self.console.page_device is Some(_)
 }
 
 ///|
-/// Whether the Work list has a device to show. A browser Cloud page holds its
-/// account's online devices before it works on any of them.
+/// Whether the Work list has a device to show. A device-less browser page
+/// holds its account's online devices before it works on any of them.
 fn Model::work_available(self : Model) -> Bool {
   self.has_host() || !self.devices.is_empty()
-}
-
-///|
-/// Whether the sidebar offers the Chat list. Chats are Cloud conversations;
-/// without Cloud the list remains only as the sign-in list of a page with no
-/// Work to show.
-fn Model::chat_mode_available(self : Model) -> Bool {
-  @cloud_client.cloud_available() || !self.work_available()
 }
 
 ///|
@@ -3199,14 +3060,6 @@ fn Model::bridge_state(self : Model) -> BridgeState {
 }
 
 ///|
-/// The signed-in account's Cloud access, as Cloud requests carry it. None
-/// while the relay provides no Cloud.
-fn Model::cloud_skills_access(self : Model) -> @cloud_client.Access? {
-  guard @cloud_client.cloud_available() else { return None }
-  self.account.map(account => { token: account.token, epoch: self.cloud.epoch, })
-}
-
-///|
 /// The management page's target is independent of conversation navigation.
 /// Navigation supplies only its initial choice. Removed devices and previous
 /// accounts are excluded by the current list of authorized libraries.
@@ -3221,12 +3074,7 @@ fn Model::skills_input(self : Model) -> @skills.Input {
       locale: self.locale,
     }
   }
-  let library = if self.cloud_skills_access() is Some(access) &&
-    (!self.has_host() || self.selected_conversation is Some(CloudSelection(..))) {
-    @skills.Cloud(access)
-  } else {
-    @skills.Host(self.focused)
-  }
+  let library = @skills.Host(self.focused)
   let library = if choices.any(choice => choice.library == library) {
     library
   } else {
@@ -3235,7 +3083,6 @@ fn Model::skills_input(self : Model) -> @skills.Input {
   {
     library,
     installed: match library {
-      Cloud(_) => self.cloud_skills
       Host(channel) if channel == self.focused => self.installed_skills
       Host(_) => []
     },
@@ -3266,16 +3113,11 @@ fn Model::api_provider(self : Model) -> ApiProvider {
 }
 
 ///|
-/// The focused host's follow-up behavior, defaulting like `api_provider`;
-/// device-less Cloud uses its browser preference.
+/// The focused host's follow-up behavior, defaulting like `api_provider`.
 fn Model::followup_behavior(self : Model) -> FollowupBehavior {
-  if self.has_host() {
-    self
-    .host_settings()
-    .map_or(FollowupSteer, settings => settings.endpoint.followup_behavior)
-  } else {
-    self.cloud_followup_behavior
-  }
+  self
+  .host_settings()
+  .map_or(FollowupSteer, settings => settings.endpoint.followup_behavior)
 }
 
 ///|
@@ -3522,21 +3364,10 @@ fn Model::api_setup_banner_visible(self : Model) -> Bool {
 }
 
 ///|
-/// Whether the Work composer should show the one-time privacy notice for the
-/// Cloud provider: only once the host is ready to send through Cloud and
-/// the user has not dismissed the notice on this profile.
-fn Model::moonbit365_privacy_notice_visible(self : Model) -> Bool {
-  self.bridge_state() is Connected &&
-  self.api_provider() is MoonBit365 &&
-  self.api_ready() &&
-  self.moonbit365_privacy_notice is Shown
-}
-
-///|
 /// The one rule for the API-setup modal, applied whenever the settings
 /// mirror settles: a usable endpoint retires the modal and re-arms the
 /// announcement for the next break; an explicit "Not now" holds until then;
-/// Settings and Cloud stay modal-free; otherwise an unusable endpoint keeps
+/// Settings stays modal-free; otherwise an unusable endpoint keeps
 /// the modal up — the key is
 /// the one thing Earthshine cannot run without, so a dismissible toast is not
 /// loud enough.
@@ -3556,8 +3387,7 @@ fn Model::settle_api_setup(self : Model) -> Model {
   if self.api_ready() {
     { ..self, api_setup: Armed, select_menu, }
   } else if self.api_setup is Dismissed ||
-    self.management_dialog is Some(Settings(_)) ||
-    self.cloud_selected() {
+    self.management_dialog is Some(Settings(_)) {
     { ..self, api_setup: self.api_setup.close(), select_menu, }
   } else {
     { ..self, api_setup: Open, }
@@ -3576,7 +3406,7 @@ fn Model::api_ready(self : Model) -> Bool {
 ///|
 fn HostEndpoint::ready(self : HostEndpoint) -> Bool {
   match self.provider {
-    Deepseek | MoonBit365 | Glm | OpenRouter => self.key_saved()
+    Deepseek | Glm | OpenRouter => self.key_saved()
     Custom => plausible_endpoint_url(self.config(Custom).api_url.unwrap_or(""))
   }
 }
@@ -4031,7 +3861,6 @@ fn approvals_with(
 /// screen has a workspace — the view forks here, and the onboarding branch is
 /// the only place with no conversation to render.
 fn Model::active_conversation(self : Model) -> Conversation? {
-  guard !self.cloud_selected() else { return None }
   self.find_conversation(self.focused, self.active_session)
 }
 
@@ -4039,11 +3868,6 @@ fn Model::active_conversation(self : Model) -> Conversation? {
 /// The conversation the overview describes: the Earthshine conversation on
 /// screen, while the overview is shown.
 fn Model::overview_conversation(self : Model) -> @interop.ConversationIdentity? {
-  if self.overview_open &&
-    self.screen is Chat &&
-    self.cloud_identity() is Some(owner) {
-    return Some(owner)
-  }
   guard self.overview_open &&
     self.screen is Chat &&
     self.chat_column() is Transcript(conversation~, ..) else {
@@ -4061,7 +3885,7 @@ fn Model::overview_conversation(self : Model) -> @interop.ConversationIdentity? 
 /// to choose independently between `selected_conversation` and
 /// `active_session`.
 fn Model::conversation_selection(self : Model) -> ConversationSelection? {
-  match self.host_selection() {
+  match self.selected_conversation {
     Some(selected) => Some(selected)
     None =>
       self
@@ -4242,7 +4066,6 @@ fn Model::conversation_by_pending_steer(
 /// the current task supplies the identity and checkout needed by the host.
 /// Rendering and read acknowledgment must agree on whether it covers a chat.
 fn Model::file_panel_visible(self : Model) -> Bool {
-  (!self.cloud_selected() || file_ctx(self).cloud_files is Some(_)) &&
   self.right_panel_open &&
   (
     self.screen is Chat ||
@@ -4273,7 +4096,6 @@ fn Model::conversation_is_visible(
 ) -> Bool {
   self.transcript_is_visible() &&
   self.screen is Chat &&
-  !self.cloud_selected() &&
   channel == self.focused &&
   session_id == self.active_session
 }
@@ -4304,13 +4126,6 @@ fn Model::mark_visible_conversation_read(self : Model) -> Model {
   guard self.transcript_is_visible() else { return self }
   if self.screen is Codex {
     { ..self, codex: self.codex.mark_visible_read(), }
-  } else if self.cloud_selected() {
-    if self.cloud_identity() is Some(@interop.Cloud(account~, session~)) &&
-      self.cloud.user_id == Some(account) {
-      { ..self, cloud: self.cloud.mark_read(session), }
-    } else {
-      self
-    }
   } else {
     self.mark_conversation_read(self.focused, self.active_session)
   }
@@ -4382,16 +4197,14 @@ fn Model::activate(
     .iter()
     .find_first(conv => conv.device == channel && conv.session_id == session_id)
     .map(conv => {
-      HostSelection({
-        channel,
-        session: session_id,
-        workspace: conv.project(),
-        record: if conv.is_archived_read_only() {
-          ArchivedRecord
-        } else {
-          LiveRecord
-        },
-      })
+      channel,
+      session: session_id,
+      workspace: conv.project(),
+      record: if conv.is_archived_read_only() {
+        ArchivedRecord
+      } else {
+        LiveRecord
+      },
     }),
     conversation_load_failure: None,
     conversations,
@@ -5162,8 +4975,6 @@ priv enum Status {
   WaitingBridge
   Reconnecting
   Ready
-  Loading
-  ReadOnly
   SetupRequired
   ApiKeyRequired
   Starting
@@ -5184,8 +4995,6 @@ fn Status::label(self : Status, locale~ : @i18n.Locale = English) -> String {
     WaitingBridge => shell_text(locale, StatusWaitingBridge)
     Reconnecting => shell_text(locale, StatusReconnecting)
     Ready => shell_text(locale, StatusReady)
-    Loading => shell_text(locale, LoadingConversation)
-    ReadOnly => shell_text(locale, ArchivedReadOnly)
     SetupRequired => shell_text(locale, StatusSetupRequired)
     ApiKeyRequired => shell_text(locale, StatusApiKeyRequired)
     Starting => shell_text(locale, StatusStarting)
@@ -5212,7 +5021,7 @@ fn Status::with_run_details(self : Status, show : Bool) -> Status {
 ///|
 fn Status::kind(self : Status) -> StatusKind {
   match self {
-    WaitingBridge | Reconnecting | Loading | ReadOnly => Neutral
+    WaitingBridge | Reconnecting => Neutral
     Ready => Ok
     SetupRequired
     | ApiKeyRequired

@@ -1,31 +1,29 @@
 // The viewer's hover provider: when the pointer rests on a symbol in a MoonBit
 // source or standalone script, request Moon IDE hover through the owning
-// Host or Cloud session and render the reply as a Viewer tooltip.
+// Host session and render the reply as a Viewer tooltip.
 
 ///|
-/// A viewer model URI this app minted (the `to_string()` of a Host or Cloud
+/// A viewer model URI this app minted (the `to_string()` of a Host
 /// resource `Uri`) — the document key the
 /// viewer's services (feedback, markers) index by. The newtype keeps
 /// arbitrary strings and filesystem paths out of APIs that mean a viewer
-/// document. Revision/fragment feedback may also retain its Cloud workspace
-/// file identity so it reaches that file's composer. Mint one with
+/// document. Mint one with
 /// `ModelUri::of`, or wrap only the string form of a
 /// `Uri` that `model_uri_path` just accepted. Read-only outside this
 /// package: the main package carries one in `EditorCommentAdded` and hands
 /// it back to `remove_editor_feedback`, but only this package mints them.
 pub struct ModelUri {
   uri : String
-  feedback_source : @common.Uri?
 }
 
 ///|
-fn ModelUri::ModelUri(uri : String, feedback_source? : @common.Uri) -> ModelUri {
-  { uri, feedback_source, }
+fn ModelUri::ModelUri(uri : String) -> ModelUri {
+  { uri, }
 }
 
 ///|
 pub fn ModelUri::resource(self : ModelUri) -> @common.Uri {
-  self.feedback_source.unwrap_or_else(() => try! @common.Uri::parse(self.uri))
+  try! @common.Uri::parse(self.uri)
 }
 
 ///|
@@ -34,15 +32,7 @@ pub fn ModelUri::resource(self : ModelUri) -> @common.Uri {
 /// The returned URI is the same typed resource: no browser-host filesystem
 /// conversion is involved.
 fn model_uri_path(uri : @common.Uri) -> @common.Uri? {
-  guard @resource.channel(uri) is Some(_) ||
-    (
-      (uri.scheme == "openseek-cloud" || uri.scheme == "openseek-cloud-stdlib") &&
-      !uri.authority.is_empty() &&
-      uri.query.is_empty() &&
-      uri.fragment.is_empty()
-    ) else {
-    return None
-  }
+  guard @resource.channel(uri) is Some(_) else { return None }
   Some(uri)
 }
 
@@ -54,10 +44,6 @@ fn model_uri_path(uri : @common.Uri) -> @common.Uri? {
 fn moon_ide_model_selector() -> @language.LanguageSelector {
   LanguageSelectorList([
     LanguageFilter(LanguageFilter(language="moonbit", scheme=@resource.Scheme)),
-    LanguageFilter(LanguageFilter(language="moonbit", scheme="openseek-cloud")),
-    LanguageFilter(
-      LanguageFilter(language="moonbit", scheme="openseek-cloud-stdlib"),
-    ),
     LanguageFilter(
       LanguageFilter(language="moonbit", scheme=SemanticReviewModifiedScheme),
     ),
@@ -86,7 +72,6 @@ impl @language.HoverProvider for LspHoverProvider with fn provide_hover(
   let version = model.get_version_id()
   let reply = request_hover(
     context=projection.context,
-    document=projection.document,
     path=projection.path,
     // The viewer's Position is 1-based; the host op speaks 0-based LSP coords.
     line=projection.source_line_number(position.line_number) - 1,
@@ -117,24 +102,17 @@ fn register_hover_provider() -> Unit {
 /// Query hover for the captured source at zero-based `line`/`character`.
 async fn request_hover(
   context~ : NavigationContext,
-  document~ : @common.Uri,
   path~ : String,
   line~ : Int32,
   character~ : Int32,
 ) -> @protocol.LspHoverReply {
-  request_moonide(
-    context,
-    document,
-    @commands.lsp_hover,
-    {
-      session: context.owner.session(),
-      root: context.root.path,
-      path,
-      line,
-      character,
-    },
-    "hover",
-  )
+  request_moonide(context, @commands.lsp_hover, {
+    session: context.owner.session(),
+    root: context.root.path,
+    path,
+    line,
+    character,
+  })
 }
 
 ///|
@@ -190,16 +168,15 @@ let moon_ide_diagnostics_generation : Ref[Int32] = Ref(0)
 /// then apply whatever it already has. Best-effort: a failed call just leaves
 /// the file without squiggles; live re-analysis still arrives as `diagnostics`
 /// events. v1 covers MoonBit only, the only language with a server behind the
-/// op. Host and Cloud standard-library checks retain the owning project context.
+/// op. Host standard-library checks retain the owning project context.
 fn request_diagnostics(
   dispatch : @cmd.Emit[Msg],
   owner : @interop.ConversationIdentity,
   epoch : Int32,
   root : @common.Uri,
   absolute : @common.Uri,
-  cloud? : CloudFiles,
 ) -> @cmd.Cmd {
-  guard navigation_context_for_file(owner, Some(root), absolute, cloud?)
+  guard navigation_context_for_file(owner, Some(root), absolute)
     is Some(context) &&
     context.query_path(absolute) is Some(path) else {
     return @cmd.none
@@ -215,13 +192,11 @@ fn request_diagnostics(
       let generation = moon_ide_diagnostics_generation.val
       let version = viewer_state.version
       @js.Promise::from_async(() => {
-        let reply = request_moonide(
-          context,
-          absolute,
-          @commands.lsp_open,
-          { session: owner.session(), root: root.path, path, },
-          "diagnostics",
-        ) catch {
+        let reply = request_moonide(context, @commands.lsp_open, {
+          session: owner.session(),
+          root: root.path,
+          path,
+        }) catch {
           _ => return
         }
         // Absence means the check could not run; only an actual empty result

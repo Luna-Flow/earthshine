@@ -458,7 +458,7 @@ pub fn body_view(
         package_diagram_host,
         diff_editor_host,
         semantic_review_host,
-        viewer_notice(locale~, dispatch, state, ctx),
+        viewer_notice(locale~, state, ctx),
         github_review_line_layer(locale~, dispatch, state, ctx),
         office_selection_preview_view(state, ctx),
         pdf_capture_feedback_view(state, ctx),
@@ -496,7 +496,6 @@ fn active_office_surface(
 /// highlighted source document. Always in the DOM; blank and hidden otherwise.
 fn viewer_notice(
   locale~ : @i18n.Locale = English,
-  dispatch : @cmd.Emit[Msg],
   state : State,
   ctx : Ctx,
 ) -> @html.Html {
@@ -573,26 +572,9 @@ fn viewer_notice(
     None => ""
   }
   let content = [@html.span(text)]
-  let preview = state.large_preview_file(ctx)
-  if preview is Some((path, _)) {
-    content.push(
-      @html.button(
-        type_="button",
-        class="button secondary small",
-        on_click=dispatch(
-          PreviewLargeFile(owner=ctx.owner, epoch=state.request_epoch, path~),
-        ),
-        ui(locale, PreviewAnyway),
-      ),
-    )
-  }
   @html.div(
     class=if !text.is_empty() {
-      if preview is Some(_) {
-        "viewer-notice has-action"
-      } else {
-        "viewer-notice"
-      }
+      "viewer-notice"
     } else if diff_pending {
       // Preserve the last complete diff for a fast replacement without
       // letting clicks or selection reach that now-stale comparison. If the
@@ -2304,13 +2286,11 @@ fn office_viewer_toolbar(
 /// With no file open the whole breadcrumb hides; it stays in the DOM so the
 /// editor's child order, and thus the viewer host, is never re-keyed.
 pub fn breadcrumb_view(
-  desktop~ : Bool = false,
   locale~ : @i18n.Locale = English,
   dispatch : @cmd.Emit[Msg],
   state : State,
   ctx : Ctx,
   reveal~ : (String, @cmd.Cmd)? = None,
-  share~ : @cmd.Cmd? = None,
   preview~ : @cmd.Cmd? = None,
 ) -> @html.Html {
   if ctx.active_history_diff is Some(diff) {
@@ -2434,31 +2414,7 @@ pub fn breadcrumb_view(
   if moon_mod_view_available(state, ctx) {
     path_row.push(moon_mod_view_toolbar(locale~, dispatch, state, ctx))
   }
-  // Keep a fixed slot so opening the first file cannot reuse the tree toggle
-  // DOM node as a share button while a pointer action is in flight.
-  path_row.push(
-    @html.span(
-      if @cloud_client.SharingAvailable &&
-        share is Some(command) &&
-        ctx.active_file is Some(_) &&
-        ctx.root() is Some(_) {
-        let label = ui(locale, ShareFile)
-        @html.button(
-          type_="button",
-          class="file-reveal-button",
-          title=label,
-          attrs=@html.Attrs::build().aria_label(label),
-          on_click=command,
-          [@icons.icon_link(), @html.text(label)],
-        )
-      } else {
-        @html.nothing
-      },
-    ),
-  )
-  if ctx.owner is @interop.Cloud(..) && ctx.active_file is Some(path) {
-    path_row.push(download_button(locale~, dispatch, state, path, desktop~))
-  } else if reveal is Some((label, command)) {
+  if reveal is Some((label, command)) {
     path_row.push(
       @html.button(
         type_="button",

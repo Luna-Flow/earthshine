@@ -32,7 +32,6 @@ pub(all) struct Group {
 
 #derive(Eq, @debug.Debug)
 pub(all) enum GroupKind {
-  Chats
   Project(String)
   Other
 }
@@ -42,13 +41,11 @@ pub(all) enum Message {
   Description
   ArchivedCount(Int32)
   Filter
-  Chats
   Other
   Empty
   NoMatches
   Restore
   Delete
-  CloudBadge
   CodexBadge
 }
 

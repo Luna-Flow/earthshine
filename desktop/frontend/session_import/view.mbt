@@ -35,32 +35,18 @@ pub fn Model::view(
 ) -> @html.Html {
   let children = if self.content is Some(content) {
     let busy = content.operation.busy()
-    let (description, destination) = match content.target {
-      Host(target) =>
-        (
-          label(
-            locale,
-            en="Continue this chat in the selected project. Workspace files are not imported.",
-            es="Continúa este chat en el proyecto seleccionado. No se importan archivos del espacio de trabajo.",
-            zh="导入到所选项目并继续对话（不含原工作区文件）。",
-            tw="匯入至所選專案並繼續對話（不含原工作區檔案）。",
-            ja="選択したプロジェクトに会話をインポートします（ワークスペースファイルは除く）。",
-          ),
-          @html.p(class="session-import-destination", target.workspace),
-        )
-      Cloud(..) =>
-        (
-          label(
-            locale,
-            en="Import an exported Cloud chat. Workspace files are not imported.",
-            es="Importa un chat de Cloud exportado. No se importan archivos del espacio de trabajo.",
-            zh="将导出的对话导入为新 Cloud 对话（不含原工作区文件）。",
-            tw="將匯出的對話匯入為新 Cloud 對話（不含原工作區檔案）。",
-            ja="エクスポートした Cloud 会話を新規チャットとしてインポートします（ワークスペースファイルは除く）。",
-          ),
-          @html.nothing,
-        )
-    }
+    let description = label(
+      locale,
+      en="Continue this chat in the selected project. Workspace files are not imported.",
+      es="Continúa este chat en el proyecto seleccionado. No se importan archivos del espacio de trabajo.",
+      zh="导入到所选项目并继续对话（不含原工作区文件）。",
+      tw="匯入至所選專案並繼續對話（不含原工作區檔案）。",
+      ja="選択したプロジェクトに会話をインポートします（ワークスペースファイルは除く）。",
+    )
+    let destination = @html.p(
+      class="session-import-destination",
+      content.target.workspace,
+    )
     [
       @rui.dialog_header([
         @rui.dialog_title(id="session-import-title", title(locale)),
@@ -80,42 +66,6 @@ pub fn Model::view(
               zh="导入 JSON 文件",
               tw="匯入 JSON 檔案",
               ja="JSON ファイルをインポート",
-            ),
-          ),
-          @rui.input(
-            value=content.link,
-            placeholder=label(
-              locale,
-              en="Cloud share link",
-              es="Enlace compartido de Cloud",
-              zh="Cloud 分享链接",
-              tw="Cloud 分享連結",
-              ja="Cloud 共有リンク",
-            ),
-            on_input=emit.map(value => LinkChanged(value)),
-            attrs=@html.Attrs::build()
-              .aria_label(
-                label(
-                  locale,
-                  en="Cloud share link",
-                  es="Enlace compartido de Cloud",
-                  zh="Cloud 分享链接",
-                  tw="Cloud 分享連結",
-                  ja="Cloud 共有リンク",
-                ),
-              )
-              .data_set("focus-owner", "true"),
-          ),
-          @rui.button(
-            disabled=busy || content.link.is_blank(),
-            on_click=emit(ImportLink),
-            label(
-              locale,
-              en="Import link",
-              es="Importar enlace",
-              zh="导入链接",
-              tw="匯入連結",
-              ja="リンクをインポート",
             ),
           ),
         ]),

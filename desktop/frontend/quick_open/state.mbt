@@ -25,7 +25,6 @@ pub fn State::open(
   guard input.supports(provider) else { return (@cmd.none, self) }
   if self.open is Some(current) &&
     current.owner == input.owner &&
-    current.cloud_access == input.cloud_access &&
     current.root == input.root {
     let value = value_for_provider(current.value, provider)
     if value == current.value {
@@ -36,8 +35,6 @@ pub fn State::open(
   let generation = self.generation + 1
   let open : Open = {
     owner: input.owner,
-    cloud_access: input.cloud_access,
-    cloud_files: [],
     root: input.root,
     value: provider.prefix(),
     items: [],
@@ -47,22 +44,14 @@ pub fn State::open(
   }
   let started = { ..self, open: Some(open), generation, }
   match provider {
-    // A Host warms its search cache; Cloud loads its complete index once. Each
-    // request is a no-op for the other owner.
+    // A Host warms its search cache.
     Files => {
       let projected = with_file_candidates(input, open, [], Loading)
       let next = { ..started, open: Some(projected), }
       let (cache_cmd, next) = next.ensure_cache(
         emit, input, projected, true, true,
       )
-      (
-        @cmd.batch([
-          cache_cmd,
-          cloud_file_request(emit, input, generation),
-          focus_after_render(),
-        ]),
-        next,
-      )
+      (@cmd.batch([cache_cmd, focus_after_render()]), next)
     }
     Symbols =>
       (
@@ -87,14 +76,6 @@ pub fn State::handle(
   input : Input,
 ) -> (@cmd.Cmd, State, Accepted?) {
   match msg {
-    CloudFilesLoaded(owner~, generation~, files~) =>
-      (
-        @cmd.none,
-        self.apply_cloud_files(input, owner, generation, Some(files)),
-        None,
-      )
-    CloudFilesFailed(owner~, generation~) =>
-      (@cmd.none, self.apply_cloud_files(input, owner, generation, None), None)
     ValueChanged(value) => {
       let (cmd, next) = self.change_value(emit, input, value)
       (cmd, next, None)
@@ -181,9 +162,7 @@ pub fn State::reconcile(
   guard self.open is Some(open) else { return (@cmd.none, self) }
   // The run belongs to the conversation focused when it opened. A switch
   // retires it rather than repointing it at data the user did not ask for.
-  guard open.owner == input.owner && open.cloud_access == input.cloud_access else {
-    return self.close()
-  }
+  guard open.owner == input.owner else { return self.close() }
   guard open.root != input.root else { return (@cmd.none, self) }
   // Advancing the generation also fences replies already in flight against the
   // previous root.
@@ -191,7 +170,6 @@ pub fn State::reconcile(
   let restarted : Open = {
     ..open,
     root: input.root,
-    cloud_files: [],
     items: [],
     selected: 0,
     phase: Loading,
@@ -207,14 +185,7 @@ pub fn State::reconcile(
       let (cache_cmd, next) = next.ensure_cache(
         emit, input, projected, true, true,
       )
-      (
-        @cmd.batch([
-          self.cancel_file_request(open),
-          cache_cmd,
-          cloud_file_request(emit, input, generation),
-        ]),
-        next,
-      )
+      (@cmd.batch([self.cancel_file_request(open), cache_cmd]), next)
     }
     Symbols =>
       (symbol_request(emit, input, restarted.query(), generation), next)
@@ -235,22 +206,6 @@ fn State::change_value(
   if value == open.value {
     return (@cmd.none, self)
   }
-  if open.owner is @interop.Cloud(..) &&
-    open.provider() is Files &&
-    !value.has_prefix("#") {
-    // Ranking is local and the index load keeps its generation, so typing
-    // re-ranks the same snapshot and leaves the phase alone.
-    let next_open = { ..open, value, }
-    return (
-      @cmd.none,
-      {
-        ..self,
-        open: Some(
-          with_file_candidates(input, next_open, open.cloud_files, open.phase),
-        ),
-      },
-    )
-  }
   let owner = open.owner
   let cancel = self.cancel_file_request(open)
   let generation = self.generation + 1
@@ -269,14 +224,7 @@ fn State::change_value(
   let started = { ..self, open: Some(next_open), generation, }
   match next_open.provider() {
     Files => {
-      if owner is Cloud(..) {
-        let projected = with_file_candidates(input, next_open, [], Loading)
-        return (
-          cloud_file_request(emit, input, generation),
-          { ..started, open: Some(projected), },
-        )
-      }
-      guard owner is Host(owner) else { return (@cmd.none, self) }
+      let Host(owner) = owner
 
       let projected = with_file_candidates(
         input,
@@ -616,7 +564,7 @@ fn State::ensure_cache(
   replace_loaded : Bool,
   query_now : Bool,
 ) -> (@cmd.Cmd, State) {
-  guard open.owner is @interop.Host(owner) else { return (@cmd.none, self) }
+  let @interop.Host(owner) = open.owner
   let previous = self.cache
   let compatible = previous.owner is Some(cached_owner) &&
     cached_owner == owner &&
@@ -695,33 +643,4 @@ fn State::cancel_file_request(self : State, open : Open) -> @cmd.Cmd {
     return @cmd.none
   }
   cancel_file_search(owner, cache_key, open.generation)
-}
-
-///|
-/// An index load remains useful while the reader types, but only for the
-/// opening generation that requested the complete index; `reconcile` retires
-/// the run when its session or access changes.
-fn State::apply_cloud_files(
-  self : State,
-  input : Input,
-  owner : @interop.ConversationIdentity,
-  generation : Int32,
-  files : Array[@pathx.Relative]?,
-) -> State {
-  guard self.open is Some(open) &&
-    open.owner == owner &&
-    open.phase is Loading &&
-    open.generation == generation else {
-    return self
-  }
-  let (files, phase) = match files {
-    Some(files) => (files, Phase::Ready)
-    None => ([], Phase::Failed)
-  }
-  {
-    ..self,
-    open: Some(
-      with_file_candidates(input, { ..open, cloud_files: files, }, files, phase),
-    ),
-  }
 }

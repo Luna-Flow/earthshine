@@ -6,8 +6,8 @@ test "keyboard selection uses current results and preserves the query after open
     conversation="first",
   )
   let second = @conversation.Id(
-    source=CloudLive,
-    channel="account",
+    source=CodexLive,
+    channel="local",
     conversation="second",
   )
   let (_, typed, _) = @session_search.Model().update(Changed("title"), [])
@@ -15,7 +15,7 @@ test "keyboard selection uses current results and preserves the query after open
   let (_, opened, selection) = moved.update(Pick, [first, second])
   assert_eq(selection, Some(second))
   assert_eq(opened.query(), "title")
-  // A refreshed or signed-out list cannot open a cached account's result.
+  // A refreshed list cannot open a result it no longer holds.
   let (_, _, selection) = opened.update(Pick, [first])
   assert_eq(selection, Some(first))
   let (_, _, selection) = opened.update(Pick, [])

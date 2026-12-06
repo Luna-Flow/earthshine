@@ -233,7 +233,6 @@ fn Ctx::observed_files(self : Ctx) -> Array[@common.Uri] {
 /// workspace watcher also falls back here; native previews remain observable
 /// even when the current conversation has no checkout or is on another host.
 fn State::polled_files(self : State, ctx : Ctx) -> Array[@common.Uri] {
-  guard ctx.owner is @interop.Host(_) else { return [] }
   ctx
   .observed_files()
   .filter(path => {
@@ -273,8 +272,8 @@ pub(all) struct WatchedPaths {
 }
 
 ///|
-/// A lazily requested snapshot of one concrete workspace root. Host and Cloud
-/// file indexes provide workspace-relative paths;
+/// A lazily requested snapshot of one concrete workspace root. Host file
+/// indexes provide workspace-relative paths;
 /// owner/root transitions reset it with the rest of the file-panel cache.
 #derive(Eq)
 pub enum FileIndex {
@@ -459,17 +458,13 @@ fn ReconciledPlacement::identity(
 /// file tabs. Documents use absolute resource URIs; tree entries remain
 /// workspace-relative. `owner` records
 /// which conversation the cached tree and documents belong to, so switching
-/// Host channels, Cloud accounts or sessions never shares file contents.
+/// Host channels or sessions never shares file contents.
 /// Strip membership, order, and the active tab live in
 /// the root model's per-conversation dock states — the open file list arrives
 /// through `Ctx`.
 #derive(Eq)
 pub(all) struct State {
   owner : @interop.ConversationIdentity?
-  cloud_epoch : Int32?
-  // Settled documents for Cloud strips parked by conversation switches.
-  // Resource URIs bind origin/account/session/path; no credentials or renderers.
-  cloud_documents : Map[@interop.ConversationIdentity, Map[@common.Uri, Doc]]
   // The placement incarnation last reconciled for `owner`, including whether
   // it is currently parked. A conversation can move from its project root into
   // a newly-created worktree without changing owner; retaining the complete
@@ -599,9 +594,6 @@ pub(all) struct State {
   // Advancing this value on either boundary rejects reads, listings, and
   // stats that outlived the checkout they addressed.
   request_epoch : Int32
-  // Cached Cloud surfaces outlive content revalidation, but never an owner
-  // or credential switch. Their callbacks use this separate incarnation.
-  cloud_surface_epoch : Int32
   // Page-lifetime navigation token. Transcript file-link clicks capture it;
   // every competing editor navigation advances it, so a slower older click
   // cannot move the viewer after a newer user action has taken precedence.
@@ -630,7 +622,7 @@ pub(all) struct State {
   // HEAD read is in flight; recording that request by path prevents a slow
   // read from being superseded by every Changes poll.
   background_review_requests : Map[@common.Uri, Int32]
-  // Previous visibility of the Host explorer, or of either Cloud Git view.
+  // Previous visibility of the Host explorer.
   // Reopening a view refreshes its inventory even if a watcher stayed active.
   explorer_was_visible : Bool
   // The effective paths most recently requested from the Host (`None` =
@@ -666,8 +658,6 @@ pub(all) struct State {
   // mirrors the dock strip's file tabs (`Ctx.open_files`): the root update
   // adds an entry when it opens a tab and drops it when the tab closes.
   docs : Map[@common.Uri, Doc]
-  download : @common.Uri?
-  download_generation : Int32
   // Per-tab MBTI presentation. Absence is the normal default (`MbtiSource`),
   // so a closed and later reopened interface starts as source again. A
   // positioned open records `MbtiSource` over an explicit diagram selection.
@@ -694,8 +684,6 @@ pub(all) struct State {
 pub fn State::empty() -> State {
   {
     owner: None,
-    cloud_epoch: None,
-    cloud_documents: Map([]),
     placement: PlacementUnknown,
     tree_open: false,
     office_zoom: 100,
@@ -763,7 +751,6 @@ pub fn State::empty() -> State {
     review_navigation_display: None,
     changes_generation: 0,
     request_epoch: 0,
-    cloud_surface_epoch: 0,
     file_link_generation: 0,
     changes_head: None,
     changes_head_known: false,
@@ -782,8 +769,6 @@ pub fn State::empty() -> State {
     removed_directory_reads: Map([]),
     children: Map([]),
     directory_errors: Map([]),
-    download: None,
-    download_generation: 0,
     docs: Map([]),
     mbti_view_modes: Map([]),
     moon_mod_view_modes: Map([]),
@@ -814,22 +799,19 @@ fn State::moon_mod_view_mode(
 
 ///|
 /// Prepare the file subsystem for a shell-driven open that must happen before
-/// the ordinary post-dispatch `sync` pass. Host documents and inventories
-/// reset here; settled Cloud documents follow the open bookmarks. Panel
+/// the ordinary post-dispatch `sync` pass. Documents and inventories reset
+/// here; the open bookmarks become loading tabs. Panel
 /// preferences and request fences survive an A -> B -> A conversation switch.
 pub fn State::prepare_owner(
   self : State,
   owner : @interop.ConversationIdentity,
   open_files : Array[@common.Uri],
-  cloud_epoch? : Int32,
 ) -> State {
   guard self.owner != Some(owner) else { return self }
-  let (docs, cloud_documents) = self.switch_documents(owner, open_files)
+  let docs = loading_documents(open_files)
   {
     ..State::empty(),
     owner: Some(owner),
-    cloud_epoch,
-    cloud_documents,
     tree_open: self.tree_open,
     office_zoom: self.office_zoom,
     office_zoom_preferences: self.office_zoom_preferences,
@@ -905,8 +887,6 @@ pub(all) struct Ctx {
   model : String
   thinking : @protocol.Thinking?
   owner : @interop.ConversationIdentity
-  cloud_files : CloudFiles?
-  cloud_overview_open : Bool
   feedback_enabled : Bool
   // The current placement incarnation for filesystem request/reply fencing.
   request_epoch : Int32
@@ -943,39 +923,20 @@ pub(all) struct Ctx {
 ///|
 /// The concrete root used by file and language-service requests.
 pub fn Ctx::root(self : Ctx) -> @common.Uri? {
-  match self.owner {
-    Host(_) => self.placement.bind(value => value.checkout_root())
-    Cloud(account~, session~) =>
-      self.cloud_files.bind(_ => {
-        @resource.cloud_root(@cloud.cloud_origin, account, session)
-      })
-  }
+  self.placement.bind(value => value.checkout_root())
 }
 
 ///|
 fn Ctx::search_input(self : Ctx) -> @grep_search.Input? {
-  match self.owner {
-    Host(owner) =>
-      Some(
-        @grep_search.Input(
-          owner~,
-          root=self.root(),
-          model=self.model,
-          thinking=self.thinking,
-        ),
-      )
-    Cloud(..) => {
-      guard self.root() is Some(root) && self.cloud_files is Some(files) else {
-        return None
-      }
-      Some(
-        @grep_search.Input::cloud(owner=self.owner, root~, access={
-          token: files.token,
-          epoch: files.epoch,
-        }),
-      )
-    }
-  }
+  let Host(owner) = self.owner
+  Some(
+    @grep_search.Input(
+      owner~,
+      root=self.root(),
+      model=self.model,
+      thinking=self.thinking,
+    ),
+  )
 }
 
 ///|
@@ -987,29 +948,11 @@ fn Ctx::workspace(self : Ctx) -> @common.Uri? {
 ///|
 /// Whether this context currently names a concrete checkout directory.
 fn Ctx::checkout_ready(self : Ctx) -> Bool {
-  match self.owner {
-    Host(_) => self.placement is Some(value) && value.is_ready()
-    Cloud(..) => self.cloud_files is Some(_)
-  }
+  self.placement is Some(value) && value.is_ready()
 }
 
 ///|
 pub(all) enum Msg {
-  DownloadFile(desktop~ : Bool, path~ : @common.Uri)
-  FileDownloadReady(
-    owner~ : @interop.ConversationIdentity,
-    auth_epoch~ : Int32,
-    generation~ : Int32,
-    path~ : @common.Uri,
-    bytes~ : Bytes,
-  )
-  FileDownloaded(
-    owner~ : @interop.ConversationIdentity,
-    auth_epoch~ : Int32,
-    generation~ : Int32,
-    path~ : @common.Uri,
-    result~ : Result[Unit, Failure],
-  )
   OfficeCitationLocated(OfficeCitationNavigation, Bool)
   OfficeCitationLaidOut(OfficeCitationNavigation)
   ReviewContextRevealFinished(
@@ -1243,12 +1186,6 @@ pub(all) enum Msg {
   // A file row was clicked: read it and show it in the viewer. `name` is the
   // entry's display name, kept for the viewer's title and language guess.
   FileSelected(path~ : @pathx.Relative, name~ : String)
-  // One explicit size-limit override, scoped to the notice the user clicked.
-  PreviewLargeFile(
-    owner~ : @interop.ConversationIdentity,
-    epoch~ : Int32,
-    path~ : @common.Uri,
-  )
   // A Changes row was clicked. The full decoded row carries the original path
   // needed by renames/copies and whether a working-tree read is possible.
   ChangedFileSelected(ChangedFile)
@@ -1367,7 +1304,6 @@ pub(all) enum Msg {
     owner~ : @interop.ConversationIdentity,
     path~ : @common.Uri,
     range~ : @common.Range,
-    cloud_epoch~ : Int32?,
   )
   // `file` is the decoded reply (content + address, or a withheld-file
   // case). `range`, when present, is a jumped-to symbol's one-based range,
@@ -1429,17 +1365,6 @@ pub(all) enum Msg {
   // the one cheap signal that covers them. `owner` fences a background
   // conversation's finish.
   RunSettled(owner~ : @interop.ConversationIdentity)
-  WorkspaceInvalidated(
-    owner~ : @interop.ConversationIdentity,
-    auth_epoch~ : Int32,
-  )
-  FileVersionChecked(
-    owner~ : @interop.ConversationIdentity,
-    epoch~ : Int32,
-    path~ : @common.Uri,
-    sig~ : String,
-    unchanged~ : Bool,
-  )
   // Files outside the checkout, or whose watcher failed, share one stat tick.
   RefreshExternalFiles
   // A `stat_files` reply: each open tab's current mtime signature, or that
@@ -1461,12 +1386,6 @@ pub(all) enum Msg {
     absolute~ : @common.Uri,
     diagnostics~ : Array[@protocol.LspDiagnostic],
   )
-  CloudDiagnosticsPublished(
-    root~ : @common.Uri,
-    generation~ : String,
-    path~ : String,
-    diagnostics~ : Array[@protocol.LspDiagnostic],
-  )
   // A later diagnostics push from the host. The wire event is channel-scoped
   // but carries no session, so the main package first rejects background
   // channels and this handler then verifies the panel still serves it.
@@ -1481,7 +1400,6 @@ pub(all) enum Msg {
   LanguageRequestFailed(
     owner~ : @interop.ConversationIdentity,
     message~ : Failure,
-    cloud_epoch~ : Int32?,
   )
   // The user commented on a selection in the editor viewer (the
   // agent-feedback inline input). NOT handled by this package's `update`:
@@ -1562,4 +1480,20 @@ fn State::settled_background_review(
   let requests = self.background_review_requests.copy()
   requests.remove(path)
   requests
+}
+
+///|
+/// The open bookmarks of a newly active owner start as loading tabs; their
+/// next activation starts a read under the new owner's request epoch.
+fn loading_documents(open_files : Array[@common.Uri]) -> Map[@common.Uri, Doc] {
+  let docs : Map[@common.Uri, Doc] = Map([])
+  for path in open_files {
+    docs[path] = {
+      name: @resource.label(path),
+      state: TabLoading,
+      review: None,
+      stale: false,
+    }
+  }
+  docs
 }

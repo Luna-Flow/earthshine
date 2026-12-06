@@ -1,15 +1,11 @@
 ///|
-fn Model::archive_groups_for_test(
-  self : Model,
-  cloud_rows~ : Array[@conversation.Input] = [],
-) -> Array[@archived_chats.Group] {
+fn Model::archive_groups_for_test(self : Model) -> Array[@archived_chats.Group] {
   archived_groups(
     self.devices.map(DeviceState::archive),
     self.focused,
     self.is_desktop,
     self.console.roster,
     self.codex.archived_catalog(),
-    cloud_rows,
     self.locale,
   )
 }
@@ -77,7 +73,6 @@ test "Chats exclude retired local history and user named workspaces remain proje
       }
     })
   assert_eq(work_roots, [named.path, prefix_sibling.path])
-  assert_true(model.cloud_chat_rows().is_empty())
   // The retired chat's archive reaches neither the sidebar nor the archived
   // page.
   assert_true(model.archive_groups_for_test().is_empty())
@@ -85,7 +80,7 @@ test "Chats exclude retired local history and user named workspaces remain proje
 }
 
 ///|
-test "managed Codex chats are excluded from Chat and Work lists" {
+test "managed Codex chats are excluded from the Work list" {
   let root = @interop.ChannelId::Local.test_resource("/app-data/workspaces")
   let managed = @interop.ChannelId::Local.test_resource(
     "/app-data/workspaces/codex-chat",
@@ -98,7 +93,6 @@ test "managed Codex chats are excluded from Chat and Work lists" {
   let model = {
     ..model,
     screen: Codex,
-    sidebar_mode: ChatMode,
     conversations: [],
     codex: @codex.State::from_thread_snapshot({
       "thread": {
@@ -111,67 +105,49 @@ test "managed Codex chats are excluded from Chat and Work lists" {
     }),
   }
   let input = model.sidebar_component_input()
-  for sections in [input.chat_sections, input.work_sections] {
-    for section in sections {
-      assert_false(
-        section.entries.any(entry => entry is @section.Conversation(_)),
-      )
-    }
+  for section in input.sections {
+    assert_false(
+      section.entries.any(entry => entry is @section.Conversation(_)),
+    )
   }
 }
 
 ///|
-test "the sidebar mode follows the conversation on screen and keeps a manual pick" {
-  @cloud_client.set_cloud_available(true)
-  defer @cloud_client.set_cloud_available(false)
-  let dispatch = test_dispatch()
-  let channel = @interop.ChannelId::Local
-  let root = channel.test_resource("/app-data/workspaces")
-  let managed = channel.test_resource("/app-data/workspaces/Unnamed workspace")
-  let named = channel.test_resource("/user/project")
-  let model = test_model().with_dev(dev => {
-    ..dev,
-    projects: [named, managed],
-    chat_root: Some(Ok(root)),
-    active_project: Some(named),
-  })
-  assert_eq(model.sidebar_activation(), Some((WorkMode, model.active_session)))
-  // The first transition stamps the conversation already on screen.
-  let (_, model) = update(dispatch, ToggleSidebar, model)
-  assert_true(model.sidebar_mode is WorkMode)
-  // Browsing the other list does not move the conversation, and the pick
-  // survives unrelated messages while that conversation stays on screen.
-  let (_, browsing) = update(dispatch, SidebarModeSelected(ChatMode), model)
-  assert_true(browsing.sidebar_mode is ChatMode)
-  assert_eq(browsing.active_session, model.active_session)
-  let (_, settled) = update(dispatch, ToggleSidebar, browsing)
-  assert_true(settled.sidebar_mode is ChatMode)
-  // A dialog preserves the conversation's list and the manual pick.
-  let (_, settings) = update(dispatch, OpenSetup, settled)
-  assert_true(settings.sidebar_activation() == settled.sidebar_activation())
-  assert_true(settings.sidebar_mode is ChatMode)
-  // Retired standalone chats no longer claim a sidebar list.
-  let in_work = { ..model, sidebar_mode: WorkMode, }
-  let (_, revealed) = update(
-    dispatch,
-    ToggleSidebar,
-    in_work.with_active_project(Some(managed)),
+test "a signed-out device-less page offers sign-in from the sidebar list" {
+  let model = {
+    ..initial_model(desktop=false),
+    console: empty_console_state(None, None),
+    devices: [],
+  }
+  assert_false(model.has_host())
+  let input = model.sidebar_component_input()
+  guard input.sections
+    is [
+      {
+        entries: [
+          @section.Placeholder({ id: "sign-in", action: Some(action), .. }),
+        ],
+        ..
+      },
+    ] else {
+    fail("expected the sign-in placeholder")
+  }
+  assert_true(action.intent is SignIn)
+  // Signed in, the page lists the account's computers instead.
+  let signed_in = {
+    ..model,
+    account: Some({
+      token: "t",
+      user: { user_id: "u", login: "octocat", avatar_url: "", },
+    }),
+  }
+  assert_true(signed_in.sidebar_component_input().sections.is_empty())
+  // A page with a host never shows the sign-in placeholder.
+  assert_false(
+    test_model().sidebar_component_input().sections.any(section => {
+      section.id == "openseek.sign-in"
+    }),
   )
-  assert_true(revealed.sidebar_activation() is None)
-  let (_, ignored) = update(dispatch, SidebarModeLoaded(WorkMode), revealed)
-  assert_true(ignored.sidebar_mode is WorkMode)
-  let empty = test_model().with_dev(dev => { ..dev, active_project: None, })
-  let (_, restored) = update(dispatch, SidebarModeLoaded(ChatMode), empty)
-  assert_true(restored.sidebar_mode is ChatMode)
-}
-
-///|
-test "the stored sidebar mode round-trips and rejects unknown text" {
-  for mode in ([ChatMode, WorkMode] : Array[@sidebar.Mode]) {
-    assert_eq(parse_sidebar_mode(sidebar_mode_wire(mode)), Some(mode))
-  }
-  assert_true(parse_sidebar_mode("") is None)
-  assert_true(parse_sidebar_mode("code") is None)
 }
 
 ///|

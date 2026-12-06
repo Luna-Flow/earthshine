@@ -5,27 +5,9 @@
 
 ///|
 /// Project the focused conversation and its open editor tabs into the palette.
-/// The projection is read-only. A Cloud session supplies its authenticated
-/// file source; a Host conversation supplies its directory placement. Home
-/// and other surfaces without either source have no palette input.
+/// The projection is read-only. A Host conversation supplies its directory
+/// placement. Home and other surfaces without one have no palette input.
 fn Model::quick_open_input(self : Model) -> @quick_open.Input? {
-  if self.cloud_selected() {
-    let ctx = file_ctx(self)
-    guard self.cloud_identity() is Some(owner) &&
-      ctx.root() is Some(root) &&
-      ctx.cloud_files is Some(access) else {
-      return None
-    }
-    return Some(
-      @quick_open.Input::cloud(
-        owner~,
-        root~,
-        access={ token: access.token, epoch: access.epoch, },
-        open_files=self.live_editor_files(),
-        active_file=self.active_workspace_file(),
-      ),
-    )
-  }
   guard self.active_checkout() is Some(active) else { return None }
   Some(
     @quick_open.Input(
@@ -40,14 +22,14 @@ fn Model::quick_open_input(self : Model) -> @quick_open.Input? {
 ///|
 /// The palette input when the shortcut may open it. Another modal or a lost
 /// bridge already owns the screen, and the palette would render over it with
-/// no way back; a device-less Cloud session has no bridge to lose. Callers
+/// no way back. Callers
 /// still ask the input whether it `supports` the requested provider.
 fn Model::quick_open_target(self : Model) -> @quick_open.Input? {
   guard self.project_picker is None &&
     self.archive_confirm is None &&
     !(self.delete_confirm is Open(_)) &&
     !self.self_update.confirming_restart() &&
-    (self.cloud_selected() || !(self.bridge_state() is BridgeLost(_))) else {
+    !(self.bridge_state() is BridgeLost(_)) else {
     return None
   }
   self.quick_open_input()
@@ -93,19 +75,6 @@ fn update_quick_open(
   )
   let model = { ..model, quick_open, }
   guard accepted is Some(target) else { return (cmd, model) }
-  if model.cloud_selected() {
-    // An accepted row names an exact indexed path. Open it literally, as the
-    // Cloud file tree does, rather than parsing it as a Markdown file link.
-    guard file_ctx(model).root() is Some(root) else { return (cmd, model) }
-    let (open, next) = open_cloud_relative(
-      dispatch,
-      model,
-      root,
-      Relative(target.path),
-      target.range,
-    )
-    return (@cmd.batch([cmd, open]), next)
-  }
   // Settings and catalog surfaces return to Chat because they have no editor.
   // Codex keeps its owning surface so the editor resolves the accepted row
   // against that task's checkout instead of the hidden Earthshine conversation.

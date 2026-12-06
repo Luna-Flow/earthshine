@@ -125,7 +125,6 @@ test "choosing send now from the follow-up menu ends in the send-now request" {
       @composer.FollowupSubmitted(
         identity=model.composer_input().identity,
         draft={ images: [], task: "stop, read this", mentions: [], },
-        attachments=[],
         choice=@composer.SendNow,
       ),
     ),
@@ -187,7 +186,6 @@ test "a send-now addition the host refuses clears the mark" {
       @composer.FollowupSubmitted(
         identity=model.composer_input().identity,
         draft={ images: [], task: "stop, read this", mentions: [], },
-        attachments=[],
         choice=@composer.SendNow,
       ),
     ),

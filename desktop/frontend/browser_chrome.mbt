@@ -19,12 +19,11 @@ fn open_browser_tab(
   owner : @interop.ConversationKey?,
   url? : String,
   request? : String,
-  cloud_preview~ : Bool = false,
 ) -> (@cmd.Cmd, Model) {
   let target_owner = owner
     .map(owner => @interop.Host(owner))
     .unwrap_or(model.dock_owner())
-  let (id, model) = model.add_browser_tab(target_owner, url?, cloud_preview~)
+  let (id, model) = model.add_browser_tab(target_owner, url?)
   let cmd = if url is Some(url) {
     @browser_chrome.open_view(
       on_error=dispatch.map(msg => HostActionFailed(msg)),
@@ -46,9 +45,8 @@ fn Model::add_browser_tab(
   owner : @interop.ConversationIdentity,
   url? : String,
   resolve_picker~ : Bool = false,
-  cloud_preview~ : Bool = false,
 ) -> (Int32, Model) {
-  let (preview, id) = @preview.open_page(self.preview, url?, cloud_preview~)
+  let (preview, id) = @preview.open_page(self.preview, url?)
   let dock = self.dock_state_for(owner)
   let dock = if resolve_picker && dock.active is Some(FilePicker) {
     @dock.resolve_pick(dock, Browser(id~))
@@ -74,41 +72,18 @@ fn browser_event_msg(payload : @protocol.BrowserEventPayload) -> Msg? {
     Some(Preview(msg)) => Some(Preview(msg))
     Some(OpenRequested(request~, session~, url~)) =>
       Some(BrowserOpenRequested(request~, session~, url~))
-    Some(CloudOpenRequested(account~, request~, session~, url~)) =>
-      Some(CloudBrowserOpenRequested(account~, request~, session~, url~))
   }
 }
 
 ///|
 fn attach_browser_annotation(
-  dispatch : @cmd.Emit[Msg],
   model : Model,
-  owner~ : @interop.ConversationIdentity,
   codex~ : Bool,
   element~ : @protocol.BrowserElement,
 ) -> (@cmd.Cmd, Model) {
   let mention : @composer.Mention = {
     ref_: BrowserAnnotation(element~),
     range: None,
-  }
-  if owner is @interop.Cloud(..) {
-    guard model.composer_input().quote_target() is Some(identity) &&
-      identity.owner == owner else {
-      return (@cmd.none, model)
-    }
-    return (
-      dispatch(
-        ComposerReply({
-          identity,
-          content: @composer.Annotation(mention),
-          images: [],
-          send: false,
-          accepted: @cmd.none,
-          declined: @cmd.none,
-        }),
-      ),
-      model,
-    )
   }
   let model = if codex {
     { ..model, codex: model.codex.with_browser_annotation(mention), }
@@ -159,8 +134,7 @@ fn apply_browser_chrome(
     None
   }
   let can_compose = if msg is Annotation(Start) && owner is Some(owner) {
-    !owner.session().is_empty() &&
-    (!(owner is @interop.Cloud(..)) || model.cloud.can_compose(owner.session()))
+    !owner.session().is_empty()
   } else {
     false
   }
@@ -189,11 +163,9 @@ fn apply_browser_chrome(
       (@cmd.batch([cmd, notify_cmd]), notified)
     }
     Some(BeginEditorNavigation) => (cmd, next.begin_editor_navigation())
-    Some(AttachAnnotation(owner~, codex~, element~)) => {
+    Some(AttachAnnotation(codex~, element~, ..)) => {
       let (attach_cmd, attached) = attach_browser_annotation(
-        dispatch,
         next,
-        owner~,
         codex~,
         element~,
       )
@@ -207,7 +179,6 @@ fn open_user_link(
   dispatch : @cmd.Emit[Msg],
   model : Model,
   url : String,
-  cloud_preview~ : Bool = false,
 ) -> (@cmd.Cmd, Model) {
   if !model.is_desktop {
     (@browser_chrome.open_browser_link(url), model)
@@ -218,8 +189,7 @@ fn open_user_link(
       if tab is Browser(id~) &&
         @preview.page(model.preview, id) is Some(page) &&
         page.url is Some(page_url) &&
-        page_url == url &&
-        page.cloud_preview == cloud_preview {
+        page_url == url {
         break Some(id)
       }
     } nobreak {
@@ -245,14 +215,7 @@ fn open_user_link(
             right_panel_menu_open: false,
           }.with_dock_state(@dock.open_browser(model.dock_state(), id)),
         )
-      None =>
-        open_browser_tab(
-          dispatch,
-          model,
-          model.dock_owner().host(),
-          url~,
-          cloud_preview~,
-        )
+      None => open_browser_tab(dispatch, model, model.dock_owner().host(), url~)
     }
   } else {
     (open_external_link(dispatch, url), model)

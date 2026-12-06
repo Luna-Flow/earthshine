@@ -4,13 +4,13 @@ fn account_error_test_account(token : String) -> @protocol.AccountSession {
 }
 
 ///|
-/// A relay console page: its sign-in is the Cloud account.
+/// A relay console page: its sign-in is the relay account.
 fn relay_console_test_model() -> Model {
   console_test_model()
 }
 
 ///|
-/// A local console page: the host's own sign-in plus an independent Cloud
+/// A local console page: the host's own sign-in plus an independent relay
 /// account.
 fn local_console_test_model() -> Model {
   { ..console_test_model(), console: empty_console_state(Some("host"), None), }
@@ -57,7 +57,7 @@ test "an account failure finishes a user-initiated device refresh" {
 }
 
 ///|
-test "the local console keeps host sign-in failures apart from the Cloud account" {
+test "the local console keeps host sign-in failures apart from the relay account" {
   let dispatch = test_dispatch()
   let model = local_console_test_model()
   let (_, failed) = update(
@@ -67,7 +67,7 @@ test "the local console keeps host sign-in failures apart from the Cloud account
   )
   assert_true(failed.console.access_error is Some(SignInCheckHttp(500)))
   assert_true(failed.account_controls.error is None)
-  // A Cloud account read says nothing about the host's sign-in.
+  // A relay account read says nothing about the host's sign-in.
   let (_, loaded) = update(
     dispatch,
     AccountLoaded(failed.account_epoch, Ok(None)),
@@ -86,7 +86,7 @@ test "the local console keeps host sign-in failures apart from the Cloud account
 test "a failed sign-out lands on the login it was for" {
   let dispatch = test_dispatch()
   let account = account_error_test_account("ts_A")
-  let cloud = {
+  let signed_in = {
     ..local_console_test_model(),
     account: Some(account),
     console: {
@@ -98,14 +98,14 @@ test "a failed sign-out lands on the login it was for" {
   let (_, failed) = update(
     dispatch,
     Console(SignOutFailed(Diagnostic("logout failed"), token=Some("ts_A"))),
-    cloud,
+    signed_in,
   )
   assert_true(
     failed.account_controls.error is Some(Diagnostic("logout failed")),
   )
   assert_true(failed.console.access_error is None)
   assert_false(failed.console.busy)
-  let host = { ..cloud, account: None, }
+  let host = { ..signed_in, account: None, }
   let (_, failed) = update(
     dispatch,
     Console(SignOutFailed(Diagnostic("logout failed"), token=None)),
@@ -202,7 +202,7 @@ test "the account retry waits for a sign-in in flight" {
 }
 
 ///|
-test "the Cloud home learns the account once a read settles" {
+test "the device-less home learns the account once a read settles" {
   let model = relay_console_test_model()
   assert_false(model.account_checked)
   let (_, signed_out) = update(
