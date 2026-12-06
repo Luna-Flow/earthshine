@@ -18,6 +18,8 @@ line y=0 to the baseline y=100, so the letters span -9..109):
   grows from the left leg on the middle line and stops short of the right
   one with a round end.
 - I carries bars on the cap line and the baseline to fill its box.
+- N's diagonal meets its stems in arcs of radius 6, tangent to both, whose
+  outer edges touch the cap line and the baseline.
 """
 
 import math
@@ -29,6 +31,7 @@ HALF = STROKE / 2
 BOX = 100
 GAP = 24
 CORNER = 25
+N_CORNER = 6  # N's two sharp turns, eased by a small arc
 A_SLOPE = 0.14
 OVER = 40  # how far strokes run past their box before the cut
 WORD = "EARTHSHINE"
@@ -127,7 +130,16 @@ def I(pen, l, r):
 
 
 def N(pen, l, r):
-    pen.line((l + HALF, 109 + OVER), (l + HALF, 0), (r - HALF, 100), (r - HALF, -OVER))
+    # The turns sit past the cap line and the baseline, just far enough that
+    # each arc's outer edge touches the line as the other letters do: an arc
+    # leaves the stem r / tan(half the turn) beyond its turn, its centre
+    # beside it, and that centre must sit N_CORNER inside the line.
+    a, b = l + HALF, r - HALF
+    v = 0.0
+    for _ in range(60):
+        turn = math.atan2(b - a, 100 - 2 * v)
+        v = N_CORNER - N_CORNER / math.tan(turn / 2)
+    pen.line((a, 109 + OVER), (a, v, N_CORNER), (b, 100 - v, N_CORNER), (b, -OVER))
 
 
 GLYPHS = {"E": E, "A": A, "R": R, "T": T, "H": H, "S": S, "I": I, "N": N}

@@ -48,7 +48,7 @@ export function wordmark(height: number): string {
   `<path clip-path="url(#es-wm5)" d="M760 0L654 0 M654 0A25 25 0 0 0 654 50 M654 50L686 50 M686 50A25 25 0 0 1 686 100 M686 100L580 100"/>` +
   `<path clip-path="url(#es-wm6)" d="M753 -40L753 149 M835 -40L835 149 M753 50L835 50"/>` +
   `<path clip-path="url(#es-wm7)" d="M828 0L1008 0 M828 100L1008 100 M918 0L918 100"/>` +
-  `<path clip-path="url(#es-wm8)" d="M1001 149L1001 0L1083 100L1083 -40"/>` +
+  `<path clip-path="url(#es-wm8)" d="M1001 149L1001 6A6 6 0 0 1 1012.07 2.79L1071.93 97.21A6 6 0 0 0 1083 94L1083 -40"/>` +
   `<path clip-path="url(#es-wm9)" d="M1256 0L1150 0A25 25 0 0 0 1125 25L1125 75A25 25 0 0 0 1150 100L1256 100 M1125 50L1256 50"/>` +
   `</g></svg>`
   );
