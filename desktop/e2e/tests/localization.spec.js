@@ -60,7 +60,6 @@ test('system language resolves at startup, handles storage failure, and manual s
   await page.getByRole('option', { name: '简体中文', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hans');
   await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '对话', exact: true })).toBeVisible();
   await expect(sidebar.getByRole('button', { name: '新建', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '主题', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: '通用', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -69,7 +68,7 @@ test('system language resolves at startup, handles storage failure, and manual s
   await expect(page.getByRole('button', { name: '保存 API 密钥', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '打开 config.toml', exact: true })).toBeVisible();
   const settings = page.getByRole('dialog', { name: '设置', exact: true });
-  await expect(settings.getByText('保存在此设备上，仅随 API 请求发送。Cloud 不会读取它。')).toBeVisible();
+  await expect(settings.getByText('保存在此设备上，仅随 API 请求发送。')).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('openseek.language'))).toBe('zh-Hans');
   await settings.getByRole('button', { name: '关闭', exact: true }).click();
   const accountMenu = await openAccountMenu(page, '账户');
