@@ -737,6 +737,10 @@ struct EngineManager {
   engine : String
   moonbit : @moonbit.ToolchainSource
   runtime_dir : @pathx.Path?
+  // The person's own settings file: in the per-user directory in production,
+  // `<runtime_dir>/user-settings.json` unless a caller names another. See
+  // settings.mbt.
+  settings_path : @pathx.Path?
   skills_dir : @pathx.Path?
   // Active Cloud account session for the hosted DeepSeek proxy provider,
   // supplied by the host's AuthStore.
@@ -1077,6 +1081,7 @@ async fn EngineManager::drain_idle_engines(
 fn new_engine_manager(
   engine : String,
   runtime_dir? : @pathx.Path,
+  settings_path? : @pathx.Path,
   host_mcp? : @mcp.Server,
   skills_dir? : @pathx.Path,
   moonbit~ : @moonbit.ToolchainSource = DesktopBundle,
@@ -1085,6 +1090,10 @@ fn new_engine_manager(
   {
     engine,
     runtime_dir,
+    settings_path: match settings_path {
+      Some(path) => Some(path)
+      None => runtime_dir.map(settings_file)
+    },
     skills_dir,
     account_session,
     moonbit,
@@ -1105,6 +1114,7 @@ fn new_engine_manager(
 pub fn new_engine_actor(
   engine : String,
   runtime_dir? : @pathx.Path,
+  settings_path? : @pathx.Path,
   host_mcp? : @mcp.Server,
   skills_dir? : @pathx.Path,
   moonbit~ : @moonbit.ToolchainSource = DesktopBundle,
@@ -1114,6 +1124,7 @@ pub fn new_engine_actor(
     manager: new_engine_manager(
       engine,
       runtime_dir?,
+      settings_path?,
       host_mcp?,
       skills_dir?,
       moonbit~,

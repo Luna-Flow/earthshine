@@ -1,7 +1,7 @@
 // auth.json: the account credential and optional device permission, with
 // their issuer and the identity labels the Settings page shows
-// without a network round-trip. Lives in the host runtime dir next to
-// engine-settings.json, same atomicity and permission rules (an atomic 0600
+// without a network round-trip. Lives in the host runtime dir, with the same
+// atomicity and permission rules as the user settings file (an atomic 0600
 // save; the file holds a credential).
 
 ///|

@@ -188,9 +188,16 @@ async fn EngineManager::reap_idle_engines_forever(self : EngineManager) -> Unit 
     // Read on every scan, so a session given scheduled turns since the
     // last one is kept, and one whose turns were taken back is not.
     let settings = self.settings_snapshot()
+    // Each plan lives with its conversation; none count while the host does
+    // not allow scheduled turns.
+    let plans = if settings.scheduled_turns {
+      collect_scheduled_turn_plans()
+    } else {
+      Map([])
+    }
     ignore(
       self.reap_idle_engines(now=@async.now(), idle_ms=EngineIdleTimeoutMs, keep=session => {
-        settings.gives_scheduled_turns(session)
+        plans.contains(session)
       }),
     )
   }

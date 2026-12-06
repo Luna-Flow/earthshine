@@ -1,7 +1,7 @@
 // Saved custom models for the Custom URL provider slot.
 //
 // The endpoint URL and API key live on the Custom provider slot in
-// `engine-settings.json`, so each saved model stores only its wire `id`,
+// the user settings file, so each saved model stores only its wire `id`,
 // optional display `label`, and `context_window`.
 
 ///|
@@ -31,7 +31,7 @@ fn find_custom_model(
 }
 
 ///|
-/// Tolerantly decode saved custom models from `engine-settings.json`. Corrupt
+/// Tolerantly decode saved custom models from the user settings file. Corrupt
 /// or unnamed entries are skipped, and duplicate ids keep their first entry.
 fn decode_custom_models(
   raw : Map[String, Json],
@@ -60,7 +60,7 @@ fn decode_custom_models(
 
 ///|
 /// Validate and normalize one complete custom-model list before writing it to
-/// `engine-settings.json`.
+/// the user settings file.
 fn normalize_custom_models(
   models : Array[@protocol.CustomModel],
 ) -> Array[@protocol.CustomModel] raise EngineError {

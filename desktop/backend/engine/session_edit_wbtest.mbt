@@ -22,6 +22,9 @@ async test "edit cleanup requires its durable receipt and an unchanged source" {
     system_prompt="test",
   ).append(User(UserMessage(Content([Text("edited")]), submission_id="edit-1")))
   store.create(replacement)
+  // The source's own settings: the replacement takes its place, plan too.
+  let plan : @protocol.ScheduledTurnPlan = { every_minutes: 60, daily_cap: 8, }
+  save_session_scheduled_turn_plan(selected.root, "source", Some(plan))
   let manager = new_engine_manager("openseek")
   manager.pump = Serving(sessions=Map([]))
   let payload : EditReplacement = {
@@ -60,6 +63,9 @@ async test "edit cleanup requires its durable receipt and an unchanged source" {
   assert_true(store.exists(SessionId("replacement")))
   assert_eq(notifications, ["source"])
   assert_true(manager.record_guards.is_empty())
+  assert_true(
+    session_scheduled_turn_plan(selected.root, "replacement") == Some(plan),
+  )
 }
 
 ///|
