@@ -35,6 +35,8 @@ pub fn open_history_diff(DockState, GitHistoryDiff) -> DockState
 
 pub fn open_jobs(DockState) -> DockState
 
+pub fn open_overview(DockState) -> DockState
+
 pub fn open_picker(DockState) -> DockState
 
 pub fn open_workflows(DockState) -> DockState
@@ -65,6 +67,7 @@ pub(all) struct DockState {
   active : DockTab?
 }
 pub fn DockState::empty() -> Self
+pub fn DockState::initial() -> Self
 
 #derive(Eq)
 pub(all) enum DockTab {
@@ -75,6 +78,7 @@ pub(all) enum DockTab {
   Workflows
   Github
   Jobs
+  Overview
 }
 
 #derive(Eq, @debug.Debug)
@@ -96,6 +100,7 @@ pub(all) struct LauncherActions {
   github : @cmd.Cmd?
   workflows : @cmd.Cmd
   jobs : @cmd.Cmd?
+  overview : @cmd.Cmd?
 }
 
 pub(all) enum Msg {
