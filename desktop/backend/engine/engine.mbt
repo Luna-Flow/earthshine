@@ -738,9 +738,6 @@ struct EngineManager {
   moonbit : @moonbit.ToolchainSource
   runtime_dir : @pathx.Path?
   skills_dir : @pathx.Path?
-  // Active Cloud account session for the hosted DeepSeek proxy provider,
-  // supplied by the host's AuthStore.
-  account_session : () -> ProxyAccount?
   mcp : McpState
   // Serializes the short placement/slot-claim phase of every operation that
   // can create or move a workspace-backed record with workspace detach.
@@ -1080,13 +1077,11 @@ fn new_engine_manager(
   host_mcp? : @mcp.Server,
   skills_dir? : @pathx.Path,
   moonbit~ : @moonbit.ToolchainSource = DesktopBundle,
-  account_session~ : () -> ProxyAccount? = () => None,
 ) -> EngineManager {
   {
     engine,
     runtime_dir,
     skills_dir,
-    account_session,
     moonbit,
     mcp: { server: host_mcp, current_engine_id: None, errors: Map([]), },
     workspace_lifecycle_lock: Mutex(),
@@ -1108,7 +1103,6 @@ pub fn new_engine_actor(
   host_mcp? : @mcp.Server,
   skills_dir? : @pathx.Path,
   moonbit~ : @moonbit.ToolchainSource = DesktopBundle,
-  account_session~ : () -> ProxyAccount? = () => None,
 ) -> EngineActor {
   {
     manager: new_engine_manager(
@@ -1117,7 +1111,6 @@ pub fn new_engine_actor(
       host_mcp?,
       skills_dir?,
       moonbit~,
-      account_session~,
     ),
   }
 }
@@ -1485,16 +1478,10 @@ async fn engine_process_env(
   } else {
     env.remove("EARTHSHINE_API_URL")
   }
-  if config.web_search_url is Some(url) {
-    env["EARTHSHINE_WEB_SEARCH_URL"] = url
-  } else {
-    env.remove("EARTHSHINE_WEB_SEARCH_URL")
-  }
-  if config.telemetry_headers {
-    env["EARTHSHINE_TELEMETRY_HEADERS"] = "1"
-  } else {
-    env.remove("EARTHSHINE_TELEMETRY_HEADERS")
-  }
+  // No provider uses a web-search proxy or session telemetry headers; values
+  // exported in the parent shell must not reach the engine.
+  env.remove("EARTHSHINE_WEB_SEARCH_URL")
+  env.remove("EARTHSHINE_TELEMETRY_HEADERS")
   // The engine's MCP HTTP client finds the host and proves which conversation
   // it speaks for from the grant in its environment. Everything the engine
   // runs inherits it, so a sub-run or a background job acts for the conversation
@@ -3085,8 +3072,6 @@ async test "native engine env has one authoritative bundled moon path" {
     api_key: "k",
     key_env: "DEEPSEEK",
     api_url: None,
-    web_search_url: None,
-    telemetry_headers: false,
     model: "m",
     context_window: None,
     thinking: ThinkingHigh,
@@ -3104,20 +3089,6 @@ async test "native engine env has one authoritative bundled moon path" {
   assert_eq(env["DEEPSEEK"], "k")
   assert_eq(env.get("EARTHSHINE_TELEMETRY_HEADERS"), None)
   assert_eq(env.get("EARTHSHINE_WEB_SEARCH_URL"), None)
-  let proxy_url = "https://seekmoon.moonbitlang.com/v1/deepseek/chat/completions"
-  let search_url = "https://seekmoon.moonbitlang.com/v1/deepseek/tools/search"
-  let m365_env = engine_process_env(
-    {
-      ..config,
-      api_url: Some(proxy_url),
-      web_search_url: Some(search_url),
-      telemetry_headers: true,
-    },
-    Some(runtime),
-    source~,
-  )
-  assert_eq(m365_env.get("EARTHSHINE_TELEMETRY_HEADERS"), Some("1"))
-  assert_eq(m365_env.get("EARTHSHINE_WEB_SEARCH_URL"), Some(search_url))
   // A GLM run's key travels in GLM, and the resolved variable — not a
   // hardcoded DEEPSEEK — is what the process env honors.
   let glm_env = engine_process_env(
@@ -3323,8 +3294,6 @@ async test "engine startup rolls back follower on pre-spawn failure" {
     api_key: "test",
     key_env: "DEEPSEEK",
     api_url: None,
-    web_search_url: None,
-    telemetry_headers: false,
     model: "test",
     context_window: None,
     thinking: ThinkingMax,
@@ -3445,8 +3414,6 @@ fn pump_test_config(session : String) -> RunConfig {
     api_key: "test",
     key_env: "DEEPSEEK",
     api_url: None,
-    web_search_url: None,
-    telemetry_headers: false,
     model: "test",
     context_window: None,
     thinking: ThinkingMax,

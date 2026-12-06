@@ -53,7 +53,7 @@ pub async fn load_session(EngineManager, @protocol.LoadSessionPayload) -> @proto
 
 pub async fn migrate_global_store() -> Int32
 
-pub fn new_engine_actor(String, runtime_dir? : @pathx.Path, host_mcp? : @mcp.Server, skills_dir? : @pathx.Path, moonbit? : @moonbit.ToolchainSource, account_session? : () -> ProxyAccount?) -> EngineActor
+pub fn new_engine_actor(String, runtime_dir? : @pathx.Path, host_mcp? : @mcp.Server, skills_dir? : @pathx.Path, moonbit? : @moonbit.ToolchainSource) -> EngineActor
 
 pub async fn pattern_repair_environment(EngineManager, model~ : String) -> PatternRepairEnvironment
 
@@ -72,8 +72,6 @@ pub async fn session_artifacts_update(EngineManager, String, update~ : (@protoco
 pub async fn session_command(EventSink, EngineManager, @protocol.SessionCommandPayload) -> @protocol.SessionCommandReply
 
 pub async fn settings_status(EngineManager) -> @protocol.SettingsStatusPayload
-
-pub async fn settings_status_changed(EngineManager) -> @protocol.SettingsStatusPayload
 
 pub async fn ssh_model_credentials(EngineManager) -> Map[String, String]
 
@@ -149,11 +147,6 @@ pub enum PatternRepairEnvironment {
   Ready(Map[String, String])
   Configuration(String)
   Unavailable
-}
-
-pub(all) struct ProxyAccount {
-  server_url : String
-  token : String
 }
 
 type Schedules

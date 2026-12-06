@@ -99,13 +99,13 @@ fn start_url(
 
 ///|
 /// The page path to return to after sign-in. Only a path on this origin is
-/// kept; anything else returns to the Cloud landing page.
+/// kept; anything else returns to the landing page.
 fn return_path(requested : String?) -> String {
   guard requested is Some(path) &&
     path.has_prefix("/") &&
     !path.has_prefix("//") &&
     !path.any(ch => ch == '\\' || ch.is_control()) else {
-    return "/cloud"
+    return "/"
   }
   path
 }

@@ -5,8 +5,7 @@
 // (remote, which imports this package) stays cycle-free.
 
 ///|
-/// The current status. The fallback `server_url` is the relay origin —
-/// a Cloud-hosted service that no longer depends on the chat provider.
+/// The current status. The fallback `server_url` is the relay origin.
 fn auth_status(state : ApiState) -> @protocol.AuthStatusPayload {
   state.auth.status(server_url=@engine.remote_server_base())
 }
@@ -25,10 +24,6 @@ async fn auth_connect(state : ApiState) -> @protocol.AuthStatusPayload {
     error => raise @host.HostError("sign-in failed: \{error}")
   }
   state.hub.publish(AuthChanged(store.status()))
-  let settings = @engine.settings_status_changed(state.manager) catch {
-    _ => return auth_status(state)
-  }
-  state.hub.publish(SettingsChanged(settings))
   auth_status(state)
 }
 
@@ -39,25 +34,10 @@ async fn auth_disconnect(state : ApiState) -> @protocol.AuthStatusPayload {
   let store = state.auth
   // Publish the resulting state on success, failure, and cancellation alike;
   // sign_out serializes the local clear with persistence.
-  let clients = state.cloud_clients.iter().collect()
-  defer {
-    for (account, client) in clients {
-      if state.cloud_clients
-        .get(account)
-        .map_or(false, current => physical_equal(current, client)) &&
-        store.account().map(account => account.token) != Some(client.token) {
-        state.cloud_clients.remove(account)
-      }
-    }
-    state.hub.publish(AuthChanged(store.status()))
-  }
+  defer state.hub.publish(AuthChanged(store.status()))
   store.sign_out() catch {
     @auth.AuthError(message) => raise @host.HostError(message)
     error => raise @host.HostError("sign-out failed: \{error}")
-  }
-  if (Some(@engine.settings_status_changed(state.manager)) catch { _ => None })
-    is Some(settings) {
-    state.hub.publish(SettingsChanged(settings))
   }
   auth_status(state)
 }

@@ -69,9 +69,7 @@ async test "Local preview tool uses its caller's workspace and only acknowledges
       )
       assert_eq(
         requests.try_get(),
-        Some(
-          Local(session="caller", workspace=workspace.resource_path(), path~),
-        ),
+        Some({ session: "caller", workspace: workspace.resource_path(), path, }),
       )
     }
     for path in ["/tmp/a.html", "../a.html", "https://example.com"] {

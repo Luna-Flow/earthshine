@@ -27,13 +27,6 @@ let approvals_event : @proton_contract.Event[@protocol.ApprovalSnapshot] = @comm
 )
 
 ///|
-let share_progress_event : @proton_contract.Event[
-  @protocol.SessionShareProgress,
-] = @commands.extension_contract.event(
-  @protocol.NotificationKind::SessionShareProgress.wire_name(),
-)
-
-///|
 let connected_event : @proton_contract.Event[@protocol.ConnectedPayload] = @commands.extension_contract.event(
   @protocol.NotificationKind::AgentConnected.wire_name(),
 )
@@ -316,8 +309,6 @@ async fn PageEventTarget::emit(
     Hub(TerminalOutput(payload)) =>
       self.events.emit(terminal_output_event, payload)
     Hub(TerminalExit(payload)) => self.events.emit(terminal_exit_event, payload)
-    Hub(SessionShareProgress(payload)) =>
-      self.events.emit(share_progress_event, payload)
     Hub(SemanticSearchProgress(payload)) =>
       self.events.emit(semantic_search_progress_event, payload)
     BrowserEvent(payload) => self.events.emit(browser_event, payload)
@@ -405,31 +396,9 @@ pub fn openseek_capability(
   state : @api.ApiState,
   bridge : DesktopBridgeActor,
   views : BrowserViews,
-  downloads~ : () -> String raise,
 ) -> @proton_extension.RendererCapability {
-  let endpoints = @api.endpoints(
-    state,
-    bridge.host_connection,
-    local_share=true,
-    local_feedback=true,
-    on_share_progress=payload => {
-      bridge.inbox.put(Deliver(Hub(SessionShareProgress(payload))))
-    },
-  )
+  let endpoints = @api.endpoints(state, bridge.host_connection)
   let window_only = [
-    WindowEndpoint(@commands.cloud_history_cache, (_, payload) => {
-      state.auth_store().cloud_history_cache(payload)
-    }),
-    WindowEndpoint(@commands.cloud_file_download, (_, payload) => {
-      let directory = downloads() catch {
-        error => return Failed(message="Could not locate Downloads: \{error}")
-      }
-      download_cloud_file(
-        payload,
-        () => state.auth_store().account(),
-        directory,
-      )
-    }),
     WindowEndpoint(@commands.ssh_profiles, (_, _) => @ssh.profiles()),
     WindowEndpoint(@commands.ssh_projects_save, (_, snapshot) => {
       @ssh.remember_projects(snapshot)

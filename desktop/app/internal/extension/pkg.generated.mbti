@@ -12,8 +12,6 @@ import {
 }
 
 // Values
-pub fn browser_open_tool(BrowserViews, cloud_account? : String) -> @mcp.Tool
-
 pub fn browser_tools(BrowserViews) -> Array[@mcp.Tool]
 
 pub fn browser_view_id(String) -> Int32?
@@ -22,7 +20,7 @@ pub fn localized_menu(String) -> @proton.MenuBar
 
 pub async fn open_external(@protocol.ExternalLinkPayload, allow_file? : Bool) -> @protocol.OpenExternalReply
 
-pub fn openseek_capability(@api.ApiState, DesktopBridgeActor, BrowserViews, downloads~ : () -> String raise) -> @moonbit-community/proton/extension.RendererCapability
+pub fn openseek_capability(@api.ApiState, DesktopBridgeActor, BrowserViews) -> @moonbit-community/proton/extension.RendererCapability
 
 pub fn view_event_payload(Int32, @proton.WebContentsEvent) -> @protocol.BrowserEventPayload?
 

@@ -3,7 +3,7 @@
 fn main {
   let command = @argparse.Command(
     "console-proxy",
-    about="Serve a locally built browser console against a Cloud relay.",
+    about="Serve a locally built browser console against a relay.",
     flags=[
       @argparse.FlagArg(
         "demo",
@@ -50,6 +50,6 @@ fn main {
       Relay(relay) => relay
       Demo => "demo data"
     }
-    println("Console on \{origin}/cloud — \{bundle} against \{target}")
+    println("Console on \{origin}/ — \{bundle} against \{target}")
   })
 }

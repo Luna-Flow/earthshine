@@ -31,48 +31,14 @@ const EngineSettingsFileName = "engine-settings.json"
 const RelayServerOrigin : String = @protocol.RelayOrigin
 
 ///|
-/// Active Cloud account session used to authenticate requests to the
-/// hosted DeepSeek proxy.
-pub(all) struct ProxyAccount {
-  server_url : String
-  token : String
-}
-
-///|
-const MoonBit365DeepseekProxyPath : String = "/v1/deepseek/chat/completions"
-
-///|
-const MoonBit365DeepseekStatusPath : String = "/v1/deepseek/status"
-
-///|
-const MoonBit365WebSearchProxyPath : String = "/v1/deepseek/tools/search"
-
-///|
-fn moonbit365_proxy_url(server_url : String) -> String {
-  server_url.trim_end(chars="/").to_owned() + MoonBit365DeepseekProxyPath
-}
-
-///|
-fn moonbit365_status_url(server_url : String) -> String {
-  server_url.trim_end(chars="/").to_owned() + MoonBit365DeepseekStatusPath
-}
-
-///|
-fn moonbit365_web_search_url(server_url : String) -> String {
-  server_url.trim_end(chars="/").to_owned() + MoonBit365WebSearchProxyPath
-}
-
-///|
 /// The chat endpoint selection: where runs send their requests. `Deepseek` is
-/// the official DeepSeek endpoint with the user's own key; `MoonBit365` proxies
-/// DeepSeek requests through the signed-in Cloud account; `Glm` is the
+/// the official DeepSeek endpoint with the user's own key; `Glm` is the
 /// official Z.AI GLM endpoint with its own key; `Custom` is any other
 /// OpenAI-compatible endpoint, whose key is optional. The retired hosted proxy
-/// names (`openseek` / `openseek-staging`) still parse as `Deepseek` so old
-/// settings files and old clients degrade cleanly.
+/// names (`openseek`, `openseek-staging` and `moonbit365`) still parse as
+/// `Deepseek` so old settings files and old clients degrade cleanly.
 priv enum ApiProvider {
   Deepseek
-  MoonBit365
   Glm
   OpenRouter
   Custom
@@ -82,7 +48,6 @@ priv enum ApiProvider {
 fn ApiProvider::wire(self : ApiProvider) -> String {
   match self {
     Deepseek => "deepseek"
-    MoonBit365 => "moonbit365"
     Glm => "glm"
     OpenRouter => "openrouter"
     Custom => "custom"
@@ -98,8 +63,8 @@ fn ApiProvider::wire(self : ApiProvider) -> String {
 /// write.
 fn ApiProvider::parse(value : String) -> ApiProvider? {
   match value {
-    "openseek" | "openseek-staging" | "deepseek" => Some(Deepseek)
-    "moonbit365" => Some(MoonBit365)
+    "openseek" | "openseek-staging" | "moonbit365" | "deepseek" =>
+      Some(Deepseek)
     "glm" => Some(Glm)
     "openrouter" => Some(OpenRouter)
     "custom" => Some(Custom)
@@ -206,24 +171,15 @@ fn settings_status_payload(
   settings : EngineSettings,
   revision : Int32,
   custom_prompt~ : String = "",
-  account_session~ : () -> ProxyAccount? = () => None,
 ) -> @protocol.SettingsStatusPayload {
   let providers : Map[String, @protocol.ProviderStatus] = Map([])
-  let account = account_session()
-  for provider in [Deepseek, MoonBit365, Glm, OpenRouter, Custom] {
-    if provider is MoonBit365 {
-      providers[provider.wire()] = {
-        api_url: account.map(a => moonbit365_proxy_url(a.server_url)),
-        has_api_key: account is Some(_),
-      }
-      continue
-    }
+  for provider in [Deepseek, Glm, OpenRouter, Custom] {
     let config = settings.provider_config(provider)
     let has_api_key = config.api_key is Some(_) ||
       (match provider {
         Deepseek => @env.get("DEEPSEEK") is Some(_)
         Glm => @env.get("GLM") is Some(_)
-        OpenRouter | Custom | MoonBit365 => false
+        OpenRouter | Custom => false
       })
     providers[provider.wire()] = { api_url: config.api_url, has_api_key, }
   }
@@ -280,24 +236,6 @@ pub async fn settings_status(
     load_engine_settings(manager.runtime_dir),
     manager.settings_revision,
     custom_prompt=load_custom_prompt(),
-    account_session=manager.account_session,
-  )
-}
-
-///|
-/// Advance the settings revision after an out-of-file change (such as signing
-/// in or out of Cloud) and return the authoritative status.
-pub async fn settings_status_changed(
-  manager : EngineManager,
-) -> @protocol.SettingsStatusPayload {
-  manager.settings_lock.acquire()
-  defer manager.settings_lock.release()
-  manager.settings_revision += 1
-  settings_status_payload(
-    load_engine_settings(manager.runtime_dir),
-    manager.settings_revision,
-    custom_prompt=load_custom_prompt(),
-    account_session=manager.account_session,
   )
 }
 
@@ -369,11 +307,6 @@ pub async fn update_settings(
           "the \{name} endpoint URL is fixed; use the custom provider",
         )
       }
-      guard edit.api_key is None || !(provider is MoonBit365) else {
-        raise EngineError(
-          "the Cloud proxy uses your signed-in Cloud account and does not take an API key",
-        )
-      }
       let name = provider.wire()
       let fields = match providers.get(name) {
         Some(Object(fields)) => fields
@@ -432,7 +365,6 @@ pub async fn update_settings(
     decode_settings(raw),
     manager.settings_revision,
     custom_prompt=text,
-    account_session=manager.account_session,
   )
   if on_committed is Some(callback) {
     callback(status)
@@ -479,13 +411,11 @@ async fn write_settings_file(runtime_dir : @pathx.Path, text : String) -> Unit {
 priv struct ResolvedEndpoint {
   api_key : String
   api_url : String?
-  web_search_url : String?
 }
 
 ///|
 fn resolved_endpoint(
   settings : EngineSettings,
-  account_session~ : () -> ProxyAccount? = () => None,
 ) -> ResolvedEndpoint raise EngineError {
   match settings.provider {
     Deepseek => {
@@ -494,20 +424,7 @@ fn resolved_endpoint(
         env_key?=@env.get("DEEPSEEK"),
         missing="DeepSeek API key is required; add it in Settings or set DEEPSEEK",
       )
-      { api_key: key, api_url: None, web_search_url: None, }
-    }
-    MoonBit365 => {
-      guard account_session() is Some({ server_url, token, }) &&
-        !token.is_blank() else {
-        raise EngineError(
-          "Sign in to your Cloud account in Settings to use the Cloud DeepSeek proxy",
-        )
-      }
-      {
-        api_key: token,
-        api_url: Some(moonbit365_proxy_url(server_url)),
-        web_search_url: Some(moonbit365_web_search_url(server_url)),
-      }
+      { api_key: key, api_url: None, }
     }
     Glm => {
       let key = configured_api_key(
@@ -515,18 +432,14 @@ fn resolved_endpoint(
         env_key?=@env.get("GLM"),
         missing="GLM API key is required; add it in Settings or set GLM",
       )
-      { api_key: key, api_url: None, web_search_url: None, }
+      { api_key: key, api_url: None, }
     }
     OpenRouter => {
       let key = configured_api_key(
         stored_key?=settings.provider_config(OpenRouter).api_key,
         missing="OpenRouter API key is required; add it in Settings",
       )
-      {
-        api_key: key,
-        api_url: Some(OpenRouterChatCompletionsUrl),
-        web_search_url: None,
-      }
+      { api_key: key, api_url: Some(OpenRouterChatCompletionsUrl), }
     }
     Custom => {
       guard settings.provider_config(Custom).api_url is Some(url) else {
@@ -537,7 +450,7 @@ fn resolved_endpoint(
         stored_key?=settings.provider_config(Custom).api_key,
         api_url=url,
       )
-      { api_key: key, api_url: Some(url), web_search_url: None, }
+      { api_key: key, api_url: Some(url), }
     }
   }
 }
@@ -563,7 +476,7 @@ pub async fn pattern_repair_environment(
 ) -> PatternRepairEnvironment {
   let settings = manager.settings_snapshot() catch { _ => return Unavailable }
   let (endpoint, key_env) = (
-    resolved_endpoint(settings, account_session=manager.account_session),
+    resolved_endpoint(settings),
     key_env_for(settings.provider, model),
   ) catch {
     EngineError(message) => return Configuration(message)
@@ -580,11 +493,7 @@ pub async fn pattern_repair_environment(
     None => env.remove("EARTHSHINE_API_URL")
   }
   env.remove("EARTHSHINE_WEB_SEARCH_URL")
-  if settings.provider is MoonBit365 {
-    env["EARTHSHINE_TELEMETRY_HEADERS"] = "1"
-  } else {
-    env.remove("EARTHSHINE_TELEMETRY_HEADERS")
-  }
+  env.remove("EARTHSHINE_TELEMETRY_HEADERS")
   // Model and thinking travel in argv. Unspecified options use the child
   // defaults, including its kind-specific step limit.
   env.remove("EARTHSHINE_MODEL")
@@ -594,10 +503,8 @@ pub async fn pattern_repair_environment(
 }
 
 ///|
-/// The Cloud relay origin remote access signs in to. The relay is a
-/// Cloud-hosted service on the same origin as the update manifest, and
-/// it no longer depends on the chat provider — only the chat proxy was
-/// retired, so remote access stays available for every provider.
+/// The relay origin remote access signs in to. It does not depend on the
+/// chat provider, so remote access stays available for every provider.
 /// `EARTHSHINE_SERVER_URL` overrides the origin for development against a
 /// local or ad-hoc server.
 pub fn remote_server_base() -> String {
@@ -717,7 +624,6 @@ async test "missing settings read as the BYOK defaults" {
       "provider": "deepseek",
       "providers": {
         "deepseek": { "has_api_key": false },
-        "moonbit365": { "has_api_key": false },
         "glm": { "has_api_key": false },
         "openrouter": { "has_api_key": false },
         "custom": { "has_api_key": false },
@@ -741,7 +647,6 @@ async test "the DEEPSEEK env fallback reads as a usable key" {
       "provider": "deepseek",
       "providers": {
         "deepseek": { "has_api_key": true },
-        "moonbit365": { "has_api_key": false },
         "glm": { "has_api_key": false },
         "openrouter": { "has_api_key": false },
         "custom": { "has_api_key": false },
@@ -767,7 +672,6 @@ async test "a saved key round-trips as presence, never as text" {
       "provider": "deepseek",
       "providers": {
         "deepseek": { "has_api_key": true },
-        "moonbit365": { "has_api_key": false },
         "glm": { "has_api_key": false },
         "openrouter": { "has_api_key": false },
         "custom": { "has_api_key": false },
@@ -805,7 +709,6 @@ async test "retired hosted providers converge on the DeepSeek default" {
       "provider": "deepseek",
       "providers": {
         "deepseek": { "has_api_key": false },
-        "moonbit365": { "has_api_key": false },
         "glm": { "has_api_key": false },
         "openrouter": { "has_api_key": false },
         "custom": { "has_api_key": false },
@@ -819,6 +722,44 @@ async test "retired hosted providers converge on the DeepSeek default" {
     // Remote access is a relay service and does not depend on the chat
     // provider, so it stays on the relay origin.
     assert_eq(remote_server_base(), @protocol.RelayOrigin)
+  })
+}
+
+///|
+async test "a stored MoonBit365 selection loads as DeepSeek with its own key" {
+  with_settings_dir((dir, manager) => {
+    // The MoonBit365 proxy was removed. A store that still selects it reads
+    // as the BYOK DeepSeek default and keeps the user's stored DeepSeek key.
+    @fsx.write_text(
+      settings_file(dir),
+      (
+        {
+          "version": 3,
+          "provider": "moonbit365",
+          "providers": {
+            "deepseek": { "api_key": "sk-stored" },
+            "moonbit365": {},
+          },
+        } : Json).stringify(),
+    )
+    let settings = load_engine_settings(manager.runtime_dir)
+    assert_true(settings.provider is Deepseek)
+    let endpoint = resolved_endpoint(settings)
+    assert_eq(endpoint.api_key, "sk-stored")
+    assert_eq(endpoint.api_url, None)
+    json_inspect(settings_status(manager), content={
+      "revision": 0,
+      "provider": "deepseek",
+      "providers": {
+        "deepseek": { "has_api_key": true },
+        "glm": { "has_api_key": false },
+        "openrouter": { "has_api_key": false },
+        "custom": { "has_api_key": false },
+      },
+      "followup_behavior": "steer",
+      "prompt_source": "builtin_moonbit_guide",
+      "custom_prompt": "",
+    })
   })
 }
 
@@ -843,7 +784,6 @@ async test "a present-but-blank field clears the stored value" {
       "provider": "custom",
       "providers": {
         "deepseek": { "has_api_key": false },
-        "moonbit365": { "has_api_key": false },
         "glm": { "has_api_key": false },
         "openrouter": { "has_api_key": false },
         "custom": { "has_api_key": false },
@@ -1178,7 +1118,6 @@ async test "the GLM provider stores its own key and reports presence" {
       "provider": "glm",
       "providers": {
         "deepseek": { "has_api_key": false },
-        "moonbit365": { "has_api_key": false },
         "glm": { "has_api_key": true },
         "openrouter": { "has_api_key": false },
         "custom": { "has_api_key": false },
@@ -1209,7 +1148,6 @@ async test "the GLM env fallback reads as a usable key" {
       "provider": "deepseek",
       "providers": {
         "deepseek": { "has_api_key": false },
-        "moonbit365": { "has_api_key": false },
         "glm": { "has_api_key": true },
         "openrouter": { "has_api_key": false },
         "custom": { "has_api_key": false },
@@ -1218,109 +1156,6 @@ async test "the GLM env fallback reads as a usable key" {
       "prompt_source": "builtin_moonbit_guide",
       "custom_prompt": "",
     })
-  })
-}
-
-///|
-async test "Cloud proxy resolves account session and rejects manual keys" {
-  with_settings_dir((dir, _unused) => {
-    let session : Ref[ProxyAccount?] = Ref(None)
-    let manager = new_engine_manager("openseek", runtime_dir=dir, account_session=() => {
-      session.val
-    })
-    let signed_out = update_settings(manager, {
-      provider: Some("moonbit365"),
-      providers: None,
-    })
-    assert_eq(signed_out.provider, "moonbit365")
-    assert_eq(
-      signed_out.providers.get("moonbit365").map(p => p.has_api_key),
-      Some(false),
-    )
-    let rejected_key = try {
-      ignore(
-        update_settings(manager, {
-          provider: None,
-          providers: Some({
-            "moonbit365": { api_url: None, api_key: Some("sk-nope"), },
-          }),
-        }),
-      )
-      false
-    } catch {
-      EngineError(_) => true
-      _ => false
-    }
-    assert_true(rejected_key)
-    let missing_signin = try {
-      ignore(
-        resolved_endpoint(
-          load_engine_settings(manager.runtime_dir),
-          account_session=manager.account_session,
-        ),
-      )
-      false
-    } catch {
-      EngineError(msg) => msg.contains("Sign in")
-      _ => false
-    }
-    assert_true(missing_signin)
-    session.val = Some({
-      server_url: "https://moonbit365.com/",
-      token: "ts_session_tok",
-    })
-    let signed_in = settings_status(manager)
-    assert_eq(
-      signed_in.providers.get("moonbit365").map(p => p.has_api_key),
-      Some(true),
-    )
-    assert_eq(
-      signed_in.providers.get("moonbit365").bind(p => p.api_url),
-      Some("https://moonbit365.com/v1/deepseek/chat/completions"),
-    )
-    let endpoint = resolved_endpoint(
-      load_engine_settings(manager.runtime_dir),
-      account_session=manager.account_session,
-    )
-    assert_eq(endpoint.api_key, "ts_session_tok")
-    assert_eq(
-      endpoint.api_url,
-      Some("https://moonbit365.com/v1/deepseek/chat/completions"),
-    )
-    assert_eq(
-      endpoint.web_search_url,
-      Some("https://moonbit365.com/v1/deepseek/tools/search"),
-    )
-    let previous_home = @sys.get_env_var(test_home_env_name())
-    defer restore_home_env(previous_home)
-    set_test_home(dir.join("global").to_string())
-    let workspace = attach_run_workspace(dir)
-    let flash_run = run_config(manager, {
-      system_prompt: None,
-      images: [],
-      task: "hello",
-      submission_id: None,
-      model: Some("deepseek-flash"),
-      thinking: None,
-      approval: None,
-      max_steps: None,
-      session: "s-moonbit365-flash",
-      workspace: Some(workspace),
-    })
-    assert_true(flash_run.supports_images())
-    let pro_run = run_config(manager, {
-      system_prompt: None,
-      images: [],
-      task: "hello",
-      submission_id: None,
-      model: Some("deepseek-v4-pro"),
-      thinking: None,
-      approval: None,
-      max_steps: None,
-      session: "s-moonbit365-pro",
-      workspace: Some(workspace),
-    })
-    assert_false(pro_run.supports_images())
   })
 }
 

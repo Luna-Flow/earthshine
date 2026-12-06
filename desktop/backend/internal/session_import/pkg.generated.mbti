@@ -3,13 +3,10 @@ package "openseek_desktop/backend/internal/session_import"
 
 import {
   "moonbitlang/openseek/agent_session",
-  "openseek_desktop/protocol",
 }
 
 // Values
-pub async fn prepare(@protocol.SessionImportSource) -> Array[Record]
-
-pub fn share_json_url(String) -> String raise
+pub fn prepare(String) -> Array[Record] raise
 
 // Errors
 pub(all) suberror SessionImportError {

@@ -92,7 +92,7 @@ fn Proxy::install(self : Proxy, ctx : @moonback.ModuleContext) -> Unit raise {
     ctx.add_route(meth, "/v1/*path", api)
     ctx.add_route(meth, "/v2/*path", api)
   }
-  for path in ["/", "/cloud", "/cloud/*page", "/device/:device/*page"] {
+  for path in ["/", "/device/:device/*page"] {
     ctx.get(path, (_, res) => self.send_document(res))
   }
 }

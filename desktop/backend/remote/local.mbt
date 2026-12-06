@@ -180,10 +180,7 @@ async fn LocalConsole::handle(
       let target = if destination is Some(destination) {
         let (path, query) = split_path_query(destination)
         match @routes.parse(path) {
-          Ok(location) if (
-              location.device == Some(LocalConsoleDevice) ||
-              location.target.is_cloud()
-            ) &&
+          Ok(location) if location.device == Some(LocalConsoleDevice) &&
             location.path() is Some(path) =>
             path + (if query.is_empty() { "" } else { "?" + query })
           _ => fallback
@@ -236,7 +233,7 @@ async fn serve_ws(
 ) -> Unit {
   let ws = @websocket.from_http_server(request, conn)
   defer ws.close()
-  WsClientActor(state).serve(ws, local_feedback=true) catch {
+  WsClientActor(state).serve(ws) catch {
     // The page reloading or the tab closing mid-frame is routine.
     _ => ()
   }
@@ -473,9 +470,7 @@ test "content types cover the bundled asset set" {
 
 ///|
 test "stable application paths serve the application document" {
-  for path in ["/cloud", "/cloud/session/s1"] {
-    assert_true(route(Get, path, entry="index.html") is ApplicationPage)
-  }
+  assert_false(route(Get, "/cloud", entry="index.html") is ApplicationPage)
   assert_true(
     route(Get, "/device/host/chat/session/s1", entry="index.html")
     is ApplicationPage,

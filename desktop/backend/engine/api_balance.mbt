@@ -1,5 +1,5 @@
 // The `settings.balance` query: ask the selected provider what the configured
-// credential (or signed-in Cloud account) can still spend.
+// credential can still spend.
 
 ///|
 const DeepseekBalanceUrl : String = "https://api.deepseek.com/user/balance"
@@ -14,15 +14,14 @@ const ApiBalanceTimeoutMs : Int32 = 15_000
 priv enum BalanceTarget {
   DeepseekBalance(key~ : String)
   OpenRouterBalance(key~ : String)
-  MoonBit365Quota(url~ : String, token~ : String)
 }
 
 ///|
 priv suberror MalformedBalance
 
 ///|
-/// Ask the selected provider for the configured credential's remaining balance
-/// or per-user Cloud proxy quota.
+/// Ask the selected provider for the configured credential's remaining
+/// balance.
 pub async fn api_balance(manager : EngineManager) -> @protocol.ApiBalanceReply {
   let settings = manager.settings_snapshot()
   let target : BalanceTarget? = match settings.provider {
@@ -35,12 +34,6 @@ pub async fn api_balance(manager : EngineManager) -> @protocol.ApiBalanceReply {
       settings.provider_config(OpenRouter).api_key.map(key => {
         OpenRouterBalance(key~)
       })
-    MoonBit365 =>
-      match (manager.account_session)() {
-        Some({ server_url, token, }) if !token.is_blank() =>
-          Some(MoonBit365Quota(url=moonbit365_status_url(server_url), token~))
-        _ => None
-      }
     Glm | Custom => None
   }
   guard target is Some(target) else { return BalanceUnsupported }
@@ -52,7 +45,6 @@ async fn query_balance(target : BalanceTarget) -> @protocol.ApiBalanceReply {
   let (name, url, token) = match target {
     DeepseekBalance(key~) => ("DeepSeek", DeepseekBalanceUrl, key)
     OpenRouterBalance(key~) => ("OpenRouter", OpenRouterKeyUrl, key)
-    MoonBit365Quota(url~, token~) => ("Cloud", url, token)
   }
   let answer = @async.with_timeout_opt(ApiBalanceTimeoutMs, () => {
     let (response, data) = @http.get(url, headers={
@@ -80,7 +72,6 @@ async fn query_balance(target : BalanceTarget) -> @protocol.ApiBalanceReply {
           Some(balance) => BalanceReported(balance)
           None => BalanceUnsupported
         }
-      MoonBit365Quota(..) => parse_moonbit365_quota(json)
     }
   } catch {
     _ => BalanceFailed("\{name} answered an unexpected balance format")
@@ -133,114 +124,4 @@ fn parse_openrouter_balance(
       })
     Some(_) => raise MalformedBalance
   }
-}
-
-///|
-fn parse_cny_string_field(
-  fields : Map[String, Json],
-  key : String,
-) -> Double raise MalformedBalance {
-  guard fields.get(key) is Some(String(text)) else { raise MalformedBalance }
-  let value = @string.parse_double(text) catch { _ => raise MalformedBalance }
-  if value.is_nan() || value.is_inf() || value < 0.0 {
-    raise MalformedBalance
-  }
-  value
-}
-
-///|
-fn parse_optional_limit_field(
-  fields : Map[String, Json],
-  key : String,
-) -> Double? raise MalformedBalance {
-  match fields.get(key) {
-    None | Some(Null) => None
-    Some(Number(value, ..)) => Some(value)
-    Some(_) => raise MalformedBalance
-  }
-}
-
-///|
-fn parse_optional_expiry_field(
-  fields : Map[String, Json],
-  key : String,
-) -> String? raise MalformedBalance {
-  match fields.get(key) {
-    None | Some(Null) => None
-    Some(String(text)) if !text.trim().is_empty() => Some(text)
-    Some(_) => raise MalformedBalance
-  }
-}
-
-///|
-/// `GET /v1/deepseek/status`: per-user proxy enablement, optional credit grant
-/// balance, and CNY usage/limits across the rolling 5-hour, weekly, monthly,
-/// and total windows.
-fn parse_moonbit365_quota(
-  json : Json,
-) -> @protocol.ApiBalanceReply raise MalformedBalance {
-  guard json is Object(fields) else { raise MalformedBalance }
-  let enabled = match fields.get("enabled") {
-    Some(True) => true
-    Some(False) => false
-    _ => raise MalformedBalance
-  }
-  if !enabled {
-    return QuotaReported({ enabled: false, credits: None, windows: [], })
-  }
-  let configured = match fields.get("configured") {
-    Some(True) => true
-    Some(False) => false
-    _ => raise MalformedBalance
-  }
-  if !configured {
-    let reason = match fields.get("config_error") {
-      Some(String("key_unreadable")) => "Cloud proxy is unavailable"
-      _ => "Cloud proxy is not configured"
-    }
-    return BalanceFailed(reason)
-  }
-  let credits_enabled = match fields.get("credits_enabled") {
-    None | Some(False) => false
-    Some(True) => true
-    Some(_) => raise MalformedBalance
-  }
-  let credits : @protocol.ApiCreditBalance? = if credits_enabled {
-    Some({
-      available_cny: parse_cny_string_field(fields, "available_credits_cny"),
-      next_expires_at: parse_optional_expiry_field(fields, "next_expires_at"),
-    })
-  } else {
-    None
-  }
-  let five_hour_used = parse_cny_string_field(fields, "five_hour_used_cny")
-  let five_hour_limit = parse_optional_limit_field(
-    fields, "five_hour_limit_cny",
-  )
-  let weekly_used = parse_cny_string_field(fields, "weekly_used_cny")
-  let weekly_limit = parse_optional_limit_field(fields, "weekly_limit_cny")
-  let monthly_used = parse_cny_string_field(fields, "monthly_used_cny")
-  let monthly_limit = parse_optional_limit_field(fields, "monthly_limit_cny")
-  let total_used = parse_cny_string_field(fields, "total_used_cny")
-  let total_limit = parse_optional_limit_field(fields, "total_limit_cny")
-  let windows : Array[@protocol.ApiQuotaWindow] = []
-  let candidates : Array[(@protocol.ApiQuotaPeriod, Double, Double?)] = [
-    (FiveHour, five_hour_used, five_hour_limit),
-    (Weekly, weekly_used, weekly_limit),
-    (Monthly, monthly_used, monthly_limit),
-    (Total, total_used, total_limit),
-  ]
-  for entry in candidates {
-    let (period, used, limit) = entry
-    if limit is Some(_) {
-      windows.push({ period, used, limit, })
-    }
-  }
-  // Keep the uncapped monthly window on the wire so revision-19 frontends that
-  // ignore `credits` still render a non-empty summary; credit-aware frontends
-  // hide uncapped fallback windows when `credits` is present.
-  if windows.is_empty() {
-    windows.push({ period: Monthly, used: monthly_used, limit: None, })
-  }
-  QuotaReported({ enabled: true, credits, windows, })
 }

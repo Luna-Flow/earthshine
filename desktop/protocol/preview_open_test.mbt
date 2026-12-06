@@ -26,24 +26,22 @@ test "preview_open accepts workspace file paths and rejects roots URLs and escap
 }
 
 ///|
-test "preview requests preserve trusted Local and Cloud ownership through notifications" {
-  let requests : Array[@protocol.PreviewOpenRequest] = [
-    Local(session="local-a", workspace="/workspace/a", path="index.html"),
-    Cloud(account="account", session="cloud-a", path="report.pdf"),
-  ]
-  for request in requests {
-    let notification = @protocol.Notification::PreviewOpen(request)
-    assert_eq(
-      @protocol.Notification::from_wire(
-        notification.wire_name(),
-        notification.params(),
-      ),
-      Some(notification),
-    )
+test "preview requests round-trip through notifications" {
+  let request : @protocol.PreviewOpenRequest = {
+    session: "local-a",
+    workspace: "/workspace/a",
+    path: "index.html",
   }
+  let notification = @protocol.Notification::PreviewOpen(request)
+  assert_eq(
+    @protocol.Notification::from_wire(
+      notification.wire_name(),
+      notification.params(),
+    ),
+    Some(notification),
+  )
   let rejected = try {
     let _ : @protocol.PreviewOpenRequest = @json.from_json({
-      "kind": "local",
       "session": "a",
       "path": "a.txt",
     })

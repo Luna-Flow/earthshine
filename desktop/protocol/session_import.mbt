@@ -1,14 +1,9 @@
 ///|
-#derive(Debug, Eq)
-pub(all) enum SessionImportSource {
-  JsonFile(text~ : String)
-  ShareLink(url~ : String)
-}
-
-///|
+/// Import an Earthshine conversation export: `text` is the export file's JSON
+/// text.
 #derive(Debug, Eq)
 pub(all) struct SessionImportPayload {
-  source : SessionImportSource
+  text : String
   workspace : String
   worktree_of : String?
 }
@@ -21,31 +16,10 @@ pub(all) enum SessionImportReply {
 }
 
 ///|
-pub extend SessionImportSource with ToJson::{to_json}
-
-///|
 pub extend SessionImportPayload with ToJson::{to_json}
 
 ///|
 pub extend SessionImportReply with ToJson::{to_json}
-
-///|
-pub impl FromJson for SessionImportSource with fn from_json(json, path) {
-  let obj = JsonObject::decode(json, path, "import source")
-  match obj.required_string("kind") {
-    "json" => JsonFile(text=obj.required_string("text"))
-    "share" => ShareLink(url=obj.required_string("url"))
-    _ => raise JsonDecodeError((path.add_key("kind"), "unknown import source"))
-  }
-}
-
-///|
-pub impl ToJson for SessionImportSource with fn to_json(self) {
-  match self {
-    JsonFile(text~) => { "kind": "json", "text": text }
-    ShareLink(url~) => { "kind": "share", "url": url }
-  }
-}
 
 ///|
 /// A missing or null worktree source means workspace placement. Other fields
@@ -53,10 +27,7 @@ pub impl ToJson for SessionImportSource with fn to_json(self) {
 pub impl FromJson for SessionImportPayload with fn from_json(json, path) {
   let obj = JsonObject::decode(json, path, "session import request")
   {
-    source: @json.from_json(
-      obj.required_json("source"),
-      path=path.add_key("source"),
-    ),
+    text: obj.required_string("text"),
     workspace: obj.required_string("workspace"),
     worktree_of: obj.optional_string("worktree_of"),
   }
@@ -65,7 +36,7 @@ pub impl FromJson for SessionImportPayload with fn from_json(json, path) {
 ///|
 pub impl ToJson for SessionImportPayload with fn to_json(self) {
   {
-    "source": self.source.to_json(),
+    "text": self.text,
     "workspace": self.workspace,
     "worktree_of": self.worktree_of.map_or(Json::null(), value => Json(value)),
   }

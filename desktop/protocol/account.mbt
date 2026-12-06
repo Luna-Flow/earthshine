@@ -112,7 +112,7 @@ pub extend AccountSessionReply with ToJson::{to_json}
 pub extend RemoteAccessPayload with ToJson::{to_json}
 
 ///|
-/// Immutable standalone files captured together before sharing or downloading.
+/// Immutable standalone files captured together before downloading.
 #derive(Eq)
 pub(all) struct SessionSnapshot {
   html : String

@@ -21,16 +21,10 @@ fn decode_segment(part : StringView) -> String? {
 }
 
 ///|
-/// Cloud pathnames, valid or not, do not belong to any device.
-pub fn is_cloud_path(path : String) -> Bool {
-  path == "/cloud" || path.has_prefix("/cloud/")
-}
-
-///|
 /// Pathnames served by the application document, valid or not. Anything else
 /// is outside the application, such as the bundle's own resources.
 pub fn is_application_path(path : String) -> Bool {
-  path.has_prefix("/device/") || is_cloud_path(path)
+  path.has_prefix("/device/")
 }
 
 ///|
@@ -48,27 +42,6 @@ pub fn parse(path : String) -> Result[Location, RouteError] {
   guard is_application_path(path) else { return Err(OutsideApplication) }
   guard !path.any(ch => ch == '\\' || ch == '?' || ch == '#' || ch.is_control()) else {
     return Err(InvalidRoute)
-  }
-  if path == "/cloud" {
-    return Ok({ device: None, target: Cloud, })
-  }
-  if path.has_prefix("/cloud/") {
-    let parts = path.split("/").collect()
-    return match parts {
-      ["", "cloud", "session", id] =>
-        match decode_segment(id) {
-          Some(session) =>
-            Ok({ device: None, target: CloudSession(account=None, session~), })
-          None => Err(InvalidRoute)
-        }
-      ["", "cloud", "draft", id] =>
-        match decode_segment(id) {
-          Some(id) =>
-            Ok({ device: None, target: CloudDraft(account=None, id~), })
-          None => Err(InvalidRoute)
-        }
-      _ => Err(InvalidRoute)
-    }
   }
   let parts : Array[String] = []
   for part in path.split("/").drop(2) {
@@ -99,18 +72,10 @@ pub fn device_entry_path(device : String) -> String {
 }
 
 ///|
-/// Encode a work destination; account identity never enters the URL.
+/// Encode a work destination.
 pub fn Location::path(self : Location) -> String? {
-  match self.target {
-    Cloud => return Some("/cloud")
-    CloudSession(session~, ..) =>
-      return Some("/cloud/session/\{@percent.encode(session)}")
-    CloudDraft(id~, ..) => return Some("/cloud/draft/\{@percent.encode(id)}")
-    _ => ()
-  }
   guard self.device is Some(device) else { return None }
   let suffix = match self.target {
-    Cloud | CloudSession(..) | CloudDraft(..) => return None
     Chat => "chat"
     ChatNew => "chat/new"
     Session(id) => "chat/session/\{@percent.encode(id)}"

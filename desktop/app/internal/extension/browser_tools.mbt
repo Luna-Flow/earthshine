@@ -413,7 +413,6 @@ async fn BrowserViews::open_tab(
   self : BrowserViews,
   session : String,
   arguments : Json,
-  cloud_account? : String,
 ) -> Json {
   guard arguments is { "url": String(url), .. } else {
     raise @mcp.ToolError("browser_open needs `url`, the address to load.")
@@ -429,11 +428,7 @@ async fn BrowserViews::open_tab(
   let opened : @async.Queue[Int32] = Queue(kind=Unbounded)
   self.opening[request] = opened
   defer self.opening.remove(request)
-  match cloud_account {
-    Some(account) =>
-      notify(CloudOpenRequested(account~, request~, session~, url~))
-    None => notify(OpenRequested(request~, session~, url~))
-  }
+  notify(OpenRequested(request~, session~, url~))
   guard @async.with_timeout_opt(OpenTimeoutMs, () => opened.get()) is Some(id) else {
     raise @mcp.ToolError(
       "Earthshine did not open the tab within \{OpenTimeoutMs / 1000} seconds.",
@@ -787,11 +782,8 @@ async test "the page's open delivers its tab's id to the tool that asked for it"
 }
 
 ///|
-/// The same browser tool for Local and account-bound Cloud conversations.
-pub fn browser_open_tool(
-  views : BrowserViews,
-  cloud_account? : String,
-) -> @mcp.Tool {
+/// `browser_open`: open a tab in the calling conversation's strip.
+fn browser_open_tool(views : BrowserViews) -> @mcp.Tool {
   {
     name: "browser_open",
     description: "Open a new browser tab beside this conversation in Earthshine and load an address in it. The user sees the tab. Answers with the tab once its page has loaded.",
@@ -807,13 +799,7 @@ pub fn browser_open_tool(
       "additionalProperties": false,
     },
     call: call => {
-      [
-        Text(
-          views
-          .open_tab(call.session, call.arguments, cloud_account?)
-          .stringify(),
-        ),
-      ]
+      [Text(views.open_tab(call.session, call.arguments).stringify())]
     },
   }
 }

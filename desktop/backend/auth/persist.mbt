@@ -34,12 +34,10 @@ fn session_to_json(session : AuthSession) -> Json {
 
 ///|
 /// Version one held a device credential, never an account. Require explicit
-/// account sign-in instead of guessing which old Cloud/device identity wins.
-/// Only a sign-in issued by `AccountOrigin` loads. Credentials from the
-/// upstream services this fork used before its own relay
-/// (`https://moonbit365.com`, `https://seekmoon.moonbitlang.com`,
-/// `https://openseek-api.moonbitlang.cn`) mean nothing to the relay, so a file
-/// naming any other issuer reads as signed out and is never sent anywhere.
+/// account sign-in instead of guessing which old device identity wins.
+/// Only a sign-in issued by `AccountOrigin` loads; a file naming any other
+/// issuer (such as a service this fork used before its own relay) reads as
+/// signed out and is never sent anywhere.
 fn session_from_json(json : Json) -> AuthSession? {
   guard json
     is {

@@ -10,7 +10,6 @@ import {
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/http",
-  "moonbitlang/core/async/os_error",
   "moonbitlang/core/async/socket",
   "moonbitlang/core/json",
   "tonyfettes/xlog",
@@ -29,7 +28,6 @@ options(
     "moonbitlang/core/async",
     "moonbitlang/core/async/fs",
     "moonbitlang/core/async/http",
-    "moonbitlang/core/async/os_error",
     "moonbitlang/core/async/socket",
   ],
 )

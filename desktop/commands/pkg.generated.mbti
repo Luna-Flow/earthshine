@@ -3,7 +3,6 @@ package "openseek_desktop/commands"
 
 import {
   "moonbit-community/proton_contract",
-  "moonbitlang/core/json",
   "moonbitlang/openseek_protocol",
   "openseek_desktop/protocol",
 }
@@ -78,12 +77,6 @@ pub let browser_set_bounds : Command[@protocol.BrowserBoundsPayload, @protocol.E
 pub let browser_set_theme : Command[@protocol.BrowserThemePayload, @protocol.EmptyReply]
 
 pub let browser_set_visible : Command[@protocol.BrowserVisiblePayload, @protocol.EmptyReply]
-
-pub let cloud_file_download : Command[@protocol.CloudFileDownloadPayload, @protocol.CloudFileDownloadReply]
-
-pub let cloud_history_cache : Command[@protocol.CloudHistoryCacheRequest, @protocol.CloudHistoryCacheReply]
-
-pub let cloud_mcp : Command[@protocol.CloudMcpRequest, @json.Json]
 
 pub let codex_account_login_cancel : Command[@protocol.CodexAccountLoginCancelPayload, @protocol.CodexCommandReply[@protocol.EmptyReply]]
 
@@ -176,8 +169,6 @@ pub let fs_search_files : Command[@protocol.SearchFilesPayload, @protocol.Search
 pub let fs_search_semantic : Command[@protocol.SearchSemanticPayload, @protocol.SearchSemanticReply]
 
 pub let fs_search_text : Command[@protocol.SearchTextPayload, @protocol.SearchTextReply]
-
-pub let fs_share_file : Command[@protocol.FileSharePayload, @protocol.SessionShareReply]
 
 pub let fs_stage_attachments : Command[@protocol.StageAttachmentsPayload, @protocol.EmptyReply]
 
@@ -279,8 +270,6 @@ pub let session_edit : Command[@protocol.SessionEditPayload, @protocol.SessionFo
 
 pub let session_export : Command[@protocol.SessionExportPayload, @protocol.SessionExportReply]
 
-pub let session_feedback : Command[@protocol.SessionFeedbackPayload, @protocol.SessionFeedbackReply]
-
 pub let session_fork : Command[@protocol.SessionForkPayload, @protocol.SessionForkReply]
 
 pub let session_import : Command[@protocol.SessionImportPayload, @protocol.SessionImportReply]
@@ -296,8 +285,6 @@ pub let session_load_archived : Command[@protocol.LoadSessionPayload, @protocol.
 pub let session_rename : Command[@protocol.SessionRenamePayload, @protocol.EmptyReply]
 
 pub let session_search : Command[@protocol.SessionSearchPayload, @protocol.SessionSearchReply]
-
-pub let session_share : Command[@protocol.SessionSharePayload, @protocol.SessionShareReply]
 
 pub let session_snapshot : Command[@protocol.SessionExportPayload, @protocol.SessionSnapshot]
 
