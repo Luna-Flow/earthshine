@@ -1215,6 +1215,8 @@ priv enum SelectMenu {
   NotificationCornerMenu
   TreeLayoutMenu
   WorkSidebarLayoutMenu
+  // The unit of the Overview tab's scheduled turns interval.
+  ScheduledTurnUnitMenu
   ProjectMenu(query~ : String)
 }
 

@@ -1993,6 +1993,29 @@ fn Model::overview_scheduled_turns(
     .search_by(item => item.id == session)
     .bind(index => dev.sessions[index].scheduled_turns),
     now_ms: @interop.now_ms(),
+    unit_select: (unit, choose) => {
+      let label = @conversation_overview.unit_label(self.locale, unit)
+      ScheduledTurnUnitMenu.setting_control(
+        dispatch,
+        self.select_menu,
+        id="scheduled-turn-unit-select",
+        options=@conversation_overview.every_units.map(unit => {
+          @select_control.ViewOption(
+            value=unit.value(),
+            label=@conversation_overview.unit_label(self.locale, unit),
+          )
+        }),
+        selected=unit.value(),
+        aria_label=label,
+        change=@cmd.Emit(value => {
+          match @conversation_overview.EveryUnit::parse(value) {
+            Some(unit) => @cmd.batch([dispatch(CloseSelectMenu), choose(unit)])
+            None => dispatch(CloseSelectMenu)
+          }
+        }),
+        disabled=dev.host_settings.saves > 0,
+      )
+    },
   })
 }
 

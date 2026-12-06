@@ -63,6 +63,8 @@ pub fn is_html_file(String) -> Bool
 
 pub fn mount_cmds(@cmd.Emit[Msg]) -> @cmd.Cmd
 
+pub fn mount_width_resize() -> @cmd.Cmd
+
 pub fn office_feedback_subscription(@cmd.Emit[Msg], OfficeSelectionPreview, String, (String, Bool) -> @cmd.Cmd) -> @sub.Sub
 
 pub fn open_changed_document(@cmd.Emit[Msg], State, Ctx, ChangedFile, had_active~ : Bool) -> (@cmd.Cmd, State)

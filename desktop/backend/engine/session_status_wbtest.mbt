@@ -46,7 +46,7 @@ test "a listed session carries at most its latest scheduled turn starts" {
     .apply(ScheduledTurnStarted(at=1.0, offer=true))
     .apply(ScheduleSet(at=1.0, every_ms=Some(1.0)))
     .apply(ScheduledTurnEnded(at=1.0, interrupted=false))
-  for i in 2..<60 {
+  for i in 2..<1500 {
     view = view
       .apply(ScheduledTurnStarted(at=i.to_double() * 10.0, offer=false))
       .apply(
@@ -57,5 +57,5 @@ test "a listed session carries at most its latest scheduled turn starts" {
     fail("the session was given scheduled turns")
   }
   assert_eq(state.starts.length(), @protocol.max_scheduled_turn_starts)
-  assert_eq(state.starts.last(), Some(590.0))
+  assert_eq(state.starts.last(), Some(14990.0))
 }

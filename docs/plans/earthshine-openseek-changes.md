@@ -344,9 +344,10 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   the person bound their token use, and a host-wide daily total
   (`scheduled_turn_daily_total`, 12 when unset). Each conversation turns them
   on for itself, from its sidebar menu or the scheduled turns card of the
-  right panel's Overview tab, with its own plan: the shortest interval and a
-  daily cap (`scheduled_turn_sessions`, `{every_minutes, daily_cap}` by
-  session id; 4 hours and 4 a day by default). The file
+  right panel's Overview tab, with its own plan: the shortest interval, typed
+  in minutes, hours, days, weeks or months from a minute to 30 days, and a
+  daily cap up to 1440 (`scheduled_turn_sessions`, `{every_minutes,
+  daily_cap}` by session id; 4 hours and 4 a day by default). The file
   (`scheduled-turns.json`) holds `allowed`, `daily_total`, `ledger` and
   `sessions`; the plan becomes the session's `ScheduledTurnLimits`, and
   the session picks within it or declines. Every engine appends each start

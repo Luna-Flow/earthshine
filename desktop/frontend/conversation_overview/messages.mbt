@@ -18,9 +18,16 @@ priv enum UiMessage {
   ScheduledOpenSettings
   ScheduledThisConversation
   ScheduledOffHint
-  ScheduledEveryHours
+  ScheduledEvery
+  ScheduledEveryHint
   ScheduledDailyCap
   ScheduledRunning
+  ScheduledAnswerLabel
+  ScheduledLastLabel
+  ScheduledDayLabel
+  ScheduledNextLabel
+  ScheduledDue
+  ScheduledDueHint
 }
 
 ///|
@@ -91,16 +98,16 @@ fn text(locale : @i18n.Locale, message : UiMessage) -> String {
       "這台電腦還沒有允許定時回合。先在設定中允許，再在這裡為這個對話開啟。"
     (Japanese, ScheduledAllowHint) =>
       "このコンピューターでは定期ターンが許可されていません。設定で許可してから、ここでこの会話に対してオンにしてください。"
-    (English, ScheduledOpenSettings) => "Open Settings"
+    (English, ScheduledOpenSettings) => "Settings"
     (Spanish, ScheduledOpenSettings) => "Abrir Ajustes"
     (SimplifiedChinese, ScheduledOpenSettings) => "打开设置"
     (TraditionalChinese, ScheduledOpenSettings) => "開啟設定"
     (Japanese, ScheduledOpenSettings) => "設定を開く"
-    (English, ScheduledThisConversation) => "For this conversation"
-    (Spanish, ScheduledThisConversation) => "Para esta conversación"
-    (SimplifiedChinese, ScheduledThisConversation) => "为这个对话开启"
-    (TraditionalChinese, ScheduledThisConversation) => "為這個對話開啟"
-    (Japanese, ScheduledThisConversation) => "この会話でオン"
+    (English, ScheduledThisConversation) => "This conversation"
+    (Spanish, ScheduledThisConversation) => "Esta conversación"
+    (SimplifiedChinese, ScheduledThisConversation) => "本对话"
+    (TraditionalChinese, ScheduledThisConversation) => "本對話"
+    (Japanese, ScheduledThisConversation) => "この会話"
     (English, ScheduledOffHint) =>
       "With scheduled turns, the conversation gets time of its own to work without a new message. Each one uses tokens."
     (Spanish, ScheduledOffHint) =>
@@ -111,16 +118,61 @@ fn text(locale : @i18n.Locale, message : UiMessage) -> String {
       "開啟後，這個對話會在沒有新訊息時也擁有自己的時間來工作。每次定時回合都會消耗 Token。"
     (Japanese, ScheduledOffHint) =>
       "オンにすると、新しいメッセージがなくてもこの会話が自分の時間で作業します。1 回ごとにトークンを消費します。"
-    (English, ScheduledEveryHours) => "At least hours apart"
-    (Spanish, ScheduledEveryHours) => "Mínimo de horas entre turnos"
-    (SimplifiedChinese, ScheduledEveryHours) => "最短间隔（小时）"
-    (TraditionalChinese, ScheduledEveryHours) => "最短間隔（小時）"
-    (Japanese, ScheduledEveryHours) => "最短間隔（時間）"
-    (English, ScheduledDailyCap) => "At most per day"
-    (Spanish, ScheduledDailyCap) => "Máximo por día"
-    (SimplifiedChinese, ScheduledDailyCap) => "每天最多（次）"
-    (TraditionalChinese, ScheduledDailyCap) => "每天最多（次）"
-    (Japanese, ScheduledDailyCap) => "1 日の上限（回）"
+    (English, ScheduledEvery) => "At most every"
+    (Spanish, ScheduledEvery) => "Como mucho cada"
+    (SimplifiedChinese, ScheduledEvery) => "最短间隔"
+    (TraditionalChinese, ScheduledEvery) => "最短間隔"
+    (Japanese, ScheduledEvery) => "最短間隔"
+    (English, ScheduledEveryHint) =>
+      "Scheduled turns come no closer together than this. The conversation may choose a longer interval."
+    (Spanish, ScheduledEveryHint) =>
+      "Los turnos programados no llegan más seguidos que esto. La conversación puede elegir un intervalo mayor."
+    (SimplifiedChinese, ScheduledEveryHint) =>
+      "定时回合不会比这更频繁。对话可以选择更长的间隔。"
+    (TraditionalChinese, ScheduledEveryHint) =>
+      "定時回合不會比這更頻繁。對話可以選擇更長的間隔。"
+    (Japanese, ScheduledEveryHint) =>
+      "定期ターンはこれより短い間隔では来ません。会話はより長い間隔を選べます。"
+    (English, ScheduledAnswerLabel) => "Its choice"
+    (Spanish, ScheduledAnswerLabel) => "Su elección"
+    (SimplifiedChinese, ScheduledAnswerLabel) => "对话的选择"
+    (TraditionalChinese, ScheduledAnswerLabel) => "對話的選擇"
+    (Japanese, ScheduledAnswerLabel) => "会話の選択"
+    (English, ScheduledLastLabel) => "Last"
+    (Spanish, ScheduledLastLabel) => "Último"
+    (SimplifiedChinese, ScheduledLastLabel) => "上次"
+    (TraditionalChinese, ScheduledLastLabel) => "上次"
+    (Japanese, ScheduledLastLabel) => "前回"
+    (English, ScheduledDayLabel) => "Last 24 h"
+    (Spanish, ScheduledDayLabel) => "Últimas 24 h"
+    (SimplifiedChinese, ScheduledDayLabel) => "24 小时内"
+    (TraditionalChinese, ScheduledDayLabel) => "24 小時內"
+    (Japanese, ScheduledDayLabel) => "過去 24 時間"
+    (English, ScheduledNextLabel) => "Next"
+    (Spanish, ScheduledNextLabel) => "Siguiente"
+    (SimplifiedChinese, ScheduledNextLabel) => "下次"
+    (TraditionalChinese, ScheduledNextLabel) => "下次"
+    (Japanese, ScheduledNextLabel) => "次回"
+    (English, ScheduledDue) => "Next check"
+    (Spanish, ScheduledDue) => "Próxima comprobación"
+    (SimplifiedChinese, ScheduledDue) => "下次检查时"
+    (TraditionalChinese, ScheduledDue) => "下次檢查時"
+    (Japanese, ScheduledDue) => "次の確認時"
+    (English, ScheduledDueHint) =>
+      "Starts at the next check, once the conversation has been quiet for the interval."
+    (Spanish, ScheduledDueHint) =>
+      "Empieza en la próxima comprobación, cuando la conversación lleve el intervalo en silencio."
+    (SimplifiedChinese, ScheduledDueHint) =>
+      "在下次检查时开始，前提是对话已安静满一个间隔。"
+    (TraditionalChinese, ScheduledDueHint) =>
+      "在下次檢查時開始，前提是對話已安靜滿一個間隔。"
+    (Japanese, ScheduledDueHint) =>
+      "会話が間隔の分だけ静かであれば、次の確認時に始まります。"
+    (English, ScheduledDailyCap) => "At most a day"
+    (Spanish, ScheduledDailyCap) => "Máximo al día"
+    (SimplifiedChinese, ScheduledDailyCap) => "每天最多"
+    (TraditionalChinese, ScheduledDailyCap) => "每天最多"
+    (Japanese, ScheduledDailyCap) => "1 日の上限"
     (English, ScheduledRunning) => "Running"
     (Spanish, ScheduledRunning) => "En curso"
     (SimplifiedChinese, ScheduledRunning) => "进行中"
@@ -165,15 +217,16 @@ fn plan_text(
   locale : @i18n.Locale,
   plan : @protocol.ScheduledTurnPlan,
 ) -> String {
-  let hours = hours_text(plan.every_minutes)
+  let every = every_text(locale, plan.every_minutes)
   let cap = plan.daily_cap
-  match locale {
-    English => "Every \{hours} h · up to \{cap}/day"
-    Spanish => "Cada \{hours} h · hasta \{cap}/día"
-    SimplifiedChinese => "每 \{hours} 小时 · 每天最多 \{cap} 次"
-    TraditionalChinese => "每 \{hours} 小時 · 每天最多 \{cap} 次"
-    Japanese => "\{hours} 時間ごと · 1 日最大 \{cap} 回"
-  }
+  pick(
+    locale,
+    "\{every} · \{cap}/day",
+    "\{every} · \{cap}/día",
+    "\{every} · 每天 \{cap} 次",
+    "\{every} · 每天 \{cap} 次",
+    "\{every} · 1 日 \{cap} 回",
+  )
 }
 
 ///|

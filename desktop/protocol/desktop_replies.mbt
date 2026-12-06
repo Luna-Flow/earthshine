@@ -275,7 +275,7 @@ pub(all) struct ScheduledTurnState {
 ///|
 /// The most scheduled turn starts a listed session carries: the largest
 /// daily cap, so a client can count any session's last day.
-pub let max_scheduled_turn_starts : Int32 = 48
+pub let max_scheduled_turn_starts : Int32 = MaxScheduledTurnDailyCap
 
 ///|
 pub impl ToJson for ScheduledTurnState with fn to_json(self) {

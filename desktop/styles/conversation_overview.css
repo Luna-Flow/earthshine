@@ -1,5 +1,6 @@
 /* The conversation overview: the right panel's Overview tab, a column of
-   cards. */
+   sections, each a title and short lines, divided by rules rather than
+   framed. */
 
 .editor .dock-overview {
   display: none;
@@ -20,18 +21,19 @@
 .conv-overview {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
   box-sizing: border-box;
-  padding: var(--space-5) 1rem var(--space-6);
+  min-width: 0;
+  padding: var(--space-3) var(--space-6) var(--space-6);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
 }
 
 .conv-overview-card {
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-surface);
-  background: var(--color-bg-surface);
+  min-width: 0;
+  padding: var(--space-5) 0;
+}
+.conv-overview-card + .conv-overview-card {
+  border-top: 1px solid var(--color-border);
 }
 
 .conv-overview-card-head {
@@ -113,6 +115,7 @@
 .conv-overview-card-rows {
   display: grid;
   gap: var(--space-3);
+  min-width: 0;
   margin-top: var(--space-4);
 }
 
@@ -285,32 +288,60 @@ a.conv-changes-link:hover {
   color: var(--color-text-faint);
 }
 
-/* The scheduled turns card: a labelled control per line, the label taking
-   the room and the control its own width at the end. */
-.conv-overview-setting {
+/* A section's line: an icon, a label that takes the room and gives way
+   first, and what ends the line at its own width. */
+.conv-overview-line {
+  --icon-size: var(--icon-md);
   display: flex;
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
+  min-height: 1.75rem;
   color: var(--color-text-primary);
 }
-.conv-overview-setting-label {
+.conv-overview-line > .icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.conv-overview-line-label {
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conv-overview-line-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.conv-overview-line-value {
+  max-width: 9rem;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .conv-overview-number {
   flex: none;
-  width: 4.5rem;
-  padding: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  width: 3.5rem;
+  padding: var(--space-1) var(--space-3);
   font: inherit;
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
-.conv-overview-card-rows > p.conv-overview-row-sub {
-  margin: 0;
+.conv-overview-line-end > .setting-select {
+  flex: none;
+  width: 5rem;
+}
+.conv-overview-line-end .setting-select-button {
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3) !important;
+  font-size: var(--font-size-sm) !important;
 }
 .conv-overview-link {
-  justify-self: start;
   padding: 0;
   border: 0;
   background: transparent;
@@ -321,19 +352,8 @@ a.conv-changes-link:hover {
 .conv-overview-link:hover {
   text-decoration: underline;
 }
-
-.conv-overview-status {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
-  font-variant-numeric: tabular-nums;
-}
-.conv-overview-status > p {
-  margin: 0;
-}
-.conv-overview-status-answer {
-  color: var(--color-text-primary);
+/* The unit menu opens wider than its compact trigger, so a unit's name
+   stays on one line. */
+#scheduled-turn-unit-select-menu {
+  min-width: 7rem;
 }

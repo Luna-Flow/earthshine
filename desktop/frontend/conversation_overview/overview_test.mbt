@@ -18,17 +18,26 @@ test "a card's title folds and unfolds only that card" {
 }
 
 ///|
-test "the scheduled turns card takes hours and a daily count within a plan's range" {
-  assert_eq(@conversation_overview.parse_every_hours("4"), Some(240))
-  assert_eq(@conversation_overview.parse_every_hours(" 1.5 "), Some(90))
-  assert_eq(@conversation_overview.parse_every_hours("0.5"), Some(30))
-  // Closer than half an hour, longer than a week, or no number: refused.
-  assert_eq(@conversation_overview.parse_every_hours("0.25"), None)
-  assert_eq(@conversation_overview.parse_every_hours("169"), None)
-  assert_eq(@conversation_overview.parse_every_hours("soon"), None)
-  assert_eq(@conversation_overview.parse_daily_cap("4"), Some(4))
-  assert_eq(@conversation_overview.parse_daily_cap("0"), None)
-  assert_eq(@conversation_overview.parse_daily_cap("49"), None)
+test "the interval shows in its largest even unit and is typed in any" {
+  assert_eq(@conversation_overview.every_in_unit(240), (4, Hours))
+  assert_eq(@conversation_overview.every_in_unit(90), (90, Minutes))
+  assert_eq(@conversation_overview.every_in_unit(2880), (2, Days))
+  assert_eq(@conversation_overview.every_in_unit(20160), (2, Weeks))
+  assert_eq(@conversation_overview.every_in_unit(43200), (1, Months))
+  assert_eq(@conversation_overview.every_minutes(3, Hours), 180)
+  assert_eq(@conversation_overview.every_minutes(1, Minutes), 1)
+  // Past either end the value is taken as that end, not ignored.
+  assert_eq(@conversation_overview.every_minutes(0, Minutes), 1)
+  assert_eq(@conversation_overview.every_minutes(2, Months), 43200)
+  assert_eq(@conversation_overview.every_minutes(2_000_000, Weeks), 43200)
+  assert_eq(@conversation_overview.clamp_daily_cap(0), 1)
+  assert_eq(@conversation_overview.clamp_daily_cap(1440), 1440)
+  assert_eq(@conversation_overview.clamp_daily_cap(5000), 1440)
+  assert_eq(@conversation_overview.parse_count(" 12 "), Some(12))
+  assert_eq(@conversation_overview.parse_count("soon"), None)
+  for unit in @conversation_overview.every_units {
+    assert_eq(@conversation_overview.EveryUnit::parse(unit.value()), Some(unit))
+  }
 }
 
 ///|

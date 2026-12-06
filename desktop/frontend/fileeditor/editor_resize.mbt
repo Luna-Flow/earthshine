@@ -21,6 +21,12 @@ const ResizingAttr = "data-resizing"
 const MinEditorWidth = 360
 
 ///|
+/// The floor of the panel while it shows the Overview tab: a column of short
+/// rows needs less room than a file. Mirrors the CSS `clamp` floor of
+/// `--overview-width`.
+const MinOverviewWidth = 240
+
+///|
 /// Width (px) always left to the conversation column, so a drag can never
 /// swallow the chat entirely. Measured against the content area (sidebar
 /// excluded), so it holds whether or not the sidebar is collapsed. Mirrors the
@@ -43,30 +49,39 @@ let resizing : Ref[@dom.Element?] = Ref(None)
 let remeasure_pending : Ref[Bool] = Ref(false)
 
 ///|
-/// Install the resize listeners once the handle is in the DOM: a `mousedown` on
-/// the handle starts a drag, and document-level `mousemove` / `mouseup`
-/// (capture, so they fire even while the cursor is over the viewer's own DOM)
-/// carry and end it. Idempotent — a no-op once installed.
+/// Install the resize listeners: a `mousedown` on the handle starts a drag,
+/// and document-level `mousemove` / `mouseup` (capture, so they fire even
+/// while the cursor is over the viewer's own DOM) carry and end it. The press
+/// is caught on the document too, so the handle needs no listener of its own
+/// and a panel that opens on a tab without a file can still be resized.
+/// Idempotent — a no-op once installed.
 fn request_resize_handle_mount() -> @cmd.Cmd {
   @cmd.custom_cmd(
     _after => {
       if resize_installed.val {
         return
       }
-      guard @dom.document().get_element_by_id(ResizeHandleId).to_option()
-        is Some(handle) else {
-        return
-      }
-      @interop.add_capture_listener(@js.Value::cast_from(handle), "mousedown", event => {
+      let document : @js.Value = @js.globalThis.get_with_string("document")
+      @interop.add_capture_listener(document, "mousedown", event => {
+        guard event.target().to_element() is Some(target) &&
+          target.closest("#" + ResizeHandleId) is Some(handle) else {
+          return
+        }
         start_resize(handle, event)
       })
-      let document : @js.Value = @js.globalThis.get_with_string("document")
       @interop.add_capture_listener(document, "mousemove", on_resize_move)
       @interop.add_capture_listener(document, "mouseup", _ => end_drag(resizing))
       resize_installed.val = true
     },
     kind=@cmd.after_render,
   )
+}
+
+///|
+/// Install the panel's width drag on its own, for a panel that opens without
+/// a file: the Overview tab.
+pub fn mount_width_resize() -> @cmd.Cmd {
+  request_resize_handle_mount()
 }
 
 ///|
@@ -93,13 +108,21 @@ fn on_resize_move(event : @dom.Event) -> Unit {
     return
   }
   let rect = content.get_bounding_client_rect()
-  set_editor_width(
-    drag_size(
-      rect.get_right() - mouse.get_client_x(),
-      floor=MinEditorWidth.to_double(),
-      max=rect.get_width() - MinChatWidth.to_double(),
-    ),
+  // The Overview tab keeps a width of its own, so narrowing it leaves the
+  // width files and pages open at untouched.
+  let overview = content.query_selector(":scope > .editor.mode-overview")
+    is Some(_)
+  let width = drag_size(
+    rect.get_right() - mouse.get_client_x(),
+    floor=(if overview { MinOverviewWidth } else { MinEditorWidth }).to_double(),
+    max=rect.get_width() - MinChatWidth.to_double(),
   )
+  if overview {
+    overview_width.val = Some(width)
+    sync_root_style()
+  } else {
+    set_editor_width(width)
+  }
   schedule_remeasure()
 }
 
@@ -149,6 +172,9 @@ fn end_drag(active : Ref[@dom.Element?]) -> Unit {
 let editor_width : Ref[Int32?] = Ref(None)
 
 ///|
+let overview_width : Ref[Int32?] = Ref(None)
+
+///|
 let tree_height : Ref[Int32?] = Ref(None)
 
 ///|
@@ -173,6 +199,7 @@ fn sync_root_style() -> Unit {
   }
 
   set_px("--editor-width", editor_width.val)
+  set_px("--overview-width", overview_width.val)
   set_px("--tree-height", tree_height.val)
   set_px("--tree-width", tree_width.val)
 }

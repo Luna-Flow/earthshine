@@ -11,13 +11,21 @@ import {
 }
 
 // Values
-pub fn parse_daily_cap(String) -> Int32?
+pub fn clamp_daily_cap(Int32) -> Int32
 
-pub fn parse_every_hours(String) -> Int32?
+pub fn every_in_unit(Int32) -> (Int32, EveryUnit)
+
+pub fn every_minutes(Int32, EveryUnit) -> Int32
+
+pub let every_units : Array[EveryUnit]
+
+pub fn parse_count(String) -> Int32?
 
 pub fn scheduled_status(@protocol.ScheduledTurnState?, @protocol.ScheduledTurnPlan, Double) -> ScheduledStatus
 
 pub fn toggle(locale? : @i18n.Locale, Bool, @cmd.Cmd) -> @html.Html
+
+pub fn unit_label(@i18n.Locale, EveryUnit) -> String
 
 pub fn update(Msg, State) -> State
 
@@ -48,6 +56,18 @@ pub(all) struct Changes {
   summary : String
   rows : () -> Array[@html.Html]
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EveryUnit {
+  Minutes
+  Hours
+  Days
+  Weeks
+  Months
+}
+pub fn EveryUnit::minutes(Self) -> Int32
+pub fn EveryUnit::parse(String) -> Self?
+pub fn EveryUnit::value(Self) -> String
 
 pub(all) enum Msg {
   Toggled(Section)
@@ -97,6 +117,7 @@ pub(all) struct ScheduledTurns {
   open_settings : @cmd.Cmd
   state : @protocol.ScheduledTurnState?
   now_ms : Double
+  unit_select : (EveryUnit, (EveryUnit) -> @cmd.Cmd) -> @html.Html
 }
 
 #derive(Eq, @debug.Debug)

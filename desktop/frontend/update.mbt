@@ -1733,6 +1733,9 @@ fn update_msg(
           request_sidebar_resize_mount(),
           measure_scrollbar_lane(),
           scheduled_status_tick(dispatch),
+          // The panel may open on the Overview tab, with no file to install
+          // its width drag.
+          @fileeditor.mount_width_resize(),
         ]),
         { ..model, downloads, },
       )
@@ -8614,7 +8617,7 @@ test "a conversation's scheduled turns plan shows at once, only while the host a
   assert_true(
     total.host_settings() is Some({ scheduled_turn_daily_total: 30, .. }),
   )
-  for bad in ["0", "201", "x"] {
+  for bad in ["0", "10001", "x"] {
     let (_, same) = update_msg(
       emit,
       ScheduledTurnDailyTotalChanged(bad),

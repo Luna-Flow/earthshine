@@ -142,141 +142,134 @@ fn span_text(locale : @i18n.Locale, ms : Double) -> String {
 }
 
 ///|
-/// The conversation's answer, as the card says it.
-fn answer_text(locale : @i18n.Locale, answer : ScheduledAnswer) -> String {
-  match (locale, answer) {
-    (English, Waiting) =>
-      "Waiting to ask the conversation: its next scheduled turn asks how often it wants them."
-    (Spanish, Waiting) =>
-      "Pendiente de preguntar a la conversación: su próximo turno programado le pregunta con qué frecuencia los quiere."
-    (SimplifiedChinese, Waiting) =>
-      "等待询问对话：下一个定时回合会问它想要多久一次。"
-    (TraditionalChinese, Waiting) =>
-      "等待詢問對話：下一個定時回合會問它想要多久一次。"
-    (Japanese, Waiting) =>
-      "会話への確認待ち：次の定期ターンで、どのくらいの頻度で欲しいかを尋ねます。"
-    (English, Asking) => "Asking the conversation now."
-    (Spanish, Asking) => "Preguntando a la conversación ahora."
-    (SimplifiedChinese, Asking) => "正在询问对话。"
-    (TraditionalChinese, Asking) => "正在詢問對話。"
-    (Japanese, Asking) => "会話に確認しています。"
-    (English, Every(minutes)) =>
-      "The conversation asked for one every \{hours_text(minutes.to_int())} h."
-    (Spanish, Every(minutes)) =>
-      "La conversación pidió uno cada \{hours_text(minutes.to_int())} h."
-    (SimplifiedChinese, Every(minutes)) =>
-      "对话选择每 \{hours_text(minutes.to_int())} 小时一次。"
-    (TraditionalChinese, Every(minutes)) =>
-      "對話選擇每 \{hours_text(minutes.to_int())} 小時一次。"
-    (Japanese, Every(minutes)) =>
-      "会話は \{hours_text(minutes.to_int())} 時間ごとを選びました。"
-    (English, Declined) =>
-      "The conversation declined. Turn the switch off and on to ask again."
-    (Spanish, Declined) =>
-      "La conversación los rechazó. Apaga y vuelve a encender el interruptor para preguntar de nuevo."
-    (SimplifiedChinese, Declined) =>
-      "对话拒绝了。关掉再打开开关可以重新询问。"
-    (TraditionalChinese, Declined) =>
-      "對話拒絕了。關掉再打開開關可以重新詢問。"
-    (Japanese, Declined) =>
-      "会話は断りました。スイッチをオフにしてから再びオンにすると、もう一度尋ねます。"
-    (English, Unknown) =>
-      "The conversation has not been asked yet; it is asked once its host checks."
-    (Spanish, Unknown) =>
-      "Aún no se ha preguntado a la conversación; se le pregunta cuando el equipo lo compruebe."
-    (SimplifiedChinese, Unknown) =>
-      "还没有询问对话；主机下次检查时会询问。"
-    (TraditionalChinese, Unknown) =>
-      "還沒有詢問對話；主機下次檢查時會詢問。"
-    (Japanese, Unknown) =>
-      "まだ会話に尋ねていません。ホストが次に確認するときに尋ねます。"
+/// One text in each built-in language.
+fn pick(
+  locale : @i18n.Locale,
+  en : String,
+  es : String,
+  zh : String,
+  zht : String,
+  ja : String,
+) -> String {
+  match locale {
+    English => en
+    Spanish => es
+    SimplifiedChinese => zh
+    TraditionalChinese => zht
+    Japanese => ja
   }
 }
 
 ///|
-/// The status rows' lines, in order: running, last, the day's count, next.
-fn status_lines(
-  locale : @i18n.Locale,
-  status : ScheduledStatus,
-  plan : @protocol.ScheduledTurnPlan,
-  now_ms : Double,
-) -> Array[String] {
-  let lines : Array[String] = []
-  if status.running {
-    lines.push(
-      match locale {
-        English => "A scheduled turn is running."
-        Spanish => "Hay un turno programado en curso."
-        SimplifiedChinese => "定时回合进行中。"
-        TraditionalChinese => "定時回合進行中。"
-        Japanese => "定期ターンを実行中です。"
-      },
-    )
+/// A unit, as the interval's menu names it.
+pub fn unit_label(locale : @i18n.Locale, unit : EveryUnit) -> String {
+  match unit {
+    Minutes => pick(locale, "minutes", "minutos", "分钟", "分鐘", "分")
+    Hours => pick(locale, "hours", "horas", "小时", "小時", "時間")
+    Days => pick(locale, "days", "días", "天", "天", "日")
+    Weeks => pick(locale, "weeks", "semanas", "周", "週", "週間")
+    Months => pick(locale, "months", "meses", "个月", "個月", "か月")
   }
-  match status.last_ms {
-    Some(last) => {
-      let ago = span_text(locale, now_ms - last)
-      lines.push(
-        match locale {
-          English => "Last: \{ago} ago"
-          Spanish => "Último: hace \{ago}"
-          SimplifiedChinese => "上次：\{ago}前"
-          TraditionalChinese => "上次：\{ago}前"
-          Japanese => "前回：\{ago}前"
-        },
-      )
-    }
-    None =>
-      lines.push(
-        match locale {
-          English => "None has run yet."
-          Spanish => "Todavía no se ha ejecutado ninguno."
-          SimplifiedChinese => "还没有运行过。"
-          TraditionalChinese => "還沒有執行過。"
-          Japanese => "まだ実行されていません。"
-        },
-      )
+}
+
+///|
+/// An interval in minutes, as "every so long".
+fn every_text(locale : @i18n.Locale, minutes : Int32) -> String {
+  let (n, unit) = every_in_unit(minutes)
+  match (locale, unit) {
+    (English, Minutes) => "Every \{n} min"
+    (English, Hours) => "Every \{n} h"
+    (English, Days) => "Every \{n} d"
+    (English, Weeks) => "Every \{n} wk"
+    (English, Months) => "Every \{n} mo"
+    (Spanish, Minutes) => "Cada \{n} min"
+    (Spanish, Hours) => "Cada \{n} h"
+    (Spanish, Days) => "Cada \{n} d"
+    (Spanish, Weeks) => "Cada \{n} sem"
+    (Spanish, Months) => "Cada \{n} mes"
+    (Japanese, _) => "\{n} \{unit_label(locale, unit)}ごと"
+    (SimplifiedChinese, _) | (TraditionalChinese, _) =>
+      "每 \{n} \{unit_label(locale, unit)}"
   }
-  let count = status.last_day
-  let cap = plan.daily_cap
-  lines.push(
-    match locale {
-      English => "Last 24 hours: \{count} of \{cap}"
-      Spanish => "Últimas 24 horas: \{count} de \{cap}"
-      SimplifiedChinese => "过去 24 小时：\{count} / \{cap} 次"
-      TraditionalChinese => "過去 24 小時：\{count} / \{cap} 次"
-      Japanese => "過去 24 時間：\{count} / \{cap} 回"
-    },
+}
+
+///|
+/// A span past, as "so long ago".
+fn ago_text(locale : @i18n.Locale, span : String) -> String {
+  pick(
+    locale,
+    "\{span} ago",
+    "hace \{span}",
+    "\{span}前",
+    "\{span}前",
+    "\{span}前",
   )
-  match status.next {
-    Some(Due) =>
-      lines.push(
-        match locale {
-          English =>
-            "Next: at the host's next check, once the conversation has been quiet long enough"
-          Spanish =>
-            "Siguiente: en la próxima comprobación del equipo, cuando la conversación lleve suficiente tiempo en silencio"
-          SimplifiedChinese =>
-            "下次：主机下次检查时，且对话已安静足够久"
-          TraditionalChinese =>
-            "下次：主機下次檢查時，且對話已安靜足夠久"
-          Japanese =>
-            "次回：ホストの次の確認時（会話が十分に静かになっていれば）"
-        },
+}
+
+///|
+/// A span to come, as "in so long".
+fn in_text(locale : @i18n.Locale, span : String) -> String {
+  pick(
+    locale,
+    "in \{span}",
+    "en \{span}",
+    "\{span}后",
+    "\{span}後",
+    "\{span}後",
+  )
+}
+
+///|
+/// The conversation's answer, in a word or two.
+fn answer_short(locale : @i18n.Locale, answer : ScheduledAnswer) -> String {
+  match answer {
+    Waiting | Unknown =>
+      pick(
+        locale, "Not asked yet", "Sin preguntar", "待询问", "待詢問", "未確認",
       )
-    Some(At(at)) => {
-      let wait = span_text(locale, at - now_ms)
-      lines.push(
-        match locale {
-          English => "Next: in \{wait} at the earliest"
-          Spanish => "Siguiente: dentro de \{wait} como pronto"
-          SimplifiedChinese => "下次：最早 \{wait}后"
-          TraditionalChinese => "下次：最早 \{wait}後"
-          Japanese => "次回：早くても \{wait}後"
-        },
+    Asking =>
+      pick(
+        locale, "Deciding", "Decidiendo", "考虑中", "考慮中", "検討中",
+      )
+    Every(minutes) => every_text(locale, minutes.to_int())
+    Declined =>
+      pick(locale, "Declined", "Rechazó", "已拒绝", "已拒絕", "辞退")
+  }
+}
+
+///|
+/// The conversation's answer, in full, for its line's tooltip.
+fn answer_text(locale : @i18n.Locale, answer : ScheduledAnswer) -> String {
+  match answer {
+    Waiting | Unknown =>
+      pick(
+        locale, "The next scheduled turn asks the conversation how often it wants them.",
+        "El próximo turno programado pregunta a la conversación con qué frecuencia los quiere.",
+        "下一个定时回合会问对话想要多久一次。", "下一個定時回合會問對話想要多久一次。",
+        "次の定期ターンで、どのくらいの頻度で欲しいかを会話に尋ねます。",
+      )
+    Asking =>
+      pick(
+        locale, "The conversation is deciding in its offer turn.", "La conversación está decidiendo en su turno de oferta.",
+        "对话正在询问回合里决定。", "對話正在詢問回合裡決定。",
+        "会話は確認ターンの中で決めています。",
+      )
+    Every(minutes) => {
+      let every = every_text(locale, minutes.to_int())
+      pick(
+        locale,
+        "The conversation chose: \{every}, within your plan.",
+        "La conversación eligió: \{every}, dentro de tu plan.",
+        "对话在你的设置内选择了：\{every}。",
+        "對話在你的設定內選擇了：\{every}。",
+        "会話はあなたの設定の範囲で選びました：\{every}。",
       )
     }
-    None => ()
+    Declined =>
+      pick(
+        locale, "The conversation declined. Turn it off and on to ask again.", "La conversación los rechazó. Apágalo y enciéndelo para preguntar de nuevo.",
+        "对话拒绝了。关掉再打开可以重新询问。", "對話拒絕了。關掉再打開可以重新詢問。",
+        "会話は断りました。オフにしてから再びオンにすると、もう一度尋ねます。",
+      )
   }
-  lines
 }

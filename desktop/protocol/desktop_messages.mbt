@@ -367,16 +367,18 @@ pub let default_scheduled_turn_plan : ScheduledTurnPlan = {
 }
 
 ///|
-/// The shortest spacing a plan may set, in minutes.
-pub const MinScheduledTurnEveryMinutes : Int32 = 30
+/// The shortest spacing a plan may set, in minutes: an engine checks for a
+/// due turn once a minute.
+pub const MinScheduledTurnEveryMinutes : Int32 = 1
 
 ///|
-/// The longest spacing a plan may set, in minutes: a week.
-pub const MaxScheduledTurnEveryMinutes : Int32 = 10080
+/// The longest spacing a plan may set, in minutes: a month of 30 days.
+pub const MaxScheduledTurnEveryMinutes : Int32 = 43200
 
 ///|
-/// The most scheduled turns a plan may allow one session in a day.
-pub const MaxScheduledTurnDailyCap : Int32 = 48
+/// The most scheduled turns a plan may allow one session in a day: one a
+/// minute.
+pub const MaxScheduledTurnDailyCap : Int32 = 1440
 
 ///|
 /// The host's daily total until the person changes it.
@@ -384,7 +386,7 @@ pub const DefaultScheduledTurnDailyTotal : Int32 = 12
 
 ///|
 /// The most scheduled turns the host's daily total may allow.
-pub const MaxScheduledTurnDailyTotal : Int32 = 200
+pub const MaxScheduledTurnDailyTotal : Int32 = 10000
 
 ///|
 /// `settings.set`'s per-session scheduled turns: `plan` gives `session`

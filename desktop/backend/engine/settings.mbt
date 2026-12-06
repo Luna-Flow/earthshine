@@ -1058,7 +1058,7 @@ async test "scheduled turns are off by default and stored only while on" {
       ignore(
         update_settings(manager, empty, scheduled_turn_session={
           session: "s1",
-          plan: Some({ every_minutes: 5, daily_cap: 8, }),
+          plan: Some({ every_minutes: 0, daily_cap: 8, }),
         }),
       )
       false
