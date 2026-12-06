@@ -56,7 +56,7 @@ final class LiveSmoke: XCTestCase {
     @MainActor private func verifySignIn(_ app: XCUIApplication) {
         keepScreenshot(app, name: "Welcome")
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for login in [app.buttons["welcome.email"], app.buttons["welcome.github"]] {
+        for login in [app.buttons["welcome.github"]] {
             XCTAssertTrue(login.exists)
             login.tap()
             let alert = system.alerts.firstMatch.waitForExistence(timeout: 6) ? system.alerts.firstMatch : app.alerts.firstMatch

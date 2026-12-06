@@ -69,11 +69,9 @@ test("finish statuses map to the window's titles", async () => {
   const base = { v: 1, kind: "finished", locale: "en", url: "/device/d/chat/session/s" };
   await sw.push({ ...base, status: "max_steps_exhausted" });
   await sw.push({ ...base, status: "error" });
-  await sw.push({ ...base, kind: "cloud_finished", url: "/cloud/session/c", status: "completed" });
-  await sw.push({ ...base, kind: "cloud_finished", url: "/cloud/session/c", status: "failed" });
   assert.deepEqual(
     sw.shown.map((item) => item.title),
-    ["Step limit reached", "Task failed", "Task finished", "Task failed"],
+    ["Step limit reached", "Task failed"],
   );
   assert.equal(sw.shown[0].body, "Conversation ready.");
 });
@@ -94,13 +92,13 @@ test("an approval names the tool and what it asks for", async () => {
 
 test("long answers are cut at 180 code points", async () => {
   const sw = worker();
-  await sw.push({ v: 1, kind: "finished", locale: "ja", url: "/cloud", status: "finished", answer: "月".repeat(200) });
+  await sw.push({ v: 1, kind: "finished", locale: "ja", url: "/", status: "finished", answer: "月".repeat(200) });
   assert.equal(sw.shown[0].body, "月".repeat(180) + "…");
 });
 
 test("unknown locales fall back to English", async () => {
   const sw = worker();
-  await sw.push({ v: 1, kind: "test", locale: "fr", url: "/cloud" });
+  await sw.push({ v: 1, kind: "test", locale: "fr", url: "/" });
   assert.equal(sw.shown[0].title, "Notifications are on");
 });
 
@@ -114,20 +112,20 @@ test("an unreadable push still shows a notification", async () => {
   assert.deepEqual(
     sw.shown.slice(0, 3).map((item) => [item.title, item.tag]),
     [
-      ["Earthshine", "/cloud"],
-      ["Earthshine", "/cloud"],
-      ["Earthshine", "/cloud"],
+      ["Earthshine", "/"],
+      ["Earthshine", "/"],
+      ["Earthshine", "/"],
     ],
   );
   // Only root-relative paths are followed.
-  assert.equal(sw.shown[3].tag, "/cloud");
+  assert.equal(sw.shown[3].tag, "/");
 });
 
 // An open window; `answer` is what its page replies to an open request, or
 // undefined for a page that never replies.
 function openWindow(answer) {
   const client = {
-    url: "https://seekmoon.example/cloud",
+    url: "https://seekmoon.example/",
     asked: [],
     navigated: [],
     focus: async () => {},
@@ -160,6 +158,6 @@ test("a click navigates a page that declines or does not answer", async () => {
 
 test("a click with no open window opens one", async () => {
   const sw = worker();
-  await sw.click({ url: "/cloud/session/c" });
-  assert.deepEqual(sw.opened, ["https://seekmoon.example/cloud/session/c"]);
+  await sw.click({ url: "/device/d/chat/session/s" });
+  assert.deepEqual(sw.opened, ["https://seekmoon.example/device/d/chat/session/s"]);
 });

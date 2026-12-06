@@ -130,7 +130,7 @@ import WebKit
         retry.setTitle(String(localized: "Retry"), for: .normal)
         retry.addAction(UIAction { [weak self] _ in self?.loadPage(self?.failedPage) }, for: .touchUpInside)
         let home = UIButton(type: .system)
-        home.setTitle(String(localized: "Open Cloud"), for: .normal)
+        home.setTitle(String(localized: "Open Home"), for: .normal)
         home.addAction(UIAction { [weak self] _ in self?.loadPage(Console.home) }, for: .touchUpInside)
         if #available(iOS 26.0, *) {
             retry.configuration = .prominentGlass()
@@ -498,7 +498,7 @@ import WebKit
             const entry = document.querySelector('link#earthshine-entry');
             if (!entry || entry.getAttribute('href') !== '/assets/frontend.js') return false;
             if (account !== null) {
-                if (location.origin !== origin || !/^\\/(cloud(?:\\/|$)|device\\/)/.test(location.pathname)) return false;
+                if (location.origin !== origin || !/^\\/($|device\\/)/.test(location.pathname)) return false;
                 localStorage.setItem('seekmoon.account.v1', account);
             }
             const module = document.createElement('script');
@@ -567,7 +567,7 @@ import WebKit
 
     static func installAccount(_ account: String, in webView: WKWebView) async throws {
         let installed = try await webView.callAsyncJavaScript("""
-            if (location.origin !== origin || !(location.pathname === '/cloud' || location.pathname.startsWith('/cloud/') || location.pathname.startsWith('/device/'))) return false;
+            if (location.origin !== origin || !(location.pathname === '/' || location.pathname.startsWith('/device/'))) return false;
             localStorage.setItem('seekmoon.account.v1', account);
             return true;
             """, arguments: ["account": account, "origin": Console.origin.absoluteString], in: nil, contentWorld: .defaultClient)

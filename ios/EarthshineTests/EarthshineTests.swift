@@ -661,10 +661,6 @@ import XCTest
         try await assertRouteRestored("/device/d/chat/session/a%2Fb")
     }
 
-    func testPackagedConsoleRestoresAndReloadsCloudRoutes() async throws {
-        try await assertRouteRestored("/cloud/session/a%2Fb")
-    }
-
     func testRetryLoadsSlowConversationSelectedInPage() async throws {
         try await assertNativeRetryLoadsConversation { controller, web, destination in
             let inline = try await web.callAsyncJavaScript("""
@@ -695,7 +691,7 @@ import XCTest
         let controller = testConsole()
         controller.loadViewIfNeeded()
         let web = try XCTUnwrap(controller.conversationView.subviews.compactMap { $0 as? WKWebView }.first)
-        let missing = Console.home.appending(path: "session/deleted")
+        let missing = Console.origin.appending(path: "device/d/chat/session/deleted")
         controller.loadLocalHTML("<p>First document</p>", at: missing)
         controller.loadLocalHTML("<div id='app'><main>Latest document</main></div>", at: Console.home)
 
@@ -710,7 +706,7 @@ import XCTest
     }
 
     func testUnavailableRestoredChatReturnsHomeAndExplicitMissingChatOffersRecovery() async throws {
-        let dead = Console.home.appending(path: "session/deleted")
+        let dead = Console.origin.appending(path: "device/d/chat/session/deleted")
         pageDefaults.set(dead, forKey: "console.lastPage")
         let controller = testConsole()
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -758,7 +754,7 @@ import XCTest
             return XCTFail("A loading message from the previous page hid the recovery actions")
         }
         let home = try XCTUnwrap(recovery.arrangedSubviews.compactMap { $0 as? UIButton }.first {
-            $0.title(for: .normal) == String(localized: "Open Cloud")
+            $0.title(for: .normal) == String(localized: "Open Home")
         })
         home.sendActions(for: .touchUpInside)
         try await waitForFrontend(web, at: Console.home)
@@ -790,7 +786,7 @@ import XCTest
         }, object: nil)
         await fulfillment(of: [ready], timeout: 10)
 
-        let destination = try XCTUnwrap(URL(string: "/cloud/session/a%2Fb", relativeTo: Console.origin)?.absoluteURL)
+        let destination = try XCTUnwrap(URL(string: "/device/d/chat/session/a%2Fb", relativeTo: Console.origin)?.absoluteURL)
         try await begin(controller, web, destination)
         let status = try XCTUnwrap(cover.subviews.compactMap { $0 as? UIStackView }.first)
         let recovery = try XCTUnwrap(status.arrangedSubviews.compactMap { $0 as? UIStackView }.first)
@@ -812,7 +808,7 @@ import XCTest
         await store.httpCookieStore.setCookie(cookie)
         let defaults = pageDefaults
         let key = "console.lastPage"
-        let start = Console.origin.appending(path: "cloud")
+        let start = Console.home
         defaults.set(start, forKey: key)
 
         let controller = testConsole(store)
@@ -857,7 +853,7 @@ import XCTest
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         let web = WKWebView(frame: .zero, configuration: config)
-        let url = offline.appending(path: "cloud")
+        let url = URL(string: "https://earthshine.invalid/")!
         let entry = DocumentLoaded()
         web.navigationDelegate = entry
         web.load(data, mimeType: "application/x-webarchive", characterEncodingName: "utf-8", baseURL: url)
@@ -998,10 +994,10 @@ import XCTest
         XCTAssertEqual(repeated.statusCode, 404)
     }
 
-    func testEmailAndGitHubReturnToTheSamePKCEAccountStart() throws {
+    func testGitHubReturnsToThePKCEAccountStart() throws {
         let flow = AccountFlow(scheme: "com.example.earthshine.test")
         let start = flow.startURL(port: 49152)
-        for (method, path) in [(SignInMethod.email, "/v2/auth/login"), (.github, "/v2/auth/github")] {
+        for (method, path) in [(SignInMethod.github, "/v2/auth/github")] {
             let url = flow.startURL(port: 49152, method: method)
             XCTAssertTrue(Console.owns(url))
             XCTAssertEqual(url.path, path)
@@ -1110,7 +1106,7 @@ import XCTest
         XCTAssertEqual(draft as? String, "Unsent draft")
     }
 
-    func testOfflineDeviceOffersCloudWithoutTreatingRetryAsSignIn() async throws {
+    func testOfflineDeviceOffersHomeWithoutTreatingRetryAsSignIn() async throws {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         let web = WKWebView(frame: .zero, configuration: config)

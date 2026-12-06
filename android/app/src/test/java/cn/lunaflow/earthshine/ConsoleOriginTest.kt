@@ -17,12 +17,11 @@ class ConsoleOriginTest {
         assertTrue(ConsoleOrigin.contains("HTTPS://${ConsoleOrigin.HOST.uppercase()}/another-route"))
     }
 
-    @Test fun applicationDocumentsAreTheFrontendsCloudAndDevicePages() {
-        for (path in listOf("/cloud", "/cloud/session/s1", "/cloud/draft/d1", "/device/device-a/chat",
-            "/device/device-a/chat/session/session-1")) {
+    @Test fun applicationDocumentsAreTheFrontendsDevicePages() {
+        for (path in listOf("/device/device-a/chat", "/device/device-a/chat/session/session-1")) {
             assertTrue(path, ConsoleOrigin.servesDocument(path))
         }
-        for (path in listOf(null, "/", "/cloudy", "/console/android/index.html",
+        for (path in listOf(null, "/", "/cloud", "/console/android/index.html",
             "/assets/frontend.js", "/v2/devices", "/v2/auth/login")) {
             assertFalse(path, ConsoleOrigin.servesDocument(path))
         }

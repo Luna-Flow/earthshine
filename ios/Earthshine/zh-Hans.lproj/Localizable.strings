@@ -1,5 +1,4 @@
 "Welcome to Earthshine" = "欢迎来到 Earthshine";
-"Continue with email" = "使用邮箱登录";
 "Continue with GitHub" = "使用 GitHub 登录";
 "Workspaces" = "工作区";
 "Remote workspaces" = "远程工作区";
@@ -28,8 +27,8 @@
 "Unable to start system sign-in. Please try again." = "无法打开系统登录窗口，请重试。";
 "Sign-in timed out. Please try again." = "登录超时，请重试。";
 "The sign-in service returned HTTP %lld." = "登录服务返回了 HTTP %lld。";
-"The sign-in service did not return a valid Cloud account." = "登录服务未返回有效的 Cloud 账号。";
-"Open Cloud" = "打开云端对话";
+"The sign-in service did not return a valid account." = "登录服务未返回有效的账号。";
+"Open Home" = "返回首页";
 "Couldn’t open Earthshine." = "无法打开 Earthshine。";
 "Close sidebar" = "收起侧边栏";
 "Navigation" = "导航";

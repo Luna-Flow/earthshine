@@ -65,8 +65,7 @@ function truncate(text) {
   return chars.length > BodyMaxChars ? chars.slice(0, BodyMaxChars).join("") + "…" : chars.join("");
 }
 
-function finishTitle(text, kind, status) {
-  if (kind === "cloud_finished") return status === "completed" ? text.finished : text.failed;
+function finishTitle(text, status) {
   if (status === "finished") return text.finished;
   if (status === "max_steps_exhausted") return text.stepLimit;
   return text.failed;
@@ -75,16 +74,15 @@ function finishTitle(text, kind, status) {
 // What a payload shows. Anything unreadable still shows a notification:
 // iOS revokes a subscription whose pushes show nothing.
 function present(payload) {
-  const fallback = { title: "Earthshine", body: "", url: "/cloud" };
+  const fallback = { title: "Earthshine", body: "", url: "/" };
   if (!payload || typeof payload !== "object" || payload.v !== 1) return fallback;
   const text = Text[payload.locale] ?? Text.en;
-  const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/cloud";
+  const url = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/";
   const answer = typeof payload.answer === "string" && payload.answer.trim() !== "" ? payload.answer : null;
   switch (payload.kind) {
     case "finished":
-    case "cloud_finished":
       return {
-        title: finishTitle(text, payload.kind, payload.status),
+        title: finishTitle(text, payload.status),
         body: answer ? truncate(answer) : text.ready,
         url,
         device: payload.device_name,
@@ -149,7 +147,7 @@ function openInPlace(client, path) {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url ?? "/cloud", self.location.origin);
+  const target = new URL(event.notification.data?.url ?? "/", self.location.origin);
   const url = target.href;
   event.waitUntil(
     (async () => {

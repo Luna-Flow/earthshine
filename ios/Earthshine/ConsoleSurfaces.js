@@ -15,7 +15,7 @@ function consoleColorChannels(cssColor) {
 // file picker, tab strip and scroll action, including their keyboard behavior.
 function installHostedGlass(bridge) {
     const root = document.documentElement;
-    const transfers = '#session-import-dialog, #conversation-export-dialog, #file-share-dialog';
+    const transfers = '#session-import-dialog, #conversation-export-dialog';
     const contrast = matchMedia('(prefers-contrast: more)');
     const reduced = matchMedia('(prefers-reduced-transparency: reduce)');
     let frame, last, jump, transfer, token, opening;
@@ -368,7 +368,7 @@ function installConsoleSurfaces(mobile, bridge, scheduleUpdate, accountIdentity)
     };
 }
 
-// A Cloud draft stays in the hosted composer until admission. Project the
+// A draft stays in the hosted composer until admission. Project the
 // locked submission into the transcript without writing to the editor or
 // sending a second request. The hosted transcript owns the final bubble.
 function installOutgoingPreview() {
@@ -398,12 +398,7 @@ function installOutgoingPreview() {
         if (!stream || !editor) return clear();
         const session = transcript.dataset.transcriptSession;
         const send = card.querySelector('#send');
-        if (session !== pending.session) {
-            // The first send promotes the local draft to a real Cloud session.
-            if (!pending.session.startsWith('draft:') || location.pathname !== '/cloud/session/' + session ||
-                editor.value !== pending.text || !send?.disabled) return clear();
-            pending.session = session;
-        }
+        if (session !== pending.session) return clear();
         const last = lastUser(stream);
         if (last && (last.id || last) !== pending.previous) {
             if (pending.stream.hasAttribute('data-ios-outgoing')) last.setAttribute('data-ios-admitted', '');
@@ -433,7 +428,7 @@ function installOutgoingPreview() {
         const editor = card.querySelector('#task:enabled');
         const transcript = document.querySelector('main > #transcript[data-transcript-session]');
         const stream = transcript?.querySelector('#stream');
-        if (!editor || !stream || !sendLabels.includes(send?.title) || /^\s*\/feedback(?:\s|$)/i.test(editor.value)) return;
+        if (!editor || !stream || !sendLabels.includes(send?.title)) return;
         const files = Array.from(card.querySelectorAll('.mention-label, .composer-image img'),
             node => node.alt || node.textContent.trim()).filter(Boolean);
         const label = [...files, editor.value].filter(Boolean).join('\n');

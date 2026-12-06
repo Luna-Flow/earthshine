@@ -18,12 +18,12 @@ internal object ConsoleOrigin {
     const val FRONTEND_PATH = "/assets/"
 
     /**
-     * Pathnames the frontend navigates to as documents. openseek-api answers
+     * Pathnames the frontend navigates to as documents. The relay answers
      * them with its published frontend; the APK answers them with its own, so a
      * reload or a device switch keeps the packaged frontend.
      */
     fun servesDocument(path: String?): Boolean =
-        path != null && (path == "/cloud" || path.startsWith("/cloud/") || path.startsWith("/device/"))
+        path != null && path.startsWith("/device/")
 
     fun contains(raw: String?): Boolean = runCatching {
         val uri = URI(requireNotNull(raw))

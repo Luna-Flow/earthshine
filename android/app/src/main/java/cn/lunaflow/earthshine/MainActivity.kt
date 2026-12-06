@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
         // Reserve this path for the app's frontend. API calls retain the
         // real HTTPS origin, its cookies and the shared account-token and Connect-ticket protocol.
-        // The frontend's own document routes (/cloud, /device/...) are answered
+        // The frontend's own document routes (/device/...) are answered
         // with the same document below, never fetched from the server, and its
         // /assets/ resources come from the same release: a downloaded Browser
         // release once one is ready, otherwise the APK's own bundle.

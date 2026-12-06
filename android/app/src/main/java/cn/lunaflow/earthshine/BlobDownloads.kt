@@ -138,7 +138,7 @@ internal class BlobDownloads(private val activity: ComponentActivity, private va
 
     /**
      * The page sends a download as base64 chunks, then an end message with its
-     * name and type, so no whole-file copy is held in memory: Cloud files are
+     * name and type, so no whole-file copy is held in memory: files are
      * downloaded without a size limit. The page sends the next chunk only once
      * the previous one is written and acknowledged, so a slow disk or a save
      * still copying cannot let chunks pile up here.

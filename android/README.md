@@ -2,7 +2,6 @@
 
 Remote conversations through Connect. Kotlin hosts the shared MoonBit/Rabbita
 frontend; Connect conversations and commands run on the selected computer.
-The shared Chat tab also provides Cloud conversations without a connected device.
 
 ## Build
 
@@ -142,8 +141,8 @@ adaptive icon mask; Android 13+ also has a monochrome layer for themed icons.
 ## Use
 
 The app loads the shared browser entry without selecting a view. The frontend
-owns the initial page and saved sidebar preference. Sign in with GitHub to use
-Cloud conversations without connecting a computer. Login opens the system
+owns the initial page and saved sidebar preference. Sign in with GitHub to see
+your computers. Login opens the system
 browser's Auth Tab (or Custom Tab fallback), reuses its GitHub session and
 returns to the app.
 
@@ -188,7 +187,7 @@ resolution with that frontend before claiming end-to-end CSR support.
 The Android shell appends `EarthshineAndroid/<version> SeekMoonAndroid/<version>`
 to the WebView's default User-Agent before loading any page; the legacy token
 keeps frontend bundles released before the rename working. The frontend reads this app token at startup
-to hide “Download apps” in the sidebar and the signed-out Cloud home. The token
+to hide “Download apps” in the sidebar and the signed-out home page. The token
 applies to the APK bundle and downloaded Browser releases, including reloads
 and device switches; browsers keep their download links. HTML is served unchanged.
 

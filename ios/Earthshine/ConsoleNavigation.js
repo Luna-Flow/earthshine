@@ -3,7 +3,7 @@
 (() => {
     function isConsole() {
         return location.origin === 'https://earthshine.lunaflow.cn' &&
-            /^\/(cloud(?:\/|$)|device\/)/.test(location.pathname);
+            /^\/($|device\/)/.test(location.pathname);
     }
     if (!isConsole() || document.documentElement.hasAttribute('data-earthshine-account')) return;
 
@@ -145,11 +145,11 @@
         }
         // A restored device can be offline before its sidebar even mounts.
         const portal = document.querySelector('.portal-card:has(button.secondary)');
-        if (portal && location.pathname.startsWith('/device/') && !portal.querySelector('a[href="/cloud"]')) {
+        if (portal && location.pathname.startsWith('/device/') && !portal.querySelector('a[href="/"]')) {
             const home = document.createElement('a');
-            home.href = '/cloud';
+            home.href = '/';
             home.className = 'portal-button-link';
-            home.textContent = chinese ? '返回云端对话' : 'Back to cloud chats';
+            home.textContent = chinese ? '返回首页' : 'Back to home';
             portal.append(home);
         }
         const button = document.querySelector(toggle);

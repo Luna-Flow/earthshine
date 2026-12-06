@@ -52,12 +52,11 @@ try {
   // Let those navigations through to it instead of the desktop harness's
   // /dist/browser document, which only the desktop test server has.
   await page.route(url => url.origin === assets.origin &&
-    (url.pathname === '/cloud' || url.pathname.startsWith('/cloud/') || url.pathname.startsWith('/device/')),
+    url.pathname.startsWith('/device/'),
   route => route.continue());
-  // The entry lands on Cloud; choose the device from the sidebar's selector,
-  // which loads that device's page.
+  // The entry has no device; choose one from the sidebar's selector, which
+  // loads that device's page.
   await page.goto(home);
-  await page.waitForURL(url => url.pathname === '/cloud');
   await page.locator('.sidebar-toggle').click();
   await page.getByRole('button', { name: 'Choose a device', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Test Mac', exact: true }).click();
