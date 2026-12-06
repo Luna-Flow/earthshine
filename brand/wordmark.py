@@ -18,8 +18,9 @@ line y=0 to the baseline y=100, so the letters span -9..109):
   grows from the left leg on the middle line and stops short of the right
   one with a round end.
 - I carries bars on the cap line and the baseline to fill its box.
-- N's diagonal meets its stems in arcs of radius 6, tangent to both, whose
-  outer edges touch the cap line and the baseline.
+- N's stems turn into its diagonal through arcs of radius 14 whose outer
+  edges touch the cap line and the baseline; the diagonal is their common
+  tangent through the letter's centre, so its slope follows from the radius.
 """
 
 import math
@@ -31,7 +32,7 @@ HALF = STROKE / 2
 BOX = 100
 GAP = 24
 CORNER = 25
-N_CORNER = 6  # N's two sharp turns, eased by a small arc
+N_CORNER = 14  # N's turns; past about 20 it reads as a mirrored S
 A_SLOPE = 0.14
 OVER = 40  # how far strokes run past their box before the cut
 WORD = "EARTHSHINE"
@@ -130,16 +131,24 @@ def I(pen, l, r):
 
 
 def N(pen, l, r):
-    # The turns sit past the cap line and the baseline, just far enough that
-    # each arc's outer edge touches the line as the other letters do: an arc
-    # leaves the stem r / tan(half the turn) beyond its turn, its centre
-    # beside it, and that centre must sit N_CORNER inside the line.
-    a, b = l + HALF, r - HALF
-    v = 0.0
-    for _ in range(60):
-        turn = math.atan2(b - a, 100 - 2 * v)
-        v = N_CORNER - N_CORNER / math.tan(turn / 2)
-    pen.line((a, 109 + OVER), (a, v, N_CORNER), (b, 100 - v, N_CORNER), (b, -OVER))
+    # Each stem turns into the diagonal through an arc of radius N_CORNER
+    # whose outer edge touches the cap line (or the baseline). The diagonal
+    # is the line tangent to both arcs: it runs through the letter's centre,
+    # so its slope follows from the radius.
+    a, b, rad = l + HALF, r - HALF, N_CORNER
+    centre, mid = (a + rad, rad), ((l + r) / 2, 50)
+    to_mid = math.atan2(mid[1] - centre[1], mid[0] - centre[0])
+    off = math.acos(rad / math.hypot(mid[0] - centre[0], mid[1] - centre[1]))
+    for angle in (to_mid + off, to_mid - off):
+        point = (centre[0] + rad * math.cos(angle), centre[1] + rad * math.sin(angle))
+        # Leaving clockwise, the arc must head for the centre.
+        if -math.sin(angle) * (mid[0] - point[0]) + math.cos(angle) * (mid[1] - point[1]) > 0:
+            top = point
+    bottom = (2 * mid[0] - top[0], 100 - top[1])
+    pen.parts.append(
+        f"M{fmt(a)} {fmt(109 + OVER)}L{fmt(a)} {fmt(rad)}A{rad} {rad} 0 0 1 {fmt(top[0])} {fmt(top[1])}"
+        f"L{fmt(bottom[0])} {fmt(bottom[1])}A{rad} {rad} 0 0 0 {fmt(b)} {fmt(100 - rad)}L{fmt(b)} {fmt(-OVER)}"
+    )
 
 
 GLYPHS = {"E": E, "A": A, "R": R, "T": T, "H": H, "S": S, "I": I, "N": N}
