@@ -583,18 +583,20 @@ async test "a child queued for its endpoint shows queued until it is admitted" {
     let (job_id, session) = h.start()
     let result = "\{h.root}/results/\{session}.result.json"
     let mut queued : @protocol.SubagentQueued? = None
+    // A queued job's record carries it to every client. The record is
+    // published after the job's state changes, so wait for both.
+    let published = () => {
+      h.events.any(record => record.subagent is Some({ queued: Some(_), .. }))
+    }
     for _ in 0..<200 {
       queued = h.launcher.subagent(job_id).bind(info => info.queued)
-      if queued is Some(_) {
+      if queued is Some(_) && published() {
         break
       }
       @async.sleep(25)
     }
     assert_eq(queued, Some({ reason: "4 sessions fill the room", ahead: 2, }))
-    // A queued job's record carries it to every client.
-    assert_true(
-      h.events.any(record => record.subagent is Some({ queued: Some(_), .. })),
-    )
+    assert_true(published())
     @fs.write_text(result + ".go", "")
     for _ in 0..<200 {
       if h.launcher.subagent(job_id) is Some({ queued: None, .. }) {
