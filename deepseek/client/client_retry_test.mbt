@@ -456,23 +456,27 @@ async test "chat gives up on 429 once its wait has run out" {
 /// With request slots installed, each attempt holds a slot on the client's
 /// endpoint while it is in flight and gives it back with how it ended: the
 /// 429s as `TooMany`, the answer as `Succeeded`. Waiting for a slot is not
-/// an attempt.
+/// an attempt. The slots are process-wide and other tests may run requests
+/// at the same time, so only this test's endpoint is recorded.
 async test "each attempt holds a slot and reports how it ended" {
-  let log : Array[String] = []
+  let log : Array[(String, String)] = []
   @client.install_request_slots(
     Some({
       acquire: (url, on_wait) => {
         on_wait({ endpoint: url, limit: 1, in_use: 1, ahead: 0, })
-        log.push("acquire")
+        log.push((url, "acquire"))
         {
           release: outcome => {
             log.push(
-              match outcome {
-                Succeeded => "Succeeded"
-                TooMany => "TooMany"
-                Failed => "Failed"
-                Abandoned => "Abandoned"
-              },
+              (
+                url,
+                match outcome {
+                  Succeeded => "Succeeded"
+                  TooMany => "TooMany"
+                  Failed => "Failed"
+                  Abandoned => "Abandoned"
+                },
+              ),
             )
           },
         }
@@ -495,7 +499,8 @@ async test "each attempt holds a slot and reports how it ended" {
     )
     assert_eq(response.content, "ok")
     assert_eq(hits.val, 3)
-    assert_eq(log, [
+    let mine = log.filter(entry => entry.0 == url).map(entry => entry.1)
+    assert_eq(mine, [
       "acquire", "TooMany", "acquire", "TooMany", "acquire", "Succeeded",
     ])
     assert_eq(waits.length(), 3)

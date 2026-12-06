@@ -72,6 +72,11 @@ async fn windows_updater(
       }
       let outcome = context.check_for_update() catch {
         error if @core_async.is_being_cancelled() => raise error
+        // The channel answers 404 until the first release is published (and
+        // for the moment a publish takes to replace its manifest): nothing
+        // newer exists, which is not a failure to report.
+        @proton_updater.FetchFailed(detail="server responded 404", ..) =>
+          return UpToDate
         @proton_updater.FetchFailed(detail~, ..) =>
           return Unreachable(reason=detail)
         error => return Malformed(reason=error.to_string())

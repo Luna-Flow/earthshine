@@ -1,10 +1,11 @@
 name: Browser release
 
-run-name: Browser console release by @${{ github.actor }}
+run-name: Browser release by @${{ github.actor }}
 
-# Dispatched on its own, this builds main's Browser bundle and makes it the
-# console the API serves at /cloud, without a Desktop release: latest.json,
-# GitHub releases, and Desktop versions stay as they are.
+# Dispatched on its own, this builds main's Browser bundle, attaches it to a
+# console-only prerelease `vbrowser-<run>.<attempt>`, and points the
+# update-channel release's current.json at it, which the Android app follows.
+# The Desktop manifest and Desktop versions stay as they are.
 #
 # Desktop release calls it with its version to build the same bundle for
 # Android and its own publish job; that call only builds, because a Desktop
@@ -33,7 +34,7 @@ jobs:
     steps:
       # A Desktop release names the bundle after its own version. A console
       # release takes a key of its own that no Desktop vX.Y.Z can collide with;
-      # the attempt keeps a full rerun's rebuild from reusing an extracted key.
+      # the attempt keeps a full rerun's rebuild from reusing a published key.
       - name: Resolve release
         id: resolve
         shell: bash
@@ -69,11 +70,9 @@ jobs:
       - name: Set up MoonBit
         uses: ./.github/actions/setup-moonbit
 
-      # Keep one compressed Browser archive. A Desktop release stores it as a
-      # GitHub release asset; the API receives the same small archive because
-      # `/console/` must remain on the API origin. The browser build never
-      # touches the window host, so call the build program directly, as
-      # desktop CI does.
+      # Keep one compressed Browser archive, which a release stores as a GitHub
+      # release asset. The browser build never touches the window host, so
+      # call the build program directly, as desktop CI does.
       - name: Build browser release artifact
         env:
           EARTHSHINE_BROWSER_RELEASE: ${{ steps.resolve.outputs.release }}
@@ -88,7 +87,7 @@ jobs:
           # openseek-api serves these .br/.gz copies by Accept-Encoding.
           node desktop/package/precompress.mjs desktop/dist/browser
           test -f desktop/dist/browser/assets/frontend.js.br
-          tar -C desktop/dist -czf desktop/dist/SeekMoon.browser.tar.gz browser
+          tar -C desktop/dist -czf desktop/dist/Earthshine.browser.tar.gz browser
 
       # Only a hand-off to the job that publishes it: below for a console
       # release, or the calling Desktop release's Android and publish jobs.
@@ -97,27 +96,29 @@ jobs:
         with:
           name: ${{ steps.resolve.outputs.artifact }}
           overwrite: true
-          path: desktop/dist/SeekMoon.browser.tar.gz
+          path: desktop/dist/Earthshine.browser.tar.gz
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
 
   publish:
-    name: Publish console
+    name: Publish Browser
     needs: build
     if: inputs.version == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Desktop's publish job takes the same group: both select the console, and
-    # Desktop's verification expects its own version to stay selected. The
-    # default queue keeps one waiting job and cancels it when another arrives,
-    # which would drop a waiting Desktop publish after its builds succeeded.
+    # Desktop's publish job takes the same group: both write the update
+    # channel, and Desktop's verification expects its own version to stay
+    # selected. The default queue keeps one waiting job and cancels it when
+    # another arrives, which would drop a waiting Desktop publish after its
+    # builds succeeded.
     concurrency:
-      group: browser-console-publish
+      group: update-channel-publish
       cancel-in-progress: false
       queue: max
+    permissions:
+      contents: write
     env:
-      EARTHSHINE_API_ORIGIN: https://moonbit365.com
       RELEASE: ${{ needs.build.outputs.release }}
     steps:
       - name: Checkout main
@@ -136,16 +137,10 @@ jobs:
           name: ${{ needs.build.outputs.artifact }}
           path: desktop/dist
 
-      # Stages the archive with the API, selects it for /console/, and checks
-      # the console the API then serves against the archive.
-      - name: Publish and verify console
+      # Attaches the archive to its own prerelease, points the update
+      # channel's current.json at it, and checks both through public URLs.
+      - name: Publish and verify Browser release
         shell: bash
         env:
-          EARTHSHINE_DEPLOY_TOKEN: ${{ secrets.OPENSEEK_DEPLOY_TOKEN }}
-        run: node desktop/scripts/release.mjs browser "$RELEASE"
-
-      - name: Publish and verify the same console in Shenzhen
-        env:
-          EARTHSHINE_API_ORIGIN: https://moonbit365.cn
-          EARTHSHINE_DEPLOY_TOKEN: ${{ secrets.OPENSEEK_CN_DEPLOY_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: node desktop/scripts/release.mjs browser "$RELEASE"

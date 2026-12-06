@@ -37,7 +37,7 @@ test "available update replies carry an optional unavailability reason" {
 test "manual update replies round-trip over JSON" {
   let reply : @protocol.CheckUpdateReply = ManualUpdate(
     version="0.3.0",
-    download_url="https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.dmg",
+    download_url="https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine.dmg",
     message=Some("Download the new installer."),
   )
   let decoded : @protocol.CheckUpdateReply = @json.from_json(

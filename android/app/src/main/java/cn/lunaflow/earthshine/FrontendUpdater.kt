@@ -21,8 +21,8 @@ import kotlin.concurrent.thread
 /**
  * Keeps the app on the frontend that browsers get. Whenever the app comes to
  * the foreground, at most once per [CHECK_INTERVAL_MS], and whenever a
- * download completes, one background job reads which Browser release
- * openseek-api selects and acts on it:
+ * download completes, one background job reads which Browser release the
+ * update channel selects and acts on it:
  *
  * - A completed download of that release is verified against the selection's
  *   SHA-256 and extracted; the app runs it from the next time it creates its

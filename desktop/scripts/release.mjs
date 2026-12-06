@@ -1,38 +1,43 @@
-// Stamp, upload, and publish Desktop releases.
+// Stamp, upload, and publish Earthshine releases on GitHub.
 //
 //   node scripts/release.mjs stamp X.Y.Z       stamp the version every packager builds from
 //   node scripts/release.mjs upload [vX.Y.Z]   attach the checkout's artifacts to a draft GitHub release
-//   node scripts/release.mjs publish [vX.Y.Z]  make the uploaded version live
+//   node scripts/release.mjs publish [vX.Y.Z]  make the uploaded version public and point the update channel at it
 //   node scripts/release.mjs verify [vX.Y.Z]   check the live release through its public URLs
-//   node scripts/release.mjs rollback vX.Y.Z   republish an existing version
-//   node scripts/release.mjs status            list API-owned release state
-//   node scripts/release.mjs browser vbrowser-N.M  release dist/'s Browser archive to /console/ alone
+//   node scripts/release.mjs rollback vX.Y.Z   point the update channel at an earlier public version again
+//   node scripts/release.mjs status            print what the update channel points at
+//   node scripts/release.mjs browser vbrowser-N.M  release dist/'s Browser archive alone
 //
-// GitHub Releases store the artifacts: the release tagged vX.Y.Z holds one
-// asset per file below. Manifests link to openseek-api's own
-// `/desktop/releases/<version>/<file>` route, which redirects to the asset, so
-// moving storage later is a server configuration change. The API generates and
-// atomically replaces latest.json from the filenames and SHA-256 digests it is
-// told about, so a release becomes visible once every file is in place, and
-// rolling back is publishing an older version again.
+// Everything lives in GitHub Releases of GITHUB_REPOSITORY:
 //
-// upload, publish, and rollback need EARTHSHINE_API_ORIGIN,
-// EARTHSHINE_DEPLOY_TOKEN, GITHUB_REPOSITORY (owner/name), and an authenticated
-// gh CLI; upload also needs GITHUB_SHA, the commit a new release tags. verify
-// needs only EARTHSHINE_API_ORIGIN and the checkout's archives in dist/.
-// Signed Windows releases also require GITHUB_REPOSITORY and the packaged
-// EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY for verification. The private signing
-// key is consumed only by windows-update.mjs when building the installer.
+// - `vX.Y.Z` holds one Desktop release: one asset per file in Artifacts
+//   below, Proton's signed Windows update pair, and the `latest.json` and
+//   `current.json` generated for it. Its assets never change once public.
+// - `vbrowser-N.M` is a console-only Browser release: the archive and its
+//   `current.json`, published as a prerelease.
+// - `update-channel` is one fixed prerelease whose assets are what installed
+//   apps poll: `latest.json` (the Desktop and Android manifest),
+//   `current.json` (the Browser bundle Android runs), and the Windows pair.
+//   Publishing a release replaces them with that release's copies, so a
+//   rollback is publishing an older release's copies again. Its notes repeat
+//   `latest.json` in a `json` block for the downloads page, which can read
+//   the GitHub API but not release assets (their redirect has no CORS).
 //
-// browser releases only the console: it stages dist/'s Browser archive with the
-// API and selects it, leaving latest.json and GitHub untouched. Its version is
-// a key of its own (`vbrowser-<run>.<attempt>`), so it can never take a
-// Desktop vX.Y.Z that a later Desktop release would need. It needs
-// EARTHSHINE_API_ORIGIN and EARTHSHINE_DEPLOY_TOKEN.
+// Clients address the channel by its tag, never through GitHub's "latest
+// release": that moves to whichever non-prerelease is published last, and a
+// CLI release or a hand-made one must not take updates over.
+//
+// upload, publish, rollback, and browser need GITHUB_REPOSITORY and a gh CLI
+// whose token may write contents; upload and browser also need GITHUB_SHA, the
+// commit a new release tags. verify and status need only GITHUB_REPOSITORY,
+// and verify the checkout's archives in dist/. Signed Windows releases also
+// require the packaged EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY for verification.
+// The private signing key is consumed only by windows-update.mjs when building
+// the installer.
 
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
-import { appendFile, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -42,21 +47,27 @@ import { windowsManifest, windowsSignature, verifyWindowsInstaller, verifyWindow
 // dist/ and the asset name in the version's GitHub release; `label` names the
 // download in the release summary.
 const Artifacts = [
-  { platform: "macos-arm64", label: "Updater ZIP", file: "Earthshine.app.zip", legacyFiles: ["MoonBit365.app.zip", "SeekMoon.app.zip"] },
-  { platform: "macos-arm64-dmg", label: "Installer DMG", file: "Earthshine.dmg", legacyFiles: ["MoonBit365.dmg", "SeekMoon.dmg"] },
-  // Also uploaded to the API: `/console/` serves it from the API origin.
-  // Keep `SeekMoon.browser.tar.gz` until existing Android installs no longer hardcode it.
-  { platform: "browser", label: "Browser bundle", file: "SeekMoon.browser.tar.gz" },
-  { platform: "android", label: "Android APK", file: "Earthshine-android.apk", legacyFiles: ["MoonBit365-android.apk", "SeekMoon-android.apk"] },
+  { platform: "macos-arm64", label: "Updater ZIP", file: "Earthshine.app.zip" },
+  { platform: "macos-arm64-dmg", label: "Installer DMG", file: "Earthshine.dmg" },
+  // The frontend Android runs; `current.json` selects it.
+  { platform: "browser", label: "Browser bundle", file: "Earthshine.browser.tar.gz" },
+  { platform: "android", label: "Android APK", file: "Earthshine-android.apk" },
   // Renamed from Proton's `earthshine-setup.exe` by the release workflow.
-  { platform: "windows-x64", label: "Windows installer", file: "Earthshine-windows-x64-setup.exe", legacyFiles: ["MoonBit365-windows-x64-setup.exe", "SeekMoon-windows-x64-setup.exe"] },
+  { platform: "windows-x64", label: "Windows installer", file: "Earthshine-windows-x64-setup.exe" },
 ];
 const Browser = Artifacts.find(artifact => artifact.platform === "browser");
 const Windows = Artifacts.find(artifact => artifact.platform === "windows-x64");
-// These assets belong to GitHub. The legacy download API still receives
-// precisely the platform list above.
+// Proton's signed update pair. It is not a download of its own, so the
+// manifest leaves it out; the channel serves it beside the manifest.
 const WindowsMetadata = [{ file: windowsManifest }, { file: windowsSignature }];
 const GithubArtifacts = [...Artifacts, ...WindowsMetadata];
+
+// The fixed release whose assets installed apps poll.
+export const Channel = "update-channel";
+// The Desktop and Android manifest, and the Browser pointer, as named on
+// every release that carries them.
+const ManifestFile = "latest.json";
+const CurrentFile = "current.json";
 
 // The Desktop modules released under one version, relative to `desktop/`,
 // each with the sibling modules its manifest pins.
@@ -76,6 +87,26 @@ const Usage = `usage:
   node scripts/release.mjs status
   node scripts/release.mjs browser vbrowser-N.M`;
 
+// The update channel's notes: a short explanation, then `latest.json` as the
+// first `json` block, which the downloads page reads through the GitHub API.
+export function channelNotes(manifest) {
+  return [
+    "Installed Earthshine apps check this release for updates. Every release replaces its assets and these notes;",
+    "do not edit them by hand. Downloads are on the release each entry links to.",
+    "",
+    "```json",
+    JSON.stringify(manifest, null, 2),
+    "```",
+    "",
+  ].join("\n");
+}
+
+// The manifest a channel's notes carry, or undefined.
+export function notesManifest(notes) {
+  const block = notes?.match(/```json\r?\n([\s\S]*?)\r?\n```/)?.[1];
+  return block === undefined ? undefined : JSON.parse(block);
+}
+
 export class Release {
   constructor() {
     this.desktop = fileURLToPath(new URL("../", import.meta.url));
@@ -86,10 +117,6 @@ export class Release {
     const value = process.env[name];
     if (!value) throw new Error(`set ${name}`);
     return value;
-  }
-
-  apiOrigin() {
-    return this.env("EARTHSHINE_API_ORIGIN").replace(/\/$/, "");
   }
 
   repository() {
@@ -114,27 +141,14 @@ export class Release {
     return found[0];
   }
 
-  supersededAssets(release) {
-    const legacy = new Set(Artifacts.flatMap(artifact => artifact.legacyFiles ?? []));
-    return (release?.assets ?? []).filter(asset => legacy.has(asset.name));
-  }
-
   // The asset GitHub serves for an artifact: present, with the digest GitHub
   // computed on upload, and, when the checkout holds the artifact, the very
-  // bytes the checkout holds. Rollbacks may resolve pre-rename legacy names.
-  githubAsset(release, artifact, local, { allowLegacy = false } = {}) {
-    const candidates = allowLegacy && artifact.legacyFiles
-      ? [artifact.file, ...artifact.legacyFiles]
-      : [artifact.file];
-    const matches = release.assets.filter(asset => candidates.includes(asset.name));
-    if (matches.length > 1) {
-      throw new Error(`GitHub release ${release.tag_name} has more than one of ${candidates.join(", ")}`);
-    }
+  // bytes the checkout holds.
+  githubAsset(release, artifact, local) {
+    const matches = release.assets.filter(asset => asset.name === artifact.file);
+    if (matches.length > 1) throw new Error(`GitHub release ${release.tag_name} has more than one ${artifact.file}`);
     const [asset] = matches;
-    if (!asset) {
-      const expected = candidates.join(" or ");
-      throw new Error(`GitHub release ${release.tag_name} has no ${expected}`);
-    }
+    if (!asset) throw new Error(`GitHub release ${release.tag_name} has no ${artifact.file}`);
     const sha256 = asset.digest?.match(/^sha256:([0-9a-f]{64})$/)?.[1];
     if (!sha256) throw new Error(`GitHub reports no SHA-256 digest for ${asset.name}`);
     if (!Number.isSafeInteger(asset.size) || asset.size < 0) {
@@ -161,42 +175,37 @@ export class Release {
     return version;
   }
 
-  commandRun(program, args, env = {}) {
-    console.log(`$ ${program} ${args.join(" ")}`);
-    const result = spawnSync(program, args, {
-      cwd: this.desktop, env: { ...process.env, ...env }, stdio: "inherit", shell: false,
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`${program} exited with ${result.status ?? result.signal}`);
-  }
-
   async digest(path) {
     const hash = createHash("sha256");
     for await (const chunk of createReadStream(path)) hash.update(chunk);
     return hash.digest("hex");
   }
 
-  // An API route, with the deploy token unless the route is public.
-  // Fail on the first request error; operators can rerun the release job.
-  async fetch(path, { auth = true, headers = {}, ...options } = {}) {
-    const authorization = auth ? { authorization: `Bearer ${this.env("EARTHSHINE_DEPLOY_TOKEN")}` } : {};
-    return fetch(`${this.apiOrigin()}${path}`, { ...options, headers: { ...headers, ...authorization } });
-  }
-
-  async fetchJson(path, options) {
-    const response = await this.fetch(path, options);
-    const text = await response.text();
-    if (!response.ok) throw new Error(`${options?.method ?? "GET"} ${path} failed: HTTP ${response.status}\n${text}`);
-    return JSON.parse(text);
-  }
-
-  async localArtifact(artifact) {
-    const path = join(this.dist, artifact.file);
+  async localArtifact(artifact, dir = this.dist) {
+    const path = join(dir, artifact.file);
     const size = await stat(path).then(info => info.size, error => {
       if (error.code === "ENOENT") throw new Error(`artifact not found: ${path}`, { cause: error });
       throw error;
     });
     return { path, size, sha256: await this.digest(path) };
+  }
+
+  // The public URL of a release's asset, and of its page.
+  assetUrl(tag, file) {
+    return `https://github.com/${this.repository()}/releases/download/${tag}/${file}`;
+  }
+
+  pageUrl(tag) {
+    return `https://github.com/${this.repository()}/releases/tag/${tag}`;
+  }
+
+  // A public JSON document, read the way a client reads it. Fail on the first
+  // request error; operators can rerun the release job.
+  async publicJson(url) {
+    const response = await fetch(url);
+    const text = await response.text();
+    if (!response.ok) throw new Error(`GET ${url} failed: HTTP ${response.status}\n${text}`);
+    return JSON.parse(text);
   }
 
   async stamp(version) {
@@ -249,24 +258,16 @@ export class Release {
     console.log(`stamped ${version}`);
   }
 
-  async isPublished(version) {
-    const sealed = await this.fetch(`/console/releases/${version}/index.html`);
-    await sealed.body?.cancel();
-    if (sealed.status === 200) return true;
-    if (sealed.status === 404) return false;
-    throw new Error(`could not determine whether ${version} is published: HTTP ${sealed.status}`);
-  }
-
   async upload(version) {
     await this.checkoutVersion(version);
     const repository = this.repository();
     const commit = this.env("GITHUB_SHA");
     let release = this.githubRelease(version);
     if (release && !release.draft) {
-      // Publish makes the release public just before the API publish, so a
-      // public release may never have reached latest.json. The next scheduled
-      // run then resolves the same version from a newer commit, and adopting
-      // the older assets would ship that commit's version without its changes.
+      // Publish makes the release public before it moves the update channel,
+      // so a public release may never have reached the channel. A run from a
+      // newer commit that resolved the same version must not adopt the older
+      // assets: that would ship this commit's version without its changes.
       if (release.target_commitish !== commit) {
         throw new Error(`${version} is public on GitHub from ${release.target_commitish}, not ${commit}; ` +
           `publish it by re-running the run that built it, or release this commit under an unused version`);
@@ -285,92 +286,191 @@ export class Release {
       if (!release) {
         this.gh(["release", "create", version, "--repo", repository, "--draft",
           "--target", commit, "--title", `Earthshine ${version}`,
-          "--notes", `Earthshine Desktop ${version}.\n\nSeekMoon and MoonBit 365 are now Earthshine. Existing users should download and install Earthshine instead of updating in place.`]);
-      } else {
-        if (release.target_commitish !== commit) {
-          this.gh(["release", "edit", version, "--repo", repository, "--target", commit]);
-        }
-        // `gh release upload --clobber` replaces only identical filenames; remove
-        // any pre-rename assets left on a reused draft before uploading new ones.
-        for (const stale of this.supersededAssets(release)) {
-          this.gh(["release", "delete-asset", version, stale.name, "--repo", repository, "--yes"]);
-        }
+          "--notes", `Earthshine ${version}.`]);
+      } else if (release.target_commitish !== commit) {
+        this.gh(["release", "edit", version, "--repo", repository, "--target", commit]);
       }
       for (const artifact of GithubArtifacts) {
         const local = await this.localArtifact(artifact);
         this.gh(["release", "upload", version, local.path, "--repo", repository, "--clobber"]);
       }
       release = this.githubRelease(version);
-      const stale = this.supersededAssets(release);
-      if (stale.length > 0) {
-        throw new Error(`GitHub draft ${version} still has superseded assets: ${stale.map(asset => asset.name).join(", ")}`);
-      }
       for (const artifact of GithubArtifacts) {
         this.githubAsset(release, artifact, await this.localArtifact(artifact));
         console.log(`${artifact.file} verified on GitHub`);
       }
     }
     await this.verifyLocalWindowsUpdate(version);
-    await this.unpackBrowser();
-    if (await this.isPublished(version)) {
-      console.log(`${version} is ready to publish again`);
-      return;
-    }
-
-    // `/console/` remains on the API origin, so the Browser archive is also
-    // uploaded to the API. Desktop packages live only on GitHub.
-    await this.stageBrowser(version);
     console.log(`${version} is ready to publish`);
   }
 
-  async stageBrowser(version) {
-    const browser = await this.localArtifact(Browser);
-    const recorded = await this.fetchJson(`/desktop/releases/${version}/${Browser.file}?platform=browser`, {
-      method: "PUT", body: await readFile(browser.path),
-    });
-    if (recorded.sha256 !== browser.sha256) {
-      throw new Error(`DIGEST MISMATCH: API recorded ${recorded.sha256} for Browser`);
-    }
-    return browser;
+  // The manifest clients parse: the version, its release page, and per
+  // platform the versioned asset URL, digest, size, and upgrade policy.
+  manifest(version, platforms) {
+    return {
+      version: version.replace(/^v/, ""),
+      url: this.pageUrl(version),
+      platforms: Object.fromEntries(Object.entries(platforms).map(([platform, { file, sha256, size, ...policy }]) =>
+        [platform, { url: this.assetUrl(version, file), sha256, size, ...policy }])),
+    };
   }
 
-  // A console release without a Desktop release. A retry of a version the API
-  // already extracted skips the upload, which the API refuses for an extracted
-  // version, and publishes again: the API compares the staged archive with
-  // dist/'s digest, so only a retry with the same bytes can succeed.
+  // A fresh directory under dist/ for the documents one publish writes.
+  async channelDir() {
+    const dir = join(this.dist, "channel");
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(dir, { recursive: true });
+    return dir;
+  }
+
+  async writeJson(dir, file, value) {
+    const path = join(dir, file);
+    await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
+    return { file, path, size: (await stat(path)).size, sha256: await this.digest(path) };
+  }
+
+  // Attach generated documents to a version's own release. A draft takes
+  // them as they are; a public release (a retried publish) keeps the copies
+  // it has, which must be the same bytes.
+  recordOnRelease(release, documents) {
+    for (const document of documents) {
+      const existing = release.assets.find(asset => asset.name === document.file);
+      if (release.draft || !existing) {
+        this.gh(["release", "upload", release.tag_name, document.path, "--repo", this.repository(), "--clobber"]);
+      } else {
+        this.githubAsset(release, document, document);
+      }
+    }
+  }
+
+  // Replace the update channel's assets with `files` (paths whose basename is
+  // the asset name), creating the channel on the first publish. The manifest
+  // goes last, so a client never finds it ahead of what it names. Each
+  // replacement leaves a moment without the asset, which clients read as
+  // "no update".
+  updateChannel(files, { notes } = {}) {
+    const repository = this.repository();
+    if (!this.githubRelease(Channel)) {
+      // A prerelease can never become the repository's latest release.
+      this.gh(["release", "create", Channel, "--repo", repository, "--prerelease",
+        "--title", "Update channel", "--notes", channelNotes({})]);
+    }
+    for (const path of files) this.gh(["release", "upload", Channel, path, "--repo", repository, "--clobber"]);
+    if (notes !== undefined) this.gh(["release", "edit", Channel, "--repo", repository, "--notes-file", notes]);
+  }
+
+  // Make a Desktop version public and point the channel at it. The runner
+  // generates the manifest from the filenames, SHA-256 digests and sizes
+  // GitHub reports, after checking them against the checkout's archives.
+  async publish(version) {
+    await this.checkoutVersion(version);
+    const release = this.githubRelease(version);
+    if (!release) throw new Error(`${version} has no GitHub release`);
+    const policy = await this.releasePolicy();
+    const platforms = {};
+    for (const artifact of Artifacts) {
+      const served = this.githubAsset(release, artifact, await this.localArtifact(artifact));
+      platforms[artifact.platform] = { ...served, ...(policy[artifact.platform] ?? {}) };
+    }
+    for (const metadata of WindowsMetadata) {
+      this.githubAsset(release, metadata, await this.localArtifact(metadata));
+    }
+    await this.verifyLocalWindowsUpdate(version);
+
+    const manifest = this.manifest(version, platforms);
+    const dir = await this.channelDir();
+    const current = await this.writeJson(dir, CurrentFile,
+      { version: version.replace(/^v/, ""), sha256: platforms[Browser.platform].sha256 });
+    const latest = await this.writeJson(dir, ManifestFile, manifest);
+    this.recordOnRelease(release, [current, latest]);
+    // The manifest sends clients to these assets, which anonymous clients can
+    // only download once the release is public. Marking it latest points the
+    // repository's front page at the Desktop release clients now get.
+    this.gh(["release", "edit", version, "--repo", this.repository(), "--draft=false", "--latest"]);
+    const notes = join(dir, "notes.md");
+    await writeFile(notes, channelNotes(manifest));
+    this.updateChannel([
+      current.path,
+      ...WindowsMetadata.map(({ file }) => join(this.dist, file)),
+      latest.path,
+    ], { notes });
+    console.log(JSON.stringify(manifest, null, 2));
+  }
+
+  // Point the channel at an earlier public Desktop release again, with the
+  // documents generated when it was published. The bytes they name are
+  // checked against what GitHub reports for that release first.
+  async rollback(version) {
+    if (!/^v\d+\.\d+\.\d+$/.test(version)) throw new Error(`invalid rollback version: ${version}`);
+    const release = this.githubRelease(version);
+    if (!release) throw new Error(`${version} has no GitHub release`);
+    if (release.draft) throw new Error(`GitHub release ${version} is a draft and cannot be rolled back to`);
+    const channelFiles = [CurrentFile, ...WindowsMetadata.map(({ file }) => file), ManifestFile];
+    for (const file of channelFiles) this.githubAsset(release, { file });
+    const dir = await this.channelDir();
+    this.gh(["release", "download", version, "--repo", this.repository(), "--dir", dir, "--clobber",
+      ...channelFiles.flatMap(file => ["--pattern", file])]);
+    for (const file of channelFiles) {
+      this.githubAsset(release, { file }, await this.localArtifact({ file }, dir));
+    }
+    const manifest = JSON.parse(await readFile(join(dir, ManifestFile), "utf8"));
+    const platforms = {};
+    for (const artifact of Artifacts) {
+      const { min_autoupdate_version, message } = manifest.platforms?.[artifact.platform] ?? {};
+      platforms[artifact.platform] = {
+        ...this.githubAsset(release, artifact),
+        ...(min_autoupdate_version === undefined ? {} : { min_autoupdate_version }),
+        ...(message === undefined ? {} : { message }),
+      };
+    }
+    this.verifyManifest(manifest, version, platforms);
+    const current = JSON.parse(await readFile(join(dir, CurrentFile), "utf8"));
+    this.verifyCurrent(current, version.replace(/^v/, ""), platforms[Browser.platform].sha256);
+    // Authenticate the signed pair before the channel serves it again.
+    await this.verifyPublicWindowsUpdate(version, `download/${version}`, platforms[Windows.platform]);
+
+    this.gh(["release", "edit", version, "--repo", this.repository(), "--latest"]);
+    const notes = join(dir, "notes.md");
+    await writeFile(notes, channelNotes(manifest));
+    this.updateChannel(channelFiles.map(file => join(dir, file)), { notes });
+    console.log(JSON.stringify(manifest, null, 2));
+  }
+
+  // A Browser release without a Desktop release: the archive goes on its own
+  // prerelease, and the channel's `current.json` selects it. A retry adopts an
+  // already public archive only when it holds dist/'s bytes.
   async publishBrowser(version) {
     if (!/^vbrowser-[0-9]+\.[0-9]+$/.test(version)) {
       throw new Error(`Browser-only versions are vbrowser-<run>.<attempt>, never a Desktop version: ${version}`);
     }
-    await this.unpackBrowser();
-    const browser = await this.isPublished(version)
-      ? await this.localArtifact(Browser)
-      : await this.stageBrowser(version);
+    const repository = this.repository();
+    const browser = await this.localArtifact(Browser);
+    let release = this.githubRelease(version);
+    if (!release) {
+      this.gh(["release", "create", version, "--repo", repository, "--draft", "--prerelease",
+        "--target", this.env("GITHUB_SHA"), "--title", `Earthshine Browser ${version}`,
+        "--notes", `Earthshine Browser bundle ${version}, for the Android app.`]);
+      release = this.githubRelease(version);
+    }
+    if (release.draft) this.gh(["release", "upload", version, browser.path, "--repo", repository, "--clobber"]);
+    release = this.githubRelease(version);
+    this.githubAsset(release, Browser, browser);
     const bare = version.replace(/^v/, "");
-    const published = await this.fetchJson(`/browser/releases/${version}/publish`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ file: Browser.file, sha256: browser.sha256 }),
-    });
-    if (published.version !== bare) throw new Error(`API published Browser ${published.version}, not ${bare}`);
-    const consoleUrl = await this.verifyConsole(bare);
+    const dir = await this.channelDir();
+    const current = await this.writeJson(dir, CurrentFile, { version: bare, sha256: browser.sha256 });
+    this.recordOnRelease(release, [current]);
+    if (release.draft) this.gh(["release", "edit", version, "--repo", repository, "--draft=false"]);
+    this.updateChannel([current.path]);
+    await this.verifyBrowser(bare, browser);
     const summary = [
       `## Browser release ${version}`,
       "",
-      `- API: ${this.apiOrigin()}`,
+      `- ${Browser.label}: ${this.assetUrl(version, Browser.file)}`,
       `- ${Browser.label} SHA-256: \`${browser.sha256}\``,
-      `- Browser console: ${consoleUrl}`,
       "",
     ].join("\n");
     console.log(summary);
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
-  }
-
-  // The publishing runner builds nothing, so the Browser directory that the
-  // console verification compares against is unpacked from the archive in
-  // dist/: the bytes GitHub holds and the API received.
-  async unpackBrowser() {
-    await rm(join(this.dist, "browser"), { recursive: true, force: true });
-    this.commandRun("tar", ["-xzf", join(this.dist, Browser.file), "-C", this.dist]);
   }
 
   windowsTarget(version) {
@@ -472,79 +572,6 @@ export class Release {
     return this.parseReleasePolicy(JSON.parse(await readFile(policyPath, "utf8")));
   }
 
-  // Recover the policy checked in at `version` when rolling back so a rollback
-  // to a breaking release does not strip its `min_autoupdate_version`. Older
-  // releases predating `desktop/release-policy.json` return `{}`.
-  rollbackPolicy(version) {
-    let raw;
-    try {
-      raw = this.gh([
-        "api",
-        "-H", "Accept: application/vnd.github.raw+json",
-        `repos/${this.repository()}/contents/desktop/release-policy.json?ref=${version}`,
-      ]);
-    } catch (error) {
-      if (/\b404\b|Not Found/i.test(error.message)) return {};
-      throw error;
-    }
-    return this.parseReleasePolicy(JSON.parse(raw));
-  }
-
-  // Publish and rollback share the same API contract. The runner supplies the
-  // filenames, SHA-256 digests and sizes GitHub reports; the API knows only
-  // the public release base URL and owns latest.json generation.
-  async publish(version, { fromCheckout }) {
-    if (fromCheckout) await this.checkoutVersion(version);
-    else if (!/^v[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(version)) throw new Error(`invalid rollback version: ${version}`);
-    const release = this.githubRelease(version);
-    if (!release) throw new Error(`${version} has no GitHub release`);
-    if (fromCheckout) {
-      const stale = this.supersededAssets(release);
-      if (stale.length > 0) {
-        throw new Error(`GitHub release ${version} has superseded assets: ${stale.map(asset => asset.name).join(", ")}`);
-      }
-    } else if (release.draft) {
-      throw new Error(`GitHub release ${version} is a draft and cannot be rolled back to`);
-    }
-    const policy = fromCheckout ? await this.releasePolicy() : this.rollbackPolicy(version);
-    const platforms = {};
-    for (const artifact of Artifacts) {
-      const local = fromCheckout ? await this.localArtifact(artifact) : undefined;
-      const served = this.githubAsset(release, artifact, local, { allowLegacy: !fromCheckout });
-      platforms[artifact.platform] = {
-        file: served.file,
-        sha256: served.sha256,
-        size: served.size,
-        ...(policy[artifact.platform] ?? {}),
-      };
-    }
-    if (fromCheckout) {
-      for (const metadata of WindowsMetadata) {
-        this.githubAsset(release, metadata, await this.localArtifact(metadata));
-      }
-      await this.verifyLocalWindowsUpdate(version);
-    } else if (WindowsMetadata.some(({ file }) => release.assets.some(asset => asset.name === file))) {
-      // Old releases predate this channel. For a signed rollback, authenticate
-      // the immutable release before switching GitHub's latest pointer to it.
-      for (const metadata of WindowsMetadata) this.githubAsset(release, metadata);
-      await this.verifyPublicWindowsUpdate(version, `download/${version}`, platforms[Windows.platform]);
-    }
-
-    // The manifest sends clients to these assets, which anonymous clients can
-    // only download once the release is public. Marking it latest keeps the
-    // repository's latest release in step with latest.json, rollbacks included.
-    this.gh(["release", "edit", version, "--repo", this.repository(), "--draft=false", "--latest"]);
-    const response = await this.fetchJson(`/desktop/releases/${version}/publish`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ platforms }),
-    });
-    this.verifyManifest(response.published, version, platforms);
-    // Read the canonical file back from the API. This verifies that publish
-    // wrote the same manifest it returned.
-    const latest = await this.fetchJson("/desktop/releases/latest.json");
-    this.verifyManifest(latest, version, platforms);
-    console.log(JSON.stringify(latest, null, 2));
-  }
-
   // The API must have published exactly the requested platforms, each at its
   // versioned file with the digest GitHub reported. Older manifests omit size.
   verifyManifest(manifest, version, platforms) {
@@ -576,12 +603,26 @@ export class Release {
     }
   }
 
-  // The release as a user meets it, needing no credentials: the manifest the
-  // API serves, the download URLs it names, and the console it selects, each
+  verifyCurrent(current, bare, sha256) {
+    if (current?.version !== bare) throw new Error(`browser current.json version ${current?.version} is not ${bare}`);
+    if (current.sha256 !== sha256) throw new Error(`browser current.json digest for ${bare} is not ${sha256}`);
+  }
+
+  // The channel's Browser pointer and the archive it names, as Android
+  // downloads them.
+  async verifyBrowser(bare, browser) {
+    const current = await this.publicJson(this.assetUrl(Channel, CurrentFile));
+    this.verifyCurrent(current, bare, browser.sha256);
+    await this.verifyDownload(this.assetUrl(`v${bare}`, Browser.file), browser);
+  }
+
+  // The release as a user meets it, needing no credentials: the channel's
+  // manifest and the download URLs it names, the copy of the manifest the
+  // downloads page reads, the Windows channel, and the Browser pointer, each
   // compared with the archives in dist/ (the GitHub bytes once `upload` ran).
   async verify(version) {
     await this.checkoutVersion(version);
-    const manifest = await this.fetchJson("/desktop/releases/latest.json", { auth: false });
+    const manifest = await this.publicJson(this.assetUrl(Channel, ManifestFile));
     const policy = await this.releasePolicy();
     const platforms = {};
     for (const artifact of Artifacts) {
@@ -594,88 +635,60 @@ export class Release {
       };
     }
     this.verifyManifest(manifest, version, platforms);
+    const channel = await this.publicJson(`https://api.github.com/repos/${this.repository()}/releases/tags/${Channel}`);
+    if (JSON.stringify(notesManifest(channel.body)) !== JSON.stringify(manifest)) {
+      throw new Error(`the ${Channel} notes do not repeat its ${ManifestFile}`);
+    }
 
     await this.verifyDownloads(manifest);
-    await this.verifyPublicWindowsUpdate(version, "latest/download", platforms[Windows.platform]);
-
-    const consoleUrl = await this.verifyConsole(version.replace(/^v/, ""));
+    await this.verifyPublicWindowsUpdate(version, `download/${Channel}`, platforms[Windows.platform]);
+    await this.verifyBrowser(version.replace(/^v/, ""), await this.localArtifact(Browser));
 
     const summary = [
       `## Desktop release ${version}`,
       "",
-      `- API: ${this.apiOrigin()}`,
+      `- Update channel: ${this.assetUrl(Channel, ManifestFile)}`,
       ...Artifacts.flatMap(artifact => [
         `- ${artifact.label}: ${manifest.platforms[artifact.platform].url}`,
         `- ${artifact.label} SHA-256: \`${platforms[artifact.platform].sha256}\``,
       ]),
-      `- Browser console: ${consoleUrl}`,
       "",
     ].join("\n");
     console.log(summary);
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
   }
 
-  // /cloud can rewrite the frontend module tag to load through a CDN.
-  // The versioned document and the current frontend asset expose the packaged bytes.
-  async verifyConsole(bare) {
-    const current = await this.fetchJson("/browser/releases/current.json", { auth: false });
-    if (current?.version !== bare) throw new Error(`browser current.json version ${current?.version} is not ${bare}`);
-    const page = await this.fetch("/cloud", { auth: false });
-    if (!page.ok) throw new Error(`GET /cloud failed: HTTP ${page.status}`);
-    const html = await page.text();
-    const cloudEntry = join(this.dist, "browser/cloud.html");
-    if (existsSync(cloudEntry)) {
-      if (html !== await readFile(cloudEntry, "utf8")) {
-        throw new Error("GET /cloud did not serve the packaged cloud entry");
-      }
-    } else {
-      const packaged = await readFile(join(this.dist, "browser/index.html"), "utf8");
-      const direct = '<script type="module" src="/assets/frontend.js"></script>';
-      const normalized = html.replace(/<script type="module">[\s\S]*?<\/script>/g, script =>
-        script.includes("/assets/frontend.js") ? direct : script);
-      if (html !== packaged && normalized !== packaged) throw new Error("GET /cloud did not serve the Browser entry page");
+  // Follow GitHub's redirect to its asset host and hash the streamed bytes.
+  async verifyDownload(url, local) {
+    const download = await fetch(url, { headers: { "accept-encoding": "identity" } });
+    if (!download.ok) throw new Error(`GET ${url} failed: HTTP ${download.status}`);
+    const hash = createHash("sha256");
+    let size = 0;
+    for await (const chunk of download.body) {
+      hash.update(chunk);
+      size += chunk.length;
     }
-    for (const [file, path] of [
-      ["index.html", `/console/releases/v${bare}/index.html`],
-      ["assets/frontend.js", "/assets/frontend.js"],
-    ]) {
-      const response = await this.fetch(path, { auth: false });
-      if (!response.ok) throw new Error(`GET ${path} failed: HTTP ${response.status}`);
-      const served = createHash("sha256").update(Buffer.from(await response.arrayBuffer())).digest("hex");
-      if (served !== await this.digest(join(this.dist, "browser", file))) {
-        throw new Error(`served ${file} does not match the Browser bundle`);
-      }
+    if (size !== local.size || hash.digest("hex") !== local.sha256) {
+      throw new Error(`download digest mismatch: ${url}`);
     }
-    const consoleUrl = `${this.apiOrigin()}/cloud`;
-    console.log(`browser console ok: ${consoleUrl}`);
-    return consoleUrl;
   }
 
   async verifyDownloads(manifest) {
-    // Follow GitHub's redirect to its asset host and hash the streamed bytes.
     for (const artifact of Artifacts) {
       const { url } = manifest.platforms[artifact.platform];
-      const local = await this.localArtifact(artifact);
-      const download = await fetch(url, { headers: { "accept-encoding": "identity" } });
-      if (!download.ok) throw new Error(`GET ${url} failed: HTTP ${download.status}`);
-      const hash = createHash("sha256");
-      let size = 0;
-      for await (const chunk of download.body) {
-        hash.update(chunk);
-        size += chunk.length;
-      }
-      if (size !== local.size || hash.digest("hex") !== local.sha256) {
-        throw new Error(`download digest mismatch: ${url}`);
-      }
+      await this.verifyDownload(url, await this.localArtifact(artifact));
       console.log(`${artifact.platform} ok: ${url}`);
     }
   }
 
+  // What the channel serves now.
   async status() {
-    const response = await this.fetch("/desktop/releases");
-    const text = await response.text();
-    if (!response.ok) throw new Error(`GET /desktop/releases failed: HTTP ${response.status}\n${text}`);
-    console.log(text);
+    for (const file of [ManifestFile, CurrentFile]) {
+      const url = this.assetUrl(Channel, file);
+      const response = await fetch(url);
+      console.log(`${url}: ${response.ok ? "" : `HTTP ${response.status}`}`);
+      console.log(response.ok ? await response.text() : "");
+    }
   }
 
   async run(command, argument) {
@@ -683,9 +696,9 @@ export class Release {
     switch (command) {
       case "stamp": return await this.stamp(argument ?? "");
       case "upload": return await this.upload(await version());
-      case "publish": return await this.publish(await version(), { fromCheckout: true });
+      case "publish": return await this.publish(await version());
       case "verify": return await this.verify(await version());
-      case "rollback": return await this.publish(argument ?? "", { fromCheckout: false });
+      case "rollback": return await this.rollback(argument ?? "");
       case "status": return await this.status();
       case "browser": return await this.publishBrowser(argument ?? "");
       default: {

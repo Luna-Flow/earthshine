@@ -28,10 +28,13 @@ The debug app has a separate application ID and can coexist with the release.
 
 The existing `Desktop release` workflow builds Android on `main` alongside
 macOS, Windows and Browser. It reuses that run's Browser archive, stamps the
-same version into the APK, then uploads `MoonBit365-android.apk` to both OSS and
-S3. The publisher verifies size and SHA-256 before adding `platforms.android`
-to the API-owned release manifest. The homepage reads that manifest; the
-Android download card appears once a release includes the APK.
+same version into the APK, then attaches `Earthshine-android.apk` to the
+`vX.Y.Z` GitHub release. The publisher verifies the size and SHA-256 GitHub
+reports before adding `platforms.android` to the release manifest on the
+`update-channel` release (see
+[desktop/BUILD.md](../desktop/BUILD.md#releases-and-the-update-channel)). The
+downloads page reads that manifest; the Android download card appears once a
+release includes the APK.
 
 Configure these repository Actions secrets before enabling the first release:
 
@@ -56,9 +59,9 @@ export EARTHSHINE_ANDROID_KEY_ALIAS=release
 node android/build.mjs --release
 ```
 
-Output: `desktop/dist/MoonBit365-android.apk`. Without `--browser-bundle`, the
+Output: `desktop/dist/Earthshine-android.apk`. Without `--browser-bundle`, the
 script builds the frontend from the checkout. CI passes
-`--browser-bundle desktop/dist/SeekMoon.browser.tar.gz` from the same release.
+`--browser-bundle desktop/dist/Earthshine.browser.tar.gz` from the same release.
 The APK's version defaults to `desktop/moon.mod`; `-PreleaseVersion=X.Y.Z`
 overrides it for a direct Gradle build. Versions follow the release workflow's
 `major.minor.patch` range (major <= 9999, minor/patch <= 99), with a monotonic
@@ -68,7 +71,8 @@ Older releases predating Android remain valid rollback targets.
 ## Self-update
 
 Release builds update themselves from the same manifest as Desktop
-(`https://moonbit365.com/desktop/releases/latest.json`). Each
+(`https://github.com/Luna-Flow/earthshine/releases/download/update-channel/latest.json`).
+Each
 time the app comes to the foreground, at most once every six hours, it
 compares the manifest's `version` with its own `versionName`. When
 `platforms.android` names a newer APK, a dialog offers to update. The system
@@ -76,9 +80,10 @@ compares the manifest's `version` with its own `versionName`. When
 directory, showing progress in the notification shade and retrying across
 network loss and process death. When the download completes while the app is
 in the foreground, or on the next return to it, the app checks the SHA-256
-and starts the installation. If no newer release exists, or the release has
-no APK, the app shows nothing, and manifest failures only reach the log; a
-failed download shows a message.
+and starts the installation. If no newer release exists, nothing is
+published yet (the manifest answers 404), or the release has no APK, the app
+shows nothing, and manifest failures only reach the log; a failed download
+shows a message.
 
 Installing goes through `PackageInstaller`. The first time, Android asks the
 user to allow installs from Earthshine (`REQUEST_INSTALL_PACKAGES`); the app
@@ -95,23 +100,23 @@ Debug builds (`.debug`) never check for updates.
 
 The app runs the same frontend as browsers without a new APK. Each time it
 comes to the foreground, at most once every 30 minutes, it reads which Browser
-release openseek-api serves at `/cloud`
-(`https://moonbit365.com/browser/releases/current.json`). That may be
-a Desktop release (`0.2.52`) or a console-only one (`browser-3.1`). These kinds
-share no order, so the app follows whatever the server selects, rollbacks
-included. When that release differs from the one the app runs, the system
-`DownloadManager` fetches its archive
-(`/desktop/releases/v<release>/SeekMoon.browser.tar.gz`) without a
+release the update channel selects
+(`https://github.com/Luna-Flow/earthshine/releases/download/update-channel/current.json`).
+That may be a Desktop release (`0.2.52`) or a console-only one
+(`browser-3.1`). These kinds share no order, so the app follows whatever the
+channel selects, rollbacks included. When that release differs from the one
+the app runs, the system `DownloadManager` fetches its archive (the
+`Earthshine.browser.tar.gz` asset of the `v<release>` GitHub release) without a
 notification and only on an unmetered, non-roaming network, resuming across
 network loss and process death. Once it completes, a background job reads
 the selection again. It discards a download the server has moved past.
 Otherwise it copies the archive into app-private storage, verifies it against
 the selection's `sha256` (other apps can modify the download manager's
 external storage on Android 8–10), and extracts it, leaving out the `.br`/`.gz`
-copies the server uses. A selection without a `sha256`, published before
-openseek-api recorded it, is never downloaded. The app runs that release
+copies the archive carries. A selection without a `sha256` is never
+downloaded. The app runs that release
 from the next time it creates its WebView (normally the next launch), so a page
-never mixes two releases' files. A release the server selects that matches the
+never mixes two releases' files. A release the channel selects that matches the
 APK's own version switches back to the bundled frontend without a download.
 
 Each Browser bundle declares the oldest APK whose shell it works with in

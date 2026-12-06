@@ -192,11 +192,11 @@ fn parse_console_roster(body : String) -> Array[DeviceMeta]? {
 }
 
 ///|
-/// GET the relay's desktop manifest for the app downloads.
+/// GET the update channel's release record for the app downloads.
 fn fetch_downloads(dispatch : @cmd.Emit[Msg]) -> @cmd.Cmd {
   @cmd.custom_cmd(scheduler => {
     console_request(
-      @downloads.ManifestPath,
+      @downloads.ChannelReleaseUrl,
       Get,
       (status, body) => {
         scheduler.add(dispatch(Downloads(Fetched(status~, body~))))
