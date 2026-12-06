@@ -22,9 +22,6 @@ pub(all) struct ContextInput {
   // a remote host must not unexpectedly open a file manager on another device.
   reveal_files : Bool
   preview_files : Bool
-  share_files : Bool
-  download_files : Bool
-  downloading : Bool
 }
 
 ///|
@@ -33,9 +30,7 @@ pub(all) struct ContextActions {
   open_external_link : (String) -> @cmd.Cmd
   open_file : (String) -> @cmd.Cmd
   reveal_file : (String) -> @cmd.Cmd
-  share_file : (String) -> @cmd.Cmd
   preview_file : (String) -> @cmd.Cmd
-  download_file : (String) -> @cmd.Cmd
 }
 
 ///|
@@ -282,27 +277,6 @@ fn context_definition(
             label,
             @icons.icon_folder_opened(),
             (actions.reveal_file)(path),
-          ),
-        )
-      }
-      if input.share_files && workspace_file is Some(path) {
-        navigation.push(
-          context_item(
-            ui(locale, ShareFile),
-            ui(locale, ShareFile),
-            @icons.icon_link(),
-            (actions.share_file)(path),
-          ),
-        )
-      }
-      if input.download_files && workspace_file is Some(path) {
-        navigation.push(
-          context_item(
-            ui(locale, DownloadToLocal),
-            ui(locale, DownloadToLocal),
-            @icons.icon_arrow_down(),
-            (actions.download_file)(path),
-            enabled=!input.downloading,
           ),
         )
       }

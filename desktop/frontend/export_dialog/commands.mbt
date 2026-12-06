@@ -1,198 +1,27 @@
 ///|
-priv suberror ExportError {
-  ExportError(Failure)
-  AccountUnauthorized
-}
-
-///|
-impl Show for ExportError with fn output(self, logger) {
-  match self {
-    ExportError(failure) => logger.write_string(failure.text(English))
-    AccountUnauthorized => logger.write_string("Your account sign-in expired.")
-  }
-}
-
-///|
-/// Capture the account and source once. The owning Host or Cloud service
-/// publishes the snapshot; the client sends only source metadata.
-fn Model::share(
-  self : Model,
-  emit : @cmd.Emit[Msg],
-  source : Source,
-  account : @protocol.AccountSession,
-  desktop~ : Bool,
-) -> @cmd.Cmd {
-  let generation = self.generation
-  @cmd.custom_cmd(scheduler => {
-    @js.Promise::from_async(() => {
-      let reply : Result[@protocol.SessionShareReply, Failure] = try {
-        let crypto : @js.Value = @js.globalThis.get_with_string("crypto")
-        let first : String = crypto.apply_with_string(
-          "randomUUID",
-          ([] : FixedArray[@js.Value]),
-        )
-        let second : String = crypto.apply_with_string(
-          "randomUUID",
-          ([] : FixedArray[@js.Value]),
-        )
-        let idempotency_key = (first + second).replace_all(old="-", new="")
-        if source is File(CloudFile(account=owner, ..)) &&
-          owner != account.user.user_id {
-          raise ExportError(SignInChanged)
-        }
-        Ok(
-          match source {
-            Host(channel, payload) => {
-              let authorization = share_authorization(
-                channel,
-                idempotency_key,
-                account,
-                desktop~,
-              )
-              @interop.bridge_request(channel, @commands.session_share, {
-                generation,
-                source: payload,
-                idempotency_key,
-                authorization,
-              })
-            }
-            File(HostFile(channel, payload)) => {
-              let authorization = share_authorization(
-                channel,
-                idempotency_key,
-                account,
-                desktop~,
-              )
-              @interop.bridge_request(channel, @commands.fs_share_file, {
-                source: payload,
-                idempotency_key,
-                authorization,
-              })
-            }
-            Cloud(session~) | File(CloudFile(session~, ..)) => {
-              scheduler.add(
-                emit(Progress({ generation, progress: Waiting(attempt=1), })),
-              )
-              let url = @cloud.share(
-                account.token,
-                session,
-                idempotency_key,
-                path?=match source {
-                  File(CloudFile(path~, ..)) => Some(path)
-                  _ => None
-                },
-              ) catch {
-                @cloud.RequestError::RequestError(@cloud.Failure::Unauthorized) =>
-                  raise AccountUnauthorized
-                @cloud.RequestError::RequestError(error) =>
-                  raise ExportError(Cloud(error))
-                _ => raise ExportError(Cloud(@cloud.Failure::Unreachable))
-              }
-              @protocol.Shared(url~)
-            }
-          },
-        )
-      } catch {
-        AccountUnauthorized => Ok(@protocol.SignInRequired)
-        ExportError(failure) => Err(failure)
-        error => Err(Bridge(@interop.bridge_problem(error)))
-      }
-      scheduler.add(emit(Published(generation~, reply)))
-    })
-    |> ignore
-  })
-}
-
-///|
-/// Browsers use their own API origin; Proton uses the fixed account issuer.
-async fn upload_grant(
-  device : String,
-  idempotency_key : String,
-  token : String,
-  desktop~ : Bool,
-) -> @protocol.ShareAuthorization {
-  let base : String = if desktop {
-    @protocol.RelayOrigin + "/"
-  } else {
-    @js.Value::cast_from(@dom.document()).get_with_string("baseURI")
-  }
-  let url = match @base_browser.resolve_url("/v2/shares/upload-grants", base~) {
-    Ok((url, _)) => url
-    Err(message) => raise ExportError(Diagnostic(message))
-  }
-  let body : Json = { "device_id": device, "idempotency_key": idempotency_key }
-  let (response, result) = @http.post(url, body.stringify(), headers={
-    "Authorization": "Bearer " + token,
-    "Content-Type": "application/json",
-  })
-  if response.code == 401 {
-    raise AccountUnauthorized
-  }
-  guard response.code == 201 else {
-    raise ExportError(ShareAuthorizationHttp(response.code))
-  }
-  let json = result.json() catch {
-    _ => raise ExportError(InvalidUploadPermission)
-  }
-  guard json
-    is {
-      "upload_token": String(upload_token),
-      "expires_in": Number(expires_in, ..),
-      ..
-    } &&
-    upload_token.has_prefix("sug_") &&
-    expires_in > 0 &&
-    expires_in == expires_in.to_int().to_double() else {
-    raise ExportError(InvalidUploadPermission)
-  }
-  @protocol.UploadGrant(upload_token~)
-}
-
-///|
-async fn capture(
-  source : Source,
-  account : @protocol.AccountSession?,
-) -> @protocol.SessionSnapshot {
-  match source {
-    Host(channel, payload) =>
-      @interop.bridge_request(channel, @commands.session_snapshot, payload)
-    File(_) => raise ExportError(DownloadFromFilePanel)
-    Cloud(session~) => {
-      guard account is Some(account) else { raise ExportError(SignInToExport) }
-      @cloud.export_snapshot(account.token, session) catch {
-        @cloud.RequestError::RequestError(@cloud.Failure::Unauthorized) =>
-          raise AccountUnauthorized
-        @cloud.RequestError::RequestError(error) =>
-          raise ExportError(Cloud(error))
-        _ => raise ExportError(Cloud(@cloud.Failure::Unreachable))
-      }
-    }
-  }
-}
-
-///|
+/// The window saves its own host's conversation directly. Any other source
+/// is captured on its host and saved by the window, or offered as a browser
+/// download.
 fn Model::download(
   self : Model,
   emit : @cmd.Emit[Msg],
-  source : Source,
-  account : @protocol.AccountSession?,
+  content : Content,
   desktop~ : Bool,
 ) -> @cmd.Cmd {
   let generation = self.generation
+  let { channel, source, .. } = content
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
       let result : Result[@protocol.SessionExportReply, Failure] = try {
-        let reply = if desktop && source is Host(Local, payload) {
-          @interop.bridge_request(Local, @commands.session_export, payload)
+        let reply = if desktop && channel is Local {
+          @interop.bridge_request(Local, @commands.session_export, source)
         } else {
-          let files = capture(source, account)
+          let files = @interop.bridge_request(
+            channel, @commands.session_snapshot, source,
+          )
           if desktop {
             @interop.bridge_request(Local, @commands.session_snapshot_save, {
-              session: match source {
-                Host(_, payload) => payload.session
-                Cloud(session~) => session
-                File(_) => raise ExportError(DownloadFromFilePanel)
-              },
+              session: source.session,
               html: files.html,
             })
           } else {
@@ -227,47 +56,10 @@ fn Model::download(
         }
         Ok(reply)
       } catch {
-        AccountUnauthorized => {
-          scheduler.add(
-            emit(Published(generation~, Ok(@protocol.SignInRequired))),
-          )
-          Err(AccountSignInExpired)
-        }
-        ExportError(failure) => Err(failure)
         error => Err(Bridge(@interop.bridge_problem(error)))
       }
       scheduler.add(emit(Downloaded(generation~, result)))
     })
     |> ignore
   })
-}
-
-///|
-/// Only native sign-in can be cancelled through this window's bridge.
-fn cancel_sign_in() -> @cmd.Cmd {
-  @cmd.custom_cmd(_ => {
-    @js.Promise::from_async(() => {
-      let _ = @interop.bridge_request(
-        Local,
-        @commands.auth_cancel,
-        @protocol.NoPayload,
-      ) catch {
-        _ => return
-      }
-    })
-    |> ignore
-  })
-}
-
-///|
-async fn share_authorization(
-  channel : @interop.ChannelId,
-  key : String,
-  account : @protocol.AccountSession,
-  desktop~ : Bool,
-) -> @protocol.ShareAuthorization {
-  match channel {
-    Local => LocalAccount(user_id=account.user.user_id)
-    Remote(device) => upload_grant(device, key, account.token, desktop~)
-  }
 }
