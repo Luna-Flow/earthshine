@@ -5,6 +5,9 @@
   "name": "earthshine-relay",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+  // Bundles the sign-in page script (signin/) into generated/, which
+  // src/signin.ts serves; runs before every `wrangler dev` and `deploy`.
+  "build": { "command": "node scripts/build-signin.mjs", "watch_dir": "signin" },
   "observability": { "enabled": true },
 
   // The single public origin: the browser console, account sign-in (GitHub's
@@ -52,6 +55,11 @@
     // Android receives its sign-in code at <applicationId>://oauth/complete.
     "APP_RETURN_SCHEMES": "cn.lunaflow.earthshine,cn.lunaflow.earthshine.debug",
     // Empty admits every GitHub account; e.g. "alice,bob" admits only those.
-    "ALLOWED_GITHUB_LOGINS": ""
+    "ALLOWED_GITHUB_LOGINS": "",
+    // Empty lets every e-mail address create an account; e.g.
+    // "alice@example.com,bob@example.com" admits only those.
+    "ALLOWED_EMAILS": "",
+    // Sender of sign-in mail; its domain must be verified at Resend.
+    "MAIL_FROM": "Earthshine <noreply@lunaflow.cn>"
   }
 }

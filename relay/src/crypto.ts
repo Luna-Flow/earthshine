@@ -58,3 +58,18 @@ export function constantTimeEqual(a: string, b: string): boolean {
   if (left.byteLength !== right.byteLength) return false;
   return crypto.subtle.timingSafeEqual(left, right);
 }
+
+/** base64url HMAC-SHA256 of `message` under `key`. */
+export async function hmac(key: string, message: Uint8Array | string): Promise<string> {
+  const cryptoKey = await crypto.subtle.importKey("raw", utf8(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64url(await crypto.subtle.sign("HMAC", cryptoKey, typeof message === "string" ? utf8(message) : message));
+}
+
+/** A uniformly random six-digit decimal code. */
+export function sixDigitCode(): string {
+  const limit = 4_294_000_000; // a multiple of 1,000,000: no modulo bias
+  for (;;) {
+    const value = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    if (value < limit) return String(value % 1_000_000).padStart(6, "0");
+  }
+}

@@ -5,3 +5,5 @@ node_modules/
 public/*
 !public/.gitkeep
 !public/.assetsignore
+# The sign-in page script, bundled by scripts/build-signin.mjs.
+generated/

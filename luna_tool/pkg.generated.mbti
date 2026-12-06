@@ -6,6 +6,7 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/openseek/agent_session",
   "moonbitlang/openseek/agent_tool",
+  "moonbitlang/openseek/luna/regolith",
   "moonbitlang/openseek/luna/session",
   "moonbitlang/openseek/luna/task",
   "moonbitlang/openseek/luna/vocab",
@@ -104,12 +105,14 @@ pub struct PersonalMemory {
 }
 pub async fn PersonalMemory::disable_all(Self) -> Unit
 pub async fn PersonalMemory::enable_all(Self) -> Unit
-pub async fn PersonalMemory::load(String, owner~ : String, clock~ : () -> Int64) -> Self
+pub fn PersonalMemory::kept_from(Self, @regolith.SeqRange) -> Array[@regolith.Memory]
+pub async fn PersonalMemory::load(String, session~ : () -> @agent_session.Session, clock~ : () -> Int64) -> Self
 pub async fn PersonalMemory::recall_automatically(Self, RecallTrigger) -> String?
 pub async fn PersonalMemory::recall_for_scheduled_turn(Self, String?) -> String?
 pub async fn PersonalMemory::search(Self, String) -> String
+pub fn PersonalMemory::set_compact_range(Self, @regolith.SeqRange?) -> Unit
 pub fn PersonalMemory::tools(Self) -> Array[@agent_tool.AgentToolDefinition]
-pub async fn PersonalMemory::write(Self, String, keywords? : Array[String], error? : String, assessment? : String) -> String
+pub async fn PersonalMemory::write(Self, String, keywords? : Array[String], error? : String, assessment? : String, turns? : @regolith.SeqRange) -> String
 
 pub(all) enum RecallTrigger {
   Opening(words~ : String?, from_counterpart~ : Bool)

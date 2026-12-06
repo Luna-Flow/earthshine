@@ -18,7 +18,7 @@ struct WelcomeScreen: View {
                     }
                     VStack(spacing: 12) {
                         Button { signIn(.github) } label: {
-                            Text("Continue with GitHub").frame(maxWidth: .infinity, minHeight: 36)
+                            Text("Sign in").frame(maxWidth: .infinity, minHeight: 36)
                         }
                         .consoleButton(prominent: true).accessibilityIdentifier("welcome.github")
                     }

@@ -141,10 +141,10 @@ adaptive icon mask; Android 13+ also has a monochrome layer for themed icons.
 ## Use
 
 The app loads the shared browser entry without selecting a view. The frontend
-owns the initial page and saved sidebar preference. Sign in with GitHub to see
+owns the initial page and saved sidebar preference. Sign in to see
 your computers. Login opens the system
-browser's Auth Tab (or Custom Tab fallback), reuses its GitHub session and
-returns to the app.
+browser's Auth Tab (or Custom Tab fallback) at the relay's sign-in page
+(e-mail or GitHub) and returns to the app.
 
 For Connect, enable Remote access in the desktop app and sign in with the same
 GitHub account. Use “Choose a device”, select an online computer, then open or

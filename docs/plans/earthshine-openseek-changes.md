@@ -84,9 +84,10 @@ to this repository and were read on the date above; line numbers drift.
 
 - Compaction calls a separate summariser that replaces the system prompt and
   writes a handoff (`agent_session/compact/compact.mbt:8-130`,
-  `agent/auto_compact.mbt:117-143`). It is replaced by the session's own index.
-  The `Summary` event and its projection can stay, with content the session
-  wrote.
+  `agent/auto_compact.mbt:117-143`). It is replaced by the context window:
+  the projection keeps the recent whole turns, and before a block leaves the
+  session is offered compact, where it may write memory entries. Earthshine
+  sessions write no `Summary` event.
 - A turn that reaches the context ceiling ends as `ContextYield`
   (`agent/auto_compact.mbt:156-212`): an infrastructure reason ending a turn.
   It becomes the "context filling" event.
@@ -207,7 +208,7 @@ guide (see [Long text](earthshine-architecture.md#long-text)).
   pausing, callbacks on overrun, the machine ledger, the person's reserve.
 - Suspension, the suspension log and resuming, in the engine and the host.
 - Message notifications over the inbox transport.
-- The session's own context index in place of the summariser.
+- The context window and compact in place of the summariser.
 - A script prelude for `mbtx` (see below).
 - Long text as files with a mechanical reading guide, in both directions.
 
@@ -279,11 +280,24 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   step boundary, at most three memory entries and about 2400 characters, each
   entry once on its own. `leave` disables every memory entry so far; disabled
   entries are never recalled and `read_memory` says they are disabled; `rejoin`
-  enables them again. The four tools are `hidden_from_counterpart`, and
-  desktop and TUI hide them and `[recalled memory]` notices. Not built:
-  automatic records and retrieval-weight signals other than the session's
-  self-assessment, `compact` and the context index, `confirm`, hiding an entry
-  on request, and shared memory.
+  enables them again. For the context window, a note can record the turns it
+  was written from (`Note(turns~)`, a `SeqRange` of the session's events,
+  stored in the `Written` line; older lines have none):
+  `PersonalMemory::set_compact_range` makes every note written while it is
+  set record that range, and `PersonalMemory::kept_from(range)` gives the
+  notes already written from a range, by their recorded turns or by the event
+  that was the session's last when they were written. `read_memory` of a note
+  with turns adds their original text, who said what with tool calls and
+  results, retracted events left out, in pages of 6000 characters (`page`).
+  `search_journal(query, page?)` finds the session's own events (messages,
+  tool calls and results) that contain every query word, exactly and without
+  regard to case, retracted events excluded, and lists them oldest first with
+  event number, time and an excerpt, ten to a page; automatic recall never
+  uses it. The five tools are `hidden_from_counterpart`, and desktop and TUI
+  hide them and `[recalled memory]` notices. Not built: automatic records and
+  retrieval-weight signals other than the session's self-assessment, the
+  window itself and the compact event that calls `set_compact_range` and
+  `kept_from`, `confirm`, hiding an entry on request, and shared memory.
 - **Tasks and requests.** `luna_tool` keeps `<session dir>/tasks.jsonl`, an
   append-only log of `luna/task` events replayed into a `TaskGraph` (a torn
   last line is dropped and the file rewritten whole). The session plans its

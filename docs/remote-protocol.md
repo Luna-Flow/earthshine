@@ -159,25 +159,42 @@ not secrets — the barrier is ownership:
 
 - **Accounts** use one `ts_` session for account-level device operations,
   issued by the Earthshine relay (`relay/`, at `@protocol.RelayOrigin`).
-  Sign-in is GitHub OAuth with the `read:user` scope. A sign-in saved
+  Every sign-in runs on the relay's own sign-in page
+  (`/v2/auth/signin?flow=af_…`), which both start routes below open. It
+  offers an e-mail address with a password or a mailed six-digit code,
+  sign-up and password reset (both verified by a mailed code), and GitHub
+  OAuth with the `read:user` scope. A GitHub account without a bound e-mail
+  address (new, or created before e-mail accounts) is asked for one, and a
+  mailed code, before it finishes; a verified address with an account gains
+  the GitHub link. The page hashes passwords with Argon2id before sending
+  them. Whichever method succeeds ends the flow the same way, so clients do
+  not know or choose the method. A new e-mail account's `login` is the local
+  part of its address and its `avatar_url` is empty; clients show a fallback
+  avatar. A password reset ends every session of the account. The page's
+  routes and limits are described in `relay/README.md`. A sign-in saved
   against an earlier upstream origin reads as signed out.
   `GET /v2/auth/me` and `POST /v2/auth/logout` select an explicit Bearer
   before cookies; an invalid Bearer never falls back to a cookie. Existing
   v1 endpoints retain their legacy contract for older clients. The configured
   GitHub callback stays at `/v1/auth/callback`; it is not a client management
-  API. Explicit sign-in always allows GitHub account selection. Restoring an
+  API. Choosing GitHub on the sign-in page always allows GitHub account
+  selection. Restoring an
   existing credential does not open a browser. Network and service failures
   preserve the credential; an authenticated request's 401 retires it.
 - **Desktop sign-in** uses a one-shot `127.0.0.1:<port>` listener and S256
   PKCE. `GET /v2/auth/account/start?state&code_challenge&code_challenge_method=S256&port`
-  returns an independent `ac_` code to `/cb?code&state`.
+  opens the sign-in page and, once any method succeeds, returns an
+  independent `ac_` code to `/cb?code&state` (an abandoned GitHub sign-in
+  returns `/cb?error=access_denied&state`).
   `POST /v2/auth/account/exchange` with `{code,code_verifier}` returns
   `{token,user:{user_id,login,avatar_url}}`. It does not register a device.
   The host saves version-2 `auth.json` atomically with mode 0600. A packaged
   Dev build deliberately does not persist auth because it shares the runtime
   directory with the shipped app. Old device-only files require explicit
   sign-in instead of being merged.
-- **Browsers** log in through `/v2/auth/login?prompt=select_account&return_to=…`.
+- **Browsers** log in through `/v2/auth/login?prompt=select_account&return_to=…`,
+  which opens the same sign-in page and ends with the session cookie and a
+  redirect to `return_to`.
   Same-origin `POST /v2/auth/session` obtains the existing browser account
   credential for Bearer requests.
   The frontend restores that credential from browser storage.
@@ -217,8 +234,8 @@ not secrets — the barrier is ownership:
   local tools and not defended against. The window never uses this origin,
   and a release build never opens the port.
 
-The relay's server implementation and HTTP surface (OAuth routes, the devices
-API, and schema) live in `relay/` (a Cloudflare Worker; see
+The relay's server implementation and HTTP surface (sign-in page, e-mail and
+OAuth routes, the devices API, and schema) live in `relay/` (a Cloudflare Worker; see
 `relay/README.md`). The desktop-side connection code is in
 `desktop/backend/remote` and the control-frame definitions in
 `desktop/backend/tunnel`.

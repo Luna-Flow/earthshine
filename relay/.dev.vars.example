@@ -5,3 +5,7 @@ GITHUB_CLIENT_SECRET=
 # node scripts/vapid-keys.mjs
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
+# Any string for development; production uses `wrangler secret put`.
+PASSWORD_PEPPER=
+# Optional: a Resend API key for sign-in mail.
+RESEND_API_KEY=

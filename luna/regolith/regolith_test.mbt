@@ -829,8 +829,8 @@ test "consolidate reads current versions of the owner, drops counterpart and wor
   ]
   let s = store_of([
     mk("t", AutomaticRecord, fs),
-    mk("n", Note(pass_on=true), fs),
-    mk("private", Note(pass_on=false), fs),
+    mk("n", Note(pass_on=true, turns=None), fs),
+    mk("private", Note(pass_on=false, turns=None), fs),
     mk("i", Reminder(when=OnPath("/a"), shown=false), fs),
     mk("x", IndexEntry(from_seq=0, to_seq=1), fs),
     mk("sealed", AutomaticRecord, fs),
@@ -1117,7 +1117,7 @@ test "enable restores a disabled memory entry to recall" {
     @regolith.Memory::new(
       id~,
       owner~,
-      kind=Note(pass_on=false),
+      kind=Note(pass_on=false, turns=None),
       core="the cache lives in tmp",
       recorded={ ms: 0L, },
       keywords=[Word("cache")],
@@ -1140,4 +1140,49 @@ test "enable restores a disabled memory entry to recall" {
   store.enable(id, me, { ms: 2L, })
   assert_eq(recall().length(), 1)
   assert_true(store.get(id) is Some({ is_disabled: false, .. }))
+}
+
+///|
+test "kept_from gives the notes written from a range that share an event with it" {
+  let owner : @vocab.SessionId = { value: "s1", }
+  let note = (id : String, turns : @regolith.SeqRange?) => {
+    @regolith.Memory::new(
+      id=mid(id),
+      owner~,
+      kind=Note(pass_on=false, turns~),
+      core="core of \{id}",
+      recorded=at(0),
+    )
+  }
+  let memories = [
+    note("before", Some({ from_seq: 1, to_seq: 4, })),
+    note("edge", Some({ from_seq: 4, to_seq: 6, })),
+    note("inside", Some({ from_seq: 6, to_seq: 7, })),
+    note("plain", None),
+    note("after", Some({ from_seq: 9, to_seq: 12, })),
+    {
+      ..note("disabled", Some({ from_seq: 5, to_seq: 5, })),
+      is_disabled: true,
+    },
+  ]
+  let kept = @regolith.kept_from(memories, { from_seq: 5, to_seq: 8, })
+  assert_eq(kept.map(m => m.id.value), ["edge", "inside"])
+  assert_eq(kept.map(m => m.core), ["core of edge", "core of inside"])
+}
+
+///|
+test "a note written from turns says that their original text can be read" {
+  let m = @regolith.Memory::new(
+    id=mid("n"),
+    owner={ value: "s1", },
+    kind=Note(pass_on=false, turns=Some({ from_seq: 3, to_seq: 9, })),
+    core="the build broke on the proxy",
+    recorded=at(0),
+  )
+  let text = @regolith.present({ memory: m, with_: [], how: Exact(score=1.0), })
+  assert_true(
+    text.contains(
+      "I wrote this from events 3 to 9 of my conversation, and read_memory gives me their original text.",
+    ),
+  )
 }

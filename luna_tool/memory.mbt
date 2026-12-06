@@ -5,6 +5,10 @@
 /// set and when they were shown, what was recalled, and which entries were
 /// disabled and enabled again. Replaying it in order rebuilds the
 /// `@regolith.Store`. Times are unix milliseconds, written as JSON numbers.
+/// A note records the turns it was written from (`turns`), when it was
+/// written at compact, and the session's last event when it was written
+/// (`sequence`); lines written before either existed lack them and read as
+/// `None`.
 #derive(ToJson, FromJson)
 priv enum MemoryRecord {
   Written(
@@ -14,6 +18,8 @@ priv enum MemoryRecord {
     keywords~ : Array[String],
     error~ : String?,
     assessment~ : String?,
+    turns~ : RecordedTurns?,
+    sequence~ : Int32?,
   )
   ReminderSet(
     at~ : Double,
@@ -25,6 +31,16 @@ priv enum MemoryRecord {
   Recalled(at~ : Double, ids~ : Array[String])
   Disabled(at~ : Double, ids~ : Array[String])
   Enabled(at~ : Double, ids~ : Array[String])
+}
+
+///|
+/// The turns a note was written from, both ends included, by the sequence
+/// numbers of the session's events. Lines written before notes recorded
+/// their turns have none.
+#derive(ToJson, FromJson)
+priv struct RecordedTurns {
+  from_sequence : Int32
+  to_sequence : Int32
 }
 
 ///|
@@ -91,27 +107,37 @@ const NoticeBudget = 2400
 pub struct PersonalMemory {
   priv path : String
   priv owner : @vocab.SessionId
+  priv session : () -> @agent_session.Session
   priv store : @regolith.Store
   priv recalled : @hashset.HashSet[@vocab.MemoryId]
   priv clock : () -> Int64
   priv mut count : Int32
+  /// The turns the notes written now come from; set while the session
+  /// answers a compact (see `set_compact_range`).
+  priv mut compact_range : @regolith.SeqRange?
+  /// The session's last event when each note was written, by id.
+  priv written_at : Map[String, Int32]
 }
 
 ///|
-/// Load the memory file at `path` for the session `owner`. A missing file is
-/// an empty memory; a torn last line is ignored as in the event log.
+/// Load the memory file at `path` for the live session `session` returns.
+/// A missing file is an empty memory; a torn last line is ignored as in the
+/// event log.
 pub async fn PersonalMemory::load(
   path : String,
-  owner~ : String,
+  session~ : () -> @agent_session.Session,
   clock~ : () -> Int64,
 ) -> PersonalMemory {
   let memory = {
     path,
-    owner: { value: owner, },
+    owner: { value: session().id().value(), },
+    session,
     store: @regolith.Store::new(),
     recalled: HashSet([]),
     clock,
     count: 0,
+    compact_range: None,
+    written_at: Map([]),
   }
   for record in read_records(path) {
     memory.apply(record)
@@ -140,7 +166,10 @@ fn memory_id(id : String) -> @vocab.MemoryId {
 /// applied, and it changes nothing.
 fn PersonalMemory::apply(self : PersonalMemory, record : MemoryRecord) -> Unit {
   match record {
-    Written(at~, id~, text~, keywords~, error~, assessment~) => {
+    Written(at~, id~, text~, keywords~, error~, assessment~, turns~, sequence~) => {
+      if sequence is Some(sequence) {
+        self.written_at[id] = sequence
+      }
       let keywords : Array[@regolith.Keyword] = keywords.map(w => Word(w))
       if error is Some(sig) {
         keywords.push(ErrorSig(sig))
@@ -163,7 +192,13 @@ fn PersonalMemory::apply(self : PersonalMemory, record : MemoryRecord) -> Unit {
         @regolith.Memory::new(
           id=memory_id(id),
           owner=self.owner,
-          kind=Note(pass_on=false),
+          kind=Note(
+            pass_on=false,
+            turns=turns.map(t => {
+              from_seq: t.from_sequence,
+              to_seq: t.to_sequence,
+            }),
+          ),
           core~,
           recorded=instant(at),
           keywords~,
@@ -314,15 +349,23 @@ fn keyword_words(text : String, keywords : Array[String]) -> Array[String] {
 }
 
 ///|
-/// Write a note in the session's own words. Returns its id.
+/// Write a note in the session's own words. Returns its id. `turns` is the
+/// stretch of the session's events it was written from; without it, the
+/// range set with `set_compact_range` is used, if any. `read_memory` gives
+/// the original text of those events with the note.
 pub async fn PersonalMemory::write(
   self : PersonalMemory,
   text : String,
   keywords~ : Array[String] = [],
   error? : String,
   assessment? : String,
+  turns? : @regolith.SeqRange,
 ) -> String {
   let id = self.next_id()
+  let turns = match turns {
+    Some(t) => Some(t)
+    None => self.compact_range
+  }
   self.record(
     Written(
       at=self.now(),
@@ -331,9 +374,46 @@ pub async fn PersonalMemory::write(
       keywords=keyword_words(text, keywords),
       error=error.map(@regolith.normalise_error),
       assessment~,
+      turns=turns.map(t => { from_sequence: t.from_seq, to_sequence: t.to_seq, }),
+      sequence=Some((self.session)().last_sequence()),
     ),
   )
   id
+}
+
+///|
+/// Say which turns the notes written from now on come from: `Some(range)`
+/// while the session answers a compact for the turns in `range`, so that
+/// each note it writes then records them; `None` once it has answered.
+pub fn PersonalMemory::set_compact_range(
+  self : PersonalMemory,
+  range : @regolith.SeqRange?,
+) -> Unit {
+  self.compact_range = range
+}
+
+///|
+/// The notes already written from the events in `range`, oldest first:
+/// those that record turns sharing an event with it, and those written while
+/// one of its events was the session's last. Disabled notes are left out.
+/// A compact shows their cores, so that the session need not keep the same
+/// thing twice.
+pub fn PersonalMemory::kept_from(
+  self : PersonalMemory,
+  range : @regolith.SeqRange,
+) -> Array[@regolith.Memory] {
+  let own = self.store.current().filter(m => m.owner == self.owner)
+  let by_turns = @regolith.kept_from(own, range).map(m => m.id)
+  own.filter(m => {
+    by_turns.contains(m.id) ||
+    (
+      !m.is_disabled &&
+      m.kind is Note(turns=None, ..) &&
+      self.written_at.get(m.id.value) is Some(sequence) &&
+      range.from_seq <= sequence &&
+      sequence <= range.to_seq
+    )
+  })
 }
 
 ///|
@@ -580,10 +660,13 @@ pub async fn PersonalMemory::search(
 }
 
 ///|
-/// One memory entry in full by id, its time and detail included.
+/// One memory entry in full by id, its time and detail included. A note
+/// written from turns also gives their original text, retracted events left
+/// out, in pages of `TurnsPageSize` characters; `page` counts from 1.
 fn PersonalMemory::read(
   self : PersonalMemory,
   id : String,
+  page~ : Int32,
 ) -> Result[String, String] {
   guard self.store.get(memory_id(id)) is Some(m) && m.owner == self.owner else {
     return Err("There is no memory entry \{id}.\nMemory ids appear as [<id>].")
@@ -594,7 +677,41 @@ fn PersonalMemory::read(
     )
   }
   let whole = { ..m, weight: Elevated, }
-  Ok(block({ memory: whole, with_: [], how: Exact(score=1.0), }))
+  let entry = block({ memory: whole, with_: [], how: Exact(score=1.0), })
+  guard m.kind is Note(turns=Some(range), ..) else {
+    if page != 1 {
+      return Err(
+        "Memory entry \{id} has one page.\nCall read_memory with {\"id\": \"\{id}\"}.",
+      )
+    }
+    return Ok(entry)
+  }
+  let span = "events \{range.from_seq} to \{range.to_seq}"
+  let text = turns_text((self.session)(), range)
+  if text.is_empty() {
+    if page != 1 {
+      return Err(
+        "Memory entry \{id} has one page.\nCall read_memory with {\"id\": \"\{id}\"}.",
+      )
+    }
+    return Ok(
+      "\{entry}\n\nNothing of \{span} can be shown: they were retracted, or held nothing but notices.",
+    )
+  }
+  let (part, pages) = @regolith.page(text, page - 1, TurnsPageSize)
+  if page < 1 || page > pages {
+    return Err(
+      "There is no page \{page}: the original text of \{span} fills \{pages} page(s).\nCall read_memory with a page from 1 to \{pages}.",
+    )
+  }
+  let next = if page < pages {
+    "\n\nThe next page: read_memory with {\"id\": \"\{id}\", \"page\": \{page + 1}}."
+  } else {
+    ""
+  }
+  Ok(
+    "\{entry}\n\nThe original text of \{span}, as it happened, retracted events left out. Page \{page} of \{pages}:\n\n\{part}\{next}",
+  )
 }
 
 ///|
@@ -606,6 +723,7 @@ pub fn PersonalMemory::tools(
     self.write_memory_tool(),
     self.search_memory_tool(),
     self.read_memory_tool(),
+    self.search_journal_tool(),
     self.set_reminder_tool(),
   ]
 }
@@ -709,13 +827,17 @@ fn PersonalMemory::read_memory_tool(
 ) -> @agent_tool.AgentToolDefinition {
   AgentToolDefinition(
     name="read_memory",
-    description="You read one memory entry in full, with its time. Next, the entry is shown as you wrote it, by its id, shown as [<id>]. Disabled entries are not returned. Your counterpart's earthshine views show neither this call nor its answer.",
+    description="You read one memory entry in full, with its time. Next, the entry is shown as you wrote it, by its id, shown as [<id>]. If you wrote it from turns that were leaving your context, their original text comes with it, a page at a time, without the parts your counterpart retracted. Disabled entries are not returned. Your counterpart's earthshine views show neither this call nor its answer.",
     schema=JsonSchema({
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
           "description": "A memory id, shown as [<id>].",
+        },
+        "page": {
+          "type": "integer",
+          "description": "Which page of the original turns, from 1. Defaults to 1.",
         },
       },
       "required": ["id"],
@@ -727,7 +849,7 @@ fn PersonalMemory::read_memory_tool(
           "read_memory needs a memory id.", "Call read_memory with {\"id\": \"<id>\"}.",
         )
       }
-      match self.read(id) {
+      match self.read(id, page=page_argument(arguments)) {
         Ok(text) => @agent_tool.respond(text, brief="memory read")
         Err(message) => @agent_tool.respond(message, is_error=true)
       }
