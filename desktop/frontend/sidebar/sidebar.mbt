@@ -6,6 +6,16 @@ pub(all) struct Account {
 }
 
 ///|
+/// The uppercased first character of `login`, shown in place of a missing
+/// avatar; empty for an empty login.
+pub fn avatar_initial(login : String) -> String {
+  match login.trim().iter().next() {
+    Some(c) => c.to_string().to_upper()
+    None => ""
+  }
+}
+
+///|
 #derive(Debug, Eq)
 pub(all) enum AccountAction {
   SignIn(disabled~ : Bool)
@@ -375,18 +385,29 @@ pub fn component(
     @html.Attrs::build()
   }
   let avatar = input
-    .map(input => input.account.map_or("", account => account.avatar))
+    .map(input => {
+      input.account.map_or(("", ""), account => {
+        (account.avatar, avatar_initial(account.login))
+      })
+    })
     .switch_by(
-      src => {
+      identity => {
+        let (src, initial) = identity
+        // An account without a picture (e-mail sign-up) shows its initial.
+        let fallback = if initial.is_empty() {
+          @icons.icon(@icons.icon_account)
+        } else {
+          @html.span(class="console-avatar-initial", initial)
+        }
         @rui.avatar_with_fallback(
           id="sidebar-account-avatar",
           src~,
           alt="",
           class="console-avatar",
-          @icons.icon(@icons.icon_account),
+          fallback,
         )
       },
-      by=src => src,
+      by=identity => "\{identity.0}\n\{identity.1}",
     )
   // A download can update a menu label while the user is choosing an item.
   // Keep the popover open when the RUI scope is rebuilt for that new input.

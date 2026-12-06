@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { vi } from "vitest";
+import { lastCode } from "./mail";
 
 export const Origin = "https://relay.test";
 
@@ -46,40 +47,106 @@ export function mockGitHub(user: FakeGitHubUser, options: { tokenOk?: boolean } 
   return { calls, restore: () => spy.mockRestore() };
 }
 
-/** Follow `/v2/auth/account/start` to GitHub; returns GitHub's `os_` state. */
-export async function startAccount(query: Record<string, string>) {
-  const response = await relay(`/v2/auth/account/start?${new URLSearchParams(query)}`);
-  return githubLeg(response);
-}
-
-/** The redirect to GitHub: its URL, GitHub's `state`, and the browser-binding cookie if one was set. */
-export function githubLeg(response: Response) {
+/** The redirect of a start route to the relay's sign-in page: the `af_` flow id and the browser-binding cookie, if any. */
+export function signInLeg(response: Response) {
   if (response.status !== 302) throw new Error(`expected a redirect, got ${response.status}`);
-  const location = new URL(response.headers.get("Location")!);
+  const location = new URL(response.headers.get("Location")!, Origin);
+  if (location.pathname !== "/v2/auth/signin") throw new Error(`expected the sign-in page, got ${location}`);
   const setCookie = response.headers.get("Set-Cookie");
   const cookie = setCookie === null ? null : setCookie.split(";")[0]!;
-  return { location, state: location.searchParams.get("state")!, cookie };
+  return { location, flow: location.searchParams.get("flow")!, cookie };
 }
 
-/** The whole desktop sign-in: start, GitHub (mocked), callback, exchange. */
+export const AccountQuery = {
+  state: "clientstate1",
+  code_challenge_method: "S256",
+  port: "48123",
+};
+
+/** `/v2/auth/account/start` with `query` (plus AccountQuery defaults): the flow id. */
+export async function startAccount(query: Record<string, string>) {
+  const response = await relay(`/v2/auth/account/start?${new URLSearchParams({ ...AccountQuery, ...query })}`);
+  return signInLeg(response);
+}
+
+/** `/v2/auth/login`: the flow id and the browser-binding cookie. */
+export async function startBrowser(returnTo = "/") {
+  return signInLeg(await relay(`/v2/auth/login?prompt=select_account&return_to=${encodeURIComponent(returnTo)}`));
+}
+
+/** The sign-in page's "Continue with GitHub": the redirect to GitHub and its `state`. */
+export async function githubLeg(flow: string, cookie: string | null = null) {
+  const response = await relay(`/v2/auth/signin/github?flow=${encodeURIComponent(flow)}`, {
+    headers: cookie ? { Cookie: cookie } : {},
+  });
+  if (response.status !== 302) throw new Error(`expected a redirect to GitHub, got ${response.status}`);
+  const location = new URL(response.headers.get("Location")!);
+  return { location, state: location.searchParams.get("state")! };
+}
+
+/** A same-origin JSON POST from the sign-in page. */
+export function pagePost(path: string, body: Record<string, unknown>, cookie: string | null = null, ip = "198.51.100.1") {
+  return relay(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin,
+      "CF-Connecting-IP": ip,
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+/** The pending GitHub binding of a callback redirect (`/v2/auth/signin#bind=gb_…&login=…`). */
+export function pendingOf(callback: Response): { pending: string; login: string } {
+  if (callback.status !== 302) throw new Error(`expected a redirect, got ${callback.status}`);
+  const location = new URL(callback.headers.get("Location")!, Origin);
+  if (location.pathname !== "/v2/auth/signin") throw new Error(`expected the binding page, got ${location}`);
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  return { pending: fragment.get("bind")!, login: fragment.get("login")! };
+}
+
+export function exchange(code: string | null, verifier: string) {
+  return relay("/v2/auth/account/exchange", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, code_verifier: verifier }),
+  });
+}
+
+let nextIp = 1;
+/** A distinct client address, so per-address limits of one test do not reach another. */
+export function freshIp(): string {
+  nextIp += 1;
+  return `203.0.${Math.floor(nextIp / 250)}.${nextIp % 250}`;
+}
+
+/**
+ * The whole desktop sign-in through GitHub: start, GitHub (mocked), callback,
+ * binding the address `<login>@example.test` on first sign-in, exchange.
+ */
 export async function signIn(user: FakeGitHubUser): Promise<{ token: string; user_id: string }> {
   const verifier = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
   const github = mockGitHub(user);
   try {
-    const { state } = await startAccount({
-      state: "clientstate1",
-      code_challenge: await s256(verifier),
-      code_challenge_method: "S256",
-      port: "48123",
-    });
-    const callback = await relay(`/v1/auth/callback?code=gh-code&state=${encodeURIComponent(state)}`);
-    const back = new URL(callback.headers.get("Location")!);
-    const exchange = await relay("/v2/auth/account/exchange", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: back.searchParams.get("code"), code_verifier: verifier }),
-    });
-    const body = (await exchange.json()) as { token: string; user: { user_id: string } };
+    const { flow } = await startAccount({ code_challenge: await s256(verifier) });
+    const { state } = await githubLeg(flow);
+    let back = await relay(`/v1/auth/callback?code=gh-code&state=${encodeURIComponent(state)}`);
+    const location = new URL(back.headers.get("Location")!, Origin);
+    if (location.pathname === "/v2/auth/signin") {
+      const { pending } = pendingOf(back);
+      const email = `${user.login}@example.test`.toLowerCase();
+      const ip = freshIp();
+      const sent = await pagePost("/v2/auth/email/code", { pending, email, purpose: "bind" }, null, ip);
+      if (sent.status !== 200) throw new Error(`bind code answered ${sent.status}: ${await sent.text()}`);
+      const bound = await pagePost("/v2/auth/github/bind", { pending, email, code: lastCode(email) }, null, ip);
+      if (bound.status !== 200) throw new Error(`bind answered ${bound.status}: ${await bound.text()}`);
+      back = new Response(null, { status: 302, headers: { Location: ((await bound.json()) as { redirect: string }).redirect } });
+    }
+    const code = new URL(back.headers.get("Location")!).searchParams.get("code");
+    const response = await exchange(code, verifier);
+    const body = (await response.json()) as { token: string; user: { user_id: string } };
     return { token: body.token, user_id: body.user.user_id };
   } finally {
     github.restore();

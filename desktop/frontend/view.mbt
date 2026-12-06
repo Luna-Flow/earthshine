@@ -838,7 +838,11 @@ fn settings_account_rows(
   let controls : Array[@html.Html] = if account is Some(account) {
     [
       if account.avatar_url.is_empty() {
-        @html.nothing
+        @html.span(
+          class="console-avatar console-avatar-initial",
+          attrs=@html.Attrs::build().aria_hidden("true"),
+          @sidebar.avatar_initial(account.login),
+        )
       } else {
         @html.img(src=account.avatar_url, alt="", class="console-avatar")
       },

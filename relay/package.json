@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:signin": "node scripts/build-signin.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "pretest": "node scripts/build-signin.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "pretypecheck": "node scripts/build-signin.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p signin/tsconfig.json",
     "cf-typegen": "wrangler types"
   },
   "devDependencies": {
@@ -14,6 +17,8 @@
     "@cloudflare/workers-types": "^5.20261203.1",
     "@vitest/runner": "~4.1",
     "@vitest/snapshot": "~4.1",
+    "esbuild": "0.28.2",
+    "hash-wasm": "4.13.0",
     "typescript": "^5.9.3",
     "vitest": "~4.1",
     "wrangler": "^4.171.0"
