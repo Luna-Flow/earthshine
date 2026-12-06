@@ -288,6 +288,14 @@ pub fn ApiState::ApiState(
   let engine_actor = @engine.new_engine_actor(
     engine,
     runtime_dir?,
+    // The person's settings live in the per-user directory beside
+    // `workspaces.json`, where they can read and edit them. A host without
+    // a runtime directory persists no settings at all.
+    settings_path?=runtime_dir.bind(runtime_dir => {
+      @workspaces.global_store_root().map(root => {
+        @engine.user_settings_path(root.to_path(), runtime_dir)
+      })
+    }),
     host_mcp?,
     moonbit=resources.moonbit,
     skills_dir?=resources.skills,

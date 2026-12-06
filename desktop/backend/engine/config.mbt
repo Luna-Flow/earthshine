@@ -345,12 +345,11 @@ async fn serve_config(
     mcp_config,
     scheduled_turns_file: match manager.runtime_dir {
       Some(dir) => {
-        // Settings saved before the file existed have none yet.
-        let file = scheduled_turns_file(dir)
-        if !@fsx.exists(file) {
-          write_scheduled_turns_file(dir, settings)
-        }
-        Some(file.to_string())
+        // Written again at every start from the conversations' own
+        // settings, so a plan that moved with an archived, restored or
+        // deleted conversation is current here.
+        manager.refresh_scheduled_turns_file()
+        Some(scheduled_turns_file(dir).to_string())
       }
       None => None
     },

@@ -306,8 +306,10 @@ the entry for the next sweep.
 
 ## Settings
 
-Endpoint settings (provider, credentials, custom endpoint) live in the host's
-runtime dir as `engine-settings.json` — never in a client — so a browser page
+Endpoint settings (provider, credentials, custom endpoint, scheduled turns
+permission and daily total) live in the host user's directory as
+`~/.earthshine/user-settings.json` (`user-settings-dev.json` for a
+development build) — never in a client — so a browser page
 cannot leak one host's key to another, and every window sees the same
 configuration. Clients edit them through `settings.get`/`settings.set` and
 learn about others' edits from the `settings.changed` broadcast. Runs read
@@ -317,7 +319,15 @@ next start (the spec fingerprint covers the resolved values).
 The file format is versioned and tolerant: unknown fields are preserved
 verbatim on save so a downgrade's edit never eats a newer build's fields, and
 a file written by a newer version is read best-effort but refused for writing.
-Saves are atomic (temp file + rename, 0600).
+Saves are atomic (temp file + rename, 0600). The first read without the file
+migrates an earlier build's `engine-settings.json` from the runtime dir.
+
+A conversation's own settings live in its directory as `settings.json`
+(`session_settings.mbt`), holding only what differs from the defaults: a
+scheduled turns plan is stored while turns are on for the conversation and
+removed when they are turned off, and the file goes with the conversation
+when it is archived, restored, deleted, or replaced by an edit. The engines'
+`scheduled-turns.json` in the runtime dir is derived from these files.
 
 ## Public API sketch
 

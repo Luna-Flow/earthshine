@@ -51,7 +51,7 @@ pub async fn load_session(EngineManager, @protocol.LoadSessionPayload) -> @proto
 
 pub async fn migrate_global_store() -> Int32
 
-pub fn new_engine_actor(String, runtime_dir? : @pathx.Path, host_mcp? : @mcp.Server, skills_dir? : @pathx.Path, moonbit? : @moonbit.ToolchainSource, account_session? : () -> ProxyAccount?) -> EngineActor
+pub fn new_engine_actor(String, runtime_dir? : @pathx.Path, settings_path? : @pathx.Path, host_mcp? : @mcp.Server, skills_dir? : @pathx.Path, moonbit? : @moonbit.ToolchainSource, account_session? : () -> ProxyAccount?) -> EngineActor
 
 pub async fn pattern_repair_environment(EngineManager, model~ : String) -> PatternRepairEnvironment
 
@@ -88,6 +88,8 @@ pub async fn test_api_connection(EngineManager, @protocol.ApiConnectionProbePayl
 pub async fn unarchive_session(EngineManager, String, (String, String) -> Unit) -> @protocol.SessionsReply
 
 pub async fn update_settings(EngineManager, SettingsPatch, followup_behavior? : String, scheduled_turns? : Bool, scheduled_turn_session? : @protocol.ScheduledTurnSession, scheduled_turn_daily_total? : Int32, prompt_source? : String, custom_prompt? : String, models? : Array[@protocol.CustomModel], on_committed? : (@protocol.SettingsStatusPayload) -> Unit) -> @protocol.SettingsStatusPayload
+
+pub fn user_settings_path(@pathx.Path, @pathx.Path) -> @pathx.Path
 
 // Errors
 #derive(@debug.Debug)
