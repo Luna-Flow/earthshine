@@ -463,6 +463,32 @@ pub fn SessionSummary::to_sequence(self : SessionSummary) -> Int32 {
 }
 
 ///|
+/// Durable record that the person took back part of the conversation: their
+/// message at `from_sequence` and everything after it, through
+/// `to_sequence`. Like a summary it rewrites nothing: the covered events stay
+/// in the append-only log, and projection folds them into one line that
+/// names the retraction. What the session did in that part still happened;
+/// only the conversation no longer stands on it.
+#derive(Eq, Debug, ToJson, FromJson)
+struct SessionRetraction {
+  from_sequence : Int32
+  to_sequence : Int32
+}
+
+///|
+/// Return the first retracted event sequence, inclusive: the person's message
+/// the retraction starts at.
+pub fn SessionRetraction::from_sequence(self : SessionRetraction) -> Int32 {
+  self.from_sequence
+}
+
+///|
+/// Return the last retracted event sequence, inclusive.
+pub fn SessionRetraction::to_sequence(self : SessionRetraction) -> Int32 {
+  self.to_sequence
+}
+
+///|
 /// How an agent turn ended.
 ///
 /// Only `Finished` means the task ran to completion. In a complete turn, the
@@ -524,6 +550,10 @@ pub(all) enum SessionItem {
   /// JSON tag: `summary`. Projection skips covered earlier events when a later
   /// summary covers their sequence and emits the summary text instead.
   Summary(SessionSummary)
+  /// The person took back their message at the record's `from_sequence` and
+  /// everything after it. JSON tag: `retraction`. Projection folds the
+  /// covered events into one line naming the retraction.
+  Retraction(SessionRetraction)
   /// Completion status for an agent turn. JSON tag: `terminal`.
   /// `Finished(text)` can project as a final assistant message; aborted,
   /// interrupted, and failed terminals project assistant status messages.
@@ -691,6 +721,9 @@ pub fn Session::last_item(self : Session) -> SessionItem? {
 pub fn Session::last_terminal(self : Session) -> TurnTerminal? {
   let events = self.events
   for i in (events.length() - 1)>=..0 {
+    if self.is_retracted(events[i].sequence) {
+      continue
+    }
     match events[i].item {
       Terminal(terminal) => return Some(terminal)
       User(_) => return None
@@ -778,6 +811,54 @@ pub fn Session::summary_item(
 }
 
 ///|
+/// Validate and build a retraction of the person's message at
+/// `from_sequence` and everything after it, without appending it.
+///
+/// Raises unless the event at `from_sequence` is a message the person sent
+/// (not a scheduled turn's input), it is not already retracted, and no
+/// summary covers it: a summary's text was written from the events it
+/// covers, so retracting them would leave their content in it.
+pub fn Session::retraction_item(
+  self : Session,
+  from_sequence~ : Int32,
+) -> SessionItem raise {
+  guard self.events.iter().find_first(event => event.sequence == from_sequence)
+    is Some(event) else {
+    fail("there is no event \{from_sequence} to retract from")
+  }
+  guard event.item is User(message) && is_person_message(message) else {
+    fail("event \{from_sequence} is not a message the person sent")
+  }
+  if self.is_retracted(from_sequence) {
+    fail("event \{from_sequence} is already retracted")
+  }
+  if self.events
+    .iter()
+    .any(candidate => {
+      candidate.item is Summary(summary) && summary.to_sequence >= from_sequence
+    }) {
+    fail("a summary covers event \{from_sequence}, so it cannot be retracted")
+  }
+  Retraction({ from_sequence, to_sequence: self.last_sequence(), })
+}
+
+///|
+/// Whether the event `sequence` lies in a range a later retraction took back.
+pub fn Session::is_retracted(self : Session, sequence : Int32) -> Bool {
+  self.events.iter().any(event => retraction_covers(event, sequence))
+}
+
+///|
+/// Whether `event` is a retraction, appended after `sequence`, whose range
+/// holds `sequence`.
+fn retraction_covers(event : SessionEvent, sequence : Int32) -> Bool {
+  guard event.item is Retraction(retraction) else { return false }
+  event.sequence > sequence &&
+  retraction.from_sequence <= sequence &&
+  sequence <= retraction.to_sequence
+}
+
+///|
 /// Append a validated summary event for an existing event range.
 ///
 /// `content` must not be blank after trimming. `from_sequence` must be
@@ -839,6 +920,7 @@ pub fn Session::fork(
       | Tool(_)
       | Runtime(_)
       | Summary(_)
+      | Retraction(_)
       | QuestionRequested(_)
       | QuestionResolved(_) => if !in_turn { settled = copied.length() }
     }

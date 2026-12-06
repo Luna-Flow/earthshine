@@ -8,6 +8,12 @@ fn summary_model_content(summary : SessionSummary) -> String {
 }
 
 ///|
+/// The line a model sees in place of a retracted part of the conversation.
+pub fn retraction_model_content(retraction : SessionRetraction) -> String {
+  "[retracted events \{retraction.from_sequence()}..\{retraction.to_sequence()}: your counterpart took back their message and everything after it. Its content is not in your context. What you did in that part still happened: files you changed and memories you wrote are as they were. read_retracted shows it, if your counterpart agrees.]"
+}
+
+///|
 /// A status line for a non-finished turn: the bare `label` when `reason` is
 /// blank, otherwise the label followed by the reason on its own line.
 fn agent_status_message(label : String, reason : String) -> String? {
@@ -54,6 +60,10 @@ fn append_item_message(
     Summary(summary) =>
       messages.push(
         ChatMessage(User, content=[Text(summary_model_content(summary))]),
+      )
+    Retraction(retraction) =>
+      messages.push(
+        ChatMessage(User, content=[Text(retraction_model_content(retraction))]),
       )
     Assistant(message) =>
       messages.push(
@@ -122,6 +132,15 @@ fn is_covered_by_later_summary(
 }
 
 ///|
+/// Whether a retraction in `events` took back the event `sequence`.
+fn is_retracted_in(
+  events : @vector.Vector[SessionEvent],
+  sequence : Int32,
+) -> Bool {
+  events.iter().any(candidate => retraction_covers(candidate, sequence))
+}
+
+///|
 /// Project the durable session log into DeepSeek messages with inline image data URLs.
 ///
 /// The first returned message is always the session's system prompt. Remaining
@@ -129,6 +148,8 @@ fn is_covered_by_later_summary(
 /// compaction rules:
 ///
 /// - events covered by a later `Summary` are skipped;
+/// - events a later `Retraction` took back are skipped, and the retraction's
+///   line is emitted where its range starts;
 /// - `User`, `Runtime`, and `Summary` become user-role messages; a summary is
 ///   emitted where its covered range starts, not where it was appended;
 /// - `Assistant` preserves visible content, tool calls, and reasoning content;
@@ -164,12 +185,25 @@ pub fn Session::chat_messages(self : Session) -> Array[@deepseek.ChatMessage] {
         append_item_message(candidate.item(), messages)
       }
     }
-    if is_covered_by_later_summary(event, events) {
+    // A retraction that is not itself retracted stands in for its range at
+    // the range's start, as a summary does.
+    for candidate in events {
+      if candidate.item() is Retraction(retraction) &&
+        retraction.from_sequence() == event.sequence() &&
+        !is_retracted_in(events, candidate.sequence()) &&
+        !is_covered_by_later_summary(candidate, events) {
+        flush_pending_tool_calls(pending_tool_calls, messages)
+        append_item_message(candidate.item(), messages)
+      }
+    }
+    if is_covered_by_later_summary(event, events) ||
+      is_retracted_in(events, event.sequence()) {
       continue
     }
     match event.item() {
       // Already emitted at the start of its covered range.
-      Summary(_) | QuestionRequested(_) | QuestionResolved(_) => ()
+      Summary(_) | Retraction(_) | QuestionRequested(_) | QuestionResolved(_) =>
+        ()
       Assistant(message) => {
         flush_pending_tool_calls(pending_tool_calls, messages)
         append_item_message(Assistant(message), messages)

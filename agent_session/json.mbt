@@ -137,7 +137,7 @@ pub impl FromJson for TurnTerminal with fn from_json(
 ///
 /// The JSON shape is `{ "kind": <tag>, "payload": <variant-json> }`. Tags are
 /// stable storage strings such as `user`, `assistant`, `tool_result`,
-/// `runtime_notice`, `summary`, and `terminal`.
+/// `runtime_notice`, `summary`, `retraction`, and `terminal`.
 impl ToJson for SessionItem with fn to_json(item : SessionItem) -> Json {
   let (kind, payload) = match item {
     QuestionRequested(request) => ("question_requested", request.to_json())
@@ -147,6 +147,7 @@ impl ToJson for SessionItem with fn to_json(item : SessionItem) -> Json {
     Tool(result) => ("tool_result", ToJson::to_json(result))
     Runtime(notice) => ("runtime_notice", ToJson::to_json(notice))
     Summary(summary) => ("summary", ToJson::to_json(summary))
+    Retraction(retraction) => ("retraction", ToJson::to_json(retraction))
     Terminal(terminal) => ("terminal", ToJson::to_json(terminal))
   }
   { "kind": kind, "payload": payload }
@@ -180,6 +181,8 @@ pub impl FromJson for SessionItem with fn from_json(
     "runtime_notice" =>
       Runtime(@json.from_json(payload, path=path.add_key("payload")))
     "summary" => Summary(@json.from_json(payload, path=path.add_key("payload")))
+    "retraction" =>
+      Retraction(@json.from_json(payload, path=path.add_key("payload")))
     "terminal" =>
       Terminal(@json.from_json(payload, path=path.add_key("payload")))
     other =>

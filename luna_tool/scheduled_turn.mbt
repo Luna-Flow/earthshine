@@ -83,13 +83,16 @@ fn Luna::unread_messages(
   let read : Set[String] = Set([])
   let notifications : Array[@session.WaitingMessage] = []
   let mut last_message : Int64? = None
-  for event in (self.session)().events() {
+  let session = (self.session)()
+  for event in session.events() {
     match event.item() {
       User(message) => {
         if message.submission_id() is Some(_) || message.delivery() is Some(_) {
           last_message = Some(event.unix_ms())
         }
-        if message.delivery() is Some(Notification(id~, summary~, muted~)) {
+        // A retracted message no longer waits to be read.
+        if !session.is_retracted(event.sequence()) &&
+          message.delivery() is Some(Notification(id~, summary~, muted~)) {
           notifications.push({ id, summary, muted, })
         }
       }

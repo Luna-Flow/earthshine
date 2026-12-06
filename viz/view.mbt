@@ -423,6 +423,7 @@ fn user_role_card_style(
   match origin {
     FromRuntime => ("runtime", "Runtime notice")
     FromSummary(from~, to~) => ("summary", summary_label(from~, to~))
+    FromRetraction(from~, to~) => ("summary", retraction_label(from~, to~))
     // `Other` cannot reach a user-role card: the projection only synthesizes
     // assistant and tool messages. Classifying it as input is the honest
     // fallback if that ever changes — it says no more than the role does.
@@ -494,6 +495,7 @@ fn event_card(
     Tool(result) => tool_card(seq, time, result, escalated, tags, subrun)
     Runtime(notice) => runtime_card(seq, time, notice.content())
     Summary(summary) => summary_card(seq, time, summary)
+    Retraction(retraction) => retraction_card(seq, time, retraction)
     Terminal(terminal) => terminal_card(seq, time, terminal, step_label~)
   }
 }
@@ -1485,6 +1487,28 @@ fn summary_card(
 }
 
 ///|
+fn retraction_card(
+  seq : Int32,
+  time : String,
+  retraction : @agent_session.SessionRetraction,
+) -> @html.Html {
+  let label = retraction_label(
+    from=retraction.from_sequence(),
+    to=retraction.to_sequence(),
+  )
+  card("summary", label, seq, time~, [
+    text_block(@agent_session.retraction_model_content(retraction)),
+  ])
+}
+
+///|
+/// Caption for a retraction, shared by the raw log's card and the model
+/// view's projection of the same event.
+fn retraction_label(from~ : Int32, to~ : Int32) -> String {
+  "Retraction · takes back events \{from}..\{to}"
+}
+
+///|
 /// Caption for a compaction summary, shared by the raw log's card and the
 /// model view's projection of the same event so the two cannot drift.
 fn summary_label(from~ : Int32, to~ : Int32) -> String {
@@ -1855,6 +1879,23 @@ fn model_event_covered_by_later_summary(
 }
 
 ///|
+/// Whether a retraction in `events` took back the event `sequence`, as
+/// `Session::chat_messages` decides it.
+fn model_event_retracted(
+  events : @vector.Vector[@agent_session.SessionEvent],
+  sequence : Int32,
+) -> Bool {
+  events
+  .iter()
+  .any(candidate => {
+    candidate.item() is Retraction(retraction) &&
+    candidate.sequence() > sequence &&
+    retraction.from_sequence() <= sequence &&
+    sequence <= retraction.to_sequence()
+  })
+}
+
+///|
 fn remove_pending_tool_id(
   pending : Array[String],
   tool_call_id : String,
@@ -1896,7 +1937,12 @@ fn terminal_projects_model_message(
 ///|
 fn item_projects_model_message(item : @agent_session.SessionItem) -> Bool {
   match item {
-    User(_) | Runtime(_) | Summary(_) | Assistant(_) | Tool(_) => true
+    User(_)
+    | Runtime(_)
+    | Summary(_)
+    | Retraction(_)
+    | Assistant(_)
+    | Tool(_) => true
     QuestionRequested(_) | QuestionResolved(_) => false
     Terminal(terminal) => terminal_projects_model_message(terminal)
   }
@@ -1949,6 +1995,8 @@ priv enum MessageOrigin {
   /// A compaction summary, carrying the range it covers so the model view can
   /// caption it exactly as the raw log's own card does.
   FromSummary(from~ : Int32, to~ : Int32)
+  /// A retraction, carrying the range it takes back.
+  FromRetraction(from~ : Int32, to~ : Int32)
   /// An assistant/tool/terminal event, or a message with no durable event at
   /// all: the system prompt and the projection's synthesized tool repairs.
   Other
@@ -1966,6 +2014,11 @@ fn model_message_origins(
       Runtime(_) => FromRuntime
       Summary(summary) =>
         FromSummary(from=summary.from_sequence(), to=summary.to_sequence())
+      Retraction(retraction) =>
+        FromRetraction(
+          from=retraction.from_sequence(),
+          to=retraction.to_sequence(),
+        )
       Assistant(_)
       | Tool(_)
       | Terminal(_)
@@ -2026,12 +2079,26 @@ fn[T] model_message_labels(
         previous_assistant_answer = None
       }
     }
-    if model_event_covered_by_later_summary(event, events) {
+    // A standing retraction projects at the start of its range.
+    for candidate in events {
+      if candidate.item() is Retraction(retraction) &&
+        retraction.from_sequence() == event.sequence() &&
+        !model_event_retracted(events, candidate.sequence()) &&
+        !model_event_covered_by_later_summary(candidate, events) {
+        flush_pending_tool_labels(pending_tool_calls, out, unbacked~)
+        out.push(label_of(candidate))
+        previous_assistant_answer = None
+      }
+    }
+    if model_event_covered_by_later_summary(event, events) ||
+      model_event_retracted(events, event.sequence()) {
       continue
     }
     match event.item() {
-      // Summaries are labeled above; question state has no model message.
-      Summary(_) | QuestionRequested(_) | QuestionResolved(_) => ()
+      // Summaries and retractions are labeled above; question state has no
+      // model message.
+      Summary(_) | Retraction(_) | QuestionRequested(_) | QuestionResolved(_) =>
+        ()
       Assistant(message) => {
         flush_pending_tool_labels(pending_tool_calls, out, unbacked~)
         out.push(label_of(event))
@@ -2167,7 +2234,7 @@ test "message origins stay aligned with the projection" {
   assert_eq(origins.length(), messages.length())
   for index, message in messages {
     let from_user_item = match origins[index] {
-      FromUser | FromRuntime | FromSummary(..) => true
+      FromUser | FromRuntime | FromSummary(..) | FromRetraction(..) => true
       Other => false
     }
     assert_eq(from_user_item, message.role is User)
@@ -2744,6 +2811,8 @@ fn message_card(
         match origin {
           FromRuntime => ("runtime", "Runtime notice")
           FromSummary(from~, to~) => ("summary", summary_label(from~, to~))
+          FromRetraction(from~, to~) =>
+            ("summary", retraction_label(from~, to~))
           FromUser | Other =>
             if subrun.delegated {
               UserInput::Delegated.card_style()
