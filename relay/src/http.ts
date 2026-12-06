@@ -1,5 +1,7 @@
 // Response and request helpers.
 
+import { BrandHeader, escapeHtml, PageStyle } from "./pages";
+
 export function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
   const out = new Headers(headers);
   out.set("Content-Type", "application/json; charset=utf-8");
@@ -26,17 +28,14 @@ export function redirect(location: string, headers: HeadersInit = {}): Response 
 }
 
 export function page(status: number, title: string, message: string, headers: HeadersInit = {}): Response {
-  const escape = (text: string) =>
-    text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
   const out = new Headers(headers);
   out.set("Content-Type", "text/html; charset=utf-8");
   out.set("Cache-Control", "no-store");
   const body =
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">` +
-    `<title>${escape(title)}</title>` +
-    `<style>:root{color-scheme:light dark}body{max-width:26rem;margin:6rem auto;padding:0 1.5rem;` +
-    `font-family:system-ui,sans-serif;line-height:1.6}</style>` +
-    `<h1>${escape(title)}</h1><p>${escape(message)}</p>`;
+    `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">` +
+    `<title>${escapeHtml(title)}</title><style>${PageStyle}</style></head>` +
+    `<body><main>${BrandHeader}<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p></main></body></html>`;
   return new Response(body, { status, headers: out });
 }
 
