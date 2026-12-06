@@ -177,16 +177,16 @@ export async function sendCode(request: Request, env: Env): Promise<Response> {
     purpose === "signup" ? (existing ? "notice" : "code") : purpose === "bind" || existing ? "code" : null;
   if (send === null) return json({ ok: true });
   if (!(await allowDailySend(env))) return error(503, "daily_mail_limit");
-  const host = new URL(request.url).host;
+  const origin = new URL(request.url).origin;
   let message: MailMessage;
   if (send === "notice") {
-    message = alreadyRegisteredMail(email, host);
+    message = alreadyRegisteredMail(email, origin);
   } else {
     const { code, expiresAt } = await issueCode(env, email, purpose);
     // Cloudflare names the asker's time zone from their address, so the mail
     // can show the expiry in their local time.
     const timeZone = (request.cf as { timezone?: string } | undefined)?.timezone;
-    message = codeMail(email, purpose, code, { host, expiresAt, timeZone });
+    message = codeMail(email, purpose, code, { origin, expiresAt, timeZone });
   }
   try {
     await sender.send(message);

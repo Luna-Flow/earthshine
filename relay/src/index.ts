@@ -25,6 +25,7 @@ import {
 import { bindGitHub, codeSignIn, passwordSignIn, resetPassword, sendCode, signUp } from "./email";
 import type { Env } from "./env";
 import { error, redirect } from "./http";
+import { mailBrand, mailFont } from "./mailassets";
 import { deleteSubscription, pushKey, putSubscription, testPush } from "./push";
 import { signInPage, signInScript } from "./signin";
 
@@ -63,6 +64,9 @@ const routes: [string, RegExp, Handler][] = [
 
   ["GET", /^\/v1\/tunnel$/, (r, e) => controlSocket(r, e)],
   ["GET", /^\/v1\/tunnel\/([A-Za-z0-9_.-]{1,160})$/, (r, e, [stream]) => dataSocket(r, e, stream!)],
+
+  ["GET", /^\/v2\/mail\/brand-(light|dark)\.png$/, (_r, _e, [scheme]) => mailBrand(scheme as "light" | "dark")],
+  ["GET", /^\/v2\/mail\/fonts\/(sans|serif)\.woff2$/, (_r, e, [kind]) => mailFont(e, kind as "sans" | "serif")],
 
   ["GET", /^\/v2\/push\/key$/, (_r, e) => pushKey(e)],
   ["PUT", /^\/v2\/push\/subscription$/, (r, e) => putSubscription(r, e)],

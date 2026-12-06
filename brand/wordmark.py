@@ -22,6 +22,7 @@ line y=0 to the baseline y=100, so the letters span -9..109):
 
 import math
 from pathlib import Path
+import subprocess
 
 STROKE = 18
 HALF = STROKE / 2
@@ -159,6 +160,21 @@ def wordmark(ink, prefix="es-wm"):
     )
 
 
+def lockup(ring, moon, ink, mark_size=36, gap=14, word_height=18):
+    """The mark and the wordmark side by side, as the sign-in mail's header shows them."""
+    width = len(WORD) * BOX + (len(WORD) - 1) * GAP
+    word_width = word_height * width / 118
+    total = mark_size + gap + word_width
+    inner = lambda svg: svg.split(">", 1)[1].rsplit("</svg>", 1)[0]
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{fmt(total)}" height="{mark_size}" '
+        f'viewBox="0 0 {fmt(total)} {mark_size}" role="img" aria-label="Earthshine">'
+        f'<svg x="0" y="0" width="{mark_size}" height="{mark_size}" viewBox="189 189 646 646">{inner(mark(ring, moon))}</svg>'
+        f'<svg x="{mark_size + gap}" y="{fmt((mark_size - word_height) / 2)}" width="{fmt(word_width)}" height="{word_height}" '
+        f'viewBox="0 -9 {width} 118">{inner(wordmark(ink, "es-lk"))}</svg></svg>'
+    )
+
+
 if __name__ == "__main__":
     here = Path(__file__).parent
     (here / "wordmark-light.svg").write_text(wordmark("#121114") + "\n")
@@ -166,3 +182,10 @@ if __name__ == "__main__":
     # On paper the moon takes a deeper magenta, where the icon's pink reads faint.
     (here / "mark-light.svg").write_text(mark("#121114", "#b5179e") + "\n")
     (here / "mark-dark.svg").write_text(mark("#f4f1ec", "#e98ad6") + "\n")
+    # The sign-in mail's header as images (relay/src/mail.ts): Gmail, Outlook
+    # and 163 drop inline SVG. Rendered at 3x for sharp displays; needs
+    # rsvg-convert (librsvg).
+    for scheme, colours in (("light", ("#121114", "#b5179e")), ("dark", ("#f4f1ec", "#e98ad6"))):
+        svg = here / f"lockup-{scheme}.svg"
+        svg.write_text(lockup(colours[0], colours[1], colours[0]) + "\n")
+        subprocess.run(["rsvg-convert", "--zoom", "3", "--output", str(here / f"lockup-{scheme}.png"), str(svg)], check=True)
