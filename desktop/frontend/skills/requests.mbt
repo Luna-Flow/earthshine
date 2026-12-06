@@ -1,7 +1,6 @@
 // The page's transport: browsing the mooncakes.io registry and changing a
 // skills library. A host library is reached through the engine-host bridge,
-// the Cloud library over the account's Cloud API; both answer with the same
-// skill replies, and each request settles as one `Msg`.
+// and each request settles as one `Msg`.
 
 ///|
 /// Best effort: a rejected clipboard write (no permission, no API) is not
@@ -12,11 +11,8 @@ fn copy_content(content : String) -> @cmd.Cmd {
 
 ///|
 /// The message for a request that did not produce a reply.
-fn request_error_text(error : Error, locale : @i18n.Locale) -> String {
-  match error {
-    @cloud_client.RequestError(failure) => failure.text(locale)
-    error => @interop.bridge_error_text(error)
-  }
+fn request_error_text(error : Error, _locale : @i18n.Locale) -> String {
+  @interop.bridge_error_text(error)
 }
 
 ///|
@@ -33,7 +29,6 @@ async fn catalog_reply(library : Library) -> @protocol.SkillsCatalogReply {
         @commands.skills_catalog,
         @protocol.EmptyPayload::NoPayload,
       )
-    Cloud(access) => @cloud_client.skills_catalog(access.token)
   }
 }
 
@@ -53,10 +48,6 @@ async fn content_reply(
       @interop.bridge_request(channel, @commands.skills_installed_content, {
         id: item.id,
       })
-    (Cloud(access), Market(item)) =>
-      @cloud_client.skills_content(access.token, install_payload(item))
-    (Cloud(access), Installed(item)) =>
-      @cloud_client.skills_installed_content(access.token, item.id)
   }
 }
 
@@ -72,8 +63,6 @@ async fn install_reply(
         @commands.skills_install,
         install_payload(item),
       )
-    Cloud(access) =>
-      @cloud_client.skills_install(access.token, install_payload(item))
   }
 }
 
@@ -85,7 +74,6 @@ async fn uninstall_reply(
   match library {
     Host(channel) =>
       @interop.bridge_request(channel, @commands.skills_uninstall, { id, })
-    Cloud(access) => @cloud_client.skills_uninstall(access.token, id)
   }
 }
 
@@ -97,7 +85,6 @@ async fn set_enabled_reply(
   match library {
     Host(channel) =>
       @interop.bridge_request(channel, @commands.skills_set_enabled, payload)
-    Cloud(access) => @cloud_client.skills_set_enabled(access.token, payload)
   }
 }
 
@@ -113,7 +100,6 @@ pub async fn installed_reply(
         @commands.skills_installed,
         @protocol.EmptyPayload::NoPayload,
       )
-    Cloud(access) => @cloud_client.skills_installed(access.token)
   }
 }
 

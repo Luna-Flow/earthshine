@@ -49,9 +49,5 @@ test('dialogs remain reachable in narrow and native titlebars', async ({ page })
     document.querySelector('.app').style.setProperty('--sidebar-width', '220px');
   });
   const toggle = await page.locator('.sidebar-toggle').boundingBox();
-  const mode = await page.locator('.sidebar-mode').boundingBox();
   expect(toggle.x).toBeGreaterThanOrEqual(84);
-  expect(mode.x).toBeGreaterThanOrEqual(toggle.x + toggle.width);
-  const sidebar = await page.locator('.app > aside').boundingBox();
-  expect(mode.x + mode.width).toBeLessThanOrEqual(sidebar.x + sidebar.width);
 });

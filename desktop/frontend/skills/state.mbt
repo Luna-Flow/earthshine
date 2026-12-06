@@ -592,8 +592,7 @@ pub fn State::handle(
     }
     ToggleEnabled(id) => {
       guard input.installed.iter().find_first(item => item.id == id)
-        is Some(item) &&
-        !(item.builtin && input.library.locks_builtins()) else {
+        is Some(item) else {
         return (@cmd.none, self, None)
       }
       let payload : @protocol.SetSkillEnabledPayload = {
@@ -613,12 +612,6 @@ pub fn State::handle(
       )
     }
     Install(item) | Update(item) => {
-      guard !(input.library.locks_builtins() &&
-        input.installed.any(current => {
-          current.builtin && current.identity() == Some(item.identity())
-        })) else {
-        return (@cmd.none, self, None)
-      }
       let source = source_label(item)
       let action : PendingSkillAction = {
         guard msg is Update(_) else { Installing(source~) }

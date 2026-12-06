@@ -113,7 +113,7 @@ async test "the proxy serves the bundle and forwards relay traffic as a bearer c
       })
       let origin = start_proxy(group, Relay(relay), bundle)
       // Application paths get the bundle's document unchanged.
-      let (document, html) = @http.get(origin + "/cloud/devices")
+      let (document, html) = @http.get(origin + "/device/d1/chat")
       assert_eq(document.code, 200)
       assert_eq(
         html.text(),
@@ -185,7 +185,7 @@ async test "sign-in runs the relay's loopback exchange once and hands the page i
       let port = origin.split(":").last().unwrap().to_owned()
       let (start, _) = @http.get(
         origin +
-        "/v2/auth/login?prompt=select_account&return_to=%2Fcloud%2Fdevices",
+        "/v2/auth/login?prompt=select_account&return_to=%2Fdevice%2Fd1%2Fchat",
       )
       assert_eq(start.code, 302)
       guard start.headers.get("location") is Some(location) &&
@@ -201,7 +201,7 @@ async test "sign-in runs the relay's loopback exchange once and hands the page i
       let html = html.text()
       assert_true(html.contains("localStorage.setItem(\"seekmoon.account.v1\""))
       assert_true(html.contains("\\\"token\\\":\\\"t1\\\""))
-      assert_true(html.contains("location.replace(\"/cloud/devices\")"))
+      assert_true(html.contains("location.replace(\"/device/d1/chat\")"))
       assert_eq(verifiers.length(), 1)
       // The state is spent: a replayed return exchanges nothing.
       let (replay, _) = @http.get(origin + "/cb?code=c1&state=\{state}")
@@ -246,9 +246,9 @@ async test "demo mode answers the roster for a signed-in page and nothing else" 
         "",
       )
       assert_eq(ticket.code, 503)
-      let (page, html) = @http.get(origin + "/v2/auth/login?return_to=%2Fcloud")
+      let (page, html) = @http.get(origin + "/v2/auth/login")
       assert_eq(page.code, 200)
-      assert_true(html.text().contains("location.replace(\"/cloud\")"))
+      assert_true(html.text().contains("location.replace(\"/\")"))
     })
   })
 }

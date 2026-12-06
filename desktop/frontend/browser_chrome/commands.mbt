@@ -16,12 +16,6 @@ pub(all) enum WindowMsg {
 pub(all) enum HostEvent {
   Preview(@preview.Msg)
   OpenRequested(request~ : String, session~ : String, url~ : String)
-  CloudOpenRequested(
-    account~ : String,
-    request~ : String,
-    session~ : String,
-    url~ : String,
-  )
 }
 
 ///|
@@ -318,8 +312,6 @@ pub fn resolve_browser_url(url : String) -> Result[(String, String), String] {
 /// Apply UI policy to a decoded window-local `browser.event` notification.
 pub fn classify_event(payload : @protocol.BrowserEventPayload) -> HostEvent? {
   match payload {
-    CloudOpenRequested(account~, request~, session~, url~) =>
-      Some(CloudOpenRequested(account~, request~, session~, url~))
     OpenRequested(request~, session~, url~) =>
       Some(OpenRequested(request~, session~, url~))
     Navigated(id~, url~) => Some(Preview(@preview.Msg::Navigated(id~, url~)))

@@ -83,12 +83,12 @@ fn panel_view(
     search: @cmd.batch([actions.search, actions.close_menu]),
     files: @cmd.batch([actions.files, actions.close_menu]),
     review: @cmd.batch([actions.review, actions.close_menu]),
-    jobs: if host_tools || input.jobs.owner is Some(Cloud(_, _)) {
+    jobs: if host_tools {
       Some(@cmd.batch([actions.jobs, actions.close_menu]))
     } else {
       None
     },
-    github: if host_tools || input.file_ctx.cloud_files is Some(_) {
+    github: if host_tools {
       Some(@cmd.batch([actions.github, actions.close_menu]))
     } else {
       None
@@ -157,7 +157,6 @@ fn panel_view(
         toggle_expanded=actions.toggle_expanded,
       ),
       @fileeditor.breadcrumb_view(
-        desktop=input.is_desktop,
         locale~,
         actions.file_editor,
         input.file_panel,
@@ -169,9 +168,6 @@ fn panel_view(
         } else {
           None
         },
-        share=input.file_ctx.active_file.map(path => {
-          (actions.share_file)(path.to_string())
-        }),
         reveal=match (input.reveal_label, input.file_ctx.active_file) {
           (Some(label), Some(path)) =>
             Some((label, (actions.reveal_file)(path.path)))
@@ -238,5 +234,4 @@ let blank_browser_page : @preview.PageState = {
   title: "",
   loading: false,
   failure: None,
-  cloud_preview: false,
 }

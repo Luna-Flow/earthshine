@@ -4,8 +4,8 @@ fn stream_keys(input : Input) -> Array[String] {
 }
 
 ///|
-test "a Cloud transcript cannot read an absolute image from the local host" {
-  let owner : ImageOwner = { channel: None, session: "cloud", root: None, }
+test "a transcript without a host channel cannot read an absolute image" {
+  let owner : ImageOwner = { channel: None, session: "detached", root: None, }
   assert_true(owner.read_target("/Users/me/private.png") is None)
   let emit : @cmd.Emit[Msg] = _ => @cmd.none
   let (cache, _) = ImageCache::empty().begin_read(

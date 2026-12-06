@@ -17,11 +17,7 @@ async test "import loads through the normal session API and joins the selected w
     let created : Array[String] = []
     let session_id = import_session(
       manager,
-      {
-        source: JsonFile(text=exported.json),
-        workspace,
-        worktree_of: Some("s-src"),
-      },
+      { text: exported.json, workspace, worktree_of: Some("s-src"), },
       on_created=id => created.push(id),
       on_worktree_changed=(_, _) => (),
     )

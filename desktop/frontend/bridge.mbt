@@ -15,8 +15,6 @@ fn notification_msg(
   notification : @protocol.Notification,
 ) -> Msg? {
   match notification {
-    SessionShareProgress(payload) =>
-      Some(ExportDialog(HostProgress(channel, payload)))
     AuthChanged(payload) =>
       // The desktop window's own relay registration (Settings → Remote
       // access). A remote device's auth changes are its host's business,
@@ -1151,9 +1149,11 @@ fn load_session_cmd(
   on_loaded~ : (@transcript.SessionLoadView) -> @cmd.Cmd,
   on_failed~ : (String) -> @cmd.Cmd,
 ) -> @cmd.Cmd {
+  // A store retained from another device is never sent to this one. The
+  // load fails visibly instead of leaving the conversation loading forever.
   match workspace {
     Some(resource) if !@resource.belongs_to(resource, channel) =>
-      return @cmd.none
+      return on_failed("the conversation's workspace belongs to another device")
     _ => ()
   }
   @cmd.custom_cmd(scheduler => {
@@ -1661,18 +1661,9 @@ fn bridge_notification(
 ) -> @cmd.Cmd {
   match notification {
     TerminalOutput(payload) =>
-      @terminal.output(
-        @terminal.Host(channel),
-        payload.id,
-        payload.sequence,
-        payload.data,
-      )
+      @terminal.output(channel, payload.id, payload.sequence, payload.data)
     TerminalExit(payload) =>
-      @terminal.SessionExited(
-        channel=@terminal.Host(channel),
-        id=payload.id,
-        code=payload.code,
-      )
+      @terminal.SessionExited(channel~, id=payload.id, code=payload.code)
       |> Terminal
       |> dispatch
     _ =>

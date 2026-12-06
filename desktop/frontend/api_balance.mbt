@@ -1,10 +1,10 @@
-// The provider balance or Cloud proxy quota of the focused host's
-// configured credential. Credentials never leave the host, so the host queries
-// the provider (`settings.balance`) and the page mirrors the answer in
-// Settings and warns in the composer when funds or quota are low or exhausted.
+// The provider balance of the focused host's configured credential.
+// Credentials never leave the host, so the host queries the provider
+// (`settings.balance`) and the page mirrors the answer in Settings and warns
+// in the composer when funds are low or exhausted.
 
 ///|
-/// Amounts below which a few more turns would exhaust a CNY or USD balance/quota.
+/// Amounts below which a few more turns would exhaust a CNY or USD balance.
 const LowBalanceCny : Double = 2.0
 
 ///|
@@ -57,8 +57,8 @@ fn ApiBalanceState::forget(self : ApiBalanceState) -> ApiBalanceState {
 }
 
 ///|
-/// Whether `focused`'s settled settings name a provider with a balance or quota
-/// query and the bridge is connected.
+/// Whether `focused`'s settled settings name a provider with a balance query
+/// and the bridge is connected.
 fn api_balance_queryable_for(
   focused : @interop.ChannelId,
   bridge : BridgeState,
@@ -67,7 +67,7 @@ fn api_balance_queryable_for(
   !@interop.is_native_ssh(focused) &&
   bridge is Connected &&
   settings is Some(settings) &&
-  settings.endpoint.provider is (Deepseek | MoonBit365 | OpenRouter) &&
+  settings.endpoint.provider is (Deepseek | OpenRouter) &&
   settings.endpoint.ready()
 }
 
@@ -78,9 +78,9 @@ fn Model::api_balance_queryable(self : Model) -> Bool {
 }
 
 ///|
-/// Ask the focused host for its provider balance or Cloud quota.
+/// Ask the focused host for its provider balance.
 /// `force` re-asks for an already-queried revision (manual Refresh or after a
-/// finished run that just spent from the balance/quota).
+/// finished run that just spent from the balance).
 fn Model::refresh_api_balance(
   self : Model,
   dispatch : @cmd.Emit[Msg],
@@ -154,29 +154,6 @@ fn format_money_number(amount : Double) -> String {
 }
 
 ///|
-fn format_cny(amount : Double) -> String {
-  "¥\{format_money_number(amount)}"
-}
-
-///|
-/// Convert a CNY decimal amount into `openseek-api`'s fixed-point units
-/// (`100_000_000` units per CNY) so headroom comparisons avoid IEEE-754 drift.
-fn cny_to_units(amount : Double) -> Int64 {
-  (amount * 100_000_000.0).round().to_int64()
-}
-
-///|
-/// Format available CNY credits or remaining cap headroom while keeping
-/// positive sub-cent amounts visibly distinct from zero.
-fn format_credit_cny(amount : Double) -> String {
-  if amount > 0.0 && (amount * 100.0).round().to_int64() == 0L {
-    "<¥0.01"
-  } else {
-    format_cny(amount)
-  }
-}
-
-///|
 /// An amount as money: two decimals, with the symbol for CNY/USD and the ISO
 /// code for anything else.
 fn format_balance_amount(amount : @protocol.ApiBalanceAmount) -> String {
@@ -191,96 +168,6 @@ fn format_balance_amount(amount : @protocol.ApiBalanceAmount) -> String {
 ///|
 fn format_balance(balance : @protocol.ApiBalance) -> String {
   balance.amounts.map(format_balance_amount).join(" · ")
-}
-
-///|
-fn quota_period_label(
-  locale : @i18n.Locale,
-  period : @protocol.ApiQuotaPeriod,
-) -> String {
-  let message : @settings.Message = match period {
-    FiveHour => QuotaPeriodFiveHour
-    Weekly => QuotaPeriodWeekly
-    Monthly => QuotaPeriodMonthly
-    Total => QuotaPeriodTotal
-  }
-  @settings.text(locale, message)
-}
-
-///|
-extern "js" fn format_expiry_timestamp_in_zone(
-  value : String,
-  locale : String,
-  time_zone : String,
-) -> String =
-  #| (value, locale, timeZone) => {
-  #|   const date = new Date(value);
-  #|   if (!Number.isFinite(date.getTime())) return value;
-  #|   const options = { dateStyle: "medium", timeStyle: "short" };
-  #|   if (timeZone) options.timeZone = timeZone;
-  #|   return new Intl.DateTimeFormat(locale, options).format(date);
-  #| }
-
-///|
-fn format_expiry_timestamp(value : String, locale : String) -> String {
-  format_expiry_timestamp_in_zone(value, locale, "")
-}
-
-///|
-fn quota_window_exhausted(window : @protocol.ApiQuotaWindow) -> Bool {
-  window.limit is Some(limit) && window.used >= limit
-}
-
-///|
-fn format_quota(
-  locale : @i18n.Locale,
-  quota : @protocol.ApiQuota,
-) -> (String, Bool) {
-  if !quota.enabled {
-    return (@settings.text(locale, QuotaDisabled), true)
-  }
-  let parts : Array[String] = []
-  let mut credits_exhausted = false
-  let mut cap_exhausted = false
-  if quota.credits is Some(credits) {
-    let amount = format_credit_cny(credits.available_cny)
-    if credits.available_cny <= 0.0 {
-      credits_exhausted = true
-      parts.push(@settings.text(locale, QuotaAvailableCredits(amount)))
-    } else if credits.next_expires_at is Some(timestamp) {
-      let expiry = format_expiry_timestamp(timestamp, locale.tag())
-      parts.push(
-        @settings.text(locale, QuotaAvailableCreditsWithExpiry(amount, expiry)),
-      )
-    } else {
-      parts.push(@settings.text(locale, QuotaAvailableCredits(amount)))
-    }
-  }
-  for window in quota.windows {
-    let label = quota_period_label(locale, window.period)
-    match window.limit {
-      Some(limit) => {
-        if window.used >= limit {
-          cap_exhausted = true
-        }
-        parts.push("\{label} \{format_cny(window.used)} / \{format_cny(limit)}")
-      }
-      None =>
-        if quota.credits is None {
-          parts.push(
-            "\{label} \{format_cny(window.used)} (\{@settings.text(locale, QuotaUnlimited)})",
-          )
-        }
-    }
-  }
-  let summary = parts.join(" · ")
-  if credits_exhausted {
-    ("\{summary} — \{@settings.text(locale, BalanceExhausted)}", true)
-  } else if cap_exhausted {
-    ("\{summary} — \{@settings.text(locale, QuotaLimitReached)}", true)
-  } else {
-    (summary, false)
-  }
 }
 
 ///|
@@ -308,82 +195,7 @@ fn balance_warning(
 }
 
 ///|
-priv struct LowHeadroom {
-  units : Int64
-  amount : Double
-  period : @protocol.ApiQuotaPeriod?
-}
-
-///|
-/// The composer's warning for a Cloud proxy quota, if one is due.
-/// Checks access, available credits, and longest-lived spending caps first
-/// (Credits -> Total -> Monthly -> Weekly -> FiveHour), matching
-/// `openseek-api`'s admission order.
-fn quota_warning(
-  locale : @i18n.Locale,
-  quota : @protocol.ApiQuota,
-) -> @settings.Message? {
-  if !quota.enabled {
-    return Some(QuotaDisabledNotice)
-  }
-  if quota.credits is Some(credits) && credits.available_cny <= 0.0 {
-    return Some(ExhaustedCreditsNotice)
-  }
-  for
-    period in (
-      [@protocol.Total, Monthly, Weekly, FiveHour] :
-      Array[@protocol.ApiQuotaPeriod]) {
-    if quota.windows.iter().find_first(w => w.period == period) is Some(window) &&
-      quota_window_exhausted(window) {
-      return Some(ExhaustedQuotaNotice(quota_period_label(locale, period)))
-    }
-  }
-  let low_threshold_units = cny_to_units(LowBalanceCny)
-  let mut tightest : LowHeadroom? = match quota.credits {
-    Some(credits) => {
-      let units = cny_to_units(credits.available_cny)
-      if units < low_threshold_units {
-        Some({ units, amount: credits.available_cny, period: None, })
-      } else {
-        None
-      }
-    }
-    None => None
-  }
-  for window in quota.windows {
-    if window.limit is Some(limit) {
-      let units = cny_to_units(limit) - cny_to_units(window.used)
-      if units < low_threshold_units {
-        let is_tighter = match tightest {
-          Some(best) => units < best.units
-          None => true
-        }
-        if is_tighter {
-          tightest = Some({
-            units,
-            amount: limit - window.used,
-            period: Some(window.period),
-          })
-        }
-      }
-    }
-  }
-  match tightest {
-    None => None
-    Some({ period: None, amount, .. }) =>
-      Some(LowCreditsNotice(format_credit_cny(amount)))
-    Some({ period: Some(period), amount, .. }) =>
-      Some(
-        LowQuotaNotice(
-          quota_period_label(locale, period),
-          format_credit_cny(amount),
-        ),
-      )
-  }
-}
-
-///|
-/// The composer's balance or quota notice for the focused host, if one is due.
+/// The composer's balance notice for the focused host, if one is due.
 fn Model::balance_notice(self : Model) -> @composer.ContextComponent? {
   guard self.api_balance_queryable() && self.api_balance.reply() is Some(reply) else {
     return None
@@ -398,7 +210,6 @@ fn Model::balance_notice(self : Model) -> @composer.ContextComponent? {
           "DeepSeek"
         },
       )
-    QuotaReported(quota) => quota_warning(self.locale, quota)
     BalanceUnsupported | BalanceFailed(_) => None
   }
   warning.map(message => {
@@ -435,7 +246,6 @@ fn api_balance_row(
           true,
         )
       }
-    Some(QuotaReported(quota)) => format_quota(locale, quota)
     Some(BalanceUnsupported) =>
       if model.provider is OpenRouter {
         (@settings.text(locale, OpenRouterUncapped), false)
@@ -444,14 +254,7 @@ fn api_balance_row(
       }
     Some(BalanceFailed(message)) => (message, true)
   }
-  let label = @settings.text(
-    locale,
-    if model.provider is MoonBit365 {
-      Quota
-    } else {
-      Balance
-    },
-  )
+  let label = @settings.text(locale, Balance)
   @ui.form_row(
     label,
     [

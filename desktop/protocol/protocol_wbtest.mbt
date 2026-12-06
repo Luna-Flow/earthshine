@@ -5,11 +5,8 @@
 
 ///|
 test "a notification's kind is its payload-free identity" {
-  let notification = Notification::SessionShareProgress({
-    generation: 7,
-    progress: Uploading(attempt=2),
-  })
-  assert_eq(notification.kind(), SessionShareProgress)
+  let notification = Notification::SkillsChanged
+  assert_eq(notification.kind(), SkillsChanged)
   assert_true(NotificationKind::all().contains(notification.kind()))
   guard Notification::from_wire("workflow.entry", {
       "workflow": "wf-5",

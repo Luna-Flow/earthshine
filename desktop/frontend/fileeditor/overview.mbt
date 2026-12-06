@@ -1,5 +1,5 @@
 ///|
-/// The Cloud overview and Changes tab describe the same repository snapshot.
+/// The overview and Changes tab describe the same repository snapshot.
 /// The history snapshot names the checked-out branch and its actual HEAD.
 /// The changes inventory may compare the working tree to an earlier base.
 pub fn State::overview_changes(

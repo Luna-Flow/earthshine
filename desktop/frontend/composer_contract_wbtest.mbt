@@ -176,7 +176,6 @@ test "composer follow-up overrides route the message without changing the defaul
         @composer.FollowupSubmitted(
           identity~,
           draft={ images: [], task: "one message", mentions: [], },
-          attachments=[],
           choice~,
         ),
       ),
@@ -349,21 +348,17 @@ test "queued save clears its snapshot but retains context added by the editor" {
 }
 
 ///|
-test "Cloud provider enables images for DeepSeek Flash but not Pro" {
-  let (_, moonbit_ready) = update_dev(
-    test_dispatch(),
-    HostSettingsLoaded(
-      moonbit365_host_settings(signed_in=true),
-      connection_generation=None,
-    ),
-    test_model(),
+test "DeepSeek provider enables images for DeepSeek Flash but not Pro" {
+  let deepseek_ready = test_model().with_host_endpoint(
+    provider=Deepseek,
+    deepseek_key_saved=true,
   )
-  let flash = moonbit_ready.replace_conversation({
+  let flash = deepseek_ready.replace_conversation({
     ..test_conversation(),
     engine_model: Deepseek(V4Flash),
   })
   assert_true(flash.composer_input().presentation.images_enabled)
-  let pro = moonbit_ready.replace_conversation({
+  let pro = deepseek_ready.replace_conversation({
     ..test_conversation(),
     engine_model: Deepseek(V4Pro),
   })

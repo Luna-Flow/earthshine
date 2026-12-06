@@ -221,7 +221,7 @@ async test "local browser sign-in and logout are independent of Desktop and keep
       }
     })
     let origin = console.origin()
-    let login = origin + "/v2/auth/login?return_to=%2Fcloud"
+    let login = origin + "/v2/auth/login?return_to=%2Fdevice%2Fhost%2Fchat"
     let headers : Map[@http.CaseInsensitiveString, String] = {
       "Origin": origin,
     }
@@ -248,7 +248,7 @@ async test "local browser sign-in and logout are independent of Desktop and keep
     assert_eq(response.cookies.length(), 0)
     assert_true(body.text().contains("ts_browser-token"))
     assert_false(body.text().contains(desktop_account.token))
-    assert_true(body.text().contains("location.replace(\"/cloud\")"))
+    assert_true(body.text().contains("location.replace(\"/device/host/chat\")"))
     let (replay, _) = @http.get(callback)
     assert_eq(replay.code, 400)
     assert_eq(exchanges.length(), 1)
@@ -290,7 +290,7 @@ async test "local console documents identify their server without exposing accou
       console.run(state, root~, entry="index.html")
     })
     let origin = console.origin()
-    for path in ["/cloud", "/device/host/chat", "/index.html"] {
+    for path in ["/device/host/chat", "/index.html"] {
       let (response, body) = @http.get(origin + path)
       assert_eq(response.code, 200)
       assert_true(

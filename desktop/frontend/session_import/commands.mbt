@@ -1,42 +1,24 @@
 ///|
-fn import_source(
+fn import_text(
   target : Target,
-  source : @protocol.SessionImportSource,
+  text : String,
   generation : Int32,
   emit : @cmd.Emit[Msg],
-  account~ : @protocol.AccountSession?,
 ) -> @cmd.Cmd {
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      let reply : Result[String, Failure] = match target {
-        Host(target) =>
-          try {
-            match
-              @interop.bridge_request(
-                target.channel,
-                @commands.session_import,
-                {
-                  source,
-                  workspace: target.workspace,
-                  worktree_of: target.worktree_of,
-                },
-              ) {
-              Success(id) => Ok(id)
-              Failed(message) => Err(Diagnostic(message))
-            }
-          } catch {
-            error => Err(Bridge(@interop.bridge_problem(error)))
-          }
-        // The dialog outlives the sign-in it opened under; a changed account
-        // must not receive another account's import.
-        Cloud(account=owner) =>
-          match account {
-            Some(session) if session.user.user_id == owner =>
-              @cloud.import_session(session.token, source).map_err(failure => {
-                Failure::Cloud(failure)
-              })
-            _ => Err(Failure::Cloud(@cloud_client.Unauthorized))
-          }
+      let reply : Result[String, Failure] = try {
+        match
+          @interop.bridge_request(target.channel, @commands.session_import, {
+            text,
+            workspace: target.workspace,
+            worktree_of: target.worktree_of,
+          }) {
+          Success(id) => Ok(id)
+          Failed(message) => Err(Diagnostic(message))
+        }
+      } catch {
+        error => Err(Bridge(@interop.bridge_problem(error)))
       }
       scheduler.add(emit(Imported(generation, reply)))
     })

@@ -36,7 +36,6 @@ pub fn Input::render(Self, id~ : String, class~ : String, @cmd.Emit[Source]) -> 
 #derive(Eq)
 pub(all) enum Source {
   Device(@interop.ChannelId)
-  Cloud
 }
 
 // Type aliases

@@ -314,7 +314,6 @@ fn Model::push_group_component_inputs(
 ///|
 /// The shared order across engines: composing rows have no durable stamp
 /// yet and lead, while records with unreadable timestamps stay at the tail.
-#derive(Eq)
 priv enum RowStamp {
   ComposingNow
   ActiveAt(Double)
@@ -371,9 +370,7 @@ fn Model::work_sidebar_chat_activation(
   self : Model,
   dev : DeviceState,
 ) -> String? {
-  if !self.cloud_selected() &&
-    self.screen is Chat &&
-    dev.channel == self.focused {
+  if self.screen is Chat && dev.channel == self.focused {
     Some(self.active_session)
   } else {
     None
@@ -559,7 +556,6 @@ fn Model::work_sidebar_sections(self : Model) -> Array[@section.Input] {
         disabled: !self.can_pick_project(dev.channel),
         intent: PickProject(dev.channel),
       }),
-      secondary_actions: [],
       project_row_scope: if project_focus {
         Some("openseek.current-workspace")
       } else {
@@ -595,15 +591,9 @@ fn Model::codex_sidebar_context(
 }
 
 ///|
-/// The list holding the conversation on screen, with that conversation's
-/// identity; `None` on a page that shows no conversation. Cloud conversations
-/// belong to Chats; registered project conversations belong to Work. Cloud
-/// home and a Cloud draft claim no list, even while the host keeps its
-/// project's conversation behind them.
-fn Model::sidebar_activation(self : Model) -> (@sidebar.Mode, String)? {
-  if self.cloud_selected() {
-    return self.cloud_identity().map(owner => (ChatMode, owner.session()))
-  }
+/// The identity of the conversation on screen that the Work list holds;
+/// `None` on a page that shows no registered project's conversation.
+fn Model::sidebar_activation(self : Model) -> String? {
   guard self.focused_device() is Some(dev) else { return None }
   match self.screen {
     Chat => {
@@ -611,9 +601,9 @@ fn Model::sidebar_activation(self : Model) -> (@sidebar.Mode, String)? {
       if dev.is_chat_workspace(project) {
         return None
       }
-      Some((WorkMode, self.active_session))
+      Some(self.active_session)
     }
-    Codex => self.codex.active_id().map(id => (WorkMode, id))
+    Codex => self.codex.active_id()
   }
 }
 
@@ -625,9 +615,6 @@ fn Model::sidebar_activation(self : Model) -> (@sidebar.Mode, String)? {
 /// bounds which device this page is working on.
 fn Model::sidebar_component_input(self : Model) -> @sidebar.Input {
   let notices : Array[String] = []
-  if self.cloud.notice is Some(notice) {
-    notices.push(notice.text(self.locale))
-  }
   if self.focused_device() is Some({ chat_root: Some(Err(message)), .. }) {
     notices.push(dynamic_text(self.locale, DStorageUnavailable(message)))
   }
@@ -644,18 +631,19 @@ fn Model::sidebar_component_input(self : Model) -> @sidebar.Input {
         }
     }
   }
-  let work_sections = self.work_sidebar_sections()
+  let sections = if self.work_available() {
+    self.work_sidebar_sections()
+  } else {
+    self.sign_in_sidebar_sections()
+  }
   @sidebar.Input::{
     search: self.session_search,
-    search_state: self.sidebar_search_state(work_sections),
+    search_state: self.sidebar_search_state(sections),
     notices,
     locale: self.locale,
-    mode: self.sidebar_mode,
     has_host: self.has_host(),
-    work_available: self.work_available(),
-    skills_available: self.has_host() || self.account is Some(_),
-    chat_sections: self.chat_sidebar_sections(),
-    work_sections,
+    skills_available: self.has_host(),
+    sections,
     update_label: self.self_update.sidebar_label(locale=self.locale),
     update_enabled: self.self_update.sidebar_enabled(),
     settings_active: self.management_dialog is Some(Settings(_)),
@@ -900,42 +888,6 @@ fn settings_account_rows(
   }
   rows.push(@ui.form_row(@settings.text(locale, Account), controls))
   if account is Some(_) {
-    let preferences = model.preferences
-    let controls : Array[@html.Html] = []
-    if preferences.value is Some(enabled) {
-      controls.push(
-        @ui.switch_control(
-          enabled~,
-          label=@settings.text(locale, HelpImproveSeekMoon),
-          disabled=preferences.pending || model.connecting || busy,
-          on_click=dispatch(AccountPreferencesChanged(!enabled)),
-        ),
-      )
-    } else if preferences.pending {
-      controls.push(@html.span(@settings.text(locale, LoadingSettings)))
-    }
-    if preferences.error is Some(error) {
-      controls.push(
-        @html.span(
-          attrs=@html.Attrs::build().role("alert"),
-          @settings.text(
-            locale,
-            if preferences.value is Some(_) {
-              PreferencesSaveFailed(error.text(locale))
-            } else {
-              PreferencesReadFailed(error.text(locale))
-            },
-          ),
-        ),
-      )
-    }
-    rows.push(
-      @ui.form_row(
-        @settings.text(locale, HelpImproveSeekMoon),
-        controls,
-        desc=@settings.text(locale, ContentImprovementDescription),
-      ),
-    )
     if settings_notifications_row(dispatch, locale, model.web_push) is Some(row) {
       rows.push(row)
     }
@@ -1131,7 +1083,6 @@ fn remote_access_settings(
 fn provider_hint(model : ApiSettingsInput, provider : ApiProvider) -> String {
   match provider {
     Deepseek => @settings.text(model.locale, DeepseekHint)
-    MoonBit365 => @settings.text(model.locale, MoonBit365Hint)
     Glm => @settings.text(model.locale, GlmHint)
     OpenRouter => @settings.text(model.locale, OpenRouterHint)
     Custom => @settings.text(model.locale, CustomHint)
@@ -1182,11 +1133,6 @@ fn byok_setup_guide(
         step(2, @settings.text(model.locale, CreateKey)),
         step(3, @settings.text(model.locale, DeepseekPasteKey)),
       ]
-    MoonBit365 =>
-      [
-        step(1, @settings.text(model.locale, MoonBit365StepOne)),
-        step(2, @settings.text(model.locale, MoonBit365StepTwo)),
-      ]
     Glm =>
       [
         step(1, @settings.text(model.locale, GlmStepOne)),
@@ -1209,16 +1155,7 @@ fn byok_setup_guide(
     class="setup-guide",
     attrs=@html.Attrs::build().hidden(model.ready),
     [
-      @html.p(
-        @settings.text(
-          model.locale,
-          if provider is MoonBit365 {
-            MoonBit365ProviderDescription
-          } else {
-            OwnProviderDescription
-          },
-        ),
-      ),
+      @html.p(@settings.text(model.locale, OwnProviderDescription)),
       @html.div(class="setup-guide-steps", steps),
       ..if provider is Deepseek {
         [
@@ -1283,7 +1220,6 @@ fn api_settings_rows(
               value="deepseek",
               label=@settings.text(model.locale, DeepseekOfficial),
             ),
-            @select_control.ViewOption(value="moonbit365", label="Earthshine"),
             @select_control.ViewOption(
               value="glm",
               label=@settings.text(model.locale, GlmOfficial),
@@ -1336,74 +1272,36 @@ fn api_settings_rows(
   // The key lives on the host and is never echoed back — the page only
   // knows one is saved; saving a new one overwrites it.
   {
-    let key_label : @settings.Message? = match model.provider {
-      Deepseek => Some(DeepseekApiKey)
-      Glm => Some(GlmApiKey)
-      OpenRouter => Some(OpenRouterApiKey)
-      Custom => Some(CustomApiKey)
-      MoonBit365 => None
+    let key_label : @settings.Message = match model.provider {
+      Deepseek => DeepseekApiKey
+      Glm => GlmApiKey
+      OpenRouter => OpenRouterApiKey
+      Custom => CustomApiKey
     }
     rows.push(
-      if key_label is Some(label) {
-        @ui.form_row(
-          @settings.text(model.locale, label),
-          [
-            @html.input(
-              class="setting-input field-surface",
-              input_type=@html.InputType::Password,
-              value=model.setup_api_key,
-              placeholder=if model.key_saved {
-                @settings.text(model.locale, SavedKey)
-              } else {
-                "sk-..."
-              },
-              on_input=dispatch.map(value => SetupApiKeyChanged(value)),
-              attrs=@html.Attrs::build()
-                .aria_label(@settings.text(model.locale, ApiKey))
-                .data_set("focus-owner", "")
-                .disabled(!settings_loaded),
-            ),
-            api_key_actions(dispatch, model, settings_loaded~),
-          ],
-          desc=@settings.text(model.locale, KeyStorageDescription),
-          stack=true,
-        )
-      } else {
-        @ui.form_row(
-          @settings.text(model.locale, Account),
-          [
-            @html.span(
-              class="form-row-description",
-              if model.key_saved {
-                @settings.text(model.locale, MoonBit365AccountSignedIn)
-              } else {
-                @settings.text(model.locale, MoonBit365AccountSignIn)
-              },
-            ),
-            @html.div(class="api-key-actions", [
-              connection_probe_status_line(model),
-              @html.div(
-                class="api-key-buttons",
-                if model.key_saved {
-                  [connection_test_button(dispatch, model, compact=false)]
-                } else {
-                  [
-                    @html.button(
-                      class="button primary",
-                      type_="button",
-                      disabled=model.remote_connecting,
-                      on_click=dispatch(RemoteConnectClicked),
-                      @settings.text(model.locale, SignIn),
-                    ),
-                  ]
-                },
-              ),
-            ]),
-          ],
-          desc=@settings.text(model.locale, MoonBit365AccountDescription),
-          stack=true,
-        )
-      },
+      @ui.form_row(
+        @settings.text(model.locale, key_label),
+        [
+          @html.input(
+            class="setting-input field-surface",
+            input_type=@html.InputType::Password,
+            value=model.setup_api_key,
+            placeholder=if model.key_saved {
+              @settings.text(model.locale, SavedKey)
+            } else {
+              "sk-..."
+            },
+            on_input=dispatch.map(value => SetupApiKeyChanged(value)),
+            attrs=@html.Attrs::build()
+              .aria_label(@settings.text(model.locale, ApiKey))
+              .data_set("focus-owner", "")
+              .disabled(!settings_loaded),
+          ),
+          api_key_actions(dispatch, model, settings_loaded~),
+        ],
+        desc=@settings.text(model.locale, KeyStorageDescription),
+        stack=true,
+      ),
     )
     rows.push(api_balance_row(dispatch, model))
   }
@@ -1528,8 +1426,7 @@ fn engine_preferences_section(
 }
 
 ///|
-/// A host owns this preference once its settings load; device-less Cloud keeps
-/// it in the browser.
+/// A host owns this preference once its settings load.
 fn settings_followup_row(
   dispatch : @cmd.Emit[Msg],
   locale : @i18n.Locale,
@@ -1570,7 +1467,6 @@ fn settings_general_group(
   model : DisplayPreferences,
   locale : @i18n.Locale,
   menu : SelectMenu?,
-  cloud_followup : FollowupBehavior?,
   show_sidebar_layout~ : Bool,
 ) -> @html.Html {
   let rows : Array[@html.Html] = [
@@ -1668,11 +1564,6 @@ fn settings_general_group(
       ],
       desc=@settings.text(locale, LanguageDescription),
     ),
-    // Without a host the Engine section is absent, so the Cloud preference is
-    // offered here.
-    ..cloud_followup.map_or([], behavior => {
-      [settings_followup_row(dispatch, locale, menu, behavior)]
-    }),
     @ui.form_row(
       @settings.text(locale, Theme),
       [
@@ -2163,7 +2054,7 @@ fn onboarding_view(dispatch : @cmd.Emit[Msg], model : Model) -> @html.Html {
 /// authentication gets its own progress/retry states, and a signed-in page
 /// stays here until the device it works on is available. A host built
 /// for another protocol revision stays here until the page is reloaded.
-/// `account_error` is the Cloud account's failure: on the relay that account
+/// `account_error` is the relay account's failure: on the relay that account
 /// is the page's sign-in, so the gate shows it where a page-access failure
 /// would go.
 fn console_gate_view(
@@ -2313,11 +2204,7 @@ fn app_shell_class(sidebar_open : Bool) -> String {
 /// have no active workspace surface to place the panel under.
 fn Model::terminal_panel_visible(self : Model) -> Bool {
   self.terminal.is_open() &&
-  (
-    !self.cloud_selected() ||
-    self.cloud_identity() is Some(_) ||
-    self.cloud_draft_identity() is Some(_)
-  ) &&
+  self.has_host() &&
   (
     self.screen is Chat ||
     (
@@ -2425,8 +2312,8 @@ fn view(
   let codex_emit = dispatch.map(msg => Codex(channel=model.focused, msg))
   // Until the relay session and its device exist, the console frame —
   // sidebar, composer, overlays — stays unbuilt and inert Local cannot
-  // receive UI work.
-  let host_gated = model.is_console_gated() && !model.cloud_selected()
+  // receive UI work. A device-less page shows its home in the frame instead.
+  let host_gated = model.is_console_gated() && model.has_host()
   let file_panel_visible = model.file_panel_visible()
   let terminal_panel_visible = model.terminal_panel_visible()
   let codex_actions : @codex.PageActions = {
@@ -2439,57 +2326,8 @@ fn view(
   }
   let header = match model.screen {
     Chat =>
-      if host_gated || model.cloud_selected() {
-        [
-          @html.h1(
-            class="topbar-title",
-            if host_gated {
-              "Earthshine"
-            } else {
-              model.cloud_title()
-            },
-          ),
-          if model.cloud_selected() &&
-            model.cloud_display_status() is Some(status) {
-            run_indicator(
-              status.with_run_details(model.display.show_run_details),
-              status is (Starting | Running | Step(_)),
-              locale=model.locale,
-            )
-          } else {
-            @html.nothing
-          },
-          if model.cloud_identity() is Some(_) {
-            @html.button(
-              class="panel-toggle",
-              title=shell_text(model.locale, ExportConversation),
-              on_click=dispatch(OpenCloudExport),
-              icon(icon_chat_export),
-            )
-          } else {
-            @html.nothing
-          },
-          if !model.narrow &&
-            model.account is Some(_) &&
-            !model.cloud_archived() &&
-            (
-              model.cloud_identity() is Some(_) ||
-              model.cloud_draft_identity() is Some(_)
-            ) {
-            model.terminal_toggle(toggle_terminal)
-          } else {
-            @html.nothing
-          },
-          if model.cloud_identity() is Some(_) {
-            @conversation_overview.toggle(
-              locale=model.locale,
-              model.overview_tab_shown(),
-              dispatch(ToggleOverview),
-            )
-          } else {
-            @html.nothing
-          },
-        ]
+      if model.is_console_gated() {
+        [@html.h1(class="topbar-title", "Earthshine")]
       } else {
         match model.chat_column() {
           Transcript(conversation=conv, ..) =>
@@ -2538,42 +2376,7 @@ fn view(
         ]
       } else {
         match model.chat_column() {
-          CloudTranscript(..) =>
-            [
-              transcript_html,
-              if model.cloud_identity()
-                is Some(@interop.Cloud(account~, session~)) &&
-                model.cloud.conversations.get(session) is Some(conversation) &&
-                conversation.control
-                is Some({ status: Running, active_task_id: Some(task), .. }) {
-                conversation.questions.view(
-                  session,
-                  model.locale,
-                  true,
-                  dispatch.map(msg => {
-                    CloudQuestions(account~, session~, task~, msg)
-                  }),
-                )
-              } else {
-                @html.nothing
-              },
-              if model.cloud_archived() &&
-                model.cloud_identity()
-                is Some(@interop.Cloud(account~, session~)) {
-                archived_read_only_view(
-                  locale=model.locale,
-                  dispatch(
-                    CloudAction(
-                      @cloud.Edit(account~, session~, edit=Archive(false)),
-                    ),
-                  ),
-                  disabled=model.cloud.metadata_saves.contains(session),
-                )
-              } else {
-                composer_html
-              },
-            ]
-          CloudHome => [cloud_home_view(dispatch, model)]
+          Home => [home_view(dispatch, model)]
           LoadFailed(message~, retry~) =>
             [
               conversation_load_failed_view(
@@ -2639,7 +2442,7 @@ fn view(
     }
   }
   // An incompatible host can drive no page. Show why wherever the page is,
-  // not only in a conversation header; Cloud pages do not need the host.
+  // not only in a conversation header.
   let content = if host_gated && model.host_incompatible() {
     [
       console_gate_view(
@@ -2689,9 +2492,7 @@ fn view(
     ),
     ..content,
   ]
-  let panel_available = (
-      !model.cloud_selected() || file_ctx(model).cloud_files is Some(_)
-    ) &&
+  let panel_available = model.has_host() &&
     (
       model.screen is Chat ||
       (
@@ -2699,8 +2500,8 @@ fn view(
         placement.checkout_root() is Some(_)
       )
     )
-  let panel_toggle_visible = if model.cloud_selected() {
-    file_ctx(model).cloud_files is Some(_)
+  let panel_toggle_visible = if !model.has_host() {
+    false
   } else {
     file_panel_visible ||
     (model.screen is Chat && model.active_conversation() is Some(_)) ||
@@ -2779,12 +2580,7 @@ fn view(
       terminal_html,
     ]),
     remove_device_dialog(dispatch, model),
-    delete_modal(
-      locale=model.locale,
-      dispatch,
-      model.delete_confirm,
-      model.cloud,
-    ),
+    delete_modal(locale=model.locale, dispatch, model.delete_confirm),
     workspace_settings_html,
     model.session_import_dialog.view(
       model.locale,
@@ -2793,10 +2589,6 @@ fn view(
     model.export_dialog.view(
       locale=model.locale,
       dispatch.map(msg => ExportDialog(msg)),
-    ),
-    model.file_share_dialog.view(
-      locale=model.locale,
-      dispatch.map(msg => FileShareDialog(msg)),
     ),
     model.downloads.dialog(model.locale),
     model.downloads.add_device_dialog(model.locale),
@@ -2863,8 +2655,7 @@ fn view(
   // stream and every API call failing, the app behind it can do nothing,
   // so an honest dead-end beats a half-broken UI. The console keeps its last
   // rendered device readable while its topbar and composer show reconnecting.
-  if !model.cloud_selected() &&
-    model.is_desktop &&
+  if model.is_desktop &&
     model.focused == Local &&
     model.bridge_state() is BridgeLost(message) {
     children.push(bridge_lost_overlay(locale=model.locale, message))
@@ -2936,7 +2727,6 @@ fn api_setup_modal(
     .map(model => {
       let title = match model.provider {
         Deepseek => shell_text(model.locale, SetupDeepSeek)
-        MoonBit365 => shell_text(model.locale, SetupMoonBit365)
         Glm => shell_text(model.locale, SetupGlm)
         OpenRouter => shell_text(model.locale, SetupOpenRouter)
         Custom => shell_text(model.locale, SetupEndpoint)
@@ -3130,95 +2920,63 @@ test "the token pill reads the same count as the composer's running row" {
 }
 
 ///|
-fn Model::chat_sidebar_sections(self : Model) -> Array[@section.Input] {
-  let entries : Array[@section.Entry] = []
-  if self.account is None {
-    let can_cancel = self.is_desktop && self.account_controls.login is Some(_)
-    entries.push(
-      @section.Placeholder({
-        id: "cloud-sign-in",
-        label: match self.account_controls.login {
-          Some(Cancelling(..)) => shell_text(self.locale, StatusCancelling)
-          Some(Waiting) => @settings.text(self.locale, WaitingBrowser)
-          None => @sidebar_messages.text(self.locale, CloudSignInHint)
-        },
-        class_name: "cloud-sign-in",
-        nested: false,
-        action: Some({
-          title: @settings.text(
-            self.locale,
-            if can_cancel {
-              Cancel
+/// The list of a page with no Work to show: while signed out, a placeholder
+/// that offers sign-in, after which the account's computers arrive.
+fn Model::sign_in_sidebar_sections(self : Model) -> Array[@section.Input] {
+  guard self.account is None else { return [] }
+  let can_cancel = self.is_desktop && self.account_controls.login is Some(_)
+  [
+    {
+      id: "openseek.sign-in",
+      project_row_scope: None,
+      action: None,
+      entries: [
+        @section.Placeholder({
+          id: "sign-in",
+          label: match self.account_controls.login {
+            Some(Cancelling(..)) => shell_text(self.locale, StatusCancelling)
+            Some(Waiting) => @settings.text(self.locale, WaitingBrowser)
+            None => @sidebar_messages.text(self.locale, SignInHint)
+          },
+          class_name: "sidebar-sign-in",
+          nested: false,
+          action: Some({
+            title: @settings.text(
+              self.locale,
+              if can_cancel {
+                Cancel
+              } else {
+                SignIn
+              },
+            ),
+            intent: if can_cancel {
+              CancelSignIn
             } else {
               SignIn
             },
-          ),
-          intent: if can_cancel {
-            CancelCloudSignIn
-          } else {
-            CloudSignIn
-          },
-          disabled: if can_cancel {
-            self.account_controls.login is Some(Cancelling(..))
-          } else {
-            self.account_controls.connecting
-          },
+            disabled: if can_cancel {
+              self.account_controls.login is Some(Cancelling(..))
+            } else {
+              self.account_controls.connecting
+            },
+          }),
         }),
-      }),
-    )
-  } else if self.cloud.list_status is (@cloud.Retrying | @cloud.Failed) {
-    let loading = self.cloud.list_status is @cloud.Retrying
-    let label = shell_text(
-      self.locale,
-      if loading {
-        LoadingConversations
-      } else {
-        CannotLoadConversations
-      },
-    )
-    entries.push(
-      @section.Placeholder({
-        id: "cloud-list-status",
-        label,
-        class_name: "",
-        nested: false,
-        action: Some({
-          title: shell_text(self.locale, RetryLabel),
-          disabled: loading,
-          intent: RefreshCloudConversations,
-        }),
-      }),
-    )
-  }
-  for row in ordered_by_recency(self.cloud_chat_rows()) {
-    entries.push(@section.Conversation(row))
-  }
-  // Archived Cloud chats live on Settings' archived page.
-  let chats : @section.Input = {
-    id: "cloud.chats",
-    project_row_scope: None,
-    action: Some({
-      title: @sidebar_messages.text(self.locale, New),
-      disabled: self.cloud_account() is None || self.cloud.creating_session(),
-      intent: NewCloudConversation,
-    }),
-    secondary_actions: [
-      ImportConversation(disabled=self.cloud_account() is None),
-    ],
-    entries,
-  }
-  [chats]
+      ],
+    },
+  ]
 }
 
 ///|
-fn cloud_home_view(dispatch : @cmd.Emit[Msg], model : Model) -> @html.Html {
+/// The home of a device-less browser page: sign-in, then the account's
+/// computers.
+fn home_view(dispatch : @cmd.Emit[Msg], model : Model) -> @html.Html {
+  if model.account is Some(_) {
+    return computers_home_view(model)
+  }
   let locale = model.locale
   let children : Array[@html.Html] = [
     @html.div(class="empty-badge", [@icons.icon(@icons.icon_logo)]),
-    @html.h2(
-      class="empty-title",
-      @sidebar_messages.text(locale, CloudSignInHint),
-    ),
+    @html.h2(class="empty-title", @sidebar_messages.text(locale, SignInHint)),
   ]
   if model.account_controls.error is Some(failure) {
     children.push(@html.p(class="empty-detail", failure.text(locale)))
@@ -3249,7 +3007,7 @@ fn cloud_home_view(dispatch : @cmd.Emit[Msg], model : Model) -> @html.Html {
   if model.show_app_downloads() {
     children.push(
       @html.section(
-        class="cloud-home-downloads",
+        class="console-home-downloads",
         attrs=@html.Attrs::build().aria_label(
           @sidebar_messages.text(locale, DownloadApps),
         ),
@@ -3259,16 +3017,70 @@ fn cloud_home_view(dispatch : @cmd.Emit[Msg], model : Model) -> @html.Html {
   }
   let checking = !model.account_checked && model.account_controls.error is None
   @html.section(
-    class="cloud-home management-page",
+    class="console-home management-page",
     attrs=@html.Attrs::build().aria_busy(checking.to_string()),
     [@html.div(class="empty", children)],
   )
 }
 
 ///|
+/// The signed-in device-less browser's home: the account's computers, each
+/// opening its own page.
+fn computers_home_view(model : Model) -> @html.Html {
+  let locale = model.locale
+  let children : Array[@html.Html] = [
+    @html.div(class="empty-badge", [@icons.icon(@icons.icon_logo)]),
+    @html.h2(class="empty-title", shell_text(locale, ChooseComputer)),
+  ]
+  let roster = model.console.roster
+  match model.console.roster_sync {
+    RosterFailed(message) =>
+      children.push(@html.p(class="empty-detail", message.text(locale)))
+    RosterLoading | RosterRefreshing if roster.is_empty() =>
+      children.push(
+        @html.p(class="empty-detail", shell_text(locale, LoadingDevice)),
+      )
+    _ if roster.is_empty() =>
+      children.push(
+        @html.p(class="empty-detail", shell_text(locale, NoDevices)),
+      )
+    _ =>
+      for device in roster {
+        let label = if device.online {
+          device.name
+        } else {
+          "\{device.name} · \{@settings.text(locale, DeviceOffline)}"
+        }
+        children.push(
+          @html.a(
+            class="button secondary",
+            href=@routes.device_entry_path(device.id),
+            escape=true,
+            label,
+          ),
+        )
+      }
+  }
+  if model.show_app_downloads() {
+    children.push(
+      @html.section(
+        class="console-home-downloads",
+        attrs=@html.Attrs::build().aria_label(
+          @sidebar_messages.text(locale, DownloadApps),
+        ),
+        model.downloads.list(locale),
+      ),
+    )
+  }
+  @html.section(class="console-home management-page", [
+    @html.div(class="empty", children),
+  ])
+}
+
+///|
 fn Model::sidebar_account(self : Model) -> @sidebar.Account? {
-  // Local host access is not a Cloud account. The Local Console displays
-  // its independent Cloud account, while a relay browser owns its own sign-in.
+  // Local host access is not a relay account. The Local Console displays
+  // its independent relay account, while a relay browser owns its own sign-in.
   let account_identity = if self.is_desktop || self.is_local_console() {
     self.account.map(account => (account.user.login, account.user.avatar_url))
   } else {
@@ -3282,51 +3094,14 @@ fn Model::sidebar_account(self : Model) -> @sidebar.Account? {
 
 ///|
 /// The right panel's Overview tab: the overview of the conversation on
-/// screen, Cloud or host. Nothing off the conversation page.
+/// screen. Nothing off the conversation page.
 fn Model::overview_dock_view(
   self : Model,
   dispatch : @cmd.Emit[Msg],
 ) -> @html.Html {
   let model = self
   guard model.screen is Chat else { return @html.nothing }
-  if model.cloud_selected() {
-    guard model.cloud_identity() is Some(owner) &&
-      model.file_panel.owner == Some(owner) else {
-      return @html.nothing
-    }
-    let workspace = model.file_panel.overview_changes(model.locale)
-    let attached = @session_changes.summary(
-      locale=model.locale,
-      owner,
-      None,
-      model.changes,
-    )
-    @conversation_overview.view(
-      locale=model.locale,
-      model.overview,
-      changes=match attached {
-        None => workspace
-        Some(summary) =>
-          Some({
-            summary: match workspace {
-              Some(w) if !w.summary.is_empty() => w.summary + " · " + summary
-              _ => summary
-            },
-            rows: () => {
-              workspace.map_or([], w => (w.rows)()) +
-              @session_changes.rows(
-                locale=model.locale,
-                owner,
-                None,
-                model.changes,
-                dispatch.map(msg => Changes(msg)),
-              )
-            },
-          })
-      },
-      dispatch.map(msg => Overview(msg)),
-    )
-  } else if model.chat_column() is Transcript(conversation=conv, ..) {
+  if model.chat_column() is Transcript(conversation=conv, ..) {
     overview_view(dispatch, model, conv)
   } else {
     @html.nothing

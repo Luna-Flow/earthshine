@@ -33,8 +33,6 @@ pub(all) struct Actions {
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum ConversationSource {
   OpenSeekLive
-  CloudLive
-  CloudArchived
   OpenSeekArchived
   CodexLive
   CodexArchived

@@ -1,66 +1,4 @@
 ///|
-/// Cloud links name workspace files, never paths on the browser's Host.
-/// Reuse the file-card path contract and the existing source preview.
-fn open_cloud_file(
-  dispatch : @cmd.Emit[Msg],
-  model : Model,
-  owner : @interop.ConversationIdentity,
-  path : String,
-  range : @common.Range?,
-  annotation? : String,
-) -> (@cmd.Cmd, Model) {
-  let ctx = file_ctx(model)
-  let office = @office_location.parse(path)
-  let target_path = office.map(reference => reference.path).unwrap_or(path)
-  guard model.cloud_identity() == Some(owner) &&
-    !target_path.contains("://") &&
-    ctx.owner == owner &&
-    ctx.cloud_files is Some(_) &&
-    ctx.root() is Some(root) &&
-    @workspace_file_ref.parse(
-      @workspace_file_ref.FenceLanguage,
-      target_path,
-      closed=true,
-    )
-    is Some(reference) else {
-    return (@cmd.none, model)
-  }
-  open_cloud_relative(
-    dispatch,
-    model,
-    root,
-    Relative(reference.path),
-    range,
-    annotation?,
-    office_target?=office.map(reference => reference.target),
-  )
-}
-
-///|
-/// Open an exact Cloud workspace path, as the file tree and Quick Open name
-/// indexed files rather than Markdown file references.
-fn open_cloud_relative(
-  dispatch : @cmd.Emit[Msg],
-  model : Model,
-  root : @common.Uri,
-  path : @pathx.Relative,
-  range : @common.Range?,
-  annotation? : String,
-  office_target? : @office_location.Target,
-) -> (@cmd.Cmd, Model) {
-  let model = model.begin_editor_navigation()
-  show_editor_resource(
-    dispatch,
-    model,
-    @resource.join_relative(root, path),
-    range,
-    annotation?,
-    office_target?,
-    file_link_generation=model.file_panel.file_link_generation,
-  )
-}
-
-///|
 /// Navigation data stays in the frontend while the host classifies the file.
 /// A composer action may target a parked conversation; return_to records the
 /// conversation that must remain on screen when that reply arrives.
@@ -91,10 +29,7 @@ fn Model::session_file_target(
   self : Model,
   path : String,
 ) -> (@common.Uri, String)? {
-  guard !self.cloud_selected() &&
-    self.active_conversation() is Some(conversation) else {
-    return None
-  }
+  guard self.active_conversation() is Some(conversation) else { return None }
   @transcript.file_target(
     Some(conversation.workspace.project()),
     None,
@@ -297,14 +232,9 @@ fn show_editor_resource(
   let ctx = file_ctx(model)
   let owner = ctx.owner
   let femit = dispatch.map(msg => FileEditor(msg))
-  // Re-root the file subsystem from this owner's strip, including settled
-  // Cloud documents retained in memory.
+  // Re-root the file subsystem from this owner's strip.
   let dock = model.dock_state_for(owner)
-  let panel = model.file_panel.prepare_owner(
-    owner,
-    @dock.file_paths(dock),
-    cloud_epoch?=ctx.cloud_files.map(files => files.epoch),
-  )
+  let panel = model.file_panel.prepare_owner(owner, @dock.file_paths(dock))
   let had_active = @dock.active_file(dock) is Some(_)
   // An explicit open while the picker is the active tab fulfills it, the
   // same as a pick from its tree.

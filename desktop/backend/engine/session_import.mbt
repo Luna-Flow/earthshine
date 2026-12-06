@@ -5,7 +5,7 @@ pub async fn import_session(
   on_created~ : (String) -> Unit,
   on_worktree_changed~ : (String, Array[@protocol.WorktreeInfo]) -> Unit,
 ) -> String {
-  let records = @session_import.prepare(payload.source)
+  let records = @session_import.prepare(payload.text)
   manager.workspace_lifecycle_lock.acquire()
   defer manager.workspace_lifecycle_lock.release()
   let requested = @pathx.Absolute::parse_resource_path(payload.workspace)

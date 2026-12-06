@@ -19,13 +19,9 @@ pub struct Record {
 }
 
 ///|
-/// Download and validate before acquiring workspace/worktree mutation locks.
+/// Validate an export before acquiring workspace/worktree mutation locks.
 /// The first record is the parent, followed by its subruns.
-pub async fn prepare(source : @protocol.SessionImportSource) -> Array[Record] {
-  let text = match source {
-    JsonFile(text~) => text
-    ShareLink(url~) => download(url)
-  }
+pub fn prepare(text : String) -> Array[Record] raise {
   guard text.length() <= MaxBytes && @utf8.encode(text).length() <= MaxBytes else {
     raise SessionImportError("JSON must be no larger than 16 MiB.")
   }

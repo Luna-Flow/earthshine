@@ -53,7 +53,6 @@ pub(all) struct Input {
   id : String
   project_row_scope : String?
   action : Action?
-  secondary_actions : Array[SecondaryAction]
   entries : Array[Entry]
 }
 
@@ -61,11 +60,8 @@ pub(all) struct Input {
 pub(all) enum Intent {
   PickProject(@interop.ChannelId)
   NewWorkConversation
-  NewCloudConversation
-  ImportCloudConversation
-  CloudSignIn
-  CancelCloudSignIn
-  RefreshCloudConversations
+  SignIn
+  CancelSignIn
 }
 
 #derive(Eq, @debug.Debug)
@@ -81,11 +77,6 @@ pub(all) struct Placeholder {
 pub(all) struct RenderedSection {
   tools : @html.Html
   row : (String, @html.Html)
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum SecondaryAction {
-  ImportConversation(disabled~ : Bool)
 }
 
 // Type aliases

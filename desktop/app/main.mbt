@@ -146,7 +146,6 @@ fn main {
   // The environment override is independent and controls only the relay.
   let auth = @auth.AuthStore::load(
     runtime_dir?=if development { None } else { runtime_dir },
-    cloud_history_runtime?=runtime_dir,
     env_override?=relay_settings(matches),
   )
   // A development build serves its own frontend on loopback for the system
@@ -181,9 +180,6 @@ fn main {
     console_url?=console.map(console => console.entry_url()),
     resources=@host.desktop_resources(resources),
     host_mcp~,
-    cloud_browser=account => {
-      @extension.browser_open_tool(views, cloud_account=account)
-    },
   )
   let bridge = @extension.DesktopBridgeActor(state, askpass=Some(executable))
   views.page_attached(payload => bridge.notify_browser_event(payload))
@@ -198,8 +194,8 @@ fn main {
   })
   // Proton exposes the `__MoonBit__` bridge — both the ops and the event
   // channel the frontend listens on — only to the local origin its asset
-  // entry serves from. Host commands use the bridge; account, Cloud and
-  // publication requests use their HTTP APIs. Remote browsers use the host
+  // entry serves from. Host commands use the bridge; account requests use
+  // their HTTP APIs. Remote browsers use the host
   // method catalog over the relay WebSocket (docs/remote-protocol.md).
   // One host per identity: `single_instance` hands a later launch to the
   // process already holding that identity's lock, and that process brings its
@@ -258,11 +254,7 @@ fn main {
     // Both command extensions are deliberately granted to the configured
     // entry page; registering backend handlers alone does not grant renderer
     // access.
-    ..capability(
-      @extension.openseek_capability(state, bridge, views, downloads=() => {
-        app.path(Downloads)
-      }),
-    )
+    ..capability(@extension.openseek_capability(state, bridge, views))
     // System notifications are an ordinary generated extension now: the
     // frontend posts them and receives `notification.click` with the run id.
     ..capability(@notification.capability())

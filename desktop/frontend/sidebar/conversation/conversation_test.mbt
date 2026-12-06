@@ -89,18 +89,7 @@ test "a live row lists Delete only where its source offers one" {
     menu_actions({ ..deletable, running: true, }),
     menu_actions(deletable),
   )
-  assert_eq(
-    menu_actions({
-      ..deletable,
-      id: @conversation.Id(
-        source=CloudLive,
-        channel="account",
-        conversation="cloud",
-      ),
-    }),
-    menu_actions(deletable),
-  )
-  let archived = live_row(CloudArchived, [
+  let archived = live_row(OpenSeekArchived, [
     Restore(title="Restore"),
     Delete(title="Delete"),
   ])

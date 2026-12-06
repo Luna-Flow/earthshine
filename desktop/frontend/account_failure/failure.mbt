@@ -11,7 +11,6 @@ pub(all) enum Failure {
   RelayHttp(Int32)
   DeviceListHttp(Int32)
   DeviceListMalformed
-  Cloud(@cloud_client.Failure)
   Bridge(@interop.BridgeProblem)
   Diagnostic(String)
 }
@@ -28,7 +27,6 @@ pub fn Failure::text(self : Failure, locale : @i18n.Locale) -> String {
     RelayHttp(status) => text(locale, RelayHttp(status))
     DeviceListHttp(status) => text(locale, DeviceListHttp(status))
     DeviceListMalformed => text(locale, DeviceListMalformed)
-    Cloud(failure) => failure.text(locale)
     Bridge(problem) => problem.text(locale)
     Diagnostic(detail) => detail
   }

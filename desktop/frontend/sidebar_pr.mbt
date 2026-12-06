@@ -154,13 +154,12 @@ fn pull_request_badge(
   changes : @session_changes.State,
   locale : @i18n.Locale,
   urls : Array[String],
-  owner? : @interop.ConversationIdentity,
 ) -> @conversation.PullRequestBadge? {
   guard !urls.is_empty() else { return None }
   let mut tone : @conversation.PullRequestTone = Unknown
   let lines : Array[String] = []
   for url in urls {
-    match changes.summary(url, owner?) {
+    match changes.summary(url) {
       Some(pr) => {
         let next = sidebar_pr_tone_of(pr.state)
         if sidebar_pr_tone_rank(next) > sidebar_pr_tone_rank(tone) {
@@ -214,7 +213,7 @@ fn batch_lookup_pull_requests(
   guard !urls.is_empty() else { return (@cmd.none, model) }
   let (cmd, changes) = @session_changes.update(
     dispatch.map(msg => Changes(msg)),
-    BatchLookup(host=@github.Desktop(channel), urls~, force~),
+    BatchLookup(host=channel, urls~, force~),
     model.changes,
   )
   (cmd, { ..model, changes, })

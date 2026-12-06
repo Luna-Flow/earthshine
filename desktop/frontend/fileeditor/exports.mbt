@@ -6,8 +6,8 @@
 /// Test seam. `desktop/frontend`'s tests build `EditorCommentAdded`,
 /// `DiffCommentAdded` and `ApplyEditorFeedback` payloads by hand and assert on
 /// `ModelUri::resource`, so they need to mint a model URI without a document
-/// table (see `cloud_file_references_wbtest.mbt`, `composer_contract_wbtest.mbt`
-/// and the editor-comment tests in `update.mbt`). Production code in that
+/// table (see `composer_contract_wbtest.mbt` and the editor-comment tests in
+/// `update.mbt`). Production code in that
 /// package only ever receives one from this package's events.
 pub fn ModelUri::of(resource : @common.Uri) -> ModelUri {
   ModelUri(resource.to_string())

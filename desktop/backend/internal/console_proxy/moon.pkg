@@ -1,5 +1,6 @@
 import {
   "openseek_desktop/backend/internal/browser_signin",
+  "openseek_desktop/protocol",
   "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/async/http",

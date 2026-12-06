@@ -74,9 +74,7 @@ fn install(
   emit : (String) -> Unit,
   opened : (String) -> Unit,
 ) -> @js.Value {
-  let owns = (path : String) => {
-    @routes.is_cloud_path(path) || @routes.device(path) is Some(_)
-  }
+  let owns = (path : String) => @routes.device(path) is Some(_)
   write_history(canonical_path(initial_path) + search(), replace=true)
   let report = () => emit(pathname() + search())
   let handle = install_handlers(

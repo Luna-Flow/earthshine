@@ -10,7 +10,6 @@ import {
   "moonbitlang/editor/base/common",
   "moonbitlang/editor/viewer/diff_provider/moondiff",
   "moonbitlang/moon_workspace/types",
-  "openseek_desktop/frontend/cloud_client",
   "openseek_desktop/frontend/conversation_overview",
   "openseek_desktop/frontend/dock",
   "openseek_desktop/frontend/github",
@@ -41,9 +40,7 @@ pub fn basename(@pathx.Relative) -> String
 
 pub fn body_view(locale? : @i18n.Locale, @cmd.Emit[Msg], State, Ctx, semantic_review? : @html.Html) -> @html.Html
 
-pub fn breadcrumb_view(desktop? : Bool, locale? : @i18n.Locale, @cmd.Emit[Msg], State, Ctx, reveal? : (String, @cmd.Cmd)?, share? : @cmd.Cmd?, preview? : @cmd.Cmd?) -> @html.Html
-
-pub fn browser_download(@cmd.Emit[Msg], @interop.ConversationIdentity, Int32, Int32, @common.Uri, Bytes) -> @cmd.Cmd
+pub fn breadcrumb_view(locale? : @i18n.Locale, @cmd.Emit[Msg], State, Ctx, reveal? : (String, @cmd.Cmd)?, preview? : @cmd.Cmd?) -> @html.Html
 
 pub fn capture_pdf_region(@cmd.Emit[Msg], State, Ctx) -> @cmd.Cmd
 
@@ -56,8 +53,6 @@ pub fn close_document(@cmd.Emit[Msg], State, Ctx, @common.Uri, next~ : @common.U
 pub fn close_history_diff(State, @dock.GitHistoryDiff) -> State
 
 pub fn editor_classes(State, Ctx) -> String
-
-pub fn forget_cloud_files(State, String, session? : String) -> (State, @cmd.Cmd)
 
 pub fn is_html_file(String) -> Bool
 
@@ -142,19 +137,11 @@ pub struct ChangedFileReview {
 }
 
 #derive(Eq)
-pub(all) struct CloudFiles {
-  epoch : Int32
-  token : String
-}
-
-#derive(Eq)
 pub(all) struct Ctx {
   locale : @i18n.Locale
   model : String
   thinking : @protocol.Thinking?
   owner : @interop.ConversationIdentity
-  cloud_files : CloudFiles?
-  cloud_overview_open : Bool
   feedback_enabled : Bool
   request_epoch : Int32
   watch_namespace : String
@@ -221,13 +208,8 @@ pub(all) enum ExplorerMode {
 
 #derive(Eq)
 pub(all) enum Failure {
-  CloudFileOwnershipLost
-  CloudDirectoryOwnershipLost
   HostFileOwnerChanged
   HostDirectoryOwnerChanged
-  SavedButNotRevealed(String)
-  BrowserDownloadFailed
-  Cloud(@cloud_client.Failure)
   Bridge(@interop.BridgeProblem)
   FileWatchingFailed(@interop.BridgeProblem)
   DefinitionFailed(@interop.BridgeProblem)
@@ -334,7 +316,6 @@ pub(all) enum MbtiViewMode {
 
 pub struct ModelUri {
   uri : String
-  feedback_source : @common.Uri?
 }
 pub fn ModelUri::of(@common.Uri) -> Self
 pub fn ModelUri::resource(Self) -> @common.Uri
@@ -346,9 +327,6 @@ pub enum MoonModViewMode {
 }
 
 pub(all) enum Msg {
-  DownloadFile(desktop~ : Bool, path~ : @common.Uri)
-  FileDownloadReady(owner~ : @interop.ConversationIdentity, auth_epoch~ : Int32, generation~ : Int32, path~ : @common.Uri, bytes~ : Bytes)
-  FileDownloaded(owner~ : @interop.ConversationIdentity, auth_epoch~ : Int32, generation~ : Int32, path~ : @common.Uri, result~ : Result[Unit, Failure])
   OfficeCitationLocated(OfficeCitationNavigation, Bool)
   OfficeCitationLaidOut(OfficeCitationNavigation)
   ReviewContextRevealFinished(source~ : @mention_context.ReviewSource, found~ : Bool)
@@ -441,7 +419,6 @@ pub(all) enum Msg {
   ChangeTreeReviewToggled(ChangeTreeItem)
   ToggleGitGraphSection
   FileSelected(path~ : @pathx.Relative, name~ : String)
-  PreviewLargeFile(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri)
   ChangedFileSelected(ChangedFile)
   ChangedFileNavigated(ChangedFile, Bool)
   ReviewDiffFileBoundary(Bool)
@@ -468,20 +445,17 @@ pub(all) enum Msg {
   GitOriginalFailed(owner~ : @interop.ConversationIdentity, path~ : @common.Uri, generation~ : Int32, background~ : Bool, message~ : String)
   HistoryBlobLoaded(owner~ : @interop.ConversationIdentity, key~ : String, generation~ : Int32, side~ : HistoryDiffSide, blob~ : @protocol.GitOriginalFileReply)
   HistoryBlobFailed(owner~ : @interop.ConversationIdentity, key~ : String, generation~ : Int32, side~ : HistoryDiffSide, message~ : String)
-  OpenNavigationLocation(owner~ : @interop.ConversationIdentity, path~ : @common.Uri, range~ : @common.Range, cloud_epoch~ : Int32?)
+  OpenNavigationLocation(owner~ : @interop.ConversationIdentity, path~ : @common.Uri, range~ : @common.Range)
   FileLoaded(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, name~ : String, file~ : FileContent, file_link_generation~ : Int32?, review_generation~ : Int32?, range~ : @common.Range?, annotation~ : String?)
   FileFailed(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, file_link_generation~ : Int32?, review_generation~ : Int32?, message~ : Failure)
   FileWatchFailed(channel~ : @interop.ChannelId, root~ : @common.Uri, generation~ : String, message~ : Failure)
   FsChanged(root~ : @common.Uri, generation~ : String, changes~ : Array[FileChange]?)
   RunSettled(owner~ : @interop.ConversationIdentity)
-  WorkspaceInvalidated(owner~ : @interop.ConversationIdentity, auth_epoch~ : Int32)
-  FileVersionChecked(owner~ : @interop.ConversationIdentity, epoch~ : Int32, path~ : @common.Uri, sig~ : String, unchanged~ : Bool)
   RefreshExternalFiles
   StatsLoaded(owner~ : @interop.ConversationIdentity, epoch~ : Int32, stats~ : Array[FileStat], recheck_diagnostics~ : Bool)
   DiagnosticsLoaded(owner~ : @interop.ConversationIdentity, epoch~ : Int32, absolute~ : @common.Uri, diagnostics~ : Array[@types.LspDiagnostic])
-  CloudDiagnosticsPublished(root~ : @common.Uri, generation~ : String, path~ : String, diagnostics~ : Array[@types.LspDiagnostic])
   DiagnosticsPublished(channel~ : @interop.ChannelId, absolute~ : @common.Uri, diagnostics~ : Array[@types.LspDiagnostic])
-  LanguageRequestFailed(owner~ : @interop.ConversationIdentity, message~ : Failure, cloud_epoch~ : Int32?)
+  LanguageRequestFailed(owner~ : @interop.ConversationIdentity, message~ : Failure)
   EditorCommentAdded(resource~ : ModelUri, file~ : @pathx.Relative, range~ : @common.Range, quote~ : String, comment~ : String, feedback_id~ : String)
   ApplyAllFeedback
   ApplyEditorFeedback(ModelUri)
@@ -716,8 +690,6 @@ pub struct SemanticReviewLiveDocument {
 #derive(Eq)
 pub(all) struct State {
   owner : @interop.ConversationIdentity?
-  cloud_epoch : Int32?
-  cloud_documents : Map[@interop.ConversationIdentity, Map[@common.Uri, Doc]]
   placement : ReconciledPlacement
   tree_open : Bool
   office_zoom : Int32
@@ -783,7 +755,6 @@ pub(all) struct State {
   review_navigation_display : ReviewNavigationDisplay?
   changes_generation : Int32
   request_epoch : Int32
-  cloud_surface_epoch : Int32
   file_link_generation : Int32
   changes_head : String?
   changes_head_known : Bool
@@ -803,8 +774,6 @@ pub(all) struct State {
   children : Map[@pathx.Relative, Array[FileEntry]]
   directory_errors : Map[@pathx.Relative, Failure]
   docs : Map[@common.Uri, Doc]
-  download : @common.Uri?
-  download_generation : Int32
   mbti_view_modes : Map[@common.Uri, MbtiViewMode]
   moon_mod_view_modes : Map[@common.Uri, MoonModViewMode]
   package_graphs : Map[@common.Uri, PackageGraphState]
@@ -826,7 +795,7 @@ pub fn State::pending_office_region(Self, Ctx) -> OfficeRegionDraft?
 pub fn State::pending_office_selection(Self, Ctx) -> OfficeSelectionPreview?
 pub fn State::pending_pdf_capture(Self, Ctx) -> PdfCaptureDraft?
 pub fn State::pending_region_feedback(Self, Ctx) -> RegionFeedbackDraft?
-pub fn State::prepare_owner(Self, @interop.ConversationIdentity, Array[@common.Uri], cloud_epoch? : Int32) -> Self
+pub fn State::prepare_owner(Self, @interop.ConversationIdentity, Array[@common.Uri]) -> Self
 pub fn State::retire_watcher(Self, @cmd.Emit[Msg], Ctx) -> (Self, @cmd.Cmd)
 pub fn State::start_office_region(Self, Ctx, @cmd.Emit[Msg]) -> (@cmd.Cmd, Self)
 pub fn State::with_review_context_reveal(Self, @mention_context.ReviewChanges) -> Self

@@ -269,7 +269,7 @@ const SignInPageStyle : String =
   #|</style>
 
 ///|
-/// Finish account sign-in without opening a device or Cloud authorization page.
+/// Finish account sign-in without opening a device authorization page.
 fn sign_in_done_page() -> String {
   "<!doctype html><meta charset=\"utf-8\"><title>Signed in</title>" +
   SignInPageStyle +

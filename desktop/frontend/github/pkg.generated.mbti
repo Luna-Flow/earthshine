@@ -4,9 +4,7 @@ package "openseek_desktop/frontend/github"
 import {
   "moonbit-community/rabbita/cmd",
   "moonbit-community/rabbita/html",
-  "moonbitlang/core/json",
   "moonbitlang/github_workspace/types",
-  "openseek_desktop/commands",
   "openseek_desktop/frontend/i18n",
   "openseek_desktop/frontend/interop",
 }
@@ -46,7 +44,7 @@ pub(all) enum CheckoutPhase {
 
 #derive(Eq)
 pub(all) struct CheckoutScope {
-  host : GithubHost
+  host : @interop.ChannelId
   cwd : String
   branch : String?
   head : String?
@@ -60,13 +58,6 @@ pub(all) struct Detail {
   loading : Bool
   error : String?
 }
-
-#derive(Eq)
-pub(all) enum GithubHost {
-  Desktop(@interop.ChannelId)
-  Cloud(account~ : String, session~ : String, token~ : String)
-}
-pub async fn[Payload : @json.ToJson, Reply : @json.FromJson] GithubHost::request(Self, @commands.Command[Payload, Reply], Payload) -> Reply
 
 #derive(Eq)
 pub(all) struct Group {

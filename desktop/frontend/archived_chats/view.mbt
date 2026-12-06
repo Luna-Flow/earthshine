@@ -1,5 +1,5 @@
 // The Settings page that lists archived conversations, grouped like the
-// sidebar: chats first, then one group per project. Rows are the same
+// sidebar: one group per project. Rows are the same
 // conversation inputs the sidebar draws, so their identities route through
 // the root's sidebar dispatcher; this package only lays them out.
 
@@ -7,7 +7,6 @@
 /// Which list a group of archived rows belongs to.
 #derive(Eq, Debug)
 pub(all) enum GroupKind {
-  Chats
   // The project's name, prefixed with its host's when the desktop window
   // lists a remote project beside local ones.
   Project(String)
@@ -66,7 +65,6 @@ fn filtered(
 ///|
 fn group_label(locale : @i18n.Locale, kind : GroupKind) -> String {
   match kind {
-    Chats => text(locale, Chats)
     Project(label) => label
     Other => text(locale, Other)
   }
@@ -79,7 +77,6 @@ fn row_view(
   actions : Actions,
 ) -> @html.Html {
   let badge = match row.id.source() {
-    CloudArchived => Some(text(locale, CloudBadge))
     CodexArchived => Some(text(locale, CodexBadge))
     _ => None
   }
@@ -101,9 +98,6 @@ fn row_view(
   } else {
     @html.span(class="archived-chat-open", title=row.title, name)
   }
-  // A Cloud conversation that is still generating cannot be moved yet; the
-  // sidebar row has always disabled its actions for the same reason.
-  let enabled = !(row.id.source() is CloudArchived && row.running)
   let buttons : Array[@html.Html] = []
   for action in row.trailing {
     match action {
@@ -113,7 +107,6 @@ fn row_view(
             variant=Outline,
             size=Sm,
             title~,
-            disabled=!enabled,
             on_click=(actions.restore)(row.id),
             text(locale, Restore),
           ),
@@ -124,7 +117,6 @@ fn row_view(
             variant=Destructive,
             size=Sm,
             title~,
-            disabled=!enabled,
             on_click=(actions.delete)(row.id),
             text(locale, Delete),
           ),
@@ -187,7 +179,7 @@ fn view(
   for group in shown {
     let icon = match group.kind {
       Project(_) => @icons.icon_folder
-      Chats | Other => @icons.icon_archive
+      Other => @icons.icon_archive
     }
     content.push(
       @ui.form_section(

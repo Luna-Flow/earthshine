@@ -1,7 +1,6 @@
 ///|
 #derive(Eq)
 pub(all) enum AttachmentFailure {
-  Cloud(@cloud_client.Failure)
   Bridge(@interop.BridgeProblem)
   Image(@image_input.Failure)
   WorkspaceRequired
@@ -14,7 +13,6 @@ fn AttachmentFailure::text(
   locale : @i18n.Locale,
 ) -> String {
   match self {
-    Cloud(failure) => failure.text(locale)
     Bridge(problem) => problem.text(locale)
     Image(failure) => failure.text(locale)
     ImagesUnsupported => @image_input.Failure::ImagesUnsupported.text(locale)

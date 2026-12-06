@@ -44,60 +44,12 @@ fn load_saved_settings(
       is Some(layout) {
       scheduler.add(dispatch(WorkSidebarLayoutLoaded(layout)))
     }
-    if load_setting(SidebarModeStorageKey).bind(parse_sidebar_mode)
-      is Some(mode) {
-      scheduler.add(dispatch(SidebarModeLoaded(mode)))
-    }
-    scheduler.add(
-      dispatch(
-        CloudFollowupLoaded(load_setting(CloudFollowupBehaviorStorageKey)),
-      ),
-    )
-    scheduler.add(
-      dispatch(
-        MoonBit365PrivacyNoticeLoaded(
-          load_setting(MoonBit365PrivacyNoticeDismissedStorageKey) ==
-          Some("true"),
-        ),
-      ),
-    )
   })
-}
-
-///|
-fn sidebar_mode_wire(mode : @sidebar.Mode) -> String {
-  match mode {
-    ChatMode => "chat"
-    WorkMode => "work"
-  }
-}
-
-///|
-fn parse_sidebar_mode(text : String) -> @sidebar.Mode? {
-  match text {
-    "chat" => Some(ChatMode)
-    "work" => Some(WorkMode)
-    _ => None
-  }
 }
 
 ///|
 fn save_work_sidebar_layout(layout : WorkSidebarLayout) -> @cmd.Cmd {
   @cmd.custom_cmd(_ => save_setting(WorkSidebarLayoutStorageKey, layout.wire()))
-}
-
-///|
-fn save_sidebar_mode(mode : @sidebar.Mode) -> @cmd.Cmd {
-  @cmd.custom_cmd(_ => {
-    save_setting(SidebarModeStorageKey, sidebar_mode_wire(mode))
-  })
-}
-
-///|
-fn save_cloud_followup_behavior(behavior : FollowupBehavior) -> @cmd.Cmd {
-  @cmd.custom_cmd(_ => {
-    save_setting(CloudFollowupBehaviorStorageKey, behavior.wire())
-  })
 }
 
 ///|
@@ -248,14 +200,6 @@ fn load_setting(storage_key : String) -> String? {
 ///|
 fn save_setting(storage_key : String, value : String) -> Unit {
   @base_browser.local_storage_set(storage_key, value) |> ignore
-}
-
-///|
-/// Persist acknowledgement of the one-time Cloud provider privacy notice.
-fn save_moonbit365_privacy_notice_dismissed() -> @cmd.Cmd {
-  @cmd.custom_cmd(_ => {
-    save_setting(MoonBit365PrivacyNoticeDismissedStorageKey, "true")
-  })
 }
 
 ///|

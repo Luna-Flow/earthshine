@@ -17,8 +17,6 @@ fn Msg::is_navigation_visit(self : Msg) -> Bool {
   match self {
     Ssh(Open)
     | OpenCodex
-    | OpenCloudConversation(..)
-    | CloudAction(@cloud.Create)
     | OpenSession(_, _)
     | OpenSessionHere(_)
     | OpenArchivedSession(_, ..)
@@ -84,21 +82,6 @@ fn observe_navigation(
     previous.navigation_location() is Some(old) &&
     next.navigation_location() is Some(promoted) {
     Some((old, promoted))
-  } else if message is CloudAction(@cloud.Created(epoch, request, session)) &&
-    epoch == previous.cloud.epoch &&
-    previous.cloud.creation is Some(creation) &&
-    creation.request == request &&
-    next.cloud.creation is None &&
-    previous.cloud.user_id is Some(account) {
-    Some(
-      (
-        {
-          device: None,
-          target: CloudDraft(account=Some(account), id=creation.id),
-        },
-        { device: None, target: CloudSession(account=Some(account), session~), },
-      ),
-    )
   } else if message is Codex(_, ..) &&
     old_codex is CodexDraft(_) &&
     new_codex is Thread(_) &&
@@ -125,14 +108,7 @@ fn observe_navigation(
     .conversation_selection()
     .map(selection => (selection.channel, selection.session)) ==
     Some((pending.source.channel, reply.session))
-  // A cleared selection on a Cloud URL is not a visit: it keeps that URL's
-  // unavailable state instead of falling back to the Cloud landing page.
-  let cloud_opened = message
-    is (CloudAction(_) | AccountLoaded(_, _) | SessionImport(_)) &&
-    (next.cloud_identity() is Some(_) || next.cloud_draft_identity() is Some(_)) &&
-    next.selected_conversation != previous.selected_conversation
   let explicit = message.is_navigation_visit() ||
-    cloud_opened ||
     fork_opened ||
     (message is SessionRotated(_) && previous.navigation.new_chat_requested)
   // Conversations this page itself deleted. Their replacement draft takes
@@ -174,7 +150,7 @@ fn observe_navigation(
   }
   {
     location: next.navigation_location(),
-    user_visit: message.is_navigation_visit() || cloud_opened,
+    user_visit: message.is_navigation_visit(),
     session_rotated: message is SessionRotated(_),
     explicit,
     repeat_visit: message

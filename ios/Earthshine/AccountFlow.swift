@@ -2,8 +2,10 @@ import CryptoKit
 import Foundation
 
 enum Console {
-    static let origin = URL(string: "https://moonbit365.com")!
-    static let home = origin.appending(path: "cloud")
+    // The Earthshine relay (`relay/`); must match `@protocol.RelayOrigin`,
+    // ConsoleNavigation.js and package-browser.py.
+    static let origin = URL(string: "https://earthshine.lunaflow.cn")!
+    static let home = URL(string: "https://earthshine.lunaflow.cn/")!
 
     static func owns(_ url: URL?) -> Bool {
         guard let url, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
@@ -13,7 +15,7 @@ enum Console {
 
     static func isPage(_ url: URL?) -> Bool {
         guard owns(url), let path = url?.path else { return false }
-        return path == "/cloud" || path.hasPrefix("/cloud/") || path.hasPrefix("/device/")
+        return path == "/" || path.hasPrefix("/device/")
     }
 }
 
@@ -27,12 +29,12 @@ enum SignInError: LocalizedError, Equatable {
         case .unavailable: return String(localized: "Unable to start system sign-in. Please try again.")
         case .timeout: return String(localized: "Sign-in timed out. Please try again.")
         case .exchange(let status): return String(localized: "The sign-in service returned HTTP \(status).")
-        case .account: return String(localized: "The sign-in service did not return a valid Cloud account.")
+        case .account: return String(localized: "The sign-in service did not return a valid account.")
         }
     }
 }
 
-enum SignInMethod { case email, github }
+enum SignInMethod { case github }
 
 struct AccountFlow {
     let state = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
@@ -45,11 +47,9 @@ struct AccountFlow {
             .replacingOccurrences(of: "=", with: "").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "+", with: "-")
         parts.queryItems = [URLQueryItem(name: "state", value: state), URLQueryItem(name: "code_challenge", value: challenge),
                             URLQueryItem(name: "code_challenge_method", value: "S256"), URLQueryItem(name: "port", value: String(port))]
-        guard let method else { return parts.url! }
-        // The hosted login page forwards this same local continuation
-        // after email verification or GitHub OAuth.
-        let path = method == .email ? "v2/auth/login" : "v2/auth/github"
-        return Console.origin.appending(path: path).appending(queryItems: [
+        guard method != nil else { return parts.url! }
+        // The relay's GitHub OAuth route forwards this same local continuation.
+        return Console.origin.appending(path: "v2/auth/github").appending(queryItems: [
             URLQueryItem(name: "prompt", value: "select_account"),
             URLQueryItem(name: "return_to", value: parts.percentEncodedPath + "?" + parts.percentEncodedQuery!)
         ])

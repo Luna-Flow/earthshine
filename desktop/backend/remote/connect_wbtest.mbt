@@ -8,6 +8,8 @@ async fn fake_control(
   let conn = server.accept()
   defer conn.close()
   let request = conn.read_request()
+  // The relay routes the control socket by its device token header.
+  assert_eq(request.headers.get("Authorization"), Some("Bearer odt_test"))
   let ws = @websocket.from_http_server(request, conn)
   defer ws.close()
   guard @tunnel.Frame::decode(ws.recv().text.read_all()) is Some(Register(..)) else {

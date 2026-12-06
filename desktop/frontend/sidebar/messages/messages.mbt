@@ -5,13 +5,11 @@
 pub(all) enum Message {
   SearchConversations
   NoMatchingConversations
-  Chats
-  CloudSignInHint
+  SignInHint
   Projects
   CurrentWorkspace
   NewConversation
   New
-  Import
   ShowMore
   ShowMoreChats
   MoreActions
@@ -23,9 +21,6 @@ pub(all) enum Message {
   DetachDescription
   HideSidebar
   ShowSidebar
-  ModeGroup
-  ModeChat
-  ModeWork
   WorkspaceActions
   ConversationActions
   Skills
@@ -33,7 +28,6 @@ pub(all) enum Message {
   Settings
   RefreshDevices
   ChooseDevice
-  Cloud
   NoDevicesOnline
   Refresh
   SignOut
@@ -41,7 +35,6 @@ pub(all) enum Message {
   AddDevice
   SearchingMessages
   BodySearchUnavailable
-  SearchTitlesOnlyCloud
   SearchCoverageCodexTitlesOnly
   SearchMoreMatches
 }
@@ -66,16 +59,11 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, SearchConversations) => "搜尋"
     (Japanese, SearchConversations) => "検索"
     (Spanish, SearchConversations) => "Buscar"
-    (English, Chats) => "Chats"
-    (Spanish, Chats) => "Conversaciones"
-    (SimplifiedChinese, Chats) => "对话"
-    (TraditionalChinese, Chats) => "對話"
-    (Japanese, Chats) => "チャット"
-    (English, CloudSignInHint) => "Sign in to view conversations"
-    (Spanish, CloudSignInHint) => "Inicia sesión para ver tus conversaciones"
-    (SimplifiedChinese, CloudSignInHint) => "登录后查看对话"
-    (TraditionalChinese, CloudSignInHint) => "登入後查看對話"
-    (Japanese, CloudSignInHint) => "ログインして会話を表示"
+    (English, SignInHint) => "Sign in to view conversations"
+    (Spanish, SignInHint) => "Inicia sesión para ver tus conversaciones"
+    (SimplifiedChinese, SignInHint) => "登录后查看对话"
+    (TraditionalChinese, SignInHint) => "登入後查看對話"
+    (Japanese, SignInHint) => "ログインして会話を表示"
     (English, Projects) => "Projects"
     (Spanish, Projects) => "Proyectos"
     (SimplifiedChinese, Projects) => "项目"
@@ -96,11 +84,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, New) => "新建"
     (TraditionalChinese, New) => "新增"
     (Japanese, New) => "新規"
-    (English, Import) => "Import"
-    (Spanish, Import) => "Importar"
-    (SimplifiedChinese, Import) => "导入"
-    (TraditionalChinese, Import) => "匯入"
-    (Japanese, Import) => "インポート"
     (English, ShowMore) => "Show more"
     (Spanish, ShowMore) => "Mostrar más"
     (SimplifiedChinese, ShowMore) => "显示更多"
@@ -163,21 +146,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, ShowSidebar) => "显示侧边栏"
     (TraditionalChinese, ShowSidebar) => "顯示側邊欄"
     (Japanese, ShowSidebar) => "サイドバーを表示"
-    (English, ModeGroup) => "Sidebar list"
-    (Spanish, ModeGroup) => "Lista de la barra lateral"
-    (SimplifiedChinese, ModeGroup) => "侧边栏列表"
-    (TraditionalChinese, ModeGroup) => "側邊欄列表"
-    (Japanese, ModeGroup) => "サイドバーの一覧"
-    (English, ModeChat) => "Chat"
-    (Spanish, ModeChat) => "Chat"
-    (SimplifiedChinese, ModeChat) => "对话"
-    (TraditionalChinese, ModeChat) => "對話"
-    (Japanese, ModeChat) => "チャット"
-    (English, ModeWork) => "Work"
-    (Spanish, ModeWork) => "Trabajo"
-    (SimplifiedChinese, ModeWork) => "工作"
-    (TraditionalChinese, ModeWork) => "工作"
-    (Japanese, ModeWork) => "作業"
     (English, WorkspaceActions) => "Workspace actions"
     (Spanish, WorkspaceActions) => "Acciones del espacio de trabajo"
     (SimplifiedChinese, WorkspaceActions) => "工作区操作"
@@ -208,7 +176,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, ChooseDevice) => "选择设备"
     (TraditionalChinese, ChooseDevice) => "選擇裝置"
     (Japanese, ChooseDevice) => "デバイスを選択"
-    (_, Cloud) => "Cloud"
     (English, NoDevicesOnline) => "No devices online"
     (Spanish, NoDevicesOnline) => "No hay dispositivos en línea"
     (SimplifiedChinese, NoDevicesOnline) => "没有在线设备"
@@ -251,14 +218,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, BodySearchUnavailable) => "訊息搜尋無法使用"
     (Japanese, BodySearchUnavailable) =>
       "メッセージ検索を利用できません"
-    (English, SearchTitlesOnlyCloud) => "Searching titles only (Cloud)"
-    (Spanish, SearchTitlesOnlyCloud) => "Buscando solo títulos (Cloud)"
-    (SimplifiedChinese, SearchTitlesOnlyCloud) =>
-      "仅搜索标题（云端对话）"
-    (TraditionalChinese, SearchTitlesOnlyCloud) =>
-      "僅搜尋標題（雲端對話）"
-    (Japanese, SearchTitlesOnlyCloud) =>
-      "タイトルのみを検索中（Cloud）"
     (English, SearchCoverageCodexTitlesOnly) =>
       "Message search covers Earthshine; Codex matches titles only"
     (Spanish, SearchCoverageCodexTitlesOnly) =>

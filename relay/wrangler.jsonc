@@ -1,0 +1,57 @@
+// Earthshine relay. Secrets are never written here; see README.md
+// (`wrangler secret put GITHUB_CLIENT_ID` and the others).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "earthshine-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  // The single public origin: the browser console, account sign-in (GitHub's
+  // callback is https://earthshine.lunaflow.cn/v1/auth/callback), the device
+  // API, browser sockets and the host tunnel. `wrangler deploy` creates the
+  // DNS record and certificate; the lunaflow.cn zone must be on this
+  // Cloudflare account. The workers.dev address stays off so the relay has
+  // no second origin.
+  "routes": [{ "pattern": "earthshine.lunaflow.cn", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // The browser frontend bundle (desktop/dist/browser), staged by
+  // scripts/stage-frontend.sh. API and tunnel paths reach the Worker first;
+  // every other path is a static file, and application routes such as
+  // /device/<id>/chat fall back to index.html.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/v1/*", "/v2/*", "/healthz", "/d/*", "/console", "/console/*"]
+  },
+
+  "durable_objects": {
+    "bindings": [{ "name": "DEVICE_HUB", "class_name": "DeviceHub" }]
+  },
+  // SQLite-backed Durable Objects are the ones the Workers Free plan offers.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DeviceHub"] }],
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "earthshine-relay",
+      // Replace with the id `wrangler d1 create earthshine-relay` prints.
+      "database_id": "8320dd5b-6fe5-4e88-a021-d0e3257890a7",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "vars": {
+    // Must equal the custom domain above and the origin compiled into the
+    // clients (desktop/protocol/relay_origin.mbt and the Android and iOS
+    // constants listed in README.md).
+    "PUBLIC_ORIGIN": "https://earthshine.lunaflow.cn",
+    // Android receives its sign-in code at <applicationId>://oauth/complete.
+    "APP_RETURN_SCHEMES": "cn.lunaflow.earthshine,cn.lunaflow.earthshine.debug",
+    // Empty admits every GitHub account; e.g. "alice,bob" admits only those.
+    "ALLOWED_GITHUB_LOGINS": ""
+  }
+}

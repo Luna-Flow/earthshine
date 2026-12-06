@@ -7,13 +7,11 @@ pub(all) enum Message {
   Description
   ArchivedCount(Int32)
   Filter
-  Chats
   Other
   Empty
   NoMatches
   Restore
   Delete
-  CloudBadge
   CodexBadge
 }
 
@@ -56,11 +54,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, Filter) => "筛选已归档对话"
     (TraditionalChinese, Filter) => "篩選已歸檔對話"
     (Japanese, Filter) => "アーカイブ済みチャットを絞り込む"
-    (English, Chats) => "Chats"
-    (Spanish, Chats) => "Conversaciones"
-    (SimplifiedChinese, Chats) => "对话"
-    (TraditionalChinese, Chats) => "對話"
-    (Japanese, Chats) => "チャット"
     (English, Other) => "No project"
     (Spanish, Other) => "Sin proyecto"
     (SimplifiedChinese, Other) => "无项目"
@@ -88,7 +81,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, Delete) => "删除"
     (TraditionalChinese, Delete) => "刪除"
     (Japanese, Delete) => "削除"
-    (_, CloudBadge) => "Cloud"
     (_, CodexBadge) => "Codex"
   }
 }

@@ -83,7 +83,6 @@ priv enum ConversationRenameFailure {
   UnavailableWorkspace
   UnsupportedConversation
   Bridge(@interop.BridgeProblem)
-  Cloud(@cloud_client.Failure)
 }
 
 ///|
@@ -124,24 +123,6 @@ fn Model::edit_conversation_rename(
       close(edit is Submitted)
     Submitted | Left => {
       let saving = { ..rename, saving: true, focus_left: edit is Left, }
-      if rename.id.source() is @conversation.CloudLive {
-        guard self.cloud.user_id == Some(rename.id.channel()) &&
-          self.cloud.can_edit(
-            rename.id.conversation(),
-            @cloud.Rename(title.to_owned()),
-          ) else {
-          return close(edit is Submitted)
-        }
-        return update_cloud(
-          dispatch,
-          @cloud.Edit(
-            account=rename.id.channel(),
-            session=rename.id.conversation(),
-            edit=Rename(title.to_owned()),
-          ),
-          { ..self, conversation_rename: Some(saving), },
-        )
-      }
       (
         rename_conversation(dispatch, saving),
         { ..self, conversation_rename: Some(saving), },

@@ -4,7 +4,6 @@ priv enum AttachmentPhase {
   AttachmentPreparing
   AttachmentConfirming(name~ : String)
   AttachmentImporting
-  AttachmentStaged(name~ : String)
 }
 
 ///|
@@ -13,7 +12,6 @@ priv struct AttachmentRequest {
   id : Int32
   source : @protocol.AttachmentSource
   root : @common.Uri?
-  cloud_access : @cloud_client.Access?
   phase : AttachmentPhase
 }
 
@@ -66,23 +64,6 @@ fn prepare_attachment(
 ) -> @cmd.Cmd {
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      if identity.owner is @interop.Cloud(session~, ..) &&
-        request.cloud_access is Some(access) {
-        let result = Ok(
-          @cloud_client.prepare_attachment(
-            access.token,
-            session,
-            request.source,
-          ),
-        ) catch {
-          @cloud_client.RequestError(failure) => Err(Cloud(failure))
-          _ => Err(Cloud(@cloud_client.Failure::Unreachable))
-        }
-        scheduler.add(
-          emit(AttachmentPrepared(identity, request.root, request.id, result)),
-        )
-        return
-      }
       guard identity.owner.host() is Some(host) && request.root is Some(root) else {
         return
       }
@@ -121,19 +102,6 @@ fn import_attachment(
 ) -> @cmd.Cmd {
   @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
-      if identity.owner is @interop.Cloud(session~, ..) &&
-        request.cloud_access is Some(access) {
-        let result = Ok(
-          @cloud_client.import_attachment(access.token, session, request.source).path,
-        ) catch {
-          @cloud_client.RequestError(failure) => Err(Cloud(failure))
-          _ => Err(Cloud(@cloud_client.Failure::Unreachable))
-        }
-        scheduler.add(
-          emit(AttachmentImported(identity, request.root, request.id, result)),
-        )
-        return
-      }
       guard identity.owner.host() is Some(host) && request.root is Some(root) else {
         return
       }
@@ -175,7 +143,7 @@ fn Entry::prepare_attachments(
   if sources.is_empty() {
     return (self, @cmd.none)
   }
-  guard self.root is Some(_) || self.owner is @interop.Cloud(..) else {
+  guard self.root is Some(_) else {
     return ({ ..self, image_error: Some(WorkspaceRequired), }, @cmd.none)
   }
   let requests = self.attachment_requests.copy()
@@ -187,7 +155,6 @@ fn Entry::prepare_attachments(
       id: sequence,
       source,
       root: self.root,
-      cloud_access: self.cloud_access,
       // Browser and remote files have no host-local path to resolve. Keep
       // their bytes in this draft until the user confirms the upload.
       phase: match source {
@@ -222,17 +189,7 @@ fn Entry::attachment_failed(
   id : Int32,
   message : AttachmentFailure,
 ) -> Entry {
-  let next = if self.owner is @interop.Cloud(..) &&
-    self.attachment_requests.iter().find_first(request => request.id == id)
-    is Some(request) {
-    self.with_attachment_phase(
-      id,
-      AttachmentConfirming(name=attachment_name(request.source)),
-    )
-  } else {
-    self.without_attachment(id)
-  }
-  { ..next, image_error: Some(message), }
+  { ..self.without_attachment(id), image_error: Some(message), }
 }
 
 ///|
@@ -270,9 +227,8 @@ fn Entry::attachment_confirmations(
   locale : @i18n.Locale,
   emit : @cmd.Emit[Msg],
 ) -> Array[(Int32, @html.Html)] {
-  self.attachment_requests.filter_map(request => {
+  self.attachment_requests.map(request => {
     let confirmation = match request.phase {
-      AttachmentStaged(_) => return None
       AttachmentConfirming(name~) =>
         @html.div(
           class="composer-context-row composer-attachment-confirm",
@@ -311,16 +267,8 @@ fn Entry::attachment_confirmations(
           ui(locale, PreparingAttachment),
         )
     }
-    Some((request.id, confirmation))
+    (request.id, confirmation)
   })
-}
-
-///|
-fn attachment_name(source : @protocol.AttachmentSource) -> String {
-  match source {
-    AttachmentBytes(name~, ..) => name
-    AttachmentPath(path) => path
-  }
 }
 
 ///|

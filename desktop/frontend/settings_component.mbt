@@ -69,28 +69,20 @@ fn settings_section_component(
     General =>
       state
       .map(model => (model.display, !model.native_sidebar))
-      .view4(
+      .view3(locale, state.map(model => model.select_menu), (
+        display,
         locale,
-        state.map(model => model.select_menu),
-        state.map(model => {
-          if model.has_host() {
-            None
-          } else {
-            Some(model.cloud_followup_behavior)
-          }
-        }),
-        (display, locale, menu, followup) => {
-          let (prefs, show_sidebar_layout) = display
-          settings_general_group(
-            dispatch,
-            prefs,
-            locale,
-            menu,
-            followup,
-            show_sidebar_layout~,
-          )
-        },
-      )
+        menu,
+      ) => {
+        let (prefs, show_sidebar_layout) = display
+        settings_general_group(
+          dispatch,
+          prefs,
+          locale,
+          menu,
+          show_sidebar_layout~,
+        )
+      })
     Engine => {
       let preferences = locale.view5(
         device.map(d => d.map(d => d.host_settings)),
@@ -126,7 +118,6 @@ fn settings_section_component(
         } else {
           match api.provider {
             Deepseek => @settings.DeepseekKey
-            MoonBit365 => @settings.MoonBit365AccountSignIn
             Glm => @settings.GlmKey
             OpenRouter => @settings.OpenRouterKey
             Custom => @settings.CustomEndpoint
@@ -215,41 +206,21 @@ fn settings_section_component(
         },
       )
     Connectors =>
-      locale.view5(
-        state.map(m => m.is_desktop),
-        state.map(m => m.connectors),
-        state.map(m => {
-          if m.account is Some(_) {
-            Some(m.cloud.epoch)
-          } else {
-            None
-          }
-        }),
-        state.map(m => m.cloud_connectors),
-        (locale, desktop, connectors, epoch, cloud_connectors) => {
-          @html.fragment([
-            if desktop {
-              @connectors.view(
-                dispatch.map(msg => Connectors(msg)),
-                connectors,
-                locale,
-              )
-            } else {
-              @html.nothing
-            },
-            if epoch is Some(epoch) {
-              @connectors.view(
-                dispatch.map(msg => CloudConnectors(epoch, msg)),
-                cloud_connectors,
-                locale,
-                cloud=true,
-              )
-            } else {
-              @html.nothing
-            },
-          ])
-        },
-      )
+      locale.view3(state.map(m => m.is_desktop), state.map(m => m.connectors), (
+        locale,
+        desktop,
+        connectors,
+      ) => {
+        if desktop {
+          @connectors.view(
+            dispatch.map(msg => Connectors(msg)),
+            connectors,
+            locale,
+          )
+        } else {
+          @html.nothing
+        }
+      })
     ArchivedChats =>
       @archived_chats.component(
         locale,

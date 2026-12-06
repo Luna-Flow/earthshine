@@ -101,19 +101,6 @@ pub let session_export : Command[
 ] = Command("session.export")
 
 ///|
-/// Publish the owning host's snapshot using window account or remote grant authority.
-pub let session_share : Command[
-  @protocol.SessionSharePayload,
-  @protocol.SessionShareReply,
-] = Command("session.share")
-
-///|
-pub let session_feedback : Command[
-  @protocol.SessionFeedbackPayload,
-  @protocol.SessionFeedbackReply,
-] = Command("session.feedback")
-
-///|
 pub let session_list_archived : Command[
   @protocol.EmptyPayload,
   @protocol.SessionsReply,
@@ -1029,31 +1016,6 @@ pub let session_artifacts_remove : Command[
   @protocol.SessionArtifactRemovePayload,
   @protocol.SessionArtifacts,
 ] = Command("session.artifacts_remove")
-
-///|
-/// Window-only: save a Cloud file to the system Downloads directory.
-pub let cloud_file_download : Command[
-  @protocol.CloudFileDownloadPayload,
-  @protocol.CloudFileDownloadReply,
-] = Command("cloud.file_download")
-
-///|
-/// Window-only access to the current account's saved Cloud history pages.
-pub let cloud_history_cache : Command[
-  @protocol.CloudHistoryCacheRequest,
-  @protocol.CloudHistoryCacheReply,
-] = Command("cloud.history_cache")
-
-///|
-pub let fs_share_file : Command[
-  @protocol.FileSharePayload,
-  @protocol.SessionShareReply,
-] = Command("fs.share_file")
-
-///|
-pub let cloud_mcp : Command[@protocol.CloudMcpRequest, Json] = Command(
-  "cloud.mcp",
-)
 
 ///|
 pub let connectors_list : Command[

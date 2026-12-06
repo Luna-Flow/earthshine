@@ -6,26 +6,18 @@
 /// same `console_gate` and `chat_column` the view places the column from, so
 /// the component exists exactly while its DOM does.
 #derive(Eq)
-priv enum TranscriptSlot {
-  HostTranscript(
-    source~ : @transcript_component.Source,
-    channel~ : @interop.ChannelId,
-    session~ : String?,
-  )
-  CloudTranscriptSlot(@interop.ConversationIdentity)
+priv struct TranscriptSlot {
+  source : @transcript_component.Source
+  channel : @interop.ChannelId
+  session : String?
 }
 
 ///|
 fn TranscriptSlot::key(self : TranscriptSlot) -> String {
-  match self {
-    CloudTranscriptSlot(identity) => "openseek\u{0}" + identity.key()
-    HostTranscript(source~, channel~, session~) => {
-      let key = source.wire() + "\u{0}" + channel.uri_authority()
-      match session {
-        Some(session) => key + "\u{0}" + session
-        None => key
-      }
-    }
+  let key = self.source.wire() + "\u{0}" + self.channel.uri_authority()
+  match self.session {
+    Some(session) => key + "\u{0}" + session
+    None => key
   }
 }
 
@@ -53,45 +45,23 @@ fn Model::host_incompatible(self : Model) -> Bool {
 /// on screen — the registry has not arrived, or no project is attached — the
 /// column is onboarding instead. The view places the column from this value
 /// and the transcript component's lifetime follows it, so the fork is decided
-/// once.
+/// once. A device-less browser page has no conversation column: its home
+/// offers sign-in or lists the account's computers.
 priv enum ChatColumn {
   LoadFailed(message~ : String, retry~ : Bool)
   Loading
   Onboarding
-  CloudHome
+  Home
   Transcript(slot~ : TranscriptSlot, conversation~ : Conversation)
-  CloudTranscript(slot~ : TranscriptSlot)
 }
 
 ///|
 fn Model::chat_column(self : Model) -> ChatColumn {
-  if self.cloud_draft_identity() is Some(owner) {
-    return CloudTranscript(slot=CloudTranscriptSlot(owner))
-  }
-  if self.cloud_identity() is Some(owner) {
-    guard self.cloud_conversation() is Some(conversation) else {
-      return if self.cloud.notice is Some(message) {
-        LoadFailed(message=message.text(self.locale), retry=true)
-      } else {
-        Loading
-      }
-    }
-    if conversation.loading &&
-      conversation.document.events.map_or(true, events => events.is_empty()) {
-      return Loading
-    }
-    if !conversation.history_cached &&
-      conversation.history_required &&
-      conversation.notice is Some(message) {
-      return LoadFailed(message=message.text(self.locale), retry=true)
-    }
-    return CloudTranscript(slot=CloudTranscriptSlot(owner))
-  }
-  if self.cloud_selected() {
-    return CloudHome
+  if !self.has_host() {
+    return Home
   }
   if self.conversation_load_failure is Some(failure) &&
-    self.host_selection() is Some(selected) &&
+    self.selected_conversation is Some(selected) &&
     selected == failure.target {
     return LoadFailed(message=failure.message, retry=true)
   }
@@ -102,11 +72,11 @@ fn Model::chat_column(self : Model) -> ChatColumn {
     None => Onboarding
     Some(conversation) =>
       Transcript(
-        slot=HostTranscript(
-          source=OpenSeek,
-          channel=self.focused,
-          session=Some(self.active_session),
-        ),
+        slot={
+          source: OpenSeek,
+          channel: self.focused,
+          session: Some(self.active_session),
+        },
         conversation~,
       )
   }
@@ -114,20 +84,18 @@ fn Model::chat_column(self : Model) -> ChatColumn {
 
 ///|
 fn Model::transcript_slot(self : Model) -> TranscriptSlot? {
-  guard self.cloud_selected() || !self.is_console_gated() else { return None }
+  guard !self.is_console_gated() else { return None }
   match self.screen {
     Codex =>
-      Some(
-        HostTranscript(
-          source=Codex,
-          channel=self.focused,
-          session=self.codex.active_id(),
-        ),
-      )
+      Some({
+        source: Codex,
+        channel: self.focused,
+        session: self.codex.active_id(),
+      })
     Chat =>
       match self.chat_column() {
-        Transcript(slot~, ..) | CloudTranscript(slot~) => Some(slot)
-        LoadFailed(..) | Loading | Onboarding | CloudHome => None
+        Transcript(slot~, ..) => Some(slot)
+        LoadFailed(..) | Loading | Onboarding | Home => None
       }
   }
 }
@@ -227,73 +195,6 @@ fn Model::transcript_content(self : Model) -> TranscriptContent {
 
 ///|
 fn Model::transcript_input(self : Model) -> @transcript_component.Input {
-  if self.cloud_draft_identity() is Some(owner) {
-    let conversation = self.cloud.conversations.get(owner.session())
-    let items = conversation.map_or([], conversation => {
-      conversation.items(self.locale)
-    })
-    return @transcript_component.Input(
-      locale=self.locale,
-      dark_mode=self.display.theme.is_dark(self.system_dark),
-      minimal=self.minimal_transcript_effective(),
-      source=OpenSeek,
-      identity=owner.key(),
-      active_session=owner.session(),
-      scroll=self.remembered_scroll(),
-      current_project=None,
-      projects=[],
-      can_choose_project=false,
-      project_menu_open=false,
-      project_query="",
-      root=None,
-      items=@transcript_component.VisibleRow::history(items),
-      show_run_details=self.display.show_run_details,
-      run?=conversation.bind(conversation => cloud_transcript_run(conversation)),
-      streaming_response=None,
-      streaming_identity="idle",
-    )
-  }
-  if self.screen is Chat &&
-    self.cloud_identity() is Some(owner) &&
-    self.cloud_conversation() is Some(conversation) {
-    let items = conversation.items(self.locale)
-    let (streaming_reasoning, reasoning_complete) = conversation.visible_reasoning(
-      items,
-    )
-    return @transcript_component.Input(
-      locale=self.locale,
-      dark_mode=self.display.theme.is_dark(self.system_dark),
-      minimal=self.minimal_transcript_effective(),
-      source=OpenSeek,
-      identity=owner.key(),
-      active_session=owner.session(),
-      scroll=self.remembered_scroll(),
-      current_project=None,
-      projects=[],
-      can_choose_project=false,
-      project_menu_open=false,
-      project_query="",
-      root=None,
-      items=@transcript_component.VisibleRow::history(items),
-      older_history=conversation.can_load_older_history(),
-      loading_older_history=conversation.history_older_request is Some(_),
-      show_run_details=self.display.show_run_details,
-      run?=if self.cloud_archived() {
-        None
-      } else {
-        cloud_transcript_run(
-          conversation,
-          awaiting_answer=conversation.questions.awaits_answer(owner.session()),
-        )
-      },
-      streaming_response=conversation.live.response,
-      streaming_reasoning?,
-      reasoning_complete~,
-      // Deltas do not change the committed-event count, so the live bubble
-      // keeps one identity until a semantic response/step boundary.
-      streaming_identity="\{conversation.task.unwrap_or("idle")}:\{conversation.document.events.unwrap_or([]).last().map_or(0, event => event.sequence)}",
-    )
-  }
   let content = self.transcript_content()
   let can_choose_project = self.can_choose_new_chat_project()
   let conversation = if self.screen is Chat {
@@ -387,29 +288,6 @@ fn Model::local_transcript_run(
       .map_or(false, device => {
         device.questions.awaits_answer(conversation.session_id)
       }),
-  )
-}
-
-///|
-fn cloud_transcript_run(
-  conversation : @cloud.Conversation,
-  awaiting_answer~ : Bool = false,
-) -> @transcript.RunHeartbeat? {
-  let run = if conversation.sending || conversation.generating {
-    Some(
-      conversation
-      .run_heartbeat()
-      .unwrap_or({ stage: Working, step: None, started_ms: None, tokens: 0, }),
-    )
-  } else {
-    None
-  }
-  @transcript.live_run_status(
-    run,
-    reasoning=conversation.live.reasoning is Some({ complete: false, .. }),
-    compacting=conversation.controls.is_compacting(),
-    awaiting_approval=conversation.awaits_approval(),
-    awaiting_answer~,
   )
 }
 

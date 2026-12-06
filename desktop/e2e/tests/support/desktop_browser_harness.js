@@ -49,7 +49,7 @@ export class DesktopBrowserHarness {
     this.ticketStatus = 200;
     // `HostProtocolRevision` in desktop/protocol; another value is an
     // incompatible host build.
-    this.hostProtocol = 26;
+    this.hostProtocol = 27;
     this.pauseTicket = null;
     this.ticketRequests = [];
     this.issuedTickets = new Map();
@@ -567,10 +567,9 @@ export class DesktopBrowserHarness {
         catch { await route.fulfill({ status: 404, body: '' }); }
       });
     }
-    // Match openseek-api: every page route (`/device/:device/*page`, `/cloud`
-    // and `/cloud/*page`) serves the one current document.
-    await this.page.route(url => url.pathname.startsWith('/device/') || url.pathname === '/cloud' ||
-      url.pathname.startsWith('/cloud/'), async route => {
+    // Match openseek-api: every page route (`/device/:device/*page`) serves
+    // the one current document.
+    await this.page.route(url => url.pathname.startsWith('/device/'), async route => {
       if (!route.request().isNavigationRequest()) return route.continue();
       if (offlineAssets) return route.fulfill({ contentType: 'text/html', body: readFileSync(resolve(offlineAssets, 'index.html')) });
       const url = new URL('/index.html', route.request().url());
@@ -579,7 +578,6 @@ export class DesktopBrowserHarness {
     });
 
 
-    await this.page.route('https://cloud.moonbit365.com/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sessions: [] }) }));
     await this.page.route('**/v2/devices/*/connect-ticket', async route => {
       const request = { url: route.request().url(), headers: await route.request().allHeaders() };
       this.ticketRequests.push(request);

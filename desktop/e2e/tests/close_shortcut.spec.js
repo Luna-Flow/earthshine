@@ -296,7 +296,7 @@ test('Windows caption row follows the app font and theme and clears in fullscree
   await expect.poll(() => underBackdrop(lastStyle().background_color)).toBe(darkBackdrop);
   const rows = await page.evaluate(() => {
     const rows = ['.sidebar-header', '.topbar', '.editor-tabsbar'].map(selector => document.querySelector(selector));
-    const controls = ['.sidebar-toggle', '.sidebar-mode', '.right-panel-toggle', '.editor-tabsbar .tab-add'];
+    const controls = ['.sidebar-toggle', '.right-panel-toggle', '.editor-tabsbar .tab-add'];
     const [sidebarHeader, ...canvasRows] = rows;
     const sidebarBackground = getComputedStyle(sidebarHeader.closest('aside')).backgroundColor;
     const headerBackground = getComputedStyle(sidebarHeader).backgroundColor;

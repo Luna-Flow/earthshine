@@ -29,13 +29,7 @@ fn test_input(
   open_files~ : Array[@pathx.Relative] = [],
   active_file? : @pathx.Relative,
 ) -> Input {
-  {
-    owner: Host(owner.unwrap_or(test_owner())),
-    cloud_access: None,
-    root,
-    open_files,
-    active_file,
-  }
+  { owner: Host(owner.unwrap_or(test_owner())), root, open_files, active_file, }
 }
 
 ///|

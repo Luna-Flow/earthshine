@@ -1,44 +1,8 @@
 ///|
-fn Model::editor_feedback_enabled(self : Model) -> Bool {
-  match self.cloud_identity() {
-    Some(@interop.Cloud(session~, ..)) => self.cloud.can_compose(session)
-    _ => !self.cloud_selected()
-  }
-}
-
-///|
-/// Cloud owns no root-model draft. Validate its resource identity, then address
-/// the existing composer entry; that component keeps its ordinary send rules.
-fn Model::cloud_feedback_reply(
-  self : Model,
-  resource : @fileeditor.ModelUri,
-  content : @composer.ReplyContent,
-  send~ : Bool,
-  accepted~ : @cmd.Cmd,
-) -> @composer.QuoteReply? {
-  let ctx = file_ctx(self)
-  guard self.cloud_identity() == Some(ctx.owner) &&
-    ctx.cloud_files is Some(_) &&
-    ctx.root() is Some(root) &&
-    @resource.relative_to(resource.resource(), root) is Some(file) &&
-    self.composer_input().quote_target() is Some(identity) else {
-    return None
-  }
-  if content is @composer.Annotation(mention) &&
-    mention.ref_ is Annotation(file=path, ..) &&
-    path != file.0 {
-    return None
-  }
-  Some({ identity, content, images: [], send, accepted, declined: @cmd.none, })
-}
-
-///|
 /// Route one editor/diff annotation to whichever composer owns the document:
-/// Cloud (via `ComposerReply`), Codex, or the active Host Earthshine chat.
+/// Codex or the active Host Earthshine chat.
 fn route_editor_annotation(
-  dispatch : @cmd.Emit[Msg],
   model : Model,
-  resource~ : @fileeditor.ModelUri?,
   file~ : @pathx.Relative,
   range~ : @common.Range,
   quote~ : String,
@@ -54,18 +18,6 @@ fn route_editor_annotation(
     comment,
     side~,
   )
-  if resource is Some(resource) &&
-    resource.resource().scheme == "openseek-cloud" {
-    let command = model
-      .cloud_feedback_reply(
-        resource,
-        @composer.Annotation(mention),
-        send=false,
-        accepted=clear,
-      )
-      .map_or(@cmd.none, reply => dispatch(ComposerReply(reply)))
-    return (command, model)
-  }
   if model.screen is Codex {
     return (
       clear,
@@ -121,9 +73,7 @@ fn try_update_editor_feedback(
     EditorCommentAdded(resource~, file~, range~, quote~, comment~, feedback_id~) =>
       Some(
         route_editor_annotation(
-          dispatch,
           model,
-          resource=Some(resource),
           file~,
           range~,
           quote~,
@@ -161,9 +111,7 @@ fn try_update_editor_feedback(
       }
       Some(
         route_editor_annotation(
-          dispatch,
           model,
-          resource~,
           file~,
           range=@common.Range(line_number, 1, line_number, end_column),
           quote~,
@@ -174,21 +122,8 @@ fn try_update_editor_feedback(
         ),
       )
     }
-    ApplyEditorFeedback(resource) =>
-      if resource.resource().scheme != "openseek-cloud" {
-        Some(apply_all_editor_feedback(dispatch, model))
-      } else {
-        let command = model
-          .cloud_feedback_reply(
-            resource,
-            @composer.Text(quote=None, comment=""),
-            send=true,
-            accepted=@cmd.none,
-          )
-          .map_or(@cmd.none, reply => dispatch(ComposerReply(reply)))
-        Some((command, model))
-      }
-    ApplyAllFeedback => Some(apply_all_editor_feedback(dispatch, model))
+    ApplyEditorFeedback(_) | ApplyAllFeedback =>
+      Some(apply_all_editor_feedback(dispatch, model))
     _ => None
   }
 }

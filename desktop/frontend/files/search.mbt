@@ -28,7 +28,7 @@ pub fn Search::Search(
   active : @pathx.Relative?,
 ) -> Search {
   let candidates : Array[@pathx.Relative] = []
-  // Cloud palettes rebuild this from a complete index on every keystroke, so
+  // Palettes may rebuild this from a complete index on every keystroke, so
   // deduplication must stay linear in the index size.
   let seen : Set[@pathx.Relative] = Set([])
   let add = path => {

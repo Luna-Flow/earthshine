@@ -12,7 +12,7 @@ fn HostSettings::from_status(
 ) -> HostSettings {
   let provider = ApiProvider::parse(payload.provider)
   let mut providers = @sorted_map.SortedMap([])
-  for provider in [Deepseek, MoonBit365, Glm, OpenRouter, Custom] {
+  for provider in [Deepseek, Glm, OpenRouter, Custom] {
     if payload.providers.get(provider.wire()) is Some(config) {
       providers = providers.insert(provider, ProviderConfig::{
         api_url: config.api_url,
@@ -268,32 +268,8 @@ fn api_key_settings_patch(
 }
 
 ///|
-test "Cloud proxy provider parses and projects account readiness" {
-  assert_true(ApiProvider::parse("moonbit365") is MoonBit365)
-  assert_eq(MoonBit365.wire(), "moonbit365")
-  let status = HostSettings::from_status({
-    revision: 1,
-    provider: "moonbit365",
-    providers: {
-      "moonbit365": {
-        api_url: Some("https://moonbit365.com/v1/deepseek/chat/completions"),
-        has_api_key: true,
-      },
-    },
-    models: [],
-    followup_behavior: "steer",
-    prompt_source: "builtin_moonbit_guide",
-    custom_prompt: "",
-    scheduled_turns: false,
-    scheduled_turn_sessions: {},
-    scheduled_turn_daily_total: 12,
-  })
-  assert_true(status.endpoint.provider is MoonBit365)
-  assert_true(status.endpoint.key_saved())
-  assert_eq(
-    status.endpoint.config(MoonBit365).api_url,
-    Some("https://moonbit365.com/v1/deepseek/chat/completions"),
-  )
+test "a host still reporting the retired moonbit365 provider reads as DeepSeek" {
+  assert_true(ApiProvider::parse("moonbit365") is Deepseek)
 }
 
 ///|
@@ -397,7 +373,7 @@ test "the scheduled turns switch sends only its own field" {
 
 ///|
 /// Follow-ups once a status is `channel`'s mirror: for the focused host,
-/// refresh the balance or quota query. Native `<dialog>` state for the
+/// refresh the balance query. Native `<dialog>` state for the
 /// API-setup modal is reconciled from `Model::api_setup` in `sync_native_dialogs`.
 fn Model::settled(
   self : Model,

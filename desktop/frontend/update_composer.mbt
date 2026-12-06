@@ -139,9 +139,7 @@ fn toggle_git_details(
 ) -> (@cmd.Cmd, Model) {
   let opening = !model.git_details_open
   let model = { ..model, git_details_open: opening, }
-  guard opening && model.cloud_identity() is None else {
-    return (@cmd.none, model)
-  }
+  guard opening else { return (@cmd.none, model) }
   // Opening it is a request for current information, and everything it shows
   // goes stale on its own: CI finishes minutes after the run that started it,
   // and the working tree keeps moving. Re-probing branch + PR keeps it fresh.
@@ -266,233 +264,36 @@ fn update_codex_composer_action(
 }
 
 ///|
+/// Whether a component action still belongs to the entry it was rendered for.
+/// An archive fact recorded after the action's generation retires its owner.
+fn Model::accepts_composer_action(
+  self : Model,
+  identity : @composer.Identity,
+) -> Bool {
+  guard identity.archive_generation <= self.composer_entry_changes.length() else {
+    return false
+  }
+  for
+    index in identity.archive_generation..<self.composer_entry_changes.length() {
+    if self.composer_entry_changes[index].retires(identity.owner) {
+      return false
+    }
+  }
+  true
+}
+
+///|
 fn update_composer_action(
   dispatch : @cmd.Emit[Msg],
   action : @composer.Action,
   model : Model,
 ) -> (@cmd.Cmd, Model) {
   match action {
-    @composer.FeedbackSignIn(identity~, draft~, held~) =>
-      handle_composer_feedback_sign_in(dispatch, model, identity, draft, held)
-    @composer.FeedbackSubmitted(identity~, request~, message~) =>
-      model.submit_feedback(dispatch, identity, request, message)
     @composer.CommandResultRecovered(identity~) =>
       recover_command_result(model, identity)
     @composer.CommandResultSubmitted(identity~, id~, text~, choice~) =>
       submit_command_result(dispatch, model, identity, id, text, choice)
-    _ if action.identity().owner is @interop.Cloud(..) =>
-      update_cloud_composer_action(dispatch, action, model)
     _ => update_host_composer_action(dispatch, action, model)
-  }
-}
-
-///|
-fn handle_composer_feedback_sign_in(
-  dispatch : @cmd.Emit[Msg],
-  model : Model,
-  identity : ComposerActionIdentity,
-  draft : String,
-  held : String?,
-) -> (@cmd.Cmd, Model) {
-  guard model.accepts_composer_action(identity) &&
-    !model.account_controls.connecting else {
-    return (@cmd.none, model)
-  }
-  if !model.is_desktop {
-    let saved : Json = {
-      "owner": identity.owner.key(),
-      "draft": draft,
-      "held": match held {
-        Some(command) => Json::string(command)
-        None => Json::null()
-      },
-    }
-    guard remember_feedback_login(saved.stringify()) else {
-      return model.notify_error(
-        dispatch, "Could not save the feedback draft for sign-in.",
-      )
-    }
-  }
-  begin_account_login(
-    dispatch,
-    model,
-    rejected_token?=if model.is_desktop && identity.owner is @interop.Host(_) {
-      // The local publisher already expired the rejected host credential.
-      None
-    } else {
-      model.account.map(account => account.token)
-    },
-  )
-}
-
-///|
-fn update_cloud_composer_action(
-  dispatch : @cmd.Emit[Msg],
-  action : @composer.Action,
-  model : Model,
-) -> (@cmd.Cmd, Model) {
-  guard model.accepts_composer_action(action.identity()) else {
-    return (@cmd.none, model)
-  }
-  let selected = model.cloud_identity() == Some(action.identity().owner) ||
-    model.cloud_draft_identity() == Some(action.identity().owner)
-  match action {
-    @composer.GitDetailsToggled(..) if selected =>
-      toggle_git_details(dispatch, model)
-    @composer.ContextContinueRequested(identity~) => {
-      guard selected &&
-        model.cloud_display_status() is Some(Finished(ContextYield)) &&
-        model.cloud_conversation() is Some({ queue_edit: None, .. }) else {
-        return (@cmd.none, model)
-      }
-      update_cloud(
-        dispatch,
-        @cloud.Submit(identity.owner, {
-          task: shell_text(model.locale, ContinuePrompt),
-          mentions: [],
-          images: [],
-        }),
-        model,
-      )
-    }
-    @composer.ShellCommandSubmitted(identity~, command~) =>
-      submit_cloud_shell(dispatch, model, identity.owner, command)
-    @composer.ShellTerminalRequested(identity~, index~) => {
-      guard model.cloud.conversations.get(identity.owner.session())
-        is Some(conv) &&
-        conv.shell_commands.get(index) is Some(pending) else {
-        return (@cmd.none, model)
-      }
-      update_msg(
-        dispatch,
-        Terminal(@terminal.RevealCommand(shell=pending.id)),
-        model,
-      )
-    }
-    @composer.StopRequested(identity~)
-    | @composer.ApprovalAnswered(identity~, ..)
-    | @composer.FollowupSubmitted(identity~, ..)
-    | @composer.QueuedInputEditRequested(identity~, ..)
-    | @composer.QueuedInputSteerRequested(identity~, ..)
-    | @composer.QueuedInputSendNowRequested(identity~, ..)
-    | @composer.QueuedInputDeleteRequested(identity~, ..)
-    | @composer.SlashCommand(identity~, ..)
-    | @composer.GoalEditStarted(identity~)
-    | @composer.GoalCancelled(identity~)
-    | @composer.GoalCleared(identity~)
-    | @composer.GoalSubmitted(identity~, ..) =>
-      update_cloud(
-        dispatch,
-        @cloud.ControlAction(identity.owner, action),
-        model,
-      )
-    @composer.DraftSubmitted(identity~, draft~) =>
-      update_cloud(dispatch, @cloud.Submit(identity.owner, draft), model)
-    @composer.DraftAttachmentsSubmitted(identity~, draft~, attachments~) =>
-      update_cloud(
-        dispatch,
-        @cloud.SubmitAttachments(identity.owner, draft, attachments),
-        model,
-      )
-    @composer.MentionOpened(identity~, mention~) => {
-      if mention.ref_ is @mention_context.SemanticSearch(_) &&
-        model.cloud_identity() == Some(identity.owner) {
-        return open_semantic_selection(dispatch, model)
-      }
-      guard mention.ref_ is (File(..) | Annotation(side=WorkingRevision, ..)) &&
-        @mention_context.target(mention.ref_) is Some(target) else {
-        return (@cmd.none, model)
-      }
-      open_cloud_file(
-        dispatch,
-        model,
-        identity.owner,
-        target.file,
-        match mention.range {
-          Some(_) => mention.range
-          None => target.range
-        },
-        annotation?=target.annotation,
-      )
-    }
-    @composer.ReviewContextChanged(identity~, selections~) => {
-      guard model.cloud_identity() == Some(identity.owner) &&
-        model.file_panel.owner == Some(identity.owner) else {
-        return (@cmd.none, model)
-      }
-      (
-        @cmd.none,
-        {
-          ..model,
-          file_panel: { ..model.file_panel, review_context: selections, },
-        },
-      )
-    }
-    @composer.ReviewChangesOpened(identity~, selection~) => {
-      guard model.cloud_identity() == Some(identity.owner) else {
-        return (@cmd.none, model)
-      }
-      open_review_context(dispatch, model, selection)
-    }
-    @composer.FileIndexEnsured(identity~) => {
-      guard model.cloud_identity() == Some(identity.owner) else {
-        return (@cmd.none, model)
-      }
-      update_file_editor(dispatch, @fileeditor.EnsureFileIndex, model)
-    }
-    // All three options share the draft and server-save lifecycle.
-    @composer.ApprovalMenuToggled(identity~)
-    | @composer.ModelMenuToggled(identity~)
-    | @composer.ReasoningMenuToggled(identity~) => {
-      guard model.screen is Chat &&
-        selected &&
-        model.cloud.can_choose_settings(identity.owner.session()) else {
-        return (@cmd.none, model)
-      }
-      (
-        @cmd.none,
-        model.toggle_select_menu(
-          match action {
-            @composer.ModelMenuToggled(..) => OpenSeekModelMenu
-            @composer.ReasoningMenuToggled(..) => OpenSeekReasoningMenu
-            _ => OpenSeekApprovalMenu
-          },
-        ),
-      )
-    }
-    @composer.SelectMenuDismissed(..) => {
-      guard selected else { return (@cmd.none, model) }
-      (@cmd.none, { ..model, select_menu: None, })
-    }
-    @composer.ApprovalSelected(identity~, ..)
-    | @composer.ModelSelected(identity~, ..)
-    | @composer.ReasoningSelected(identity~, ..) => {
-      guard selected && identity.owner is @interop.Cloud(account~, session~) else {
-        return (@cmd.none, model)
-      }
-      let edit = match action {
-        @composer.ApprovalSelected(mode~, ..) => @cloud.SetApproval(mode.wire())
-        @composer.ModelSelected(value~, ..) => {
-          guard ModelChoice::parse(value)
-            is Some(OpenSeekModel(Deepseek(engine_model))) else {
-            return (@cmd.none, model)
-          }
-          @cloud.SetModel(engine_model)
-        }
-        @composer.ReasoningSelected(value~, ..) => {
-          guard @protocol.Thinking::parse(value) is Some(thinking) else {
-            return (@cmd.none, model)
-          }
-          @cloud.SetThinking(thinking)
-        }
-        _ => return (@cmd.none, model)
-      }
-      update_cloud(dispatch, @cloud.Edit(account~, session~, edit~), {
-        ..model,
-        select_menu: None,
-      })
-    }
-    _ => (@cmd.none, model)
   }
 }
 
@@ -506,7 +307,6 @@ fn update_host_composer_action(
     return (@cmd.none, model)
   }
   let is_active = model.screen is Chat &&
-    !model.cloud_selected() &&
     conv.device == model.focused &&
     conv.session_id == model.active_session
   match action {
@@ -637,13 +437,6 @@ fn update_host_composer_action(
       } else {
         update_msg(dispatch, OpenSettingsAt(Engine), model)
       }
-    @composer.MoonBit365PrivacySettingsRequested(..) if is_active =>
-      update_msg(dispatch, OpenSettingsAt(Engine), model)
-    @composer.MoonBit365PrivacyDismissed(..) if is_active =>
-      (
-        save_moonbit365_privacy_notice_dismissed(),
-        { ..model, moonbit365_privacy_notice: Dismissed, },
-      )
     // A running turn keeps the policy its engine started with; the menu is
     // locked meanwhile, so a late click changes nothing.
     @composer.ApprovalMenuToggled(..) if is_active =>

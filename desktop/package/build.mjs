@@ -1,4 +1,3 @@
-import { cloudPage } from "./cloud-page.mjs";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
 import { chmod, cp, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -389,18 +388,13 @@ class Build {
     await this.webAssets();
     await this.commandRun("moon", ["build", "cmd/viz_app", "--target", "js", ...release], { cwd: this.repo });
     if (browser) {
-      // The console bundle openseek-api serves: the same document and
+      // The console bundle the relay serves: the same document and
       // frontend.js the packaged app loads, so the e2e suite can drive one
       // staging directory either as a browser console against a mocked relay
       // WebSocket or as the window against a stubbed proton bridge.
       const output = this.browserOutput;
       await rm(output, { recursive: true, force: true });
       await this.stageFrontend(output, profile, profile === "release");
-      const release = process.env.EARTHSHINE_BROWSER_RELEASE;
-      if (profile === "release" && release) {
-        const index = await readFile(join(output, "index.html"), "utf8");
-        await writeFile(join(output, "cloud.html"), cloudPage(index, release));
-      }
       // The oldest Android shell this frontend works with; the APK adopts a
       // downloaded Browser release only when it is at least that release.
       await cp(join(this.repo, "android/frontend.json"), join(output, "android.json"));
@@ -438,7 +432,7 @@ class Build {
     // a worker's default scope is its own directory, and it must cover every
     // application route.
     await cp(join(this.desktop, "pwa/sw.js"), join(output, "sw.js"));
-    // Cloud snapshot export reads the standalone renderer from /assets/viz/.
+    // The standalone session viewer, served at /assets/viz/ with the bundle.
     await mkdir(join(assets, "viz"), { recursive: true });
     await cp(join(this.repo, "web/index.html"), join(assets, "viz/index.html"));
     await cp(join(this.repo, `_build/js/${profile}/build/moonbitlang/openseek-viz-app/openseek-viz-app.js`), join(assets, "viz/viz_app.js"));

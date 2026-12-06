@@ -6,9 +6,6 @@
 ///|
 fn Model::skills_library_choices(self : Model) -> Array[@skills.LibraryChoice] {
   let choices : Array[@skills.LibraryChoice] = []
-  if self.cloud_skills_access() is Some(access) {
-    choices.push({ library: Cloud(access), name: None, available: true, })
-  }
   if self.devices.any(device => device.channel is Local) {
     let available = self.device_state(Local) is Some({ bridge: Connected, .. })
     choices.push({ library: Host(Local), name: None, available, })
@@ -59,79 +56,13 @@ fn fetch_installed_skills(
 }
 
 ///|
-/// Refresh the signed-in account's Cloud skills library.
-fn fetch_cloud_skills(
-  dispatch : @cmd.Emit[Msg],
-  access : @cloud_client.Access,
-  locale : @i18n.Locale,
-) -> @cmd.Cmd {
-  @cmd.custom_cmd(scheduler => {
-    @js.Promise::from_async(() => {
-      let msg = try {
-        let reply = @skills.installed_reply(Cloud(access))
-        CloudSkillsLoaded(access, Ok(@skills.installed_from_reply(reply)))
-      } catch {
-        @cloud_client.RequestError(Unauthorized) => CloudSkillsExpired(access)
-        @cloud_client.RequestError(failure) =>
-          CloudSkillsLoaded(access, Err(failure.text(locale)))
-        @skills.SkillReplyError(message) =>
-          CloudSkillsLoaded(access, Err(message))
-        _ =>
-          CloudSkillsLoaded(access, Err(@cloud_client.Unreachable.text(locale)))
-      }
-      scheduler.add(dispatch(msg))
-    })
-    |> ignore
-  })
-}
-
-///|
 /// Re-read the library a Skills page outcome names.
 fn fetch_skills_library(
   dispatch : @cmd.Emit[Msg],
   library : @skills.Library,
-  locale : @i18n.Locale,
 ) -> @cmd.Cmd {
-  match library {
-    Host(channel) => fetch_installed_skills(dispatch, channel)
-    Cloud(access) => fetch_cloud_skills(dispatch, access, locale)
-  }
-}
-
-///|
-/// Apply a Cloud library read. A reply issued with another account's access,
-/// or before the account changed, is dropped.
-fn cloud_skills_loaded(
-  dispatch : @cmd.Emit[Msg],
-  model : Model,
-  access : @cloud_client.Access,
-  result : Result[Array[@skills.InstalledItem], String],
-) -> (@cmd.Cmd, Model) {
-  guard model.cloud_skills_access() == Some(access) else {
-    return (@cmd.none, model)
-  }
-  let input = model.skills_input()
-  let shown = input.library == Cloud(access)
-  match result {
-    Ok(items) => {
-      let model = {
-        ..model,
-        cloud_skills: items,
-        skills: model.skills.with_installed(Cloud(access), items),
-      }
-      guard shown else { return (@cmd.none, model) }
-      let (cmd, skills) = model.skills
-        .with_builtin_errors(Cloud(access), [])
-        .sync_library(dispatch.map(msg => Skills(msg)), model.skills_input())
-      (cmd, { ..model, skills, })
-    }
-    Err(message) if shown =>
-      (
-        @cmd.none,
-        { ..model, skills: model.skills.with_library_error(message), },
-      )
-    Err(_) => (@cmd.none, model)
-  }
+  let Host(channel) = library
+  fetch_installed_skills(dispatch, channel)
 }
 
 ///|
@@ -150,7 +81,7 @@ fn open_skills_library(
     @cmd.batch([
       page_cmd,
       if input.available() {
-        fetch_skills_library(dispatch, input.library, input.locale)
+        fetch_skills_library(dispatch, input.library)
       } else {
         @cmd.none
       },

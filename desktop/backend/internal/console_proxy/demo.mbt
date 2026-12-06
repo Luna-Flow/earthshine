@@ -1,6 +1,6 @@
 // Demo answers for the console's relay routes: one fixed account with an
 // online and an offline device. Pages render and navigate; connecting to a
-// device or opening Cloud needs a relay.
+// device needs a relay.
 
 ///|
 let demo_devices : Json = {

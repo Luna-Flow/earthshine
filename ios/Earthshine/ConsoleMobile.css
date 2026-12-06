@@ -242,7 +242,7 @@ html[data-ios-skills-bar="list"] #management-dialog :is(.skills-refresh, .skills
 
 /* Hosted controls retain their own actions, accents, text and focus rings. */
 .app :is(.menu-surface, .jump-latest, .editor-tabsbar),
-dialog:is(#session-import-dialog, #conversation-export-dialog, #file-share-dialog, [data-slot="alert-dialog"])[open] {
+dialog:is(#session-import-dialog, #conversation-export-dialog, [data-slot="alert-dialog"])[open] {
     background: var(--ios-glass) !important;
     border: 1px solid var(--ios-edge) !important;
     box-shadow: var(--ios-shadow);
@@ -250,7 +250,7 @@ dialog:is(#session-import-dialog, #conversation-export-dialog, #file-share-dialo
     backdrop-filter: var(--ios-blur);
 }
 .app :is(.menu-surface, .editor-tabsbar) { border-radius: 16px; }
-dialog:is(#session-import-dialog, #conversation-export-dialog, #file-share-dialog, [data-slot="alert-dialog"])[open] {
+dialog:is(#session-import-dialog, #conversation-export-dialog, [data-slot="alert-dialog"])[open] {
     border-radius: 22px !important;
 }
 .jump-latest { min-width: 44px; min-height: 44px; transform: translateY(-48px); }
@@ -265,7 +265,7 @@ html[data-ios-file-glass] .content.panel-open > .editor {
     background: linear-gradient(to bottom, transparent var(--ios-file-bar-height), var(--color-bg-canvas) var(--ios-file-bar-height));
 }
 html[data-ios-file-glass] .editor-tabsbar,
-html[data-ios-transfer-glass="shown"] dialog:is(#session-import-dialog, #conversation-export-dialog, #file-share-dialog):modal {
+html[data-ios-transfer-glass="shown"] dialog:is(#session-import-dialog, #conversation-export-dialog):modal {
     background: transparent !important; border-color: transparent !important; box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none;
 }

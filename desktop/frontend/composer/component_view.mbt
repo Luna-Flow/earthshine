@@ -73,26 +73,6 @@ fn Entry::mention_chips(
       }.render(locale~, disabled~),
     )
   }
-  for request in self.attachment_requests {
-    if request.phase is AttachmentStaged(name~) {
-      chips.push(
-        MentionChip::{
-          glyph: @mention_context.glyph(@mention_context.File(path=name)),
-          label: name,
-          title: name,
-          jump: None,
-          remove: Some(
-            (
-              emit(
-                AttachmentCancelled(self.identity(), request.root, request.id),
-              ),
-              @icons.icon(@icons.icon_close),
-            ),
-          ),
-        }.render(locale~, disabled~),
-      )
-    }
-  }
   if self.review_changes().length() > 0 {
     chips.push(self.changes_chip(locale~, emit, disabled~))
   }
@@ -233,21 +213,8 @@ fn Entry::action_buttons(
       },
     ]
   }
-  let feedback_button : ActionButton? = self
-    .feedback_submission(input)
-    .map(submission => {
-      id: "send",
-      class_name: "icon-button send-button",
-      title: ui(locale, SendLabel),
-      disabled: submission is Disabled,
-      command: emit(SubmitRequested),
-      content: @icons.icon(@icons.icon_newline),
-    })
   match input.presentation.primary_action {
     Send(available~) | SaveQueuedInput(available~) => {
-      if feedback_button is Some(button) {
-        return [button]
-      }
       guard !self.draft.is_blank() || !self.attachment_requests.is_empty() else {
         return []
       }
@@ -264,10 +231,8 @@ fn Entry::action_buttons(
           title: ui(locale, label),
           disabled: !available ||
           self.image_reads > 0 ||
-          !self.attachment_requests.all(request => {
-            request.phase is AttachmentStaged(_)
-          }) ||
-          (self.draft.is_blank() && self.attachment_requests.is_empty()) ||
+          !self.attachment_requests.is_empty() ||
+          self.draft.is_blank() ||
           (
             input.shell_command(self.draft) is Some(command) &&
             command.is_blank()
@@ -289,19 +254,11 @@ fn Entry::action_buttons(
           content: @icons.icon(@icons.icon_stop_circle),
         },
       ]
-      if feedback_button is Some(button) {
-        actions.push(button)
-        return actions
-      }
       // A draft keeps its submit action at the end, where Send was, even
       // while the run cannot take a follow-up yet; it stays disabled until it
       // can. Leaving the slot to Stop would turn a press aimed at Send into a
       // cancellation of the run that has just started.
-      if !self.draft.is_blank() ||
-        (
-          self.owner is @interop.Cloud(..) &&
-          !self.attachment_requests.is_empty()
-        ) {
+      if !self.draft.is_blank() {
         let (label, glyph) = match submit {
           Steer => (SteerTask, @icons.icon_newline)
           Queue => (QueueNextTurn, @icons.icon_newline)
@@ -343,7 +300,6 @@ fn Entry::view(
       SubrunDock(..) => "subruns"
       ApiSetupNotice(..) => "api-setup"
       BalanceNotice(..) => "balance"
-      MoonBit365PrivacyNotice => "moonbit365-privacy"
       ApprovalRequest(_) => "approval"
       CodexRequests(..) => "codex-requests"
       PendingSteerPanel(..) => "steers"
@@ -370,10 +326,7 @@ fn Entry::view(
   let image_emit = emit.map(event => {
     ImageRead(self.identity(), self.root, event)
   })
-  let can_attach = (
-      input.presentation.images_enabled ||
-      (input.identity.owner.host() is Some(_) && input.root is Some(_))
-    ) &&
+  let can_attach = (input.presentation.images_enabled || input.root is Some(_)) &&
     !input.presentation.disabled &&
     !goal_mode &&
     shell_command is None
@@ -419,64 +372,6 @@ fn Entry::view(
       ModelStatus(_) | ReasoningStatus(_) => trailing.push(rendered)
       _ => leading.push(rendered)
     }
-  }
-  if self.feedback is Some(status) {
-    let content : Array[@html.Html] = []
-    let (label, command) = match status {
-      Sending(_, command) =>
-        (Some(ui(locale, SubmittingFeedback)), Some(command))
-      Submitted(_) => (Some(ui(locale, FeedbackSubmittedLabel)), None)
-      Failed(SignInRequired, held~) =>
-        (Some(ui(locale, FeedbackNeedsSignIn)), held)
-      Failed(Diagnostic(reason), held~) => (Some(reason), held)
-      RetryReady(command) => (None, Some(command))
-    }
-    if label is Some(label) {
-      content.push(@html.span(label))
-    }
-    if command.bind(feedback_body) is Some(body) {
-      content.push(@html.span(class="composer-feedback-message", body))
-    }
-    match status {
-      Failed(SignInRequired, held~) =>
-        content.push(
-          @html.button(
-            type_="button",
-            class="button composer-context-action",
-            on_click=action_emit(
-              FeedbackSignIn(
-                identity=self.identity(),
-                draft=self.draft.task,
-                held~,
-              ),
-            ),
-            ui(locale, FeedbackLoginLabel),
-          ),
-        )
-      Failed(Diagnostic(_), held=Some(retry)) | RetryReady(retry) =>
-        content.push(
-          @html.button(
-            type_="button",
-            class="button composer-context-action",
-            disabled=input.presentation.disabled ||
-              input.feedback_message({ ..self.draft, task: retry, }) is None,
-            on_click=emit(RetryFeedback),
-            ui(locale, RetryLabel),
-          ),
-        )
-      _ => ()
-    }
-    context["feedback"] = @html.div(
-      class="composer-context-row composer-feedback-status",
-      attrs=@html.Attrs::build().role(
-        if status is Failed(_, ..) {
-          "alert"
-        } else {
-          "status"
-        },
-      ),
-      content,
-    )
   }
   if self.image_reads > 0 {
     context["image-reading"] = @html.div(
@@ -559,8 +454,7 @@ fn Entry::view(
     trailing,
     actions,
     // A command is not a follow-up: it never steers or queues behind the turn.
-    followup_menu: if shell_command is Some(_) ||
-      input.feedback_message(self.draft) is Some(_) {
+    followup_menu: if shell_command is Some(_) {
       None
     } else {
       self.followup_menu(locale~, input, emit)
@@ -649,4 +543,9 @@ fn Entry::followup_menu(
       presentation=Composer(@icons.icon(@icons.icon_indent), true),
     ).render(),
   )
+}
+
+///|
+fn Identity::message_owner_key(self : Identity) -> String {
+  "\{self.archive_generation}:\{self.owner.key()}"
 }

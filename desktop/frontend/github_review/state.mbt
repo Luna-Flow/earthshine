@@ -171,7 +171,9 @@ fn request(
   let command = @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
       let result = Ok(
-        owner.host.request(@commands.github_review, { cwd: owner.cwd, }),
+        @interop.bridge_request(owner.host, @commands.github_review, {
+          cwd: owner.cwd,
+        }),
       ) catch {
         error => Err(@interop.bridge_error_text(error))
       }
@@ -210,7 +212,7 @@ fn request_file(emit : @cmd.Emit[Msg], state : State) -> (@cmd.Cmd, State) {
       emit(FileLoaded(epoch, path, result.map_err(@interop.bridge_error_text)))
     },
     () => {
-      owner.host.request(@commands.github_review_file, {
+      @interop.bridge_request(owner.host, @commands.github_review_file, {
         cwd: owner.cwd,
         path,
         base: review.base,
@@ -259,7 +261,7 @@ fn mutation(
   let command = @cmd.custom_cmd(scheduler => {
     @js.Promise::from_async(() => {
       let result = Ok(
-        owner.host.request(@commands.github_review_mutate, {
+        @interop.bridge_request(owner.host, @commands.github_review_mutate, {
           cwd: owner.cwd,
           url: review.url,
           action,

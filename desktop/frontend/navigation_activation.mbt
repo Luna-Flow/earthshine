@@ -1,15 +1,4 @@
 ///|
-/// Whether picking `mode` in the sidebar header moves the main column: the
-/// page on screen belongs to the other mode. Picking the mode already on
-/// screen only changes the list, and a page without a host shows Chat alone.
-fn Model::mode_switch_moves_column(self : Model, mode : @sidebar.Mode) -> Bool {
-  self.has_host() &&
-  self.navigation.location is Some(location) &&
-  (if location.target.is_cloud() { @sidebar.ChatMode } else { WorkMode }) !=
-  mode
-}
-
-///|
 /// Enter `location`: record it in history, then activate it.
 fn enter_location(
   dispatch : @cmd.Emit[Msg],
@@ -52,82 +41,6 @@ fn activate_navigation(
   }
   let model = { ..model, screen: navigation_screen(location.target), }
   guard model.navigation.phase is Waiting else { return (@cmd.none, model) }
-  if location.target is Cloud {
-    let next = {
-      ..model,
-      selected_conversation: None,
-      loading_conversation: None,
-      api_setup: model.api_setup.close(),
-      sidebar_mode: @sidebar.ChatMode,
-      navigation: { ..model.navigation, phase: Active, },
-    }
-    if next.account is Some(account) &&
-      next.cloud.user_id == Some(account.user.user_id) {
-      return update_cloud(dispatch, @cloud.Create, next)
-    }
-    return (@cmd.none, next)
-  }
-  if location.target is CloudSession(account=owner, session~) {
-    guard model.account is Some(account) &&
-      model.cloud.user_id == Some(account.user.user_id) else {
-      return (@cmd.none, { ..model, selected_conversation: None, })
-    }
-    let account = account.user.user_id
-    if (owner is Some(owner) && owner != account) ||
-      model.cloud.retired.contains(session) {
-      return (
-        @cmd.none,
-        {
-          ..model,
-          selected_conversation: None,
-          navigation: { ..model.navigation, phase: Missing, },
-        },
-      )
-    }
-    let location = model.bind_cloud_location(location)
-    let (command, next) = update_msg(
-      dispatch,
-      OpenCloudConversation(account~, session~),
-      {
-        ..model,
-        navigation: { ..model.navigation, location: Some(location), },
-      },
-    )
-    return (
-      command,
-      { ..next, navigation: { ..next.navigation, phase: Active, }, },
-    )
-  }
-  if location.target is CloudDraft(account=owner, id~) {
-    guard model.account is Some(account) &&
-      model.cloud.user_id == Some(account.user.user_id) else {
-      return (@cmd.none, { ..model, selected_conversation: None, })
-    }
-    let account = account.user.user_id
-    guard (owner is None || owner == Some(account)) &&
-      model.cloud.draft_identity() == Some(@interop.Cloud(account~, session=id)) else {
-      return (
-        @cmd.none,
-        {
-          ..model,
-          selected_conversation: None,
-          navigation: { ..model.navigation, phase: Missing, },
-        },
-      )
-    }
-    return (
-      @cmd.none,
-      {
-        ..model,
-        selected_conversation: Some(CloudDraftSelection(account~, id~)),
-        navigation: {
-          ..model.navigation,
-          location: Some(model.bind_cloud_location(location)),
-          phase: Active,
-        },
-      },
-    )
-  }
   // Browser authentication and device gates own connectivity UI. Do not turn
   // an unconnected or not-yet-listed target into a missing target.
   guard location.device is Some(_) &&
@@ -152,7 +65,6 @@ fn activate_navigation(
     }
   }
   let (command, next, phase) = match location.target {
-    Cloud | CloudSession(..) | CloudDraft(..) => (@cmd.none, model, Active)
     Chat | Codex => {
       let target : @routes.Target = if location.target is Chat {
         ChatNew

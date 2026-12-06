@@ -14,10 +14,9 @@ priv struct FinishedSystemNotification {
 }
 
 ///|
-/// One live permission question: a Local run's or a Cloud session's. Recovered
-/// pending approvals never construct this value, so reconnecting does not
-/// replay an old system notification. The payload is what a click opens: the
-/// Local run ID, or the Cloud conversation key.
+/// One live permission question from a Local run. Recovered pending approvals
+/// never construct this value, so reconnecting does not replay an old system
+/// notification. The payload is what a click opens: the Local run ID.
 priv struct ApprovalSystemNotification {
   payload : String
   tool_name : String
@@ -198,22 +197,12 @@ fn show_system_notification(
 /// not opened. It is derived from replicated conversation state rather than
 /// incremented by events, so replay and reconnect converge to one value.
 fn Model::notification_badge_count(self : Model) -> Int32 {
-  let local_count = self.conversations.count_if(conv => {
+  self.conversations.count_if(conv => {
     conv.device is Local &&
     (
       conv.pending_approval is Some({ answered: false, .. }) ||
       conv.unseen_finish
     )
-  })
-  local_count +
-  self.cloud.conversations
-  .iter()
-  .count_if(entry => {
-    let (id, conversation) = entry
-    (conversation.unseen_finish || conversation.awaits_approval()) &&
-    !self.cloud.is_archived(id) &&
-    self.account is Some(account) &&
-    self.cloud.user_id == Some(account.user.user_id)
   })
 }
 
@@ -268,92 +257,6 @@ fn FinishedSystemNotification::command(
 ) -> @cmd.Cmd {
   guard self.title(locale~) is Some(title) else { return @cmd.none }
   show_system_notification(title, self.body(locale~), self.payload)
-}
-
-///|
-/// Adapt only a newly accepted live terminal event. History and control
-/// snapshots do not replay notifications, and duplicates cannot mark a read
-/// conversation unread again.
-fn cloud_finished_notification(
-  previous : @cloud.State,
-  next : @cloud.State,
-  message : @cloud.Msg,
-) -> (String, FinishedSystemNotification)? {
-  let (id, event) = match message {
-    @cloud.WatchEvent(_, id, _, @cloud.EngineEvent(event))
-    | @cloud.StreamEvent(_, id, _, event) => (id, event)
-    _ => return None
-  }
-  guard event.kind == "task_finished" &&
-    previous.user_id == next.user_id &&
-    next.user_id is Some(account) &&
-    previous.conversations.get(id) is Some(before) &&
-    next.conversations.get(id) is Some(after) &&
-    after.events.contains(event) &&
-    !before.events.contains(event) &&
-    before.last_finished_task != Some(event.task_id) else {
-    return None
-  }
-  let status = match cloud_record_status(Ready, event.kind, event.data) {
-    Finished(Completed) => "finished"
-    Finished(Aborted) => "cancelled"
-    Finished(MaxStepsExhausted) => "max_steps_exhausted"
-    Finished(ContextYield) => "context_yield"
-    _ => "failed"
-  }
-  let mut answer = None
-  for item in after.records {
-    guard item.task_id == event.task_id && item.kind == "assistant_message" else {
-      continue
-    }
-    if item.engine_sequence is Some(sequence) {
-      if after.document.events
-        .unwrap_or([])
-        .iter()
-        .find_first(record => record.sequence == sequence)
-        is Some({ item: @protocol.Assistant(reply), .. }) &&
-        !reply.content.is_blank() {
-        answer = Some(reply.content)
-      }
-    } else if item.data is { "content": String(text), .. } {
-      answer = Some(text)
-    }
-  }
-  if after.notification_answer is Some(text) {
-    answer = Some(text)
-  }
-  if event.data
-    is { "result": { "output": { "answer": String(text), .. }, .. }, .. } {
-    answer = Some(text)
-  }
-  let owner : @interop.ConversationIdentity = Cloud(account~, session=id)
-  Some((id, { payload: owner.key(), status, answer, }))
-}
-
-///|
-/// Each Cloud question a live control snapshot newly publishes. Recovered
-/// questions, like Local's recovered approvals, do not notify again.
-fn cloud_approval_notifications(
-  previous : @cloud.State,
-  next : @cloud.State,
-) -> Array[ApprovalSystemNotification] {
-  guard previous.user_id == next.user_id && next.user_id is Some(account) else {
-    return []
-  }
-  let notifications : Array[ApprovalSystemNotification] = []
-  for id, after in next.conversations {
-    guard previous.conversations.get(id) is Some(before) &&
-      after.published_approval(before) is Some(question) else {
-      continue
-    }
-    let owner : @interop.ConversationIdentity = Cloud(account~, session=id)
-    notifications.push({
-      payload: owner.key(),
-      tool_name: question.tool_name,
-      detail: question.detail,
-    })
-  }
-  notifications
 }
 
 ///|

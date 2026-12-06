@@ -542,10 +542,6 @@ fn adopt_projects(
     loading_conversation,
   })
   commands.push(refresh_cmd)
-  if model.cloud_identity() is Some(_) ||
-    model.cloud_draft_identity() is Some(_) {
-    return (@cmd.batch(commands), next)
-  }
   if selected_detached {
     // The detached Earthshine selection may be hidden behind a Codex draft.
     // Clear that stale selection without changing the visible engine.
@@ -719,7 +715,7 @@ fn retry_session_snapshot(
         {
           ..next,
           loading_conversation: None,
-          conversation_load_failure: match next.host_selection() {
+          conversation_load_failure: match next.selected_conversation {
             Some(target) if blocking_failure &&
               target.channel == channel &&
               target.session == session => Some({ target, message, })
@@ -1328,28 +1324,21 @@ fn Model::active_checkout(self : Model) -> ActiveCheckout? {
 }
 
 ///|
-/// The selected file source. Cloud never inherits a previous Host checkout;
-/// the existing empty-session shell identity has no source on Cloud home.
+/// The selected file source.
 fn file_ctx(model : Model) -> @fileeditor.Ctx {
-  let active = (if model.cloud_selected() {
-    None
-  } else {
-    model.active_checkout()
-  }).unwrap_or({
-    owner: { channel: model.focused, session: "", },
-    placement: None,
-  })
+  let active = model
+    .active_checkout()
+    .unwrap_or({
+      owner: { channel: model.focused, session: "", },
+      placement: None,
+    })
   // A cwd-less Codex task has a valid scratch Terminal identity but app-server
   // exposes no path that Files or language services may address. Keep the one
   // typed placement in Codex state, then project this capability as absent at
   // the file-editor boundary rather than inventing a directory.
-  let file_placement = if model.cloud_selected() {
-    None
-  } else {
-    match active.placement {
-      Some(@interop.Scratch(root=None)) if model.screen is Codex => None
-      placement => placement
-    }
+  let file_placement = match active.placement {
+    Some(@interop.Scratch(root=None)) if model.screen is Codex => None
+    placement => placement
   }
   let active_conversation = model.find_conversation(
     active.owner.channel,
@@ -1374,25 +1363,7 @@ fn file_ctx(model : Model) -> @fileeditor.Ctx {
     // stable owner lets an interrupted changed-file review resume after Repair
     // without ever treating the project root as a fallback checkout.
     owner: model.dock_owner(),
-    // Not `overview_tab_shown`, which reads the panel's visibility through
-    // this context.
-    cloud_overview_open: model.right_panel_open &&
-    model.dock_state().active is Some(Overview) &&
-    model.screen is Chat &&
-    model.cloud_identity() is Some(_),
-    feedback_enabled: model.editor_feedback_enabled(),
-    cloud_files: if model.cloud_selected() &&
-      model.cloud_identity() is Some(@interop.Cloud(account~, ..)) &&
-      model.cloud.user_id == Some(account) {
-      model.account
-      .filter(credentials => credentials.user.user_id == account)
-      .map(credentials => @fileeditor.CloudFiles::{
-        epoch: model.cloud.epoch,
-        token: credentials.token,
-      })
-    } else {
-      None
-    },
+    feedback_enabled: true,
     locale: model.locale,
     model: engine_model.to_string(),
     thinking: engine_model.thinking(reasoning),
@@ -1430,32 +1401,6 @@ fn file_ctx(model : Model) -> @fileeditor.Ctx {
 /// is considered unavailable from its first socket loss because its old PTYs
 /// are torn down at that boundary, even before the page escalates to BridgeLost.
 fn terminal_ctx(model : Model) -> @terminal.Ctx {
-  let cloud = match model.cloud_draft_identity() {
-    Some(owner) => Some(owner)
-    None => model.cloud_identity()
-  }
-  if model.cloud_selected() && cloud is Some(@interop.Cloud(account~, session~)) {
-    return @terminal.Ctx::cloud(
-      account~,
-      session~,
-      epoch=model.cloud.epoch,
-      ready=model.cloud_draft_identity() is None &&
-        model.account.map(credentials => credentials.user.user_id) ==
-        Some(account) &&
-        model.cloud.can_compose(session) &&
-        !model.cloud.retired.contains(session),
-      dark_mode=model.display.theme.is_dark(model.system_dark),
-    )
-  }
-  if model.cloud_selected() {
-    return @terminal.Ctx(
-      channel=model.focused,
-      session="",
-      placement=None,
-      dark_mode=model.display.theme.is_dark(model.system_dark),
-      connected=false,
-    )
-  }
   let active = model
     .active_checkout()
     .unwrap_or({
@@ -1507,21 +1452,13 @@ fn sync_file_panel(
     dispatch.map(msg => FileEditor(msg)),
     file_panel,
     file_ctx(model),
-    review_context=if model.cloud_identity() is Some(owner) {
-      if model.file_panel.owner == Some(owner) {
-        model.file_panel.review_context
+    review_context=@mention_context.review_changes(
+      (if model.screen is Codex {
+        model.codex_composer_input().draft.mentions
       } else {
-        []
-      }
-    } else {
-      @mention_context.review_changes(
-        (if model.screen is Codex {
-          model.codex_composer_input().draft.mentions
-        } else {
-          model.active_conversation().map(conv => conv.mentions).unwrap_or([])
-        }).map(mention => mention.ref_),
-      )
-    },
+        model.active_conversation().map(conv => conv.mentions).unwrap_or([])
+      }).map(mention => mention.ref_),
+    ),
   )
   ({ ..model, file_panel: panel, }, cmd)
 }
@@ -1602,7 +1539,7 @@ fn update(
   model : Model,
 ) -> (@cmd.Cmd, Model) {
   let previous = model
-  let navigates = msg.navigates_conversation(model)
+  let navigates = msg.navigates_conversation()
   let model = if navigates {
     {
       ..model,
@@ -1726,7 +1663,6 @@ fn update_msg(
             model.account_epoch,
             local_console=model.is_local_console(),
           ),
-          @cmd.custom_cmd(_ => @cloud.discard_legacy_credential()),
           device,
           load_saved_settings(is_desktop=model.is_desktop, dispatch),
           watch_color_scheme(dispatch, model.is_desktop),
@@ -1740,47 +1676,6 @@ fn update_msg(
         ]),
         { ..model, downloads, },
       )
-    }
-    DeleteCloudSession(account~, session~) => {
-      guard model.cloud.user_id == Some(account) &&
-        model.cloud.can_delete(session) &&
-        model.cloud.sessions.iter().find_first(item => item.id == session)
-        is Some(item) else {
-        return (@cmd.none, model)
-      }
-      (
-        @cmd.none,
-        {
-          ..model,
-          delete_confirm: Open(
-            CloudDelete(
-              account~,
-              session~,
-              title=item.title.unwrap_or(shell_text(model.locale, NewChatLabel)),
-            ),
-          ),
-          delete_pending: None,
-        },
-      )
-    }
-    CloudAction(message) => update_cloud(dispatch, message, model)
-    OpenCloudConversation(account~, session~) => {
-      guard model.cloud.user_id == Some(account) &&
-        !model.cloud.retired.contains(session) else {
-        return (@cmd.none, model)
-      }
-      let (command, next) = update_cloud(dispatch, @cloud.Open(session), {
-        ..model.with_drawer_closed(),
-        screen: Chat,
-        selected_conversation: Some(CloudSelection(account~, session~)),
-        api_setup: model.api_setup.close(),
-        loading_conversation: None,
-        pending_project_adoption: None,
-        project_picker: None,
-        sidebar_mode: @sidebar.ChatMode,
-        select_menu: None,
-      })
-      (@cmd.batch([@dialog.close("project-picker-dialog"), command]), next)
     }
     Console(SignOutClicked) => sign_out_account(dispatch, model)
     Console(SignOutDone(token~)) => {
@@ -1831,15 +1726,6 @@ fn update_msg(
         @cmd.none,
         { ..model, display: { ..model.display, work_sidebar_layout: layout, }, },
       )
-    CloudFollowupLoaded(value) => {
-      guard !model.has_host() && value is Some(value) else {
-        return (@cmd.none, model)
-      }
-      (
-        @cmd.none,
-        { ..model, cloud_followup_behavior: FollowupBehavior::parse(value), },
-      )
-    }
     SettingsLoaded(
       notification_corner~,
       tree_layout~,
@@ -1981,9 +1867,8 @@ fn update_msg(
     ArtifactFollowupDismissed =>
       (@cmd.none, { ..model, artifact_followup: None, })
     // Delivered to the component by boot, alongside the other component inputs.
-    ComposerReply(_)
-    | ComposerCommandResult(_)
-    | TranscriptArtifactContextRequested(_, ..) => (@cmd.none, model)
+    ComposerCommandResult(_) | TranscriptArtifactContextRequested(_, ..) =>
+      (@cmd.none, model)
     SemanticSelectionMaterialized(owner~, submission_id~, artifact~) =>
       finish_semantic_materialization(
         dispatch, model, owner, submission_id, artifact,
@@ -2281,9 +2166,9 @@ fn update_msg(
       }
       let provider = ApiProvider::parse(value)
       // The update channel no longer derives from the chat provider (only
-      // the hosted chat proxy was retired; self-update and the relay stay
-      // on the Cloud origin), so a provider switch leaves the update
-      // answer alone.
+      // the hosted chat proxy was retired; self-update and the relay keep
+      // their own origin), so a provider switch leaves the update answer
+      // alone.
       let push = push_host_settings(
         dispatch,
         model.focused,
@@ -2303,12 +2188,6 @@ fn update_msg(
     }
     FollowupBehaviorChanged(value) => {
       let behavior = FollowupBehavior::parse(value)
-      if !model.has_host() {
-        return (
-          save_cloud_followup_behavior(behavior),
-          { ..model, cloud_followup_behavior: behavior, select_menu: None, },
-        )
-      }
       guard model.host_settings() is Some({ endpoint, .. }) else {
         return (@cmd.none, model)
       }
@@ -2475,18 +2354,6 @@ fn update_msg(
       )
     AccountLoaded(epoch, result) =>
       account_loaded(dispatch, model, epoch, result)
-    AccountPreferencesChanged(enabled) =>
-      change_account_preferences(dispatch, model, enabled)
-    AccountPreferencesLoaded(request, result) =>
-      account_preferences_loaded(dispatch, model, request, result)
-    CloudSkillsLoaded(access, result) =>
-      cloud_skills_loaded(dispatch, model, access, result)
-    CloudSkillsExpired(access) =>
-      if model.cloud_skills_access() == Some(access) {
-        expire_account(dispatch, model)
-      } else {
-        (@cmd.none, model)
-      }
     WebPush(msg) => {
       // Relay calls are the account's; a reply after sign-out has none.
       guard model.account is Some(account) else { return (@cmd.none, model) }
@@ -2653,33 +2520,13 @@ fn update_msg(
           select_menu: None,
         },
       )
-    CloudConnectors(epoch, msg) => {
-      guard model.cloud.epoch == epoch && model.account is Some(account) else {
-        return (@cmd.none, model)
-      }
-      let (cmd, cloud_connectors) = @connectors.update(
-        dispatch.map(msg => CloudConnectors(epoch, msg)),
-        msg,
-        model.cloud_connectors,
-        cloud_token=account.token,
-        open_external=url => open_external_link(dispatch, url),
-      )
-      (cmd, { ..model, cloud_connectors, })
-    }
     RefreshConnectors =>
       (
-        @cmd.batch([
-          if model.is_desktop {
-            dispatch(Connectors(Refresh))
-          } else {
-            @cmd.none
-          },
-          if model.account is Some(_) {
-            dispatch(CloudConnectors(model.cloud.epoch, Refresh))
-          } else {
-            @cmd.none
-          },
-        ]),
+        if model.is_desktop {
+          dispatch(Connectors(Refresh))
+        } else {
+          @cmd.none
+        },
         model,
       )
     Connectors(msg) => {
@@ -2794,52 +2641,6 @@ fn update_msg(
     }
     ToggleSidebar => (@cmd.none, model.with_sidebar_open(!model.sidebar_open()))
     CloseSidebar => (@cmd.none, model.with_sidebar_open(false))
-    SidebarModeSelected(sidebar_mode) => {
-      guard model.work_available() else {
-        return (@cmd.none, { ..model, sidebar_mode: ChatMode, })
-      }
-      if model.mode_switch_moves_column(sidebar_mode) {
-        let location : @routes.Location = match sidebar_mode {
-          ChatMode => { device: None, target: Cloud, }
-          WorkMode => { device: model.console.page_device, target: ChatNew, }
-        }
-        let next = if sidebar_mode is WorkMode {
-          { ..model, selected_conversation: None, }
-        } else {
-          model
-        }
-        let (cmd, next) = enter_location(
-          dispatch,
-          next,
-          location,
-          replace=false,
-        )
-        (
-          cmd,
-          {
-            ..next,
-            sidebar_mode,
-            sidebar_revealed: None,
-            sidebar: model.sidebar,
-          },
-        )
-      } else {
-        (@cmd.none, { ..model, sidebar_mode, })
-      }
-    }
-    // A conversation already on screen has claimed the list, and a Cloud
-    // destination shows the Chat list; the stored pick only decides what any
-    // other empty page shows.
-    SidebarModeLoaded(sidebar_mode) =>
-      if !model.work_available() {
-        (@cmd.none, { ..model, sidebar_mode: ChatMode, })
-      } else if model.sidebar_revealed is None &&
-        !(model.navigation.location is Some(location) &&
-        location.target.is_cloud()) {
-        (@cmd.none, { ..model, sidebar_mode, })
-      } else {
-        (@cmd.none, model)
-      }
     WindowFocusChanged(focused) => {
       // Returning to a visible transcript marks its completed turn read.
       // Permission questions remain actionable until answered and therefore
@@ -2936,38 +2737,34 @@ fn update_msg(
       if api_key.is_empty() {
         (@cmd.none, model)
       } else {
-        match endpoint.provider {
-          // The key goes straight to the host's store; the mirror keeps
-          // only its presence. The save never navigates — it lands on
-          // whatever page the form (Settings or the modal over any screen)
-          // was open over. A save that completes the setup retires the
-          // modal optimistically; one that leaves it incomplete (Custom
-          // with no URL yet) keeps the modal up mid-setup. A failed save
-          // comes back as a toast.
-          MoonBit365 => (@cmd.none, model)
-          Deepseek | Glm | OpenRouter | Custom as provider => {
-            let next = {
-              ..model.edit_host_endpoint({
-                ..endpoint,
-                providers: endpoint.providers.insert(provider, {
-                  ..endpoint.config(provider),
-                  has_api_key: true,
-                }),
-              }),
-              setup_api_key: "",
-            }
-            let next = next.settle_api_setup()
-            (
-              push_host_settings(
-                dispatch,
-                model.focused,
-                api_key_settings_patch(provider, api_key),
-                model.focused_connection_generation(),
-              ),
-              next,
-            )
-          }
+        // The key goes straight to the host's store; the mirror keeps
+        // only its presence. The save never navigates — it lands on
+        // whatever page the form (Settings or the modal over any screen)
+        // was open over. A save that completes the setup retires the
+        // modal optimistically; one that leaves it incomplete (Custom
+        // with no URL yet) keeps the modal up mid-setup. A failed save
+        // comes back as a toast.
+        let provider = endpoint.provider
+        let next = {
+          ..model.edit_host_endpoint({
+            ..endpoint,
+            providers: endpoint.providers.insert(provider, {
+              ..endpoint.config(provider),
+              has_api_key: true,
+            }),
+          }),
+          setup_api_key: "",
         }
+        let next = next.settle_api_setup()
+        (
+          push_host_settings(
+            dispatch,
+            model.focused,
+            api_key_settings_patch(provider, api_key),
+            model.focused_connection_generation(),
+          ),
+          next,
+        )
       }
     }
     OpenDownloads => {
@@ -3006,7 +2803,7 @@ fn update_msg(
               if model
                 .skills_library_choices()
                 .any(choice => choice.library == library && choice.available) {
-                fetch_skills_library(dispatch, library, model.locale)
+                fetch_skills_library(dispatch, library)
               } else {
                 @cmd.none
               },
@@ -3021,45 +2818,6 @@ fn update_msg(
       }
     }
     Send => send_active_conversation(dispatch, model)
-    CloudQuestions(account~, session~, task~, msg) => {
-      guard model.account is Some(credentials) &&
-        credentials.user.user_id == account &&
-        model.cloud.conversations.get(session) is Some(conversation) &&
-        conversation.control
-        is Some({ status: Running, active_task_id: Some(current), .. }) &&
-        current == task else {
-        return (@cmd.none, model)
-      }
-      let (command, questions) = conversation.questions.update(
-        msg,
-        Local,
-        dispatch.map(msg => CloudQuestions(account~, session~, task~, msg)),
-        submit=(answer, emit) => {
-          @cmd.attempt(
-            result => {
-              match result {
-                Ok(snapshot) => emit(@user_questions.Snapshot(snapshot))
-                Err(error) =>
-                  emit(
-                    @user_questions.Failed(
-                      request=answer.id,
-                      error=@interop.bridge_error_text(error),
-                    ),
-                  )
-              }
-            },
-            () => @cloud.answer_question(credentials.token, answer),
-          )
-        },
-      )
-      (
-        command,
-        {
-          ..model,
-          cloud: model.cloud.replace(session, { ..conversation, questions, }),
-        },
-      )
-    }
     UserQuestions(channel~, connection_generation~, msg) => {
       guard model.device_state(channel) is Some(device) &&
         device.connection_generation == connection_generation else {
@@ -3111,31 +2869,12 @@ fn update_msg(
         .conversation_selection()
         .map(selection => (selection.channel, selection.workspace))
       }
-      let mode : @sidebar.Mode = if !model.codex_work_selected() &&
-        (
-          model.cloud_identity() is Some(_) ||
-          model.cloud_draft_identity() is Some(_)
-        ) {
-        ChatMode
-      } else if target is Some((channel, project)) {
-        if model
+      match target {
+        Some((channel, project)) if !model
           .device_state(channel)
-          .map_or(false, dev => dev.is_chat_workspace(project)) {
-          ChatMode
-        } else {
-          WorkMode
-        }
-      } else {
-        model.sidebar_mode
-      }
-      if mode is @sidebar.WorkMode {
-        match target {
-          Some((channel, project)) =>
-            update(dispatch, NewChatIn(channel, Some(project)), model)
-          None => update(dispatch, NewChat, model)
-        }
-      } else {
-        update(dispatch, CloudAction(@cloud.Create), model)
+          .map_or(false, dev => dev.is_chat_workspace(project)) =>
+          update(dispatch, NewChatIn(channel, Some(project)), model)
+        _ => update(dispatch, NewChat, model)
       }
     }
     TranscriptLinkOpened(slot~, path~) => {
@@ -3147,18 +2886,6 @@ fn update_msg(
     TranscriptLocationOpened(slot~, target) => {
       guard model.transcript_slot().map(current => current.key()) == Some(slot) else {
         return (@cmd.none, model)
-      }
-      if model.cloud_selected() {
-        guard model.cloud_identity() is Some(owner) else {
-          return (@cmd.none, model)
-        }
-        return open_cloud_file(
-          dispatch,
-          model,
-          owner,
-          target.file,
-          target.range,
-        )
       }
       update_msg(
         dispatch,
@@ -3268,18 +2995,6 @@ fn update_msg(
     CancelArchiveDiscard => (@cmd.none, { ..model, archive_confirm: None, })
     ConfirmDeleteSession =>
       match model.delete_confirm {
-        Open(CloudDelete(account~, session~, ..)) => {
-          guard model.cloud.user_id == Some(account) else {
-            return (
-              @cmd.none,
-              { ..model, delete_confirm: model.delete_confirm.close(), },
-            )
-          }
-          update_cloud(dispatch, @cloud.Delete(session), {
-            ..model,
-            delete_confirm: model.delete_confirm.close(),
-          })
-        }
         Open(HostDelete(confirm)) => {
           guard model.device_state(confirm.channel) is Some(dev) else {
             return (
@@ -3339,15 +3054,6 @@ fn update_msg(
     CancelDeleteSession =>
       (@cmd.none, { ..model, delete_confirm: model.delete_confirm.close(), })
     SessionRotated(owner) => {
-      guard model.cloud_identity() is None &&
-        (
-          model.navigation.new_chat_requested ||
-          !model.navigation.location.map_or(false, location => {
-            location.target.is_cloud()
-          })
-        ) else {
-        return (@cmd.none, model)
-      }
       // A delayed rotation is owned by the channel that requested it. A focus
       // switch overtakes it; activating the old owner's id here would yank the
       // user back to the host they already left.
@@ -3720,14 +3426,7 @@ fn update_msg(
     ConversationRenameRequested(id~, label~, scope~) =>
       // One edit at a time: a save still in flight keeps its field, so its
       // failure has somewhere to be shown.
-      if (
-          id.source() is (@conversation.OpenSeekLive | @conversation.CodexLive) ||
-          (
-            id.source() is @conversation.CloudLive &&
-            model.cloud.user_id == Some(id.channel()) &&
-            model.cloud.can_edit(id.conversation(), @cloud.Rename(label))
-          )
-        ) &&
+      if id.source() is (@conversation.OpenSeekLive | @conversation.CodexLive) &&
         !(model.conversation_rename is Some({ saving: true, .. })) {
         (
           focus_conversation_rename(),
@@ -3761,29 +3460,6 @@ fn update_msg(
     ConversationRenameFailed(id~, message~) =>
       model.fail_conversation_rename(dispatch, id, RenameFailure(message))
     NotificationClicked(run_id~) => {
-      // Cloud payloads reuse the existing account-scoped conversation key.
-      // A notification from a signed-out account cannot open another account.
-      if model.account.map(account => account.user.user_id) ==
-        model.cloud.user_id &&
-        model.cloud.user_id is Some(account) {
-        for session in model.cloud.sessions {
-          let owner : @interop.ConversationIdentity = Cloud(
-            account~,
-            session=session.id,
-          )
-          if owner.key() == run_id && !session.archived {
-            return update_msg(
-              dispatch,
-              OpenCloudConversation(account~, session=session.id),
-              {
-                ..model,
-                management_dialog: None,
-                chat_navigation_generation: model.chat_navigation_generation + 1,
-              },
-            )
-          }
-        }
-      }
       // Local payloads retain their owning run ID. A
       // finished run usually matches by last run id; a permission request
       // still owns the active run while its tool waits for the answer.
@@ -3860,22 +3536,15 @@ fn update_msg(
         }
         let model = {
           ..model,
-          selected_conversation: Some(HostSelection(target)),
+          selected_conversation: Some(target),
           conversation_load_failure: None,
           screen: Chat,
         }
         let (cmd, model) = open_session_on(dispatch, channel, model, session_id)
         (@cmd.batch([focus_cmd, cmd]), model)
       }
-    RetrySelectedConversation => {
-      if model.selected_conversation is Some(CloudSelection(account~, session~)) {
-        return update_msg(
-          dispatch,
-          OpenCloudConversation(account~, session~),
-          model,
-        )
-      }
-      match model.host_selection() {
+    RetrySelectedConversation =>
+      match model.selected_conversation {
         Some(selection) if selection.record is LiveRecord =>
           update_msg(
             dispatch,
@@ -3894,7 +3563,6 @@ fn update_msg(
           )
         _ => (@cmd.none, model)
       }
-    }
     OpenArchivedSession(channel, session~, workspace~) => {
       guard !session.is_empty() && model.device_state(channel) is Some(dev) else {
         return (@cmd.none, model)
@@ -3910,9 +3578,12 @@ fn update_msg(
       let (focus_cmd, model) = focus_channel(dispatch, model, channel)
       let model = {
         ..model,
-        selected_conversation: Some(
-          HostSelection({ channel, session, workspace, record: ArchivedRecord, }),
-        ),
+        selected_conversation: Some({
+          channel,
+          session,
+          workspace,
+          record: ArchivedRecord,
+        }),
         conversation_load_failure: None,
         screen: Chat,
       }
@@ -3999,20 +3670,7 @@ fn update_msg(
         )
       }
     }
-    OpenFile(path) => {
-      if model.cloud_selected() {
-        if path.has_prefix("https://") ||
-          path.has_prefix("http://") ||
-          path.has_prefix("mailto:") {
-          return (open_external_link(dispatch, path), model)
-        }
-        guard model.cloud_identity() is Some(owner) else {
-          return (@cmd.none, model)
-        }
-        return open_cloud_file(dispatch, model, owner, path, None)
-      }
-      request_open_path(dispatch, model, path, None)
-    }
+    OpenFile(path) => request_open_path(dispatch, model, path, None)
     RevealFile(path) => {
       guard model.is_desktop &&
         model.active_checkout() is Some(active) &&
@@ -4040,12 +3698,6 @@ fn update_msg(
     }
     OpenPathResolved(context, reply) =>
       finish_open_path(dispatch, model, context, reply)
-    CloudGitLoaded(generation, value) =>
-      if generation == model.cloud_git_generation {
-        (@cmd.none, { ..model, cloud_git: value, })
-      } else {
-        (@cmd.none, model)
-      }
     CloseGitDetails => (@cmd.none, { ..model, git_details_open: false, })
     ToggleOverview =>
       if model.overview_tab_shown() {
@@ -4083,14 +3735,6 @@ fn update_msg(
       )
       (@cmd.batch([refresh, tick]), model)
     }
-    MoonBit365PrivacyNoticeLoaded(dismissed) => {
-      let moonbit365_privacy_notice : MoonBit365PrivacyNoticeState = match
-        model.moonbit365_privacy_notice {
-        Dismissed => Dismissed
-        Pending | Shown => if dismissed { Dismissed } else { Shown }
-      }
-      (@cmd.none, { ..model, moonbit365_privacy_notice, })
-    }
     Overview(msg) =>
       (
         @cmd.none,
@@ -4099,14 +3743,6 @@ fn update_msg(
           overview: @conversation_overview.update(msg, model.overview),
         },
       )
-    TranscriptLoadOlder(slot) => {
-      guard model.transcript_slot()
-        is Some(CloudTranscriptSlot(owner) as active) &&
-        active.key() == slot else {
-        return (@cmd.none, model)
-      }
-      update_cloud(dispatch, @cloud.LoadOlder(owner.session()), model)
-    }
     TranscriptLeft(slot~, scroll~) =>
       (
         @cmd.none,
@@ -4404,25 +4040,6 @@ fn update_msg(
         ),
         model,
       )
-    CloudBrowserOpenRequested(account~, request~, session~, url~) => {
-      guard model.is_desktop &&
-        model.account.map(a => a.user.user_id) == Some(account) else {
-        return (@cmd.none, model)
-      }
-      let owner = @interop.Cloud(account~, session~)
-      let (id, next) = model.add_browser_tab(owner, url~, cloud_preview=true)
-      (
-        @browser_chrome.open_view(
-          on_error=dispatch.map(msg => HostActionFailed(msg)),
-          id~,
-          url~,
-          dark=model.display.theme.is_dark(model.system_dark),
-          owner=Some({ channel: Local, session, }),
-          request~,
-        ),
-        next,
-      )
-    }
     BrowserOpenRequested(request~, session~, url~) => {
       // Native views exist only in the desktop window, whose conversations
       // are all on the local channel.
@@ -4435,7 +4052,6 @@ fn update_msg(
         dispatch,
         model,
         model.dock_owner().host(),
-        cloud_preview=model.cloud_selected(),
       )
       (@cmd.batch([cmd, @browser_chrome.focus_address()]), model)
     }
@@ -4446,7 +4062,7 @@ fn update_msg(
     // an archived parent's children are archived with it, so they open from
     // the archive, in the parent's workspace.
     Jobs(OpenSession(session_id)) =>
-      match (model.jobs.owner, model.host_selection()) {
+      match (model.jobs.owner, model.selected_conversation) {
         (Some(Host(_, { archived: true, session: parent, .. })), Some(selected)) if selected.session ==
           parent =>
           update(
@@ -4474,7 +4090,6 @@ fn update_msg(
         dispatch.map(msg => Changes(msg)),
         msg,
         model.changes,
-        account?=model.account,
       )
       let mut next = { ..model, changes, }
       if msg is (Listed(_, ..) | Removed(_, _, _)) &&
@@ -4618,7 +4233,7 @@ fn update_msg(
             shell,
             message,
           )
-        None => cloud_shell_not_started(dispatch, model, shell, Raw(message))
+        None => (@cmd.none, model)
       }
     RunShellCommand(channel~, session~, id~, command~, attempt~) =>
       run_shell_command(dispatch, model, channel, session, id, command, attempt)
@@ -4627,27 +4242,6 @@ fn update_msg(
     Terminal(@terminal.InputFailed(message~)) =>
       model.notify_error(dispatch, message)
     Terminal(msg) => {
-      if model.cloud_selected() &&
-        (
-          msg is @terminal.NewTerminal ||
-          (msg is @terminal.ToggleTerminal && !model.terminal.is_open())
-        ) &&
-        model.cloud_identity() is None {
-        let (create, model) = if model.cloud_draft_identity() is None {
-          update_cloud(dispatch, @cloud.Create, model)
-        } else {
-          (@cmd.none, model)
-        }
-        guard model.cloud_draft_identity() is Some(owner) else {
-          return (create, model)
-        }
-        let (start, model) = update_cloud(
-          dispatch,
-          @cloud.TerminalRequested(owner, None),
-          model,
-        )
-        return (@cmd.batch([create, start]), model)
-      }
       let (cmd, terminal) = model.terminal.handle(
         dispatch.map(next => Terminal(next)),
         msg,
@@ -4656,34 +4250,9 @@ fn update_msg(
       (cmd, { ..model, terminal, })
     }
     HostActionFailed(message) => model.notify_error(dispatch, message)
-    ShareFile(path) => model.share_file(dispatch, path)
     PreviewOpenRequested(request) => (@cmd.none, model.queue_preview(request))
     OpenNextPreview => (@cmd.none, model)
     PreviewFile(path) => model.preview_file(dispatch, path)
-    CloudFilePreviewCreated(owner~, auth_epoch~, result~) => {
-      let ctx = file_ctx(model)
-      guard ctx.owner == owner &&
-        ctx.cloud_files is Some({ epoch: current, .. }) &&
-        current == auth_epoch else {
-        return (@cmd.none, model)
-      }
-      match result {
-        Ok(url) => open_user_link(dispatch, model, url, cloud_preview=true)
-        Err(failure) => model.notify_file_error(dispatch, failure)
-      }
-    }
-    DownloadFile(path) => {
-      guard model.workspace_file(path) is Some(file) else {
-        return (@cmd.none, model)
-      }
-      update_msg(
-        dispatch,
-        FileEditor(
-          @fileeditor.DownloadFile(desktop=model.is_desktop, path=file),
-        ),
-        model,
-      )
-    }
     OpenExport(channel, source) => {
       let (cmd, export_dialog) = model.export_dialog.open(source, channel~)
       (cmd, { ..model, export_dialog, })
@@ -4709,62 +4278,12 @@ fn update_msg(
           ),
         },
       )
-    OpenCloudTranscriptChild(owner, child) => {
-      guard model.transcript_slot() is Some(CloudTranscriptSlot(active)) &&
-        active == owner else {
-        return (@cmd.none, model)
-      }
-      open_cloud_subagent(dispatch, model, child)
-    }
-    CloudSubagentsLoaded(generation, result) => {
-      guard model.cloud_subagents_generation == generation &&
-        model.cloud_subagents is Some(page) else {
-        return (@cmd.none, model)
-      }
-      (
-        @cmd.none,
-        { ..model, cloud_subagents: Some({ ..page, content: Some(result), }), },
-      )
-    }
-    CloudSubagentMarkdown(index) => {
-      guard model.cloud_subagents is Some(page) else {
-        return (@cmd.none, model)
-      }
-      let preview = if page.preview == Some(index) { None } else { Some(index) }
-      (@cmd.none, { ..model, cloud_subagents: Some({ ..page, preview, }), })
-    }
-    CloudSubagentLink(path) => {
-      guard model.cloud_subagents is Some(page) &&
-        model.cloud_identity() == Some(page.owner) else {
-        return (@cmd.none, model)
-      }
-      update_msg(dispatch, OpenFile(path), { ..model, cloud_subagents: None, })
-    }
-    CloseCloudSubagents => (@cmd.none, { ..model, cloud_subagents: None, })
-    OpenCloudExport => {
-      guard model.cloud_identity() is Some(identity) else {
-        return (@cmd.none, model)
-      }
-      let (command, export_dialog) = model.export_dialog.open_cloud(
-        session=identity.session(),
-      )
-      (command, { ..model, export_dialog, })
-    }
     OpenSessionImport(channel, workspace) => {
       guard model.session_import_target(channel, workspace) is Some(target) else {
         return (@cmd.none, model)
       }
       let (cmd, session_import_dialog) = model.session_import_dialog.open(
-        Host(target),
-      )
-      (cmd, { ..model, session_import_dialog, })
-    }
-    OpenCloudImport => {
-      guard model.cloud_account() is Some(account) else {
-        return (@cmd.none, model)
-      }
-      let (cmd, session_import_dialog) = model.session_import_dialog.open(
-        Cloud(account~),
+        target,
       )
       (cmd, { ..model, session_import_dialog, })
     }
@@ -4772,73 +4291,21 @@ fn update_msg(
       let (cmd, session_import_dialog, imported) = model.session_import_dialog.update(
         dispatch.map(msg => SessionImport(msg)),
         msg,
-        account?=model.account,
       )
       let model = { ..model, session_import_dialog, }
       match imported {
-        Some((Host(target), session_id)) =>
+        Some((target, session_id)) =>
           open_host_import(dispatch, cmd, model, target, session_id)
-        Some((Cloud(account~), session)) => {
-          // An import that finishes after a sign-out or account switch
-          // belongs to an account this page no longer shows.
-          guard model.cloud_account() == Some(account) else {
-            return (cmd, model)
-          }
-          let (refresh, model) = update_cloud(dispatch, @cloud.Refresh, model)
-          let (open, model) = update_msg(
-            dispatch,
-            OpenCloudConversation(account~, session~),
-            {
-              ..model,
-              management_dialog: None,
-              chat_navigation_generation: model.chat_navigation_generation + 1,
-            },
-          )
-          (@cmd.batch([cmd, refresh, open]), model)
-        }
         None => (cmd, model)
       }
     }
-    ExportDialog(message) | FileShareDialog(message) => {
-      let file = msg is FileShareDialog(_)
-      let (login, model) = if message is @export_dialog.SignIn {
-        // Leave the dialog retryable while the rejected account is clearing.
-        guard !model.account_controls.connecting else {
-          return (@cmd.none, model)
-        }
-        begin_account_login(dispatch, model)
-      } else {
-        (@cmd.none, model)
-      }
-      let dialog = if file {
-        model.file_share_dialog
-      } else {
-        model.export_dialog
-      }
-      let expired = dialog.account_expired(message)
-      let (cmd, dialog) = dialog.update(
-        dispatch.map(next => {
-          if file {
-            FileShareDialog(next)
-          } else {
-            ExportDialog(next)
-          }
-        }),
+    ExportDialog(message) => {
+      let (cmd, export_dialog) = model.export_dialog.update(
+        dispatch.map(next => ExportDialog(next)),
         message,
-        account?=model.account,
         desktop=model.is_desktop,
-        sign_in=login,
       )
-      let next = if file {
-        { ..model, file_share_dialog: dialog, }
-      } else {
-        { ..model, export_dialog: dialog, }
-      }
-      if expired && model.account is Some(_) {
-        let (logout, next) = expire_account(dispatch, next)
-        return (@cmd.batch([cmd, logout]), next)
-      }
-      (cmd, next)
+      (cmd, { ..model, export_dialog, })
     }
     ExternalLinkClicked(url) => open_user_link(dispatch, model, url)
     FromDevice(channel, msg) => update_device_msg(dispatch, channel, msg, model)
@@ -6580,7 +6047,7 @@ fn update_device_msg(
         let next = model
           .replace_device({ ..dev, sessions, archived, })
           .with_archive_override(channel, key, ArchiveLive)
-        let next = match next.host_selection() {
+        let next = match next.selected_conversation {
           Some(selected) if selected.matches_record(
               channel,
               key.session,
@@ -6589,9 +6056,7 @@ fn update_device_msg(
             ) =>
             {
               ..next,
-              selected_conversation: Some(
-                HostSelection({ ..selected, record: LiveRecord, }),
-              ),
+              selected_conversation: Some({ ..selected, record: LiveRecord, }),
             }
           _ => next
         }
@@ -7571,8 +7036,8 @@ fn update_device_msg(
       }
     }
     Engine(run_id, event, session~) => {
-      // Native command events share one reducer with Cloud. Host lifecycle
-      // and durable-commit synchronization stay on their existing paths.
+      // Host lifecycle and durable-commit synchronization stay on their
+      // existing paths.
       let next = if model.find_conversation(channel, session) is Some(conv) &&
         (
           run_id is None ||
@@ -8043,7 +7508,7 @@ fn update_device_msg(
           )
           commands.push(panel_cmd)
           next = panel_next
-          // The run just spent from the provider balance or Cloud quota;
+          // The run just spent from the provider balance;
           // re-read it so the composer can warn before the next turn fails.
           if channel == next.focused {
             let (balance, refreshed) = next.refresh_api_balance(
@@ -8252,7 +7717,6 @@ fn test_model() -> Model {
     ],
     focused: @interop.ChannelId::Local,
     console: local_console_state(login_return_to="/console/"),
-    sidebar_mode: WorkMode,
     active_session: "desktop-test",
     conversations: [test_conversation()],
   }
@@ -8508,44 +7972,6 @@ test "viewport resize restores the wide sidebar independently of the narrow draw
 }
 
 ///|
-test "Cloud preferences are local while device settings retain their owner" {
-  let emit = test_dispatch()
-  let host = test_model()
-  let cloud = {
-    ..host,
-    devices: [],
-    console: { ..host.console, page_device: None, },
-    cloud_followup_behavior: FollowupSteer,
-    select_menu: Some(FollowupBehaviorMenu),
-  }
-  for
-    msg in [
-      CloudFollowupLoaded(Some("queue")),
-      FollowupBehaviorChanged("queue"),
-    ] {
-    let (_, next) = update_msg(emit, msg, cloud)
-    let (_, repeated) = update_msg(emit, msg, cloud)
-    assert_true(next.followup_behavior() is FollowupQueue)
-    assert_true(next.followup_behavior() == repeated.followup_behavior())
-    assert_true(next.select_menu == repeated.select_menu)
-    if msg is FollowupBehaviorChanged(_) {
-      assert_true(next.select_menu is None)
-    }
-  }
-  let (_, missing) = update_msg(emit, CloudFollowupLoaded(None), cloud)
-  assert_true(missing.followup_behavior() == cloud.followup_behavior())
-  for
-    model in [host, host.with_host_settings(_ => HostSettingsMirror::loading())] {
-    let (_, loaded) = update_msg(
-      emit,
-      CloudFollowupLoaded(Some("queue")),
-      model,
-    )
-    assert_true(loaded == model)
-  }
-}
-
-///|
 test "the app opens with the overview shown" {
   let model = initial_model(desktop=true)
   assert_true(model.docks_start_on_overview)
@@ -8621,36 +8047,6 @@ test "a conversation's scheduled turns plan shows at once, only while the host a
       allowed,
     )
     assert_true(same == allowed)
-  }
-}
-
-///|
-test "device-less sidebar mode stays Chat for loaded and selected Work preferences" {
-  let dispatch = test_dispatch()
-  let base = test_model()
-  let cloud = {
-    ..base,
-    devices: [],
-    console: { ..base.console, page_device: None, },
-    sidebar_mode: WorkMode,
-  }
-  for message in [SidebarModeLoaded(WorkMode), SidebarModeSelected(WorkMode)] {
-    let (_, once) = update_msg(dispatch, message, cloud)
-    let (_, twice) = update_msg(dispatch, message, cloud)
-    assert_true(once.sidebar_mode is ChatMode)
-    assert_true(once.sidebar_mode == twice.sidebar_mode)
-    for host in [base, { ..base, devices: [], }] {
-      let (_, selected) = update_msg(dispatch, message, {
-        ..host,
-        sidebar_mode: ChatMode,
-      })
-      let (_, repeated) = update_msg(dispatch, message, {
-        ..host,
-        sidebar_mode: ChatMode,
-      })
-      assert_true(selected.sidebar_mode is WorkMode)
-      assert_true(selected.sidebar_mode == repeated.sidebar_mode)
-    }
   }
 }
 
@@ -10563,7 +9959,7 @@ test "the jobs panel opens a subagent's session like the sidebar does" {
     Jobs(OpenSession("desktop-test-sr-2")),
     model,
   )
-  guard next.host_selection() is Some(selection) else {
+  guard next.selected_conversation is Some(selection) else {
     fail("expected the subagent's session to be selected")
   }
   inspect(selection.session, content="desktop-test-sr-2")
@@ -10588,7 +9984,7 @@ test "a sub-run child opens through its parent before the store lists it" {
   let (_, next) = update(dispatch, OpenSessionHere("desktop-test-sr-2"), model)
   // The click selects the child and starts its first load; the view switches
   // when the snapshot lands, as for any session opened from the sidebar.
-  guard next.host_selection() is Some(selection) else {
+  guard next.selected_conversation is Some(selection) else {
     fail("expected the child to be selected")
   }
   inspect(selection.session, content="desktop-test-sr-2")
@@ -14712,7 +14108,7 @@ test "Codex threads share the Projects section's project rows" {
   assert_true(project.conversations[1].nested)
   // With the Codex page on screen, its active task claims the activation.
   assert_eq(project.activation, Some("codex-thread-1"))
-  assert_eq(model.sidebar_activation(), Some((WorkMode, "codex-thread-1")))
+  assert_eq(model.sidebar_activation(), Some("codex-thread-1"))
 }
 
 ///|
@@ -18425,7 +17821,6 @@ test "file editor context reports the file body actual visibility" {
 
 ///|
 test "only synchronous file-open messages suppress panel reactivation" {
-  let host = test_model()
   let owner : @interop.ConversationKey = {
     channel: Local,
     session: "desktop-test",
@@ -18440,7 +17835,7 @@ test "only synchronous file-open messages suppress panel reactivation" {
         ref_: File(path="a.mbt"),
         range: None,
       }),
-    ).opens_file_before_panel_reconciliation(host),
+    ).opens_file_before_panel_reconciliation(),
   )
   assert_false(
     CodexComposerAction(
@@ -18448,26 +17843,24 @@ test "only synchronous file-open messages suppress panel reactivation" {
         ref_: File(path="a.mbt"),
         range: None,
       }),
-    ).opens_file_before_panel_reconciliation(host),
+    ).opens_file_before_panel_reconciliation(),
   )
   assert_false(
-    JumpToLocation(path="a.mbt", range=None, annotation=None).opens_file_before_panel_reconciliation(
-      host,
-    ),
+    JumpToLocation(path="a.mbt", range=None, annotation=None).opens_file_before_panel_reconciliation(),
   )
   assert_false(
-    QuickOpen(@quick_open.Pick(0)).opens_file_before_panel_reconciliation(host),
+    QuickOpen(@quick_open.Pick(0)).opens_file_before_panel_reconciliation(),
   )
   assert_true(
     OpenPathResolved(
       FileOpenContext::new(owner, 1),
       Editor({ path: "a.mbt", line: Some(1), column: None, }),
-    ).opens_file_before_panel_reconciliation(host),
+    ).opens_file_before_panel_reconciliation(),
   )
   // This only starts the asynchronous host lookup. The later OpenPathResolved is
   // the message that actually opens the document.
-  assert_false(OpenFile("a.mbt").opens_file_before_panel_reconciliation(host))
-  assert_false(ToggleRightPanel.opens_file_before_panel_reconciliation(host))
+  assert_false(OpenFile("a.mbt").opens_file_before_panel_reconciliation())
+  assert_false(ToggleRightPanel.opens_file_before_panel_reconciliation())
 }
 
 ///|
@@ -18869,7 +18262,6 @@ test "update is pure: a resolved transcript position opens its owning file" {
       @fileeditor.OpenNavigationLocation(
         owner=@interop.Host(owner),
         path=main_file,
-        cloud_epoch=None,
         range=@common.Range(9, 1, 9, 4),
       ),
     ),
@@ -21347,7 +20739,6 @@ test "file rows and location jumps cannot open while checkout placement is missi
       OpenNavigationLocation(
         owner=file_ctx(model).owner,
         path=file,
-        cloud_epoch=None,
         range=@common.Range(1, 1, 1, 1),
       ),
     ),
@@ -21367,7 +20758,6 @@ test "language request failures toast once and remain conversation fenced" {
   let msg = FileEditor(
     @fileeditor.LanguageRequestFailed(
       owner~,
-      cloud_epoch=None,
       message=@fileeditor.DefinitionFailed(
         @interop.External("workspace index is unavailable"),
       ),
@@ -21389,7 +20779,6 @@ test "language request failures toast once and remain conversation fenced" {
     FileEditor(
       @fileeditor.LanguageRequestFailed(
         owner=@interop.Host({ channel: Local, session: "another-conversation", }),
-        cloud_epoch=None,
         message=@fileeditor.Diagnostic("late failure"),
       ),
     ),
@@ -22589,14 +21978,12 @@ test "a subagent of an archived conversation opens from the archive" {
   })
   let model = {
     ..model,
-    selected_conversation: Some(
-      HostSelection({
-        channel: Local,
-        session: "desktop-parent",
-        workspace,
-        record: ArchivedRecord,
-      }),
-    ),
+    selected_conversation: Some({
+      channel: Local,
+      session: "desktop-parent",
+      workspace,
+      record: ArchivedRecord,
+    }),
     jobs: {
       ..model.jobs,
       owner: Some(
@@ -22613,7 +22000,7 @@ test "a subagent of an archived conversation opens from the archive" {
     Jobs(OpenSession("desktop-parent-sr-1")),
     model,
   )
-  guard next.host_selection()
+  guard next.selected_conversation
     is Some({ session: "desktop-parent-sr-1", record: ArchivedRecord, .. }) else {
     fail("expected the child to open from the archive")
   }
@@ -22624,7 +22011,7 @@ fn open_host_import(
   dispatch : @cmd.Emit[Msg],
   cmd : @cmd.Cmd,
   model : Model,
-  target : @session_import.HostTarget,
+  target : @session_import.Target,
   session_id : String,
 ) -> (@cmd.Cmd, Model) {
   guard model.device_state(target.channel) is Some(dev) &&

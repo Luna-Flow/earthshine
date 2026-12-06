@@ -5,10 +5,6 @@ test "sidebar preserves the focused host storage error in desktop and browser vi
     let base = {
       ..test_model(),
       is_desktop: desktop,
-      cloud: {
-        ..test_model().cloud,
-        notice: Some(EngineDetail("cloud notice")),
-      },
       devices: test_model().devices +
       [
         {
@@ -28,14 +24,13 @@ test "sidebar preserves the focused host storage error in desktop and browser vi
       ] {
       let focused = { ..base, focused: channel, }
       assert_eq(focused.sidebar_component_input().notices, [
-        "cloud notice",
         dynamic_text(focused.locale, DStorageUnavailable(message)),
       ])
       let recovered = focused.replace_device({
         ..focused.focused_device().unwrap(),
         chat_root: None,
       })
-      assert_eq(recovered.sidebar_component_input().notices, ["cloud notice"])
+      assert_eq(recovered.sidebar_component_input().notices, [])
     }
   }
 }

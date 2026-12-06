@@ -1,14 +1,7 @@
 ///|
 #derive(Eq)
-pub(all) enum GithubHost {
-  Desktop(@interop.ChannelId)
-  Cloud(account~ : String, session~ : String, token~ : String)
-}
-
-///|
-#derive(Eq)
 pub(all) struct CheckoutScope {
-  host : GithubHost
+  host : @interop.ChannelId
   cwd : String
   branch : String?
   head : String?
@@ -191,7 +184,11 @@ fn request(
       )
     },
     () => {
-      owner.host.request(@commands.github_list, { cwd: owner.cwd, kind, limit, })
+      @interop.bridge_request(owner.host, @commands.github_list, {
+        cwd: owner.cwd,
+        kind,
+        limit,
+      })
     },
   )
   (command, state.with_group(kind, { ..group, loading: true, error: None, }))
@@ -485,7 +482,7 @@ fn request_detail(emit : @cmd.Emit[Msg], state : State) -> (@cmd.Cmd, State) {
       emit(DetailLoaded(epoch, result.map_err(@interop.bridge_error_text)))
     },
     () => {
-      owner.host.request(@commands.github_pull_request, {
+      @interop.bridge_request(owner.host, @commands.github_pull_request, {
         cwd: owner.cwd,
         repository_url: detail.repository_url,
         number: detail.item.number,
@@ -558,7 +555,7 @@ fn request_checkout(
       emit(CheckedOut(epoch, result.map_err(@interop.bridge_error_text)))
     },
     () => {
-      owner.host.request(@commands.github_checkout, {
+      @interop.bridge_request(owner.host, @commands.github_checkout, {
         cwd: owner.cwd,
         repository_url: checkout.repository_url,
         number: checkout.number,
@@ -591,7 +588,7 @@ fn request_current(emit : @cmd.Emit[Msg], state : State) -> (@cmd.Cmd, State) {
       emit(CurrentLoaded(epoch, result.map_err(@interop.bridge_error_text)))
     },
     () => {
-      checkout.host.request(@commands.github_checkout_status, {
+      @interop.bridge_request(checkout.host, @commands.github_checkout_status, {
         cwd: checkout.cwd,
       })
     },

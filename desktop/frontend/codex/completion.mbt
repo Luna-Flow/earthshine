@@ -413,8 +413,6 @@ pub fn State::composer_input(
     root: self
     .active_placement(context.channel)
     .bind(placement => placement.checkout_root()),
-    cloud_access: None,
-    staged_attachments: [],
     installed_skills: self.installed_codex_skills(),
     context_generation: 0,
     turn_id: active_turn,
@@ -604,7 +602,6 @@ fn State::apply_composer_action(
         @cmd.none
       })
     @composer.DraftPresenceChanged(..)
-    | @composer.ReviewContextChanged(..)
     | @composer.ReviewChangesOpened(..)
     | @composer.MentionOpened(..)
     | @composer.GoalEditStarted(..)
@@ -613,8 +610,6 @@ fn State::apply_composer_action(
     | @composer.GoalSubmitted(..)
     | @composer.CommandResultRecovered(..)
     | @composer.CommandResultSubmitted(..)
-    | @composer.FeedbackSignIn(..)
-    | @composer.FeedbackSubmitted(..)
     | @composer.ShellCommandSubmitted(..)
     | @composer.ShellTerminalRequested(..)
     | @composer.FileIndexEnsured(..)
@@ -627,10 +622,7 @@ fn State::apply_composer_action(
     | @composer.ApprovalMenuToggled(..)
     | @composer.ApprovalSelected(..)
     | @composer.ApiSetupRequested(..)
-    | @composer.MoonBit365PrivacySettingsRequested(..)
-    | @composer.MoonBit365PrivacyDismissed(..)
     | @composer.FollowupSubmitted(..)
-    | @composer.DraftAttachmentsSubmitted(..)
     | @composer.QueuedInputEditRequested(..)
     | @composer.QueuedInputSteerRequested(..)
     | @composer.QueuedInputSendNowRequested(..)

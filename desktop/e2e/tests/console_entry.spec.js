@@ -85,12 +85,12 @@ test('device management lists connection states, refreshes the roster, and expla
   }
   const panel = page.getByRole('tabpanel', { name: 'Device', exact: true });
   const row = name => panel.locator('.form-row').filter({ has: page.getByText(name, { exact: true }) });
-  await page.goto('/cloud');
+  await page.goto('/');
   await openDevices();
   await expect(row('Test Mac').getByRole('status')).toHaveText('Connected');
   await expect(row('Studio').getByRole('status')).toHaveText('Connected');
   await expect(row('Office computer').getByRole('status')).toHaveText('Offline');
-  await expect(page).toHaveURL(/\/cloud$/);
+  expect(new URL(page.url()).pathname).toBe('/');
   await assertFits(page);
   await row('Office computer').getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(panel.getByRole('alert')).toContainText('500');
@@ -131,9 +131,8 @@ test('device management lists connection states, refreshes the roster, and expla
   await expect(dialog).toBeHidden();
 });
 
-test('a signed-out visitor lands on Chat despite saved Work preference and finds app downloads', async ({ page }) => {
+test('a signed-out visitor sees sign-in on the home in place and finds app downloads', async ({ page }) => {
   const app = await installConsole(page);
-  await page.addInitScript(() => localStorage.setItem('openseek.sidebar_mode', 'work'));
   await page.route('**/v2/auth/me', route => route.fulfill({ status: 401 }));
   let manifestRequests = 0;
   await page.route(channelRelease, route => {
@@ -149,14 +148,13 @@ test('a signed-out visitor lands on Chat despite saved Work preference and finds
       },
     }) });
   });
-  await page.goto('/index.html');
-  await expect(page).toHaveURL(/\/cloud$/);
+  await page.goto('/');
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Sign in to view conversations', level: 2, exact: true })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/');
   await expect(page.getByRole('main').getByRole('heading', { name: 'Sign in to view conversations', level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
-  // Device choice lives in the signed-in sidebar, not on the Cloud home.
+  // Device choice lives in the signed-in sidebar, not on the home.
   await expect(page.getByRole('main').getByRole('link', { name: 'Choose a device' })).toHaveCount(0);
-  // The phone drawer starts closed, so query the mode switch by markup.
-  await expect(page.locator('.sidebar-mode-option[aria-label="Chat"]')).toHaveAttribute('aria-pressed', 'true');
   expect(app.socket).toBeNull();
   const inline = page.getByRole('main').getByRole('region', { name: 'Download apps' });
   await expect(inline.getByText('Download v0.3.1', { exact: true })).toHaveCount(1);

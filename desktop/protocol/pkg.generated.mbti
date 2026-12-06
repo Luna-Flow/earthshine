@@ -8,13 +8,11 @@ import {
 }
 
 // Values
-pub const CloudOrigin : String = "https://cloud.moonbit365.com"
-
 pub const DefaultCustomModelContextWindow : Int32 = 1_000_000
 
 pub const DefaultScheduledTurnDailyTotal : Int32 = 12
 
-pub const HostProtocolRevision : Int32 = 26
+pub const HostProtocolRevision : Int32 = 27
 
 pub const MaxCustomModelContextWindow : Int32 = 10_000_000
 
@@ -31,6 +29,8 @@ pub const MaxScheduledTurnEveryMinutes : Int32 = 43200
 pub const MinCustomModelContextWindow : Int32 = 1_024
 
 pub const MinScheduledTurnEveryMinutes : Int32 = 1
+
+pub const RelayOrigin : String = "https://earthshine.lunaflow.cn"
 
 pub const SideChatTokenLength : Int32 = 8
 
@@ -132,7 +132,6 @@ pub impl @json.ToJson for ApiBalanceAmount
 #derive(Eq, @debug.Debug)
 pub(all) enum ApiBalanceReply {
   BalanceReported(ApiBalance)
-  QuotaReported(ApiQuota)
   BalanceUnsupported
   BalanceFailed(String)
 }
@@ -154,43 +153,6 @@ pub(all) struct ApiConnectionProbeReply {
 }
 pub impl @json.FromJson for ApiConnectionProbeReply
 pub impl @json.ToJson for ApiConnectionProbeReply
-
-#derive(Eq, @debug.Debug)
-pub(all) struct ApiCreditBalance {
-  available_cny : Double
-  next_expires_at : String?
-}
-pub fn ApiCreditBalance::to_json(Self) -> @json.Json
-pub impl @json.FromJson for ApiCreditBalance
-pub impl @json.ToJson for ApiCreditBalance
-
-#derive(Eq, @debug.Debug)
-pub(all) struct ApiQuota {
-  enabled : Bool
-  credits : ApiCreditBalance?
-  windows : Array[ApiQuotaWindow]
-}
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ApiQuotaPeriod {
-  FiveHour
-  Weekly
-  Monthly
-  Total
-}
-pub fn ApiQuotaPeriod::to_json(Self) -> @json.Json
-pub impl @json.FromJson for ApiQuotaPeriod
-pub impl @json.ToJson for ApiQuotaPeriod
-
-#derive(Eq, @debug.Debug)
-pub(all) struct ApiQuotaWindow {
-  period : ApiQuotaPeriod
-  used : Double
-  limit : Double?
-}
-pub fn ApiQuotaWindow::to_json(Self) -> @json.Json
-pub impl @json.FromJson for ApiQuotaWindow
-pub impl @json.ToJson for ApiQuotaWindow
 
 #derive(Eq, @debug.Debug)
 pub(all) struct AppFocusedBrowserReply {
@@ -384,7 +346,6 @@ pub impl @json.ToJson for BrowserElement
 #derive(Eq, @debug.Debug)
 pub(all) enum BrowserEventPayload {
   OpenRequested(request~ : String, session~ : String, url~ : String)
-  CloudOpenRequested(account~ : String, request~ : String, session~ : String, url~ : String)
   Navigated(id~ : Int32, url~ : String)
   LoadingChanged(id~ : Int32, loading~ : Bool)
   TitleUpdated(id~ : Int32, title~ : String)
@@ -563,95 +524,6 @@ pub(all) struct ClearFileSearchCachePayload {
 pub fn ClearFileSearchCachePayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for ClearFileSearchCachePayload
 pub impl @json.ToJson for ClearFileSearchCachePayload
-
-#derive(Eq, @debug.Debug)
-pub(all) struct CloudFileCache {
-  etag : String
-  data_base64 : String
-}
-pub fn CloudFileCache::to_json(Self) -> @json.Json
-pub impl @json.FromJson for CloudFileCache
-pub impl @json.ToJson for CloudFileCache
-
-#derive(Eq, @debug.Debug)
-pub(all) struct CloudFileDownloadPayload {
-  account : String
-  session : String
-  path : String
-  cached : CloudFileCache?
-}
-pub fn CloudFileDownloadPayload::to_json(Self) -> @json.Json
-pub impl @json.FromJson for CloudFileDownloadPayload
-pub impl @json.ToJson for CloudFileDownloadPayload
-
-#derive(Eq, @debug.Debug)
-pub(all) enum CloudFileDownloadReply {
-  Saved(path~ : String, revealed~ : Bool)
-  Failed(message~ : String)
-}
-pub fn CloudFileDownloadReply::to_json(Self) -> @json.Json
-pub impl @json.FromJson for CloudFileDownloadReply
-pub impl @json.ToJson for CloudFileDownloadReply
-
-pub(all) enum CloudHistoryCacheAction {
-  List
-  SaveTitles(Map[String, String])
-  Read(session~ : String, view~ : CloudHistoryView)
-  Write(session~ : String, view~ : CloudHistoryView, page~ : CloudHistoryCachePage)
-  Remove(session~ : String)
-}
-
-pub(all) struct CloudHistoryCacheEntry {
-  session : String
-  title : String?
-}
-pub fn CloudHistoryCacheEntry::to_json(Self) -> @json.Json
-pub impl @json.FromJson for CloudHistoryCacheEntry
-pub impl @json.ToJson for CloudHistoryCacheEntry
-
-pub(all) struct CloudHistoryCachePage {
-  session : SessionDocument
-  messages : Array[@json.Json]
-  prediction : @openseek_protocol.PredictionRecord?
-  offset : Int32?
-  etag : String?
-}
-pub fn CloudHistoryCachePage::to_json(Self) -> @json.Json
-pub impl @json.FromJson for CloudHistoryCachePage
-pub impl @json.ToJson for CloudHistoryCachePage
-
-pub(all) enum CloudHistoryCacheReply {
-  Done
-  Page(CloudHistoryCachePage?)
-  Entries(Array[CloudHistoryCacheEntry])
-}
-pub fn CloudHistoryCacheReply::to_json(Self) -> @json.Json
-pub impl @json.FromJson for CloudHistoryCacheReply
-pub impl @json.ToJson for CloudHistoryCacheReply
-
-pub(all) struct CloudHistoryCacheRequest {
-  token : String
-  action : CloudHistoryCacheAction
-}
-pub fn CloudHistoryCacheRequest::to_json(Self) -> @json.Json
-pub impl @json.FromJson for CloudHistoryCacheRequest
-pub impl @json.ToJson for CloudHistoryCacheRequest
-
-#derive(Eq)
-pub(all) enum CloudHistoryView {
-  Minimal
-  Detail
-}
-pub fn CloudHistoryView::wire_name(Self) -> String
-
-#derive(Eq, @debug.Debug)
-pub(all) enum CloudMcpRequest {
-  Dispatch(account~ : String, session~ : String, message~ : @json.Json)
-}
-pub fn CloudMcpRequest::account(Self) -> String
-pub fn CloudMcpRequest::to_json(Self) -> @json.Json
-pub impl @json.FromJson for CloudMcpRequest
-pub impl @json.ToJson for CloudMcpRequest
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CodexAccountLoginCancelPayload {
@@ -1029,29 +901,6 @@ pub(all) struct ExternalLinkPayload {
 pub fn ExternalLinkPayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for ExternalLinkPayload
 pub impl @json.ToJson for ExternalLinkPayload
-
-#derive(Eq, @debug.Debug)
-pub(all) struct FeedbackMetadata {
-  message : String
-  environment : Map[String, @json.Json]
-}
-pub impl @json.FromJson for FeedbackMetadata
-pub impl @json.ToJson for FeedbackMetadata
-
-pub struct FeedbackReceipt {
-  id : String
-}
-pub impl @json.FromJson for FeedbackReceipt
-
-#derive(Eq, @debug.Debug)
-pub(all) struct FileSharePayload {
-  source : ReadFilePayload
-  idempotency_key : String
-  authorization : ShareAuthorization
-}
-pub fn FileSharePayload::to_json(Self) -> @json.Json
-pub impl @json.FromJson for FileSharePayload
-pub impl @json.ToJson for FileSharePayload
 
 #derive(Eq, @debug.Debug)
 pub(all) enum FileSignature {
@@ -1549,7 +1398,6 @@ pub(all) enum Notification {
   AgentFinished(FinishedPayload)
   AgentPrediction(PredictionReadyPayload)
   SessionEvent(SessionCommitPayload)
-  SessionShareProgress(SessionShareProgress)
   SubrunProgress(SubrunProgressPayload)
   WorkflowEntry(WorkflowEntryPayload)
   SessionChanged(SessionChangedPayload)
@@ -1589,7 +1437,6 @@ pub(all) enum NotificationKind {
   AgentFinished
   AgentPrediction
   SessionEvent
-  SessionShareProgress
   SubrunProgress
   WorkflowEntry
   SessionChanged
@@ -1767,9 +1614,10 @@ pub struct PreviewOpenArgs {
 pub impl @json.FromJson for PreviewOpenArgs
 
 #derive(Eq, @debug.Debug)
-pub(all) enum PreviewOpenRequest {
-  Local(session~ : String, workspace~ : String, path~ : String)
-  Cloud(account~ : String, session~ : String, path~ : String)
+pub(all) struct PreviewOpenRequest {
+  session : String
+  workspace : String
+  path : String
 }
 pub fn PreviewOpenRequest::to_json(Self) -> @json.Json
 pub impl @json.FromJson for PreviewOpenRequest
@@ -2410,24 +2258,6 @@ pub fn SessionExportReply::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionExportReply
 pub impl @json.ToJson for SessionExportReply
 
-pub(all) struct SessionFeedbackPayload {
-  source : SessionExportPayload
-  user_id : String
-  idempotency_key : String
-  metadata : FeedbackMetadata
-}
-pub impl @json.FromJson for SessionFeedbackPayload
-pub impl @json.ToJson for SessionFeedbackPayload
-
-#derive(Eq, @debug.Debug)
-pub(all) enum SessionFeedbackReply {
-  Submitted(id~ : String)
-  SignInRequired
-  Failed(message~ : String)
-}
-pub impl @json.FromJson for SessionFeedbackReply
-pub impl @json.ToJson for SessionFeedbackReply
-
 #derive(Eq, @debug.Debug)
 pub(all) struct SessionForkPayload {
   session : String
@@ -2464,7 +2294,7 @@ pub impl @json.ToJson for SessionGroup
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SessionImportPayload {
-  source : SessionImportSource
+  text : String
   workspace : String
   worktree_of : String?
 }
@@ -2479,15 +2309,6 @@ pub(all) enum SessionImportReply {
 pub fn SessionImportReply::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionImportReply
 pub impl @json.ToJson for SessionImportReply
-
-#derive(Eq, @debug.Debug)
-pub(all) enum SessionImportSource {
-  JsonFile(text~ : String)
-  ShareLink(url~ : String)
-}
-pub fn SessionImportSource::to_json(Self) -> @json.Json
-pub impl @json.FromJson for SessionImportSource
-pub impl @json.ToJson for SessionImportSource
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SessionItem {
@@ -2630,36 +2451,6 @@ pub fn SessionSearchRole::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionSearchRole
 pub impl @json.ToJson for SessionSearchRole
 
-#derive(Eq, @debug.Debug)
-pub(all) struct SessionSharePayload {
-  generation : Int32
-  source : SessionExportPayload
-  idempotency_key : String
-  authorization : ShareAuthorization
-}
-pub fn SessionSharePayload::to_json(Self) -> @json.Json
-pub impl @json.FromJson for SessionSharePayload
-pub impl @json.ToJson for SessionSharePayload
-
-#derive(Eq, @debug.Debug)
-pub(all) struct SessionShareProgress {
-  generation : Int32
-  progress : ShareProgress
-}
-pub fn SessionShareProgress::to_json(Self) -> @json.Json
-pub impl @json.FromJson for SessionShareProgress
-pub impl @json.ToJson for SessionShareProgress
-
-#derive(Eq, @debug.Debug)
-pub(all) enum SessionShareReply {
-  Shared(url~ : String)
-  SignInRequired
-  Failed(message~ : String)
-}
-pub fn SessionShareReply::to_json(Self) -> @json.Json
-pub impl @json.FromJson for SessionShareReply
-pub impl @json.ToJson for SessionShareReply
-
 #derive(Eq)
 pub(all) struct SessionSnapshot {
   html : String
@@ -2791,26 +2582,6 @@ pub(all) struct SettingsStatusPayload {
 pub fn SettingsStatusPayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SettingsStatusPayload
 pub impl @json.ToJson for SettingsStatusPayload
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ShareAuthorization {
-  LocalAccount(user_id~ : String)
-  UploadGrant(upload_token~ : String)
-}
-pub fn ShareAuthorization::to_json(Self) -> @json.Json
-pub impl @json.FromJson for ShareAuthorization
-pub impl @json.ToJson for ShareAuthorization
-
-#derive(Eq, @debug.Debug)
-pub(all) enum ShareProgress {
-  Preparing
-  Connecting(attempt~ : Int32)
-  Uploading(attempt~ : Int32)
-  Waiting(attempt~ : Int32)
-}
-pub fn ShareProgress::to_json(Self) -> @json.Json
-pub impl @json.FromJson for ShareProgress
-pub impl @json.ToJson for ShareProgress
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SkillContentReply {

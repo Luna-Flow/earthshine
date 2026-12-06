@@ -36,17 +36,12 @@ priv enum UiMessage {
   Refreshing
   Refresh
   LibraryUnavailable
-  CloudLibraryLabel
   OfflineDevice(String)
 }
 
 ///|
 fn LibraryChoice::label(self : LibraryChoice, locale : @i18n.Locale) -> String {
-  let label = if self.library is Cloud(_) {
-    ui(locale, CloudLibraryLabel)
-  } else {
-    self.name.unwrap_or(@source_selector.local_label(locale))
-  }
+  let label = self.name.unwrap_or(@source_selector.local_label(locale))
   if self.available {
     label
   } else {
@@ -182,11 +177,6 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, AllStatuses) => "全部状态"
     (TraditionalChinese, AllStatuses) => "全部狀態"
     (Japanese, AllStatuses) => "すべての状態"
-    (English, CloudLibraryLabel) => "Cloud"
-    (Spanish, CloudLibraryLabel) => "Nube"
-    (SimplifiedChinese, CloudLibraryLabel) => "云端"
-    (TraditionalChinese, CloudLibraryLabel) => "雲端"
-    (Japanese, CloudLibraryLabel) => "クラウド"
     (English, OfflineDevice(name)) => "\{name} (Offline)"
     (Spanish, OfflineDevice(name)) => "\{name} (Sin conexión)"
     (SimplifiedChinese, OfflineDevice(name)) => "\{name}（离线）"

@@ -11,7 +11,6 @@ import {
   "moonbitlang/editor/base/common",
   "moonbitlang/openseek/deepseek",
   "moonbitlang/openseek_protocol",
-  "openseek_desktop/frontend/cloud_client",
   "openseek_desktop/frontend/i18n",
   "openseek_desktop/frontend/image_input",
   "openseek_desktop/frontend/interop",
@@ -42,15 +41,11 @@ pub fn worktree_archive_dialog(locale? : @i18n.Locale, id~ : String, WorktreeArc
 // Types and methods
 pub(all) enum Action {
   DraftSubmitted(identity~ : Identity, draft~ : Draft)
-  DraftAttachmentsSubmitted(identity~ : Identity, draft~ : Draft, attachments~ : Array[@protocol.AttachmentSource])
-  FollowupSubmitted(identity~ : Identity, draft~ : Draft, choice~ : FollowupChoice, attachments~ : Array[@protocol.AttachmentSource])
+  FollowupSubmitted(identity~ : Identity, draft~ : Draft, choice~ : FollowupChoice)
   DraftPresenceChanged(identity~ : Identity, present~ : Bool, cleared_source~ : Draft?)
-  ReviewContextChanged(identity~ : Identity, selections~ : Array[@mention_context.ReviewChanges])
   ReviewChangesRemoved(identity~ : Identity, selections~ : Array[@mention_context.ReviewChanges])
   ReviewChangesOpened(identity~ : Identity, selection~ : @mention_context.ReviewChanges)
   RootMentionRemoved(identity~ : Identity, mention~ : Mention)
-  FeedbackSignIn(identity~ : Identity, draft~ : String, held~ : String?)
-  FeedbackSubmitted(identity~ : Identity, request~ : String, message~ : String)
   SlashCommand(identity~ : Identity, command~ : String)
   ShellCommandSubmitted(identity~ : Identity, command~ : String)
   CommandResultRecovered(identity~ : Identity)
@@ -82,8 +77,6 @@ pub(all) enum Action {
   ApprovalMenuToggled(identity~ : Identity)
   ApprovalSelected(identity~ : Identity, mode~ : @protocol.OpenSeekApproval)
   ApiSetupRequested(identity~ : Identity)
-  MoonBit365PrivacySettingsRequested(identity~ : Identity)
-  MoonBit365PrivacyDismissed(identity~ : Identity)
   QueuedInputEditRequested(identity~ : Identity, id~ : String)
   QueuedInputSteerRequested(identity~ : Identity, id~ : String)
   QueuedInputSendNowRequested(identity~ : Identity, id~ : String)
@@ -112,7 +105,6 @@ pub(all) struct ApprovalSelect {
 
 #derive(Eq)
 pub(all) enum AttachmentFailure {
-  Cloud(@cloud_client.Failure)
   Bridge(@interop.BridgeProblem)
   Image(@image_input.Failure)
   WorkspaceRequired
@@ -132,9 +124,6 @@ pub(all) struct CodexRequestInput {
 }
 
 pub(all) enum CommandResult {
-  FeedbackSettled(Identity, String, Result[Unit, FeedbackFailure])
-  RestoreFeedback(Input, String, String?)
-  FeedbackAccountUpdated(signed_in~ : Bool, changed~ : Bool)
   Ready(Input, String, String)
   Restore(Input, String)
   Settled(@interop.ConversationIdentity, String, Bool)
@@ -146,7 +135,6 @@ pub(all) enum ContextComponent {
   SubrunDock(lanes~ : Array[@subrun.Lane])
   ApiSetupNotice(text~ : String)
   BalanceNotice(text~ : String, button~ : String)
-  MoonBit365PrivacyNotice
   ApprovalRequest(ApprovalNotice)
   CodexRequests(requests~ : Array[CodexRequestInput])
   PendingSteerPanel(items~ : Array[PendingSteerInput])
@@ -182,12 +170,6 @@ pub(all) enum EntryChange {
   Move(from~ : @interop.ConversationIdentity, to~ : @interop.ConversationIdentity)
 }
 pub fn EntryChange::retires(Self, @interop.ConversationIdentity) -> Bool
-
-#derive(Eq)
-pub(all) enum FeedbackFailure {
-  SignInRequired
-  Diagnostic(String)
-}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum FileIndex {
@@ -267,8 +249,6 @@ pub(all) struct Input {
   shell_available : Bool
   history : Array[String]
   root : @common.Uri?
-  cloud_access : @cloud_client.Access?
-  staged_attachments : Array[@protocol.AttachmentSource]
   installed_skills : Array[@skills.InstalledItem]
   context_generation : Int32
   submission_sequence : Int32

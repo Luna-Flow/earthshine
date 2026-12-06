@@ -20,7 +20,7 @@ pub fn OfficeSelectionPreview::materialized_selection(
   guard value is Object(fields) && fields.get("source") is Some(Object(source)) else {
     return None
   }
-  source["file"] = Json(reference_file(self.owner, self.path))
+  source["file"] = Json(self.path.path)
   if source.get("reference") is Some(Object(reference)) &&
     reference.get("file") is Some(String(_)) {
     reference["file"] = source["file"]
@@ -43,7 +43,7 @@ pub fn State::accepts_office_callback(
   ctx.panel_open &&
   self.owner == Some(owner) &&
   ctx.owner == owner &&
-  self.accepts_surface_epoch(ctx, owner, epoch) &&
+  self.request_epoch == epoch &&
   ctx.active_file == Some(path) &&
   ctx.active_history_diff is None &&
   (match self.docs.get(path) {
@@ -135,7 +135,7 @@ pub fn State::offer_office_selection(
   }
   let preview : OfficeSelectionPreview = {
     owner,
-    epoch: self.surface_epoch(ctx.owner),
+    epoch: self.request_epoch,
     path,
     sig,
     pdf_generation,

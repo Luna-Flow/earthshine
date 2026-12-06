@@ -45,16 +45,12 @@ pub(all) enum Message {
   RemoteControl
   LocalConsole
   LocalConsoleDescription
-  HelpImproveSeekMoon
-  ContentImprovementDescription
   PushNotifications
   PushNotificationsDescription
   PushNotificationsBlocked
   PushNotificationsNeedInstall
   SendTestNotification
   TestNotificationSent
-  PreferencesReadFailed(String)
-  PreferencesSaveFailed(String)
   CheckingSignIn
   EnvironmentRelay
   OnlineRelay
@@ -71,13 +67,10 @@ pub(all) enum Message {
   CheckingUpdate
   UpToDate
   DeepseekHint
-  MoonBit365Hint
   GlmHint
   OpenRouterHint
   CustomHint
   DeepseekStepOne
-  MoonBit365StepOne
-  MoonBit365StepTwo
   CreateKey
   DeepseekPasteKey
   GlmStepOne
@@ -88,14 +81,10 @@ pub(all) enum Message {
   EnterEndpoint
   OptionalEndpointKey
   OwnProviderDescription
-  MoonBit365ProviderDescription
   DeepseekKeysLink
   GlmKeysLink
   ApiEndpoint
   DeepseekOfficial
-  MoonBit365AccountSignIn
-  MoonBit365AccountSignedIn
-  MoonBit365AccountDescription
   GlmOfficial
   CustomUrl
   EndpointUrl
@@ -112,27 +101,12 @@ pub(all) enum Message {
   SaveApiKey
   KeyStorageDescription
   Balance
-  Quota
   CheckingBalance
   BalanceExhausted
-  QuotaLimitReached
-  QuotaDisabled
-  QuotaUnlimited
-  QuotaPeriodFiveHour
-  QuotaPeriodWeekly
-  QuotaPeriodMonthly
-  QuotaPeriodTotal
-  QuotaAvailableCredits(String)
-  QuotaAvailableCreditsWithExpiry(String, String)
   OpenRouterBalanceDescription
   OpenRouterUncapped
   LowBalanceNotice(String, String)
   ExhaustedBalanceNotice(String)
-  QuotaDisabledNotice
-  LowCreditsNotice(String)
-  ExhaustedCreditsNotice
-  LowQuotaNotice(String, String)
-  ExhaustedQuotaNotice(String)
   ViewBalance
   Language
   LanguageDescription
@@ -261,21 +235,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, SshHosts) => "SSH 主机"
     (TraditionalChinese, SshHosts) => "SSH 主機"
     (Japanese, SshHosts) => "SSH ホスト"
-    (English, HelpImproveSeekMoon) => "Help improve Cloud"
-    (Spanish, HelpImproveSeekMoon) => "Ayudar a mejorar Cloud"
-    (SimplifiedChinese, HelpImproveSeekMoon) => "帮助改进 Cloud"
-    (TraditionalChinese, HelpImproveSeekMoon) => "協助改進 Cloud"
-    (Japanese, HelpImproveSeekMoon) => "Cloud の改善に協力する"
-    (English, ContentImprovementDescription) =>
-      "Use Cloud chat content and history to improve tools and models (turning off keeps chats intact). Cloud chats only; Cloud API provider requests are still uploaded."
-    (Spanish, ContentImprovementDescription) =>
-      "Permite usar chats en la nube e historial para mejorar herramientas y modelos (desactivarlo no afecta al historial). Solo chats en la nube; el proveedor Cloud sigue subiendo datos."
-    (SimplifiedChinese, ContentImprovementDescription) =>
-      "允许使用云端聊天及历史改进工具与模型（关闭不影响功能与记录）。仅限云端聊天；Cloud API 服务商数据仍会上传。"
-    (TraditionalChinese, ContentImprovementDescription) =>
-      "允許使用雲端聊天及歷史改進工具與模型（關閉不影響功能與記錄）。僅限雲端聊天；Cloud API 服務商資料仍會上傳。"
-    (Japanese, ContentImprovementDescription) =>
-      "クラウドチャットと履歴をツール・モデルの改善に使用します（オフでも機能・履歴に影響なし）。クラウド専用（Cloud API 利用時は引き続きアップロードされます）。"
     (English, PushNotifications) => "Notifications"
     (Spanish, PushNotifications) => "Notificaciones"
     (SimplifiedChinese, PushNotifications) => "通知"
@@ -326,26 +285,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
       "測試通知已傳送。此頁面在前景時，系統可能不顯示橫幅，直接放進通知中心。"
     (Japanese, TestNotificationSent) =>
       "テスト通知を送信しました。このページが前面にあるあいだは、バナーを出さずに通知センターへ直接入ることがあります。"
-    (English, PreferencesReadFailed(error)) =>
-      "Could not load account preferences: \{error}"
-    (Spanish, PreferencesReadFailed(error)) =>
-      "No se pudieron cargar las preferencias de la cuenta: \{error}"
-    (SimplifiedChinese, PreferencesReadFailed(error)) =>
-      "无法读取账号偏好设置：\{error}"
-    (TraditionalChinese, PreferencesReadFailed(error)) =>
-      "無法讀取帳號偏好設定：\{error}"
-    (Japanese, PreferencesReadFailed(error)) =>
-      "アカウント設定を読み込めませんでした：\{error}"
-    (English, PreferencesSaveFailed(error)) =>
-      "Could not save account preferences: \{error}"
-    (Spanish, PreferencesSaveFailed(error)) =>
-      "No se pudieron guardar las preferencias de la cuenta: \{error}"
-    (SimplifiedChinese, PreferencesSaveFailed(error)) =>
-      "无法保存账号偏好设置：\{error}"
-    (TraditionalChinese, PreferencesSaveFailed(error)) =>
-      "無法儲存帳號偏好設定：\{error}"
-    (Japanese, PreferencesSaveFailed(error)) =>
-      "アカウント設定を保存できませんでした：\{error}"
     (English, DevicePageDescription(name, url)) =>
       "\{name} — open \{url} in a signed-in browser."
     (Spanish, DevicePageDescription(name, url)) =>
@@ -736,16 +675,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
       "請求使用你的金鑰直接傳送至 api.deepseek.com。"
     (Japanese, DeepseekHint) =>
       "リクエストはあなたのキーを使用して api.deepseek.com に直接送信されます。"
-    (English, MoonBit365Hint) =>
-      "DeepSeek requests go through Cloud using your signed-in account (admin allowlist required). Data is uploaded and used to improve Cloud; switch to a bring-your-own-key provider to avoid uploading."
-    (Spanish, MoonBit365Hint) =>
-      "Las solicitudes de DeepSeek pasan por Cloud usando tu cuenta iniciada (requiere autorización de administrador). Los datos se suben y se usan para mejorar Cloud; cambia a un proveedor con tu propia clave de API para evitarlo."
-    (SimplifiedChinese, MoonBit365Hint) =>
-      "DeepSeek 请求将使用已登录的 Cloud 账号通过代理发送（需管理员授权）。使用该服务商的数据会上传并用于改进 Cloud；如不希望上传，请切换为自带 API 密钥的服务商。"
-    (TraditionalChinese, MoonBit365Hint) =>
-      "DeepSeek 請求將使用已登入的 Cloud 帳號透過代理傳送（需管理員授權）。使用該服務商的資料會上傳並用於改進 Cloud；如不希望上傳，請切換為自帶 API 金鑰的服務商。"
-    (Japanese, MoonBit365Hint) =>
-      "DeepSeek へのリクエストは、ログイン済みの Cloud アカウントでプロキシ経由で送信されます（管理者の許可が必要です）。データはアップロードされ、Cloud の改善に使用されます。アップロードを避けるには、ご自身の API キーを使うプロバイダーに切り替えてください。"
     (English, GlmHint) => "Requests go straight to api.z.ai with your key."
     (Spanish, GlmHint) =>
       "Las solicitudes se envían directamente a api.z.ai con tu clave."
@@ -783,26 +712,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
       "開啟 platform.deepseek.com 並登入。"
     (Japanese, DeepseekStepOne) =>
       "platform.deepseek.com を開いてログインしてください。"
-    (English, MoonBit365StepOne) =>
-      "Sign in to your Cloud account below or under Settings → Account."
-    (Spanish, MoonBit365StepOne) =>
-      "Inicia sesión en tu cuenta de Cloud abajo o en Configuración → Cuenta."
-    (SimplifiedChinese, MoonBit365StepOne) =>
-      "在下方或「设置 → 账号」中登录你的 Cloud 账号。"
-    (TraditionalChinese, MoonBit365StepOne) =>
-      "在下方或「設定 → 帳號」中登入你的 Cloud 帳號。"
-    (Japanese, MoonBit365StepOne) =>
-      "下または「設定 → アカウント」から Cloud アカウントにログインしてください。"
-    (English, MoonBit365StepTwo) =>
-      "Ask an administrator to enable DeepSeek proxy access for your account."
-    (Spanish, MoonBit365StepTwo) =>
-      "Pide a un administrador que habilite el acceso al proxy de DeepSeek para tu cuenta."
-    (SimplifiedChinese, MoonBit365StepTwo) =>
-      "请联系管理员为你的账号开启 DeepSeek 代理访问权限。"
-    (TraditionalChinese, MoonBit365StepTwo) =>
-      "請聯絡管理員為你的帳號開啟 DeepSeek 代理存取權限。"
-    (Japanese, MoonBit365StepTwo) =>
-      "管理者にアカウントの DeepSeek プロキシ利用許可を有効にしてもらってください。"
     (English, CreateKey) => "Create an API key under API Keys."
     (Spanish, CreateKey) => "Crea una clave de API en API Keys."
     (SimplifiedChinese, CreateKey) => "在 API Keys 页面创建 API 密钥。"
@@ -883,25 +792,15 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (Japanese, OptionalEndpointKey) =>
       "エンドポイントにキーが必要な場合は入力してください。"
     (English, OwnProviderDescription) =>
-      "Requests go directly to your provider (billed to you). Key stays local; Cloud never reads it."
+      "Requests go directly to your provider (billed to you). The key stays on this machine."
     (Spanish, OwnProviderDescription) =>
-      "Las solicitudes van directo a tu proveedor (a tu cargo). La clave es local; Cloud nunca la lee."
+      "Las solicitudes van directo a tu proveedor (a tu cargo). La clave se queda en este equipo."
     (SimplifiedChinese, OwnProviderDescription) =>
-      "请求直接发往你的服务商（由你的账户计费），密钥仅存本地，Cloud 不会读取。"
+      "请求直接发往你的服务商（由你的账户计费），密钥仅存本地。"
     (TraditionalChinese, OwnProviderDescription) =>
-      "請求直接傳送至你的服務商（由你的帳戶計費），金鑰僅存本機，Cloud 不會讀取。"
+      "請求直接傳送至你的服務商（由你的帳戶計費），金鑰僅存本機。"
     (Japanese, OwnProviderDescription) =>
-      "リクエストはプロバイダーへ直接送信されます（ご自身のアカウントに課金）。キーはローカル保存のみで Cloud は読み取りません。"
-    (English, MoonBit365ProviderDescription) =>
-      "Requests are uploaded to improve Cloud. Use your own API key provider to opt out."
-    (Spanish, MoonBit365ProviderDescription) =>
-      "Las solicitudes se suben para mejorar Cloud. Usa tu propia clave de API para evitarlo."
-    (SimplifiedChinese, MoonBit365ProviderDescription) =>
-      "请求数据将上传用于改进 Cloud；不想上传请换用自有密钥服务商。"
-    (TraditionalChinese, MoonBit365ProviderDescription) =>
-      "請求資料將上傳用於改進 Cloud；不想上傳請改用自有金鑰服務商。"
-    (Japanese, MoonBit365ProviderDescription) =>
-      "リクエストデータは Cloud の改善のためアップロードされます（回避には独自キーを使用）。"
+      "リクエストはプロバイダーへ直接送信されます（ご自身のアカウントに課金）。キーはこのデバイスにのみ保存されます。"
     (English, DeepseekKeysLink) => "platform.deepseek.com → API Keys"
     (Spanish, DeepseekKeysLink) => "platform.deepseek.com → API Keys"
     (SimplifiedChinese, DeepseekKeysLink) =>
@@ -924,36 +823,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, DeepseekOfficial) => "DeepSeek 官方"
     (TraditionalChinese, DeepseekOfficial) => "DeepSeek 官方"
     (Japanese, DeepseekOfficial) => "DeepSeek 公式"
-    (English, MoonBit365AccountSignIn) =>
-      "Sign in to your Cloud account to use the DeepSeek proxy."
-    (Spanish, MoonBit365AccountSignIn) =>
-      "Inicia sesión en tu cuenta de Cloud para usar el proxy de DeepSeek."
-    (SimplifiedChinese, MoonBit365AccountSignIn) =>
-      "请先登录 Cloud 账号以使用 DeepSeek 代理。"
-    (TraditionalChinese, MoonBit365AccountSignIn) =>
-      "請先登入 Cloud 帳號以使用 DeepSeek 代理。"
-    (Japanese, MoonBit365AccountSignIn) =>
-      "DeepSeek プロキシを使用するには Cloud アカウントにログインしてください。"
-    (English, MoonBit365AccountSignedIn) =>
-      "Signed in — requests authenticate with your Cloud account session."
-    (Spanish, MoonBit365AccountSignedIn) =>
-      "Sesión iniciada: las solicitudes se autentican con tu sesión de Cloud."
-    (SimplifiedChinese, MoonBit365AccountSignedIn) =>
-      "已登录 — 请求将使用当前 Cloud 账号会话进行认证。"
-    (TraditionalChinese, MoonBit365AccountSignedIn) =>
-      "已登入 — 請求將使用目前 Cloud 帳號工作階段進行驗證。"
-    (Japanese, MoonBit365AccountSignedIn) =>
-      "ログイン済み — リクエストは現在の Cloud アカウントセッションで認証されます。"
-    (English, MoonBit365AccountDescription) =>
-      "No API key is stored on this device. Access and CNY spending limits are managed by your Cloud administrator."
-    (Spanish, MoonBit365AccountDescription) =>
-      "No se guarda ninguna clave de API en este dispositivo. El acceso y los límites de gasto en CNY los gestiona tu administrador de Cloud."
-    (SimplifiedChinese, MoonBit365AccountDescription) =>
-      "本机无需保存 API 密钥。访问权限与人民币额度上限由 Cloud 管理员配置。"
-    (TraditionalChinese, MoonBit365AccountDescription) =>
-      "本機無需儲存 API 金鑰。存取權限與人民幣額度上限由 Cloud 管理員設定。"
-    (Japanese, MoonBit365AccountDescription) =>
-      "このデバイスに API キーは保存されません。利用許可と CNY 上限は Cloud 管理者が管理します。"
     (English, GlmOfficial) => "Z.AI GLM (your API key)"
     (Spanish, GlmOfficial) => "Z.AI GLM (tu clave de API)"
     (SimplifiedChinese, GlmOfficial) => "Z.AI GLM"
@@ -1031,15 +900,15 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, SaveApiKey) => "儲存 API 金鑰"
     (Japanese, SaveApiKey) => "API キーを保存"
     (English, KeyStorageDescription) =>
-      "Stored on this machine and sent only with API requests. Cloud never reads it."
+      "Stored on this machine and sent only with API requests."
     (Spanish, KeyStorageDescription) =>
-      "Se almacena en este equipo y solo se envía con las solicitudes de API. Cloud nunca la lee."
+      "Se almacena en este equipo y solo se envía con las solicitudes de API."
     (SimplifiedChinese, KeyStorageDescription) =>
-      "保存在此设备上，仅随 API 请求发送。Cloud 不会读取它。"
+      "保存在此设备上，仅随 API 请求发送。"
     (TraditionalChinese, KeyStorageDescription) =>
-      "儲存在此裝置上，僅隨 API 請求傳送。Cloud 不會讀取它。"
+      "儲存在此裝置上，僅隨 API 請求傳送。"
     (Japanese, KeyStorageDescription) =>
-      "このデバイスに保存され、API リクエストでのみ送信されます。Cloud が読み取ることはありません。"
+      "このデバイスに保存され、API リクエストでのみ送信されます。"
     (English, Language) => "Language"
     (Spanish, Language) => "Idioma"
     (SimplifiedChinese, Language) => "语言"
@@ -1567,11 +1436,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (SimplifiedChinese, Balance) => "余额"
     (TraditionalChinese, Balance) => "餘額"
     (Japanese, Balance) => "残高"
-    (English, Quota) => "Quota"
-    (Spanish, Quota) => "Cuota"
-    (SimplifiedChinese, Quota) => "额度"
-    (TraditionalChinese, Quota) => "額度"
-    (Japanese, Quota) => "利用枠"
     (English, CheckingBalance) => "Checking…"
     (Spanish, CheckingBalance) => "Consultando…"
     (SimplifiedChinese, CheckingBalance) => "正在查询…"
@@ -1584,60 +1448,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
       "餘額不足，新請求將失敗"
     (Japanese, BalanceExhausted) =>
       "残高不足のため新しいリクエストは失敗します"
-    (English, QuotaLimitReached) => "limit reached"
-    (Spanish, QuotaLimitReached) => "límite alcanzado"
-    (SimplifiedChinese, QuotaLimitReached) => "已达上限"
-    (TraditionalChinese, QuotaLimitReached) => "已達上限"
-    (Japanese, QuotaLimitReached) => "上限に達しました"
-    (English, QuotaDisabled) => "Proxy access is not enabled for this account"
-    (Spanish, QuotaDisabled) =>
-      "El acceso al proxy no está habilitado para esta cuenta"
-    (SimplifiedChinese, QuotaDisabled) => "此账号未开通代理权限"
-    (TraditionalChinese, QuotaDisabled) => "此帳號未開通代理權限"
-    (Japanese, QuotaDisabled) =>
-      "このアカウントではプロキシ利用が有効になっていません"
-    (English, QuotaUnlimited) => "no limit"
-    (Spanish, QuotaUnlimited) => "sin límite"
-    (SimplifiedChinese, QuotaUnlimited) => "无上限"
-    (TraditionalChinese, QuotaUnlimited) => "無上限"
-    (Japanese, QuotaUnlimited) => "上限なし"
-    (English, QuotaPeriodFiveHour) => "5h"
-    (Spanish, QuotaPeriodFiveHour) => "5 h"
-    (SimplifiedChinese, QuotaPeriodFiveHour) => "5小时"
-    (TraditionalChinese, QuotaPeriodFiveHour) => "5小時"
-    (Japanese, QuotaPeriodFiveHour) => "5時間"
-    (English, QuotaPeriodWeekly) => "Week"
-    (Spanish, QuotaPeriodWeekly) => "Semana"
-    (SimplifiedChinese, QuotaPeriodWeekly) => "本周"
-    (TraditionalChinese, QuotaPeriodWeekly) => "本週"
-    (Japanese, QuotaPeriodWeekly) => "今週"
-    (English, QuotaPeriodMonthly) => "Month"
-    (Spanish, QuotaPeriodMonthly) => "Mes"
-    (SimplifiedChinese, QuotaPeriodMonthly) => "本月"
-    (TraditionalChinese, QuotaPeriodMonthly) => "本月"
-    (Japanese, QuotaPeriodMonthly) => "今月"
-    (English, QuotaPeriodTotal) => "Total"
-    (Spanish, QuotaPeriodTotal) => "Total"
-    (SimplifiedChinese, QuotaPeriodTotal) => "总计"
-    (TraditionalChinese, QuotaPeriodTotal) => "總計"
-    (Japanese, QuotaPeriodTotal) => "合計"
-    (English, QuotaAvailableCredits(amount)) => "Available \{amount}"
-    (Spanish, QuotaAvailableCredits(amount)) => "Disponible \{amount}"
-    (SimplifiedChinese, QuotaAvailableCredits(amount)) =>
-      "可用额度 \{amount}"
-    (TraditionalChinese, QuotaAvailableCredits(amount)) =>
-      "可用額度 \{amount}"
-    (Japanese, QuotaAvailableCredits(amount)) => "利用可能 \{amount}"
-    (English, QuotaAvailableCreditsWithExpiry(amount, expiry)) =>
-      "Available \{amount} (next expiry \{expiry})"
-    (Spanish, QuotaAvailableCreditsWithExpiry(amount, expiry)) =>
-      "Disponible \{amount} (próximo vencimiento: \{expiry})"
-    (SimplifiedChinese, QuotaAvailableCreditsWithExpiry(amount, expiry)) =>
-      "可用额度 \{amount}（最近到期 \{expiry}）"
-    (TraditionalChinese, QuotaAvailableCreditsWithExpiry(amount, expiry)) =>
-      "可用額度 \{amount}（最近到期 \{expiry}）"
-    (Japanese, QuotaAvailableCreditsWithExpiry(amount, expiry)) =>
-      "利用可能 \{amount}（直近の有効期限 \{expiry}）"
     (English, OpenRouterBalanceDescription) =>
       "What this key may still spend under its credit limit."
     (Spanish, OpenRouterBalanceDescription) =>
@@ -1678,56 +1488,6 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
       "\{provider} 餘額已用完，新請求將失敗。"
     (Japanese, ExhaustedBalanceNotice(provider)) =>
       "\{provider} の残高がなくなりました。新しいリクエストは失敗します。"
-    (English, QuotaDisabledNotice) =>
-      "Cloud proxy access is not enabled for this account."
-    (Spanish, QuotaDisabledNotice) =>
-      "El acceso al proxy de Cloud no está habilitado para esta cuenta."
-    (SimplifiedChinese, QuotaDisabledNotice) =>
-      "此账号未开通 Cloud 代理权限。"
-    (TraditionalChinese, QuotaDisabledNotice) =>
-      "此帳號未開通 Cloud 代理權限。"
-    (Japanese, QuotaDisabledNotice) =>
-      "このアカウントでは Cloud プロキシ利用が有効になっていません。"
-    (English, LowCreditsNotice(amount)) =>
-      "Your Cloud credits are low (\{amount} left)."
-    (Spanish, LowCreditsNotice(amount)) =>
-      "Tus créditos de Cloud son bajos (quedan \{amount})."
-    (SimplifiedChinese, LowCreditsNotice(amount)) =>
-      "Cloud 可用额度偏低（剩余 \{amount}）。"
-    (TraditionalChinese, LowCreditsNotice(amount)) =>
-      "Cloud 可用額度偏低（剩餘 \{amount}）。"
-    (Japanese, LowCreditsNotice(amount)) =>
-      "Cloud の利用可能額が少なくなっています（残り \{amount}）。"
-    (English, ExhaustedCreditsNotice) =>
-      "Your Cloud credits have run out — new requests will fail."
-    (Spanish, ExhaustedCreditsNotice) =>
-      "Tus créditos de Cloud se agotaron; las nuevas solicitudes fallarán."
-    (SimplifiedChinese, ExhaustedCreditsNotice) =>
-      "Cloud 可用额度已用完，新请求将失败。"
-    (TraditionalChinese, ExhaustedCreditsNotice) =>
-      "Cloud 可用額度已用完，新請求將失敗。"
-    (Japanese, ExhaustedCreditsNotice) =>
-      "Cloud の利用可能額がなくなりました。新しいリクエストは失敗します。"
-    (English, LowQuotaNotice(period, amount)) =>
-      "Your Earthshine \{period} quota is low (\{amount} left)."
-    (Spanish, LowQuotaNotice(period, amount)) =>
-      "Tu cuota de Cloud (\{period}) es baja (quedan \{amount})."
-    (SimplifiedChinese, LowQuotaNotice(period, amount)) =>
-      "Earthshine \{period}额度偏低（剩余 \{amount}）。"
-    (TraditionalChinese, LowQuotaNotice(period, amount)) =>
-      "Earthshine \{period}額度偏低（剩餘 \{amount}）。"
-    (Japanese, LowQuotaNotice(period, amount)) =>
-      "Earthshine の\{period}利用枠が少なくなっています（残り \{amount}）。"
-    (English, ExhaustedQuotaNotice(period)) =>
-      "Your Earthshine \{period} quota has run out — new requests will fail."
-    (Spanish, ExhaustedQuotaNotice(period)) =>
-      "Tu cuota de Cloud (\{period}) se agotó; las nuevas solicitudes fallarán."
-    (SimplifiedChinese, ExhaustedQuotaNotice(period)) =>
-      "Earthshine \{period}额度已用完，新请求将失败。"
-    (TraditionalChinese, ExhaustedQuotaNotice(period)) =>
-      "Earthshine \{period}額度已用完，新請求將失敗。"
-    (Japanese, ExhaustedQuotaNotice(period)) =>
-      "Earthshine の\{period}利用枠に達しました。新しいリクエストは失敗します。"
     (English, ViewBalance) => "Details"
     (Spanish, ViewBalance) => "Detalles"
     (SimplifiedChinese, ViewBalance) => "详情"

@@ -19,32 +19,6 @@ fn reconcile_navigation(
       }
     }),
   }
-  // Browser URLs are account-neutral. A changed login re-resolves the URL;
-  // desktop history retains its account-bound identity.
-  if !next.is_desktop &&
-    previous.cloud.user_id != next.cloud.user_id &&
-    next.navigation.location
-    is Some(
-      { target: CloudSession(session~, ..) | CloudDraft(id=session, ..), .. } as location,
-    ) {
-    let target : @routes.Target = if location.target is CloudDraft(..) {
-      CloudDraft(account=next.cloud.user_id, id=session)
-    } else {
-      CloudSession(account=next.cloud.user_id, session~)
-    }
-    next = {
-      ..next,
-      navigation: {
-        ..next.navigation,
-        location: Some({ device: None, target, }),
-        phase: Waiting,
-      },
-    }
-  }
-  if previous.cloud.user_id != next.cloud.user_id &&
-    next.navigation.location is Some({ target: Cloud, .. }) {
-    next = { ..next, navigation: { ..next.navigation, phase: Waiting, }, }
-  }
   let commands : Array[@cmd.Cmd] = []
   next = { ..next, navigation: observe_navigation_catalogs(message, next), }
   let observation = observe_navigation(message, previous, next)
@@ -89,7 +63,8 @@ fn reconcile_navigation(
     match location.target {
       Session(id) | ChatDraft(id) =>
         if next.find_conversation(next.focused, id) is None &&
-          next.host_selection().map(selection => selection.session) != Some(id) {
+          next.selected_conversation.map(selection => selection.session) !=
+          Some(id) {
           next = { ..next, navigation: { ..next.navigation, phase: Waiting, }, }
         }
       _ => ()
@@ -111,7 +86,7 @@ fn reconcile_navigation(
     next
   }
   let host_project = match next.screen {
-    Chat => next.host_selection().map(selection => selection.workspace)
+    Chat => next.selected_conversation.map(selection => selection.workspace)
     Codex =>
       next.codex
       .active_placement(next.focused)

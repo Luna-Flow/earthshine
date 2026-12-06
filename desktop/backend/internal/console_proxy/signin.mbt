@@ -25,7 +25,7 @@ async fn Proxy::begin_sign_in(
       @moonback.Html::raw(
         @browser_signin.sign_in_markup(
           demo_account.stringify(),
-          return_to=return_to.unwrap_or("/cloud"),
+          return_to=return_to.unwrap_or("/"),
         ),
       ),
     )
@@ -66,9 +66,7 @@ fn failure_page(message : String) -> @moonback.Html {
       "<!doctype html><meta charset=\"utf-8\"><title>Sign-in failed</title><p>",
     )
     @moonback.Html::escape(message).write_to(builder)
-    builder.write_string(
-      "</p><p><a href=\"/cloud\">Back to the console</a></p>",
-    )
+    builder.write_string("</p><p><a href=\"/\">Back to the console</a></p>")
   })
 }
 

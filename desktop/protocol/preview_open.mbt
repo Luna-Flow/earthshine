@@ -26,47 +26,31 @@ pub impl FromJson for PreviewOpenArgs with fn from_json(json, path) {
 }
 
 ///|
+/// A request to show one workspace file in a conversation's preview panel.
 #derive(Debug, Eq)
-pub(all) enum PreviewOpenRequest {
-  Local(session~ : String, workspace~ : String, path~ : String)
-  Cloud(account~ : String, session~ : String, path~ : String)
+pub(all) struct PreviewOpenRequest {
+  session : String
+  workspace : String
+  path : String
 }
 
 ///|
 pub impl FromJson for PreviewOpenRequest with fn from_json(json, path) {
   let object = JsonObject::decode(json, path, "preview open request")
   let args : PreviewOpenArgs = @json.from_json(json, path~)
-  let session = object.required_string("session")
-  match object.required_string("kind") {
-    "local" =>
-      Local(
-        session~,
-        workspace=object.required_string("workspace"),
-        path=args.path,
-      )
-    "cloud" =>
-      Cloud(account=object.required_string("account"), session~, path=args.path)
-    _ => raise JsonDecodeError((path, "unknown preview owner"))
+  {
+    session: object.required_string("session"),
+    workspace: object.required_string("workspace"),
+    path: args.path,
   }
 }
 
 ///|
 pub impl ToJson for PreviewOpenRequest with fn to_json(self) {
-  match self {
-    Local(session~, workspace~, path~) =>
-      {
-        "kind": "local",
-        "session": Json(session),
-        "workspace": Json(workspace),
-        "path": Json(path),
-      }
-    Cloud(account~, session~, path~) =>
-      {
-        "kind": "cloud",
-        "account": Json(account),
-        "session": Json(session),
-        "path": Json(path),
-      }
+  {
+    "session": Json(self.session),
+    "workspace": Json(self.workspace),
+    "path": Json(self.path),
   }
 }
 

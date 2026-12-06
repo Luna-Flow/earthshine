@@ -252,20 +252,9 @@ These tools belong to the `artifacts` group. If the configuration filters
 groups with `X-SeekMoon-Tool-Groups`, include `artifacts` (for example
 `browser,artifacts`).
 
-## Cloud client tools (Desktop)
+## User questions
 
-An opened Cloud conversation keeps an account-bound WebSocket to the current
-Cloud service's `/v1/sessions/{id}/mcp` until sign-out (or session deletion).
-The frontend sends the account token only in the initial auth frame and waits
-for `ready` before dispatching JSON-RPC or handing off a new prompt. Switching
-conversations keeps the socket alive; reconnect starts a fresh connection and
-never replays old calls or replies.
-
-The desktop `cloud.mcp` dispatcher offers `browser_open` and `preview_open`.
-An explicit browser open joins its Cloud conversation's dock. Web and phone
-clients send ordinary chat messages without connecting to this tool relay.
-
-For Cloud sessions with questions enabled, the engine supplies
+For sessions with questions enabled, the engine supplies
 `seekmoon.ask_user` to scripts. It records the question in the session before
 returning its pending receipt. Clients display the session's pending questions
 from its control snapshot. The host forwards answers to that session's engine
@@ -279,7 +268,7 @@ for the delivery and retry contract.
 `preview_open({"path":"reports/result.html"})` asks Earthshine to show a generated
 workspace file to the user. It uses the caller's trusted conversation and
 workspace, rather than the currently selected chat. The tool is available to
-Local agents and Desktop Cloud client MCP; filtered Local clients must include
+Local agents; filtered Local clients must include
 the `preview` tool group.
 
 HTML/HTM uses the existing HTTP preview and Browser tab. PDF, images, Office,
@@ -289,7 +278,6 @@ not file existence or completed rendering. It does not return file contents;
 use `browser_open` for external websites.
 
 A background conversation's requests are retained in memory until the user
-returns to it, without switching chat focus. Cloud sign-out and session deletion
-clear the corresponding requests. A Local request is discarded if its original
+returns to it, without switching chat focus. A Local request is discarded if its original
 workspace no longer matches. Requests are not durable across app restarts or
 frontend disconnections (see the TODO at the publish boundary).

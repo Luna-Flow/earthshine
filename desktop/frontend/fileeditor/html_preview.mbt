@@ -7,7 +7,6 @@ pub fn is_html_file(path : String) -> Bool {
 ///|
 pub fn Ctx::can_preview_html(self : Ctx, desktop~ : Bool) -> Bool {
   match self.owner {
-    Cloud(..) => self.root() is Some(_)
     Host({ channel: Local, .. }) => desktop
     Host(_) => false
   }

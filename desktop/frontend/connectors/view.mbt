@@ -21,7 +21,6 @@ pub fn view(
   emit : @cmd.Emit[Msg],
   state : State,
   locale : @i18n.Locale,
-  cloud~ : Bool = false,
 ) -> @html.Html {
   let busy = !(state.operation is Idle)
   let rows : Map[String, @html.Html] = Map([])
@@ -79,16 +78,7 @@ pub fn view(
             } else {
               "form-row-status"
             },
-            if row.connected && cloud {
-              text(
-                locale,
-                en="Connected to Cloud",
-                es="Conectado a Cloud",
-                zh="已连接到 Cloud",
-                tw="已連線至 Cloud",
-                ja="Cloud に接続済み",
-              )
-            } else if row.connected {
+            if row.connected {
               text(
                 locale,
                 en="Authorized on this computer",
@@ -284,28 +274,19 @@ pub fn view(
       _ => ()
     }
   }
-  @ui.form_section(
-    icon=@icons.icon_plug,
-    if cloud {
-      "Cloud MCP"
-    } else {
-      "MCP"
-    },
-    rows,
-    actions=[
-      @html.button(
-        class="button",
-        disabled=busy,
-        on_click=emit(Refresh),
-        text(
-          locale,
-          en="Refresh",
-          es="Actualizar",
-          zh="刷新",
-          tw="重新整理",
-          ja="更新",
-        ),
+  @ui.form_section(icon=@icons.icon_plug, "MCP", rows, actions=[
+    @html.button(
+      class="button",
+      disabled=busy,
+      on_click=emit(Refresh),
+      text(
+        locale,
+        en="Refresh",
+        es="Actualizar",
+        zh="刷新",
+        tw="重新整理",
+        ja="更新",
       ),
-    ],
-  )
+    ),
+  ])
 }

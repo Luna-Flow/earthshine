@@ -2,13 +2,13 @@
 // owns the catalog, device connections and routing; reuse its mounted controls.
 (() => {
     function isConsole() {
-        return location.origin === 'https://moonbit365.com' &&
-            /^\/(cloud(?:\/|$)|device\/)/.test(location.pathname);
+        return location.origin === 'https://earthshine.lunaflow.cn' &&
+            /^\/($|device\/)/.test(location.pathname);
     }
     if (!isConsole() || document.documentElement.hasAttribute('data-earthshine-account')) return;
 
     const bridge = window.webkit.messageHandlers.consoleNavigation;
-    const cloudGroup = 'aside .sidebar-group-content[id^="section:cloud.chats:"]';
+    const sidebarList = 'aside .sidebar-list';
     const workGroup = 'aside .sidebar-group-content[id^="section:openseek.projects:"]';
     const toggle = '.app.sidebar-collapsed button.sidebar-toggle';
     const chinese = navigator.language.startsWith('zh');
@@ -30,14 +30,16 @@
     let compactContent;
 
     function loginGate() {
-        const cloud = document.querySelector('.cloud-home .empty');
-        return Boolean(cloud?.querySelector(':scope > button.primary') && !cloud.querySelector('.empty-detail')) ||
+        const home = document.querySelector('.console-home .empty');
+        return Boolean(home?.querySelector(':scope > button.primary') && !home.querySelector('.empty-detail')) ||
             Boolean(document.querySelector('.portal-card a[href^="/v2/auth/login"]'));
     }
 
-    function signedInCloudGroup() {
-        const cloud = document.querySelector(cloudGroup);
-        return cloud && !cloud.querySelector('.cloud-sign-in') && !document.querySelector('.cloud-home') ? cloud : null;
+    // The sidebar list of a signed-in page; a signed-out page shows a sign-in
+    // placeholder there instead and keeps the web drawer.
+    function signedInSidebar() {
+        const list = document.querySelector(sidebarList);
+        return list && !list.querySelector('.sidebar-sign-in') && !loginGate() ? list : null;
     }
 
     function conversations(container) {
@@ -60,11 +62,6 @@
 
     function newWorkspaceChat(row) {
         return row.querySelector('.workspace-actions button.row-archive:not(.workspace-menu-button)');
-    }
-
-    function cloudAction(action) {
-        const content = document.querySelector(cloudGroup);
-        return content && document.getElementById(content.id.slice(0, -':content'.length) + ':' + action);
     }
 
     function sidebarTools() {
@@ -120,17 +117,13 @@
         return {devices, projects, loading: roster.loading === true, error: roster.error ?? null};
     }
 
-    function catalog(cloud) {
-        if (!cloud) return null;
-        const status = cloud.querySelector('.conversation-row.placeholder');
-        const create = cloudAction('primary');
-        const importButton = cloudAction('import');
+    // The native drawer's account-level chat list belonged to Cloud; the shape
+    // stays for the native side, which now only receives remote workspaces.
+    function catalog(sidebar) {
+        if (!sidebar) return null;
         const identity = accountIdentity();
         return {
-            chats: conversations(cloud), remote: remoteWorkspaces(), canCreate: Boolean(create && !create.disabled),
-            canImport: Boolean(importButton && !importButton.disabled),
-            notice: status?.querySelector('.sidebar-label')?.textContent.trim() || '',
-            canRetry: Boolean(status?.querySelector('button:enabled')),
+            chats: [], remote: remoteWorkspaces(), canCreate: false, canImport: false, notice: '', canRetry: false,
             tools: sidebarTools().map(({id, title, button}) => ({id, title, enabled: !button.disabled})),
             avatar: identity.avatar, account: identity.name,
             inWorkspace: Boolean(document.querySelector('aside .workspace-row.active')) || location.pathname.startsWith('/device/')
@@ -145,16 +138,16 @@
         }
         // A restored device can be offline before its sidebar even mounts.
         const portal = document.querySelector('.portal-card:has(button.secondary)');
-        if (portal && location.pathname.startsWith('/device/') && !portal.querySelector('a[href="/cloud"]')) {
+        if (portal && location.pathname.startsWith('/device/') && !portal.querySelector('a[href="/"]')) {
             const home = document.createElement('a');
-            home.href = '/cloud';
+            home.href = '/';
             home.className = 'portal-button-link';
-            home.textContent = chinese ? '返回云端对话' : 'Back to cloud chats';
+            home.textContent = chinese ? '返回首页' : 'Back to home';
             portal.append(home);
         }
         const button = document.querySelector(toggle);
-        const cloud = signedInCloudGroup();
-        if (button && cloud &&
+        const sidebar = signedInSidebar();
+        if (button && sidebar &&
             (!button.hasAttribute('data-ios-navigation') || button.getAttribute('aria-label') !== navLabel)) {
             button.dataset.iosNavigation = '';
             button.setAttribute('aria-label', navLabel);
@@ -166,7 +159,7 @@
         const reachable = !!rect && button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
         // A dialog makes the chat inert, but its header and composer are still
         // visible behind the backdrop. Keep layout tied to the mounted chat.
-        const pane = mobile.nativeMenu && cloud && button ? button.parentElement.querySelector(
+        const pane = mobile.nativeMenu && sidebar && button ? button.parentElement.querySelector(
             ':scope > .content:not(.panel-open):has(> main > .topbar)'
         ) : null;
         const content = inline || pane?.querySelector(':scope > main > :is(#transcript, .transcript, .composer)') ? pane : null;
@@ -182,9 +175,9 @@
         updateSurfaces();
         const behindWeb = covered && mobile.hostedGlass;
         document.documentElement.toggleAttribute('data-ios-covered-menu', behindWeb);
-        const canSwipe = !!cloud && reachable && !button.disabled && !behindWeb;
+        const canSwipe = !!sidebar && reachable && !button.disabled && !behindWeb;
         const viewport = window.visualViewport;
-        const anchor = mobile.nativeMenu && cloud && (reachable || behindWeb) && !button.disabled &&
+        const anchor = mobile.nativeMenu && sidebar && (reachable || behindWeb) && !button.disabled &&
             consoleViewportFits() && (behindWeb || (!viewport?.offsetTop && !viewport?.offsetLeft)) ? button : null;
         if (anchor !== nativeAnchor) {
             if (nativeAnchor) {
@@ -207,9 +200,9 @@
             consoleColorChannels(getComputedStyle(document.body).backgroundColor);
         const dialogDim = covered ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ios-dialog-dim')) / 100 : null;
         const placement = JSON.stringify([menu, theme, canvas, dialogDim, commands, canSwipe]);
-        if (cloud === lastGroup && (!cloud || !sidebarChanged) && placement === lastPlacement) return;
-        lastGroup = cloud;
-        const data = catalog(cloud);
+        if (sidebar === lastGroup && (!sidebar || !sidebarChanged) && placement === lastPlacement) return;
+        lastGroup = sidebar;
+        const data = catalog(sidebar);
         const serialized = JSON.stringify(data);
         if (serialized !== lastCatalog || placement !== lastPlacement) {
             lastCatalog = serialized;
@@ -220,7 +213,7 @@
 
     document.addEventListener('click', event => {
         if (bypass || !isConsole() || !event.target.closest?.(toggle)) return;
-        const data = catalog(signedInCloudGroup());
+        const data = catalog(signedInSidebar());
         if (!data) return; // Changed or unsupported web layout keeps its own drawer.
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -276,17 +269,14 @@
             if (!button?.matches('aside button.conversation-open')) return false;
             break;
         case 'tool': button = sidebarTools().find(item => item.id === id)?.button; break;
-        case 'newCloud': button = cloudAction('primary'); break;
-        case 'importCloud': button = cloudAction('import'); break;
         case 'newWork': button = row && newWorkspaceChat(row); break;
         case 'more': button = row && projectContent(row).querySelector('.project-show-more'); break;
-        case 'retry': button = document.querySelector(cloudGroup)?.querySelector('.conversation-row.placeholder button'); break;
         default: return false;
         }
         if (!button || button.disabled) return false;
         // showModal restores DOM focus on dismissal. The native drawer has
         // already dismissed the keyboard, so return to its anchor, not the draft.
-        if (action === 'importCloud' || (action === 'tool' && id === 'skills')) {
+        if (action === 'tool' && id === 'skills') {
             document.querySelector(toggle)?.focus({preventScroll: true});
         }
         if (action === 'tool' && id === 'settings') window.consoleSettingsOverview();
@@ -301,7 +291,7 @@
         const page = document.querySelector('.app > .content > main > :not(.topbar), body.frontend-crashed > #frontend-crash');
         const ready = !!page && page.getAttribute('aria-busy') !== 'true';
         const inline = !ready && hadChat && !!page?.matches('.conversation-load-state, .navigation-notice') &&
-            !!document.querySelector(toggle) && !!signedInCloudGroup();
+            !!document.querySelector(toggle) && !!signedInSidebar();
         document.documentElement.toggleAttribute('data-ios-inline-loading', inline);
         document.documentElement.toggleAttribute('data-ios-pending-editor', inline && hadEditor);
         update(sidebarChanged, inline);

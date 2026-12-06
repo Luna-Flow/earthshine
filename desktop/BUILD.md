@@ -78,14 +78,6 @@ unminified MoonBit output is always in
 distribution target (`dmg` or `zip`). A failed SHA-256 check deletes the
 invalid archive and stops immediately.
 
-## Cloud browser releases
-
-Versioned Browser archives include a dedicated `cloud.html` for the hosted
-`/cloud` routes. It starts fetching the selected release's frontend from ESA
-while the browser parses the head. An error or a four-second delay starts the
-same release's module from the application origin. Older archives continue
-to use their packaged `index.html`.
-
 ## Releases and the update channel
 
 Releases are GitHub Releases of

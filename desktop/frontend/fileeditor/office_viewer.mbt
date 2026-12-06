@@ -87,7 +87,7 @@ fn show_office_document(
       dispatch(
         OfficeSelectionChanged(
           owner~,
-          epoch=state.surface_epoch(owner),
+          epoch=state.request_epoch,
           path~,
           sig~,
           selection~,
@@ -129,7 +129,7 @@ fn office_search_command(
       kind=@cmd.after_render,
     )
   }
-  let epoch = state.surface_epoch(owner)
+  let epoch = state.request_epoch
   @cmd.custom_cmd(
     scheduler => {
       match
@@ -331,7 +331,7 @@ fn office_slide_observer_command(
       dispose_office_slide_observer(OfficeSurfaceId)
     })
   }
-  let epoch = state.surface_epoch(owner)
+  let epoch = state.request_epoch
   @cmd.custom_cmd(
     scheduler => {
       observe_office_slide(OfficeSurfaceId, OfficeSlideListId, slide => {

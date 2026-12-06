@@ -1,4 +1,4 @@
-// The control messages exchanged by the desktop process and openseek-api on
+// The control messages exchanged by the desktop process and the relay (relay/) on
 // the long-lived `/v1/tunnel` WebSocket (docs/remote-protocol.md). This package
 // only defines their JSON representation: socket ownership, authentication,
 // retries, and stream pairing live on their respective sides.

@@ -4,11 +4,12 @@ import java.net.URI
 
 /**
  * Native trust and asset boundaries. The only frontend routes known here are
- * the document paths openseek-api also serves; everything else stays the
- * frontend's own.
+ * the document paths the relay also serves; everything else stays the
+ * frontend's own. [HOST] is the Earthshine relay (`relay/` in the repository)
+ * and must match `@protocol.RelayOrigin` and the deployed Worker.
  */
 internal object ConsoleOrigin {
-    const val HOST = "moonbit365.com"
+    const val HOST = "earthshine.lunaflow.cn"
     const val ORIGIN = "https://$HOST"
     const val ASSET_PATH = "/console/android/"
     const val ENTRY_URL = "${ORIGIN}${ASSET_PATH}index.html"
@@ -17,12 +18,12 @@ internal object ConsoleOrigin {
     const val FRONTEND_PATH = "/assets/"
 
     /**
-     * Pathnames the frontend navigates to as documents. openseek-api answers
+     * Pathnames the frontend navigates to as documents. The relay answers
      * them with its published frontend; the APK answers them with its own, so a
      * reload or a device switch keeps the packaged frontend.
      */
     fun servesDocument(path: String?): Boolean =
-        path != null && (path == "/cloud" || path.startsWith("/cloud/") || path.startsWith("/device/"))
+        path != null && path.startsWith("/device/")
 
     fun contains(raw: String?): Boolean = runCatching {
         val uri = URI(requireNotNull(raw))

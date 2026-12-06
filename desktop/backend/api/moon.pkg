@@ -10,10 +10,8 @@ import {
   "openseek_desktop/backend/host",
   "openseek_desktop/backend/mcp",
   "openseek_desktop/backend/internal/actions_monitor",
-  "openseek_desktop/backend/internal/files",
   "openseek_desktop/backend/internal/session_messages",
   "openseek_desktop/backend/internal/session_store",
-  "openseek_desktop/backend/internal/shares",
   "openseek_desktop/backend/user_questions",
   "openseek_desktop/backend/internal/session_catalog",
   "moonbitlang/moon_workspace/pathx",
@@ -28,12 +26,7 @@ import {
 }
 
 import {
-  "moonbitlang/core/env" @sys,
-  "moonbitlang/core/encoding/utf8",
   "moonbitlang/openseek_protocol" @wire,
-  "moonbitlang/core/async/fs",
-  "moonbitlang/core/async/http",
-  "moonbitlang/core/async/socket",
 } for "wbtest"
 
 import {
@@ -51,7 +44,5 @@ options(
   "allow-experimental-packages": [
     "moonbitlang/core/async",
     "moonbitlang/core/async/fs",
-    "moonbitlang/core/async/http",
-    "moonbitlang/core/async/socket",
   ],
 )

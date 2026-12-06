@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Earthshine",
   "short_name": "Earthshine",
-  "start_url": "/cloud",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

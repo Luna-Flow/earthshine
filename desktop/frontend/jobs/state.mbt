@@ -2,7 +2,6 @@
 #derive(Eq)
 pub(all) enum Owner {
   Host(@interop.ChannelId, @protocol.JobsScope)
-  Cloud(String, @cloud.JobConnection?)
 }
 
 ///|
@@ -153,8 +152,6 @@ fn request_list(
             offset,
             selected: state.selected.map(key => target(scope, key)),
           })
-        Cloud(_, Some(connection)) => connection.list_jobs()
-        Cloud(_, None) => raise Failure("Jobs disconnected")
       }
     },
   )
@@ -507,8 +504,6 @@ pub fn update(
                 @commands.jobs_stop,
                 target(scope, key),
               )
-            Cloud(_, Some(connection)) => connection.stop_job(key.0, key.1)
-            Cloud(_, None) => raise Failure("Jobs disconnected")
           }
         },
       )

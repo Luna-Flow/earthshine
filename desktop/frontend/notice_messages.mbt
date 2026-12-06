@@ -22,7 +22,6 @@ fn rename_failure_text(
 ) -> String {
   match (locale, failure) {
     (_, Bridge(problem)) => problem.text(locale)
-    (_, Cloud(problem)) => problem.text(locale)
     (English, UnavailableChannel) => "Conversation channel is unavailable"
     (Spanish, UnavailableChannel) =>
       "El canal de la conversación no está disponible"

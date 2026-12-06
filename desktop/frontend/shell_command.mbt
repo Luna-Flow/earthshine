@@ -184,9 +184,6 @@ fn shell_command_finished(
   truncated : Bool,
 ) -> (@cmd.Cmd, Model) {
   let host = model.conversation_by_shell(shell)
-  let cloud = model.cloud.conversations
-    .iter()
-    .find_first(pair => pair.1.shell_commands.any(p => p.id == shell))
   let (owner, pending, model) = if host is Some(conv) {
     let pending = conv.shell_commands
       .iter()
@@ -199,23 +196,6 @@ fn shell_command_finished(
         ..conv,
         shell_commands: conv.shell_commands.filter(p => p.id != shell),
       }),
-    )
-  } else if cloud is Some((session, conv)) &&
-    model.cloud.user_id is Some(account) {
-    let pending = conv.shell_commands
-      .iter()
-      .find_first(p => p.id == shell)
-      .unwrap()
-    (
-      @interop.Cloud(account~, session~),
-      pending,
-      {
-        ..model,
-        cloud: model.cloud.replace(session, {
-          ..conv,
-          shell_commands: conv.shell_commands.filter(p => p.id != shell),
-        }),
-      },
     )
   } else {
     return (@cmd.none, model)

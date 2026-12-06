@@ -8,9 +8,9 @@ test "sign-in returns only to a path on this origin" {
     target in [
       "https://evil.example/", "//evil.example/", "/\\evil.example", "cloud", "/a\nb",
     ] {
-    assert_eq(return_path(Some(target)), "/cloud")
+    assert_eq(return_path(Some(target)), "/")
   }
-  assert_eq(return_path(None), "/cloud")
+  assert_eq(return_path(None), "/")
 }
 
 ///|
@@ -34,9 +34,9 @@ test "the PKCE challenge matches RFC 7636's example" {
 test "the sign-in page cannot be broken out of by its values" {
   let page = sign_in_markup(
     "{\"token\":\"</script><script>alert(1)</script>\"}",
-    return_to="/cloud?q=\"x\"",
+    return_to="/devices?q=\"x\"",
   )
   assert_false(page.contains("</script><script>"))
   assert_true(page.contains("localStorage.setItem(\"seekmoon.account.v1\""))
-  assert_true(page.contains("location.replace(\"/cloud?q=\\\"x\\\"\")"))
+  assert_true(page.contains("location.replace(\"/devices?q=\\\"x\\\"\")"))
 }

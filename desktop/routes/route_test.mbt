@@ -1,40 +1,4 @@
 ///|
-test "Cloud routes resolve accounts at activation" {
-  assert_true(@routes.parse("/cloud") is Ok({ device: None, target: Cloud, }))
-  for session in ["s", "a/b?中文#%"] {
-    let location : @routes.Location = {
-      device: None,
-      target: CloudSession(account=None, session~),
-    }
-    let path = location.path().unwrap()
-    assert_true(@routes.parse(path) == Ok(location))
-    assert_eq(
-      @routes.Location::{
-        ..location,
-        target: CloudSession(account=Some("user"), session~),
-      }.path(),
-      Some(path),
-    )
-  }
-  let draft : @routes.Location = {
-    device: None,
-    target: CloudDraft(account=None, id="draft:2"),
-  }
-  assert_eq(draft.path(), Some("/cloud/draft/draft%3A2"))
-  assert_true(@routes.parse("/cloud/draft/draft%3A2") == Ok(draft))
-  assert_true(draft.target.is_cloud())
-  for
-    path in [
-      "/cloud/", "/cloud/session", "/cloud/session/", "/cloud/session/a/b", "/cloud/session/%GG",
-      "/cloud/session/%00", "/cloud/session/%2e%2e", "/cloud/session/a?b", "/cloud/draft",
-      "/cloud/draft/", "/cloud/draft/a/b",
-    ] {
-    assert_true(@routes.parse(path) is Err(InvalidRoute))
-  }
-  assert_true(@routes.parse("/cloudy") is Err(OutsideApplication))
-}
-
-///|
 test "device identity is independent of target validity" {
   for path in ["/device/%68ost/unknown", "/device/host/chat/session/%GG"] {
     assert_eq(@routes.device(path), Some("host"))
@@ -98,17 +62,12 @@ test "path parsing rejects browser separators and traversal rather than treating
 }
 
 ///|
-test "application and Cloud path predicates ignore target validity" {
-  for path in ["/cloud", "/cloud/", "/cloud/unknown"] {
-    assert_true(@routes.is_cloud_path(path))
-    assert_true(@routes.is_application_path(path))
-  }
-  assert_false(@routes.is_cloud_path("/device/host/chat"))
+test "application path predicate ignores target validity" {
   assert_true(@routes.is_application_path("/device/host/unknown"))
-  for path in ["/", "/cloudy", "/frontend.js", "/devices"] {
-    assert_false(@routes.is_cloud_path(path))
+  for path in ["/", "/cloud", "/cloud/session/a", "/frontend.js", "/devices"] {
     assert_false(@routes.is_application_path(path))
   }
+  assert_true(@routes.parse("/cloud") is Err(OutsideApplication))
 }
 
 ///|

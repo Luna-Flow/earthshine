@@ -149,7 +149,7 @@
 .export-error { color: var(--color-danger); }
 
 .downloads-status { margin: 0; color: var(--color-text-secondary); }
-.cloud-home-downloads {
+.console-home-downloads {
   width: min(26rem, 100%);
   margin-top: var(--space-6);
   text-align: left;

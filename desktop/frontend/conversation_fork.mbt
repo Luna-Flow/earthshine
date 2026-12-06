@@ -121,7 +121,7 @@ fn Model::finish_fork(
       )
       (
         @cmd.batch([save, open]),
-        { ..model, fork_focus: model.host_selection(), },
+        { ..model, fork_focus: model.selected_conversation, },
       )
     }
   }

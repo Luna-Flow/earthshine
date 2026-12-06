@@ -65,7 +65,7 @@ fn project_codelens_range(
 
 ///|
 priv struct MoonIdeCodeLensProvider {
-  on_error : (@interop.ConversationIdentity, Failure, Int32?) -> Unit
+  on_error : (@interop.ConversationIdentity, Failure) -> Unit
 }
 
 ///|
@@ -117,7 +117,6 @@ impl @language.CodeLensProvider for MoonIdeCodeLensProvider with fn provide_code
                     language_request_failure(error, problem => {
                       ReferencesFailed(problem)
                     }),
-                    projection.context.cloud.map(files => files.epoch),
                   )
                 }
                 return
@@ -135,7 +134,7 @@ impl @language.CodeLensProvider for MoonIdeCodeLensProvider with fn provide_code
 
 ///|
 fn register_moon_ide_code_lens_provider(
-  on_error : (@interop.ConversationIdentity, Failure, Int32?) -> Unit,
+  on_error : (@interop.ConversationIdentity, Failure) -> Unit,
 ) -> @common.Disposable {
   @languages.languages.register_code_lens_provider(
     moon_ide_model_selector(),

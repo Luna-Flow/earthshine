@@ -301,7 +301,6 @@ fn matches(query : String, fields : Array[String]) -> Bool {
 fn Library::source(self : Library) -> @source_selector.Source {
   match self {
     Host(channel) => Device(channel)
-    Cloud(_) => Cloud
   }
 }
 
@@ -363,20 +362,14 @@ fn installed_controls(
   })
   let enablement_locked = state.pending_enabled(library, item.id) ||
     pending.map_or(false, action => action.blocks_enablement())
-  let locked = item.builtin && library.locks_builtins()
-  let toggle = if locked {
-    @html.nothing
-  } else {
-    @ui.switch_control(
-      enabled~,
-      label="\{item.name}: \{label}",
-      title=label,
-      disabled=enablement_locked,
-      on_click=emit(ToggleEnabled(item.id)),
-    )
-  }
+  let toggle = @ui.switch_control(
+    enabled~,
+    label="\{item.name}: \{label}",
+    title=label,
+    disabled=enablement_locked,
+    on_click=emit(ToggleEnabled(item.id)),
+  )
   let menu = if identity is Some(_) &&
-    !locked &&
     (
       !item.builtin ||
       state.update_candidate(library, item) is Some(_) ||
@@ -425,8 +418,7 @@ fn installed_status(
       ui(locale, action.label()),
     )
   }
-  guard !(item.builtin && library.locks_builtins()) &&
-    state.update_candidate(library, item) is Some(_) else {
+  guard state.update_candidate(library, item) is Some(_) else {
     return @html.nothing
   }
   @html.span(class="skill-update-badge", [

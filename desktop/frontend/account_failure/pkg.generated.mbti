@@ -2,7 +2,6 @@
 package "openseek_desktop/frontend/account_failure"
 
 import {
-  "openseek_desktop/frontend/cloud_client",
   "openseek_desktop/frontend/i18n",
   "openseek_desktop/frontend/interop",
 }
@@ -23,7 +22,6 @@ pub(all) enum Failure {
   RelayHttp(Int32)
   DeviceListHttp(Int32)
   DeviceListMalformed
-  Cloud(@cloud_client.Failure)
   Bridge(@interop.BridgeProblem)
   Diagnostic(String)
 }

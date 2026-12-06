@@ -9,7 +9,7 @@ root-absolute path. `sw.js` goes to the bundle root instead, beside
 
 The manifest pins the app's identity to origin-absolute locations: `id` and
 `scope` are `/`, so every page route stays inside the installed app, and
-`start_url` is `/cloud`, the application route that needs no device. Icon `src`
+`start_url` is `/`, the application route that needs no device. Icon `src`
 values are relative to the manifest.
 
 ## Service worker
@@ -18,9 +18,8 @@ values are relative to the manifest.
 has no fetch handler and caches nothing. Installing never needed it: current
 Chrome installs without one, and iOS Add to Home Screen never did. It is
 served at `/sw.js` because a worker's default scope is its own directory, and
-`/` covers `/cloud/...` and `/device/...` without a `Service-Worker-Allowed`
-header. The local console and the console proxy already serve root bundle
-files; openseek-api has its own `/sw.js` route.
+`/` covers `/device/...` without a `Service-Worker-Allowed` header. The
+local console, the console proxy and the relay serve root bundle files.
 
 The page registers it only in a browser, never in the window. Its strings
 mirror `frontend/system_notification.mbt`, and live here because a closed
@@ -38,7 +37,7 @@ within a second. With no window open, it opens one.
 
 ## Push payload
 
-The relay (moonbitlang/openseek-api) encrypts this JSON with RFC 8291; the
+The relay (`relay/`) encrypts this JSON with RFC 8291; the
 worker and the relay's sender must agree on it:
 
 ```json
@@ -46,9 +45,7 @@ worker and the relay's sender must agree on it:
  "device_name":"MacBook","status":"finished","answer":"…"}
 {"v":1,"kind":"approval","locale":"en","url":"/device/d_1/chat/session/s1",
  "device_name":"MacBook","tool":"mbtx","detail":"…"}
-{"v":1,"kind":"cloud_finished","locale":"en","url":"/cloud/session/c1",
- "status":"completed","answer":"…"}
-{"v":1,"kind":"test","locale":"en","url":"/cloud"}
+{"v":1,"kind":"test","locale":"en","url":"/"}
 ```
 
 - `locale` is the subscription's stored tag, one of the `@i18n.Locale::tag`
@@ -59,8 +56,7 @@ worker and the relay's sender must agree on it:
   conversation replaces the older one.
 - `answer` is optional; without it the body is the fallback text.
 - `status` is the host's run status for `finished`: `finished`,
-  `max_steps_exhausted`, or anything else, which reads as failed. For
-  `cloud_finished` it is Cloud's `completed` or `failed`.
+  `max_steps_exhausted`, or anything else, which reads as failed.
 - A payload the worker cannot parse still shows a generic "Earthshine"
   notification: iOS revokes subscriptions whose pushes show nothing.
 

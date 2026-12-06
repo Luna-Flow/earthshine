@@ -12,12 +12,8 @@
 /// started Codex turn closes the shell-owned approval menu"),
 /// `browser_annotation.mbt` ("browser picks attach to the Codex composer
 /// without changing the Earthshine draft"), `chats_wbtest.mbt` ("managed Codex
-/// chats are excluded from Chat and Work lists", "navigation does not restore
-/// retired standalone Codex conversations"), `cloud_chat_wbtest.mbt` ("Codex
-/// projection cannot use the remembered Cloud transcript or its capability
-/// restrictions", "managed local and Codex Chats start Cloud even when
-/// browsing Work", "new-chat shortcuts create conversations in the selected
-/// Codex project"), `office_selection_wbtest.mbt` (its
+/// chats are excluded from the Work list", "navigation does not restore
+/// retired standalone Codex conversations"), `office_selection_wbtest.mbt` (its
 /// `office_selection_model` helper), `task_status_wbtest.mbt` (the three
 /// "Codex outcomes ..." tests), `update.mbt` (twelve Codex tests there) and
 /// `worktrees.mbt` ("worktree broadcasts and reconnect snapshots update an

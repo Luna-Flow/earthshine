@@ -168,9 +168,6 @@ fn Model::context_menu_input(self : Model) -> @action_menu.ContextInput {
     open_web_links_in_app,
     reveal_files,
     preview_files: ctx.can_preview_html(desktop=self.is_desktop),
-    share_files: ctx.root() is Some(_),
-    download_files: ctx.owner is @interop.Cloud(..) && ctx.root() is Some(_),
-    downloading: self.file_panel.download is Some(_),
   }
 }
 
@@ -194,12 +191,11 @@ priv enum QuoteTarget {
 /// Which composer, if any, is shown with a transcript right now. A read-only
 /// conversation shows its transcript without one.
 fn Model::quote_screen(self : Model) -> QuoteScreen? {
-  guard self.cloud_selected() || !self.is_console_gated() else { return None }
+  guard !self.is_console_gated() else { return None }
   match self.screen {
     Codex => Some(CodexQuote)
     Chat =>
       match self.chat_column() {
-        CloudTranscript(..) if !self.cloud_archived() => Some(ChatQuote)
         Transcript(conversation=conv, ..) if !conv.is_archived_read_only() &&
           !self.scheduled_session_read_only(conv) => Some(ChatQuote)
         _ => None
@@ -298,11 +294,6 @@ fn SidebarDispatcher::conversation_open(
   self : SidebarDispatcher,
   id : @conversation.Id,
 ) -> @cmd.Cmd {
-  if id.source() is (@conversation.CloudLive | @conversation.CloudArchived) {
-    return self.emit(
-      OpenCloudConversation(account=id.channel(), session=id.conversation()),
-    )
-  }
   guard @interop.ChannelId::from_uri_authority(id.channel()) is Some(channel) else {
     return self.unroutable("open", "channel \{id.channel()}")
   }
@@ -331,17 +322,6 @@ fn SidebarDispatcher::conversation_archive(
   self : SidebarDispatcher,
   id : @conversation.Id,
 ) -> @cmd.Cmd {
-  if id.source() is @conversation.CloudLive {
-    return self.emit(
-      CloudAction(
-        @cloud.Edit(
-          account=id.channel(),
-          session=id.conversation(),
-          edit=Archive(true),
-        ),
-      ),
-    )
-  }
   guard @interop.ChannelId::from_uri_authority(id.channel()) is Some(channel) else {
     return self.unroutable("archive", "channel \{id.channel()}")
   }
@@ -358,17 +338,6 @@ fn SidebarDispatcher::conversation_restore(
   self : SidebarDispatcher,
   id : @conversation.Id,
 ) -> @cmd.Cmd {
-  if id.source() is @conversation.CloudArchived {
-    return self.emit(
-      CloudAction(
-        @cloud.Edit(
-          account=id.channel(),
-          session=id.conversation(),
-          edit=Archive(false),
-        ),
-      ),
-    )
-  }
   guard @interop.ChannelId::from_uri_authority(id.channel()) is Some(channel) else {
     return self.unroutable("restore", "channel \{id.channel()}")
   }
@@ -386,11 +355,6 @@ fn SidebarDispatcher::conversation_delete(
   self : SidebarDispatcher,
   id : @conversation.Id,
 ) -> @cmd.Cmd {
-  if id.source() is (@conversation.CloudLive | @conversation.CloudArchived) {
-    return self.emit(
-      DeleteCloudSession(account=id.channel(), session=id.conversation()),
-    )
-  }
   let record = match id.source() {
     @conversation.OpenSeekLive => Some(LiveRecord)
     @conversation.OpenSeekArchived => Some(ArchivedRecord)
@@ -481,11 +445,8 @@ fn SidebarDispatcher::section_action(
     match intent {
       @section.PickProject(channel) => PickProject(channel)
       NewWorkConversation => NewChat
-      NewCloudConversation => CloudAction(@cloud.Create)
-      ImportCloudConversation => OpenCloudImport
-      CloudSignIn => RemoteConnectClicked
-      CancelCloudSignIn => RemoteCancelClicked
-      RefreshCloudConversations => CloudAction(@cloud.Refresh)
+      SignIn => RemoteConnectClicked
+      CancelSignIn => RemoteCancelClicked
     },
   )
 }
@@ -549,7 +510,6 @@ fn SidebarDispatcher::actions(self : SidebarDispatcher) -> @sidebar.Actions {
     sign_in: self.emit(RemoteConnectClicked),
     cancel_sign_in: self.emit(RemoteCancelClicked),
     open_downloads: self.emit(OpenDownloads),
-    select_mode: mode => self.emit(SidebarModeSelected(mode)),
     section,
   }
 }
@@ -565,7 +525,7 @@ fn main {
   // wait for something that may still arrive.
   let desktop = @interop.openseek_api() is Some(_)
   // This nonsecret marker comes from the loopback server on every document
-  // route, including /cloud after a reload that no longer carries ?device=.
+  // route, including a device-less page that carries no ?device=.
   let local_console = @dom.document()
     .query_selector("meta[name='seekmoon-local-console']")
     .to_option()
@@ -588,7 +548,6 @@ fn main {
   @crash_page.install()
   let app = @rabbita.new(() => {
     // The root routes editor events; the composer created below owns its draft.
-    let login_draft = Ref(if desktop { None } else { feedback_login_draft() })
     let composer_reply : Ref[@cmd.Emit[@composer.QuoteReply]] = Ref(
       @cmd.Emit(_ => @cmd.none),
     )
@@ -609,7 +568,6 @@ fn main {
       },
       update=(model, msg, emit) => {
         let (cmd, next) = match msg {
-          ComposerReply(reply) => ((composer_reply.val)(reply), model)
           ComposerCommandResult(result) => {
             let result = match result {
               @composer.Ready(input, id, text) =>
@@ -653,23 +611,6 @@ fn main {
             }
           _ => update(emit, msg, model)
         }
-        if login_draft.val is Some((owner, draft, held)) && next.screen is Chat {
-          let input = next.composer_input()
-          if input.identity.owner.key() == owner {
-            login_draft.val = None
-            return (
-              next,
-              @cmd.batch([
-                cmd,
-                emit(
-                  ComposerCommandResult(
-                    @composer.RestoreFeedback(input, draft, held),
-                  ),
-                ),
-              ]),
-            )
-          }
-        }
         (next, cmd)
       },
       // The narrow-layout flag must track the window: rotating a phone or
@@ -708,17 +649,6 @@ fn main {
           // identity replaces only that device's connection.
           model.bridge_subscriptions(emit),
           model.session_search_subscriptions(emit),
-          cloud_mcp_subscriptions(model, emit),
-          @cloud.subscriptions(
-            model.cloud,
-            if model.screen is Chat {
-              model.cloud_identity().map(owner => owner.session())
-            } else {
-              None
-            },
-            model.account.map(account => account.token),
-            emit.map(message => CloudAction(message)),
-          ),
         ]
         subs.append(back_layers(model, emit))
         // The project picker's Enter/Escape/paste surface, only while its
@@ -868,7 +798,6 @@ fn main {
         browser_reload: emit(Browser(Reload)),
         browser_open_external: emit(Browser(OpenExternal)),
         reveal_file: path => emit(RevealFile(path)),
-        share_file: path => emit(ShareFile(path)),
         preview_file: path => emit(PreviewFile(path)),
         toggle_menu: emit(ToggleRightPanelMenu),
         toggle_expanded: emit(ToggleRightPanelExpanded),
@@ -894,13 +823,7 @@ fn main {
         {
           open: emit.map(path => TranscriptLinkOpened(slot~, path~)),
           jump: emit.map(target => TranscriptLocationOpened(slot~, target)),
-          open_session: emit.map(child => {
-            match source {
-              HostTranscript(channel~, ..) => OpenSession(channel, child)
-              CloudTranscriptSlot(owner) =>
-                OpenCloudTranscriptChild(owner, child)
-            }
-          }),
+          open_session: emit.map(child => OpenSession(source.channel, child)),
           fork: emit.map(through => ForkRequested(slot~, through~)),
           edit_user: emit.map(request => {
             let (sequence, draft) = request
@@ -930,7 +853,8 @@ fn main {
           // Bound to the slot at construction: by the time the report
           // arrives the model already shows the next conversation.
           departed: emit.map(scroll => TranscriptLeft(slot~, scroll~)),
-          load_older: emit(TranscriptLoadOlder(slot)),
+          // Host transcripts arrive whole; there is no older page to load.
+          load_older: @cmd.none,
           answer_request: emit.map(request => {
             let (id, answer) = request
             RequestAnswerChosen(slot~, id~, answer~)
@@ -1074,83 +998,7 @@ fn main {
         }
       },
     )
-    // Cloud selections use the same Office feedback surface and the existing
-    // direct composer delivery, so pending typing keeps its single owner.
-    let cloud_office_feedback_input = state
-      .map(model => {
-        (
-          if model.screen is Chat && model.cloud_identity() is Some(_) {
-            model.file_panel.pending_office_selection(file_ctx(model))
-          } else {
-            None
-          },
-          model.file_panel.office_selection_comment.unwrap_or(""),
-        )
-      })
-      .map2(quote_target, (selection, target) => {
-        (selection.0, selection.1, target)
-      })
-    let cloud_office_feedback = cloud_office_feedback_input.switch_by(
-      slot => {
-        guard slot is (Some(_), _, Some(_)) else {
-          return @rabbita.Val::constant(@html.nothing)
-        }
-        let (mounted, _) = @rabbita.create_state_with_input(
-          input=cloud_office_feedback_input,
-          init=(_ : @cmd.Emit[(String, Bool)], _) => ((), @cmd.none),
-          update=(_, slot, reply, _) => {
-            guard slot is (Some(preview), _, Some(target)) else {
-              return ((), @cmd.none)
-            }
-            let (deliver, identity) = match target {
-              ChatComposer(identity) => (composer_quote, identity)
-              CodexComposer(identity) => (codex_composer_quote, identity)
-            }
-            let (comment, send) = reply
-            guard preview.owner == identity.owner &&
-              preview.materialized_selection(comment) is Some(materialized) else {
-              return ((), @cmd.none)
-            }
-            (
-              (),
-              deliver({
-                identity,
-                content: @composer.OfficeSelection(materialized),
-                images: [],
-                send,
-                accepted: emit(
-                  FileEditor(@fileeditor.OfficeSelectionDismissed(preview)),
-                ),
-                declined: @cmd.none,
-              }),
-            )
-          },
-          subscriptions=(_, slot, reply_emit) => {
-            guard slot is (Some(preview), comment, Some(_)) else {
-              return @sub.none
-            }
-            @fileeditor.office_feedback_subscription(
-              emit.map(message => FileEditor(message)),
-              preview,
-              comment,
-              (text, send) => reply_emit((text, send)),
-            )
-          },
-        )
-        mounted.map(_ => @html.nothing)
-      },
-      by=slot => {
-        match slot {
-          (Some(preview), _, Some(_)) =>
-            "\{preview.owner.key()}:\{preview.epoch}:\{preview.materialized}"
-          _ => "closed"
-        }
-      },
-    )
-    let file_feedback = pdf_feedback.map2(cloud_office_feedback, (_, _) => {
-      @html.nothing
-    })
-    let selection_actions_html = file_feedback.map2(
+    let selection_actions_html = pdf_feedback.map2(
       @action_menu.selection_component(
         state.map(model => model.locale),
         quote_target,
@@ -1198,10 +1046,8 @@ fn main {
       id="project-source",
       class="project-source-select",
       @cmd.Emit(source => {
-        match source {
-          Device(channel) => emit(Ssh(Select(channel)))
-          Cloud => @cmd.none
-        }
+        let Device(channel) = source
+        emit(Ssh(Select(channel)))
       }),
     )
     let shell_overlays = @rabbita.Val::map3(
@@ -1257,14 +1103,9 @@ fn main {
         open_external_link: url => open_external_link(emit, url),
         open_file: path => emit(OpenFile(path)),
         reveal_file: path => emit(RevealFile(path)),
-        share_file: path => emit(ShareFile(path)),
-        download_file: path => emit(DownloadFile(path)),
         preview_file: path => emit(PreviewFile(path)),
       },
     )
-    let subagents = state
-      .map(model => (model.locale, model.cloud_subagents))
-      .map(input => cloud_subagents_dialog(emit, input.0, input.1))
     let device = focused_device_value(state)
     let api = api_settings_value(state, device)
     let management = management_dialogs(state, device, api, emit)
@@ -1283,16 +1124,15 @@ fn main {
       .view(input => {
         @action_menu.content_region("api-setup", api_setup_modal(emit, input))
       })
-    shell.view5(context_menu, subagents, management, api_setup, (
+    shell.view4(context_menu, management, api_setup, (
       shell,
       menu,
-      dialog,
       management,
       api_setup,
     ) => {
       @rui.theme(
         style=["display:contents"],
-        @html.fragment([shell, menu, dialog, management, api_setup]),
+        @html.fragment([shell, menu, management, api_setup]),
       )
     })
   })

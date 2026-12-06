@@ -3,9 +3,8 @@
 // `download_update` by itself as soon as a check reports an installable
 // release. The staged download then waits in `Ready` until the user asks to
 // restart — confirming first when a conversation would be interrupted — and
-// only that click walks `apply_update` → window close. The update manifest
-// lives on the Cloud origin; there is one release stream, so the requests
-// carry no parameters.
+// only that click walks `apply_update` → window close. There is one release
+// stream, so the requests carry no parameters.
 
 ///|
 /// Byte progress for the package currently being downloaded. The total is

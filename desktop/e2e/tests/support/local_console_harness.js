@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { CloudHarness } from './cloud_harness.js';
+import { AccountHarness } from './account_harness.js';
 
 const bundle = new URL('../../../dist/browser/', import.meta.url);
 export const browserAccount = {
@@ -7,7 +7,7 @@ export const browserAccount = {
   user: { user_id: 'browser-user', login: 'browser-user', avatar_url: '' },
 };
 
-export class LocalConsoleHarness extends CloudHarness {
+export class LocalConsoleHarness extends AccountHarness {
   constructor(page, origin) {
     super(page, { cached: false });
     this.origin = new URL(origin).origin;
@@ -19,8 +19,7 @@ export class LocalConsoleHarness extends CloudHarness {
   async install() {
     await super.install();
     await this.page.route(url => url.origin === this.origin &&
-      (url.pathname === '/index.html' || url.pathname.startsWith('/device/') ||
-       url.pathname === '/cloud' || url.pathname.startsWith('/cloud/')), async route => {
+      (url.pathname === '/' || url.pathname === '/index.html' || url.pathname.startsWith('/device/')), async route => {
       if (!route.request().isNavigationRequest()) return route.fallback();
       const html = await readFile(new URL('index.html', bundle), 'utf8');
       return route.fulfill({ contentType: 'text/html', body: html.replace('<head>', '<head>\n<meta name="seekmoon-local-console" />') });
@@ -34,7 +33,7 @@ export class LocalConsoleHarness extends CloudHarness {
       // OAuth/PKCE is exercised by the native server tests. Here the callback
       // hands the real frontend its own browser account through the same store.
       if (url.pathname === '/cb') {
-        return route.fulfill({ contentType: 'text/html', body: `<script>localStorage.setItem('seekmoon.account.v1', ${JSON.stringify(JSON.stringify(browserAccount))});location.replace('/cloud');</script>` });
+        return route.fulfill({ contentType: 'text/html', body: `<script>localStorage.setItem('seekmoon.account.v1', ${JSON.stringify(JSON.stringify(browserAccount))});location.replace('/');</script>` });
       }
       const json = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
       if (url.pathname === '/v2/auth/login') {
@@ -63,14 +62,5 @@ export class LocalConsoleHarness extends CloudHarness {
     });
   }
 
-  cloudRequest(route) {
-    return super.cloudRequest({
-      request: () => route.request(), abort: (...args) => route.abort(...args),
-      fulfill: options => route.fulfill({ ...options,
-        headers: { ...options.headers, 'Access-Control-Allow-Origin': this.origin },
-      }),
-    });
-  }
-
-  async goto(path = '/cloud') { await this.page.goto(this.origin + path); }
+  async goto(path = '/') { await this.page.goto(this.origin + path); }
 }

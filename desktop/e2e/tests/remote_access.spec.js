@@ -3,7 +3,7 @@ import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 // The `auth.status` shape (docs/remote-protocol.md): absent fields, never
 // null, stand for a signed-out user and device.
-const relay = 'https://moonbit365.com';
+const relay = 'https://earthshine.lunaflow.cn';
 const signedOut = { connected: false, server_url: relay };
 const signedIn = {
   connected: true,
@@ -18,8 +18,6 @@ const signedIn = {
 async function installDesktop(page, { managed = false } = {}) {
   const app = new DesktopBrowserHarness(page);
   await app.install();
-  await page.route('https://cloud.moonbit365.com/v1/me/preferences', route =>
-    route.fulfill({ json: { allow_content_improvement: false } }));
   const environment = { ...signedIn, managed_by_env: true };
   const auth = { status: managed ? environment : signedOut, account: null, finishConnect: null, requests: app.requests, app };
   app.mockRpc({

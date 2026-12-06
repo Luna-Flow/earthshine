@@ -1,11 +1,9 @@
 import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
-import { CloudHarness, authOrigin, sessionA, sessionB } from './support/cloud_harness.js';
 
 async function openSearch(page, app) {
   await app.install();
   await app.goto();
-  await page.getByRole('button', { name: 'Work', exact: true }).click();
   const input = page.getByRole('textbox', { name: 'Search conversations', exact: true });
   await input.focus();
   return input;
@@ -51,7 +49,7 @@ test('inline title search reuses project rows and keeps results when opening unl
   await expect(rows(page)).toHaveCount(2);
 });
 
-test('clear and Escape restore the normal list, survive a late catalog refresh, and switching modes clears', async ({ page }) => {
+test('clear and Escape restore the normal list and survive a late catalog refresh', async ({ page }) => {
   const app = fixture(page);
   app.rpcDelays.set('session.list', 700);
   const input = await openSearch(page, app);
@@ -70,13 +68,6 @@ test('clear and Escape restore the normal list, survive a late catalog refresh, 
   await expect(input).toHaveValue('');
   await expect(input).toBeFocused();
   await expect(rows(page)).toHaveCount(3);
-  await input.fill('unicode');
-  await page.getByRole('button', { name: 'Chat', exact: true }).click();
-  await expect(input).toHaveValue('');
-  await input.fill('unicode');
-  await expect(rows(page)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Work', exact: true }).click();
-  await expect(input).toHaveValue('');
 });
 
 test('all matching rows bypass compact previews and the old global limit; keyboard selection scrolls', async ({ page }) => {
@@ -103,42 +94,9 @@ test('all matching rows bypass compact previews and the old global limit; keyboa
   expect(app.requests.some(r => r.method === 'session.load')).toBe(false);
 });
 
-test('Chat search includes Cloud live titles, leaves archived ones out, then removes them on sign-out', async ({ page }) => {
-  const app = new CloudHarness(page, { desktop: true });
-  app.titles.set(sessionA, 'Matching Cloud live');
-  app.titles.set(sessionB, 'Matching Cloud archived');
-  app.archived.add(sessionB);
-  await app.install();
-  await app.goto();
-  await page.getByRole('button', { name: 'Chat', exact: true }).click();
-  const input = page.getByRole('textbox', { name: 'Search conversations', exact: true });
-  await input.fill('matching');
-  await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).filter({ hasText: 'Matching Cloud archived' })).toHaveCount(0);
-  await rows(page).filter({ hasText: 'Matching Cloud live' }).click();
-  await expect(input).toHaveValue('matching');
-  await expect(rows(page)).toHaveCount(1);
-  await settingsButton(page).click();
-  await page.getByRole('tab', { name: 'Account', exact: true }).click();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(app.row(sessionA)).toHaveCount(0);
-  await expect(app.row(sessionB)).toHaveCount(0);
-  await page.getByRole('dialog', { name: 'Settings', exact: true })
-    .getByRole('button', { name: 'Dismiss', exact: true }).click();
-  await page.getByRole('button', { name: 'Chat', exact: true }).click();
-  await input.fill('matching');
-  await expect(rows(page)).toHaveCount(0);
-  await input.press('Enter');
-});
-
-
-test('Chat and Work searches isolate Cloud and project history and leave archives out', async ({ page }) => {
-  const cloud = new CloudHarness(page);
-  cloud.titles.set(sessionA, 'Matching Cloud live');
-  cloud.titles.set(sessionB, 'Matching Cloud archive');
-  cloud.archived.add(sessionB);
-  const app = cloud.device;
-  // Retired standalone records must not leak into either search scope.
+test('Work search leaves retired chat records and archives out', async ({ page }) => {
+  const app = new DesktopBrowserHarness(page);
+  // Retired standalone records must not leak into the search.
   const chat = `${app.chatRoot}/Managed`;
   app.workspaces = ['/workspace', '/other', chat];
   app.liveSessions = [
@@ -154,22 +112,8 @@ test('Chat and Work searches isolate Cloud and project history and leave archive
     workspace, name: workspace.split('/').at(-1), session_root: `${workspace}/.earthshine`,
     sessions: sessions.filter(session => session.workspace === workspace), error: '',
   })) });
-  await cloud.install();
-  await page.goto(`${authOrigin}/console/index.html?device=device-a`);
+  const input = await openSearch(page, app);
   const projects = page.locator('.workspace-disclosure').and(page.getByRole('button'));
-  const input = page.getByRole('textbox', { name: 'Search conversations', exact: true });
-  await input.fill('matching');
-  await expect(rows(page)).toHaveCount(1);
-  await expect(projects).toHaveCount(1);
-  await expect(projects).toHaveText('workspace');
-  await expect(rows(page).filter({ hasText: 'Matching work archive' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Chat', exact: true }).click();
-  await expect(input).toHaveValue('');
-  await input.fill('matching');
-  await expect(rows(page)).toHaveText(['Matching Cloud live']);
-  await expect(projects).toHaveCount(0);
-  await page.getByRole('button', { name: 'Work', exact: true }).click();
-  await expect(input).toHaveValue('');
   await input.fill('matching');
   await expect(rows(page)).toHaveText(['Matching work']);
   await expect(projects).toHaveText('workspace');
@@ -308,11 +252,4 @@ test('stale body search replies are discarded and failures stay distinct from ze
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText('Gasket spec');
   await expect(page.getByText('No matching conversations')).toHaveCount(0);
-  // Chat mode shows Cloud title-only coverage notice and does not issue host session.search.
-  const searchCountBeforeChat = app.requests.filter(r => r.method === 'session.search').length;
-  await page.getByRole('button', { name: 'Chat', exact: true }).click();
-  await input.fill('gasket');
-  await expect(page.locator('.sidebar-search-status.coverage')).toContainText('Searching titles only (Cloud)');
-  await page.waitForTimeout(250);
-  expect(app.requests.filter(r => r.method === 'session.search').length).toBe(searchCountBeforeChat);
 });

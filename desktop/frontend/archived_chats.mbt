@@ -1,7 +1,7 @@
 // Settings' archived-conversations page. Archived records live in each
 // store's `archived` twin and arrive with the host's archived reply, not the
-// live list; Codex keeps its own archived tasks and Cloud its archived chats.
-// The page groups all of them the way the sidebar groups live conversations.
+// live list; Codex keeps its own archived tasks. The page groups all of them
+// the way the sidebar groups live conversations.
 
 ///|
 #derive(Eq)
@@ -17,80 +17,6 @@ fn DeviceState::archive(self : DeviceState) -> DeviceArchive {
 }
 
 ///|
-fn cloud_archive_value(
-  state : @rabbita.Val[Model],
-  locale : @rabbita.Val[@i18n.Locale],
-) -> @rabbita.Val[Array[@conversation.Input]] {
-  let cloud = state.map(m => m.cloud)
-  let catalog = cloud.map(c => c.sidebar_sessions())
-  let sessions = catalog.map2(cloud.map(c => c.user_id), (catalog, account) => {
-    @vector.from_array(
-      if account is Some(account) {
-        catalog.filter_map(s => {
-          if s.archived {
-            Some((account, s))
-          } else {
-            None
-          }
-        })
-      } else {
-        []
-      },
-    )
-  })
-  let confirmed = cloud.map(c => !c.sessions.is_empty())
-  let active = state.map(m => {
-    if m.screen is Chat {
-      m.cloud_identity()
-    } else {
-      None
-    }
-  })
-  let histories = cloud.map(c => c.conversations)
-  let deletions = cloud.map(c => c.deletions)
-  let saves = cloud.map(c => c.metadata_saves)
-  let rename = state.map(m => m.conversation_rename)
-  sessions
-  .assoc_by(
-    (key, session) => {
-      let (account, id) = key
-      let conversation = histories.map(histories => histories.get(id))
-      session.map8(
-        locale,
-        confirmed,
-        active.map(owner => owner == Some(@interop.Cloud(account~, session=id))),
-        conversation,
-        deletions
-        .map(d => d.contains(id))
-        .map2(saves.map(s => s.contains(id)), (d, s) => d || s),
-        rename,
-        state.map(m => m.changes),
-        (item, locale, confirmed, active, history, pending, rename, changes) => {
-          cloud_chat_row(
-            item.1,
-            account,
-            locale,
-            confirmed,
-            active,
-            history,
-            pending,
-            rename,
-            pull_request=pull_request_badge(
-              changes,
-              locale,
-              item.1.pull_requests,
-              owner=@interop.Cloud(account~, session=id),
-            ),
-          )
-        },
-      )
-    },
-    by=pair => (pair.0, pair.1.id),
-  )
-  .map(rows => ordered_by_recency(rows.to_array()))
-}
-
-///|
 fn archive_groups_value(
   state : @rabbita.Val[Model],
   locale : @rabbita.Val[@i18n.Locale],
@@ -98,20 +24,18 @@ fn archive_groups_value(
   let devices = state
     .map(m => m.devices)
     .map(devices => devices.map(DeviceState::archive))
-  devices.map7(
+  devices.map6(
     state.map(m => m.focused),
     state.map(m => m.is_desktop),
     state.map(m => m.console.roster),
     state.map(m => m.codex).map(c => c.archived_catalog()),
-    cloud_archive_value(state, locale),
     locale,
     archived_groups,
   )
 }
 
 ///|
-/// Every archived conversation this window can reach: Cloud chats first, then
-/// one group per project, then rows whose project could not be resolved. A parent
+/// Every archived conversation this window can reach: one group per project, then rows whose project could not be resolved. A parent
 /// and its archived sub-run records are one conversation, so only roots get a
 /// row; restoring or deleting one moves the complete family together. An old
 /// orphan child still owns a row and can therefore be restored. The desktop
@@ -123,7 +47,6 @@ fn archived_groups(
   desktop : Bool,
   roster : Array[DeviceMeta],
   codex : @codex.Archive,
-  chats : Array[@conversation.Input],
   locale : @i18n.Locale,
 ) -> Array[@archived_chats.Group] {
   let other : Array[@conversation.Input] = []
@@ -197,9 +120,6 @@ fn archived_groups(
     }
   }
   let groups : Array[@archived_chats.Group] = []
-  if !chats.is_empty() {
-    groups.push({ kind: Chats, rows: chats, })
-  }
   for project in projects {
     groups.push({ kind: Project(project.1), rows: project.2, })
   }

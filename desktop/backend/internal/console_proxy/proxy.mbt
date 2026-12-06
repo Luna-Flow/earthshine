@@ -17,7 +17,7 @@
 ///|
 /// Where the console's relay traffic goes.
 pub(all) enum Upstream {
-  // A relay origin such as `https://moonbit365.com`.
+  // A relay origin such as `@protocol.RelayOrigin`.
   Relay(String)
   // Fixed demo answers; device connections are unavailable.
   Demo
@@ -25,7 +25,7 @@ pub(all) enum Upstream {
 
 ///|
 /// The relay the proxy targets unless told otherwise.
-pub const DefaultRelay : String = "https://moonbit365.com"
+pub const DefaultRelay : String = @protocol.RelayOrigin
 
 ///|
 /// What the routes share: where traffic goes, the bundle, this listener's
@@ -92,7 +92,7 @@ fn Proxy::install(self : Proxy, ctx : @moonback.ModuleContext) -> Unit raise {
     ctx.add_route(meth, "/v1/*path", api)
     ctx.add_route(meth, "/v2/*path", api)
   }
-  for path in ["/", "/cloud", "/cloud/*page", "/device/:device/*page"] {
+  for path in ["/", "/device/:device/*page"] {
     ctx.get(path, (_, res) => self.send_document(res))
   }
 }

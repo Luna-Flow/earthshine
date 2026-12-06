@@ -40,8 +40,6 @@ struct ApiState {
   // grants every engine it starts access to it, and `start_services` serves
   // it.
   host_mcp : @mcp.Server?
-  cloud_clients : Map[String, CloudMcpClient]
-  cloud_browser : ((String) -> @mcp.Tool)?
   messages : @session_messages.Service
   actions_monitor : @actions_monitor.ActionsMonitor
   // Called for every finished run, alongside the notification fan-out — the
@@ -278,7 +276,6 @@ pub fn ApiState::ApiState(
   console_url? : String,
   resources~ : @host.HostResources = @host.HostResources::from_path(),
   host_mcp? : @mcp.Server,
-  cloud_browser? : (String) -> @mcp.Tool,
   on_finished? : (@protocol.FinishedPayload) -> Unit,
 ) -> ApiState {
   let auth_store = match auth {
@@ -299,13 +296,6 @@ pub fn ApiState::ApiState(
     host_mcp?,
     moonbit=resources.moonbit,
     skills_dir?=resources.skills,
-    account_session=() => {
-      match (auth_store.session_server(), auth_store.account()) {
-        (Some(server_url), Some(account)) =>
-          Some({ server_url, token: account.token, })
-        _ => None
-      }
-    },
   )
   {
     connectors: @connectors.create(resources.skills),
@@ -327,8 +317,6 @@ pub fn ApiState::ApiState(
     app_version,
     console_url,
     host_mcp,
-    cloud_browser,
-    cloud_clients: Map([]),
     messages: Service(),
     actions_monitor: ActionsMonitor(),
     on_finished,
@@ -392,13 +380,9 @@ pub fn ApiState::publish(
 /// The commands shared by the embedded page and remote WebSocket. A generic
 /// Endpoint constructor checks each payload/reply pair, then erases those
 /// types only inside the two transport closures it creates.
-/// Share progress returns to this catalog's connection, never the shared hub.
 pub fn endpoints(
   state : ApiState,
   connection : @host.HostConnection,
-  local_share~ : Bool = false,
-  local_feedback~ : Bool = false,
-  on_share_progress~ : async (@protocol.SessionShareProgress) -> Unit = _ => (),
 ) -> Array[@endpoint.Endpoint] {
   let endpoints = [
     @endpoint.Endpoint(@commands.session_import, payload => {
@@ -421,16 +405,6 @@ pub fn endpoints(
       ) catch {
         error => Failed(error.to_string())
       }
-    }),
-    Endpoint(@commands.fs_share_file, payload => {
-      state.share_file(payload, local_account=local_share)
-    }),
-    Endpoint(@commands.session_share, payload => {
-      state.share_conversation(
-        payload,
-        local_account=local_share,
-        on_share_progress~,
-      )
     }),
     @endpoint.Endpoint::codex_sync(@commands.codex_status, _ => {
       let reply : @protocol.CodexStatusReply = @json.from_json(
@@ -525,7 +499,6 @@ pub fn endpoints(
     Endpoint(@commands.jobs_stop, payload => {
       @engine.stop_job(state.manager, payload)
     }),
-    Endpoint(@commands.cloud_mcp, payload => state.cloud_mcp(payload)),
     @endpoint.Endpoint::sync(@commands.user_questions_list, _ => {
       state.hub.questions.snapshot()
     }),
@@ -847,13 +820,6 @@ pub fn endpoints(
       state.publish(SkillsChanged)
     }) {
     endpoints.push(endpoint)
-  }
-  if local_feedback {
-    endpoints.push(
-      Endpoint(@commands.session_feedback, payload => {
-        state.submit_feedback(payload)
-      }),
-    )
   }
   endpoints
 }

@@ -88,7 +88,6 @@ pub(all) enum NotificationKind {
   AgentFinished
   AgentPrediction
   SessionEvent
-  SessionShareProgress
   SubrunProgress
   WorkflowEntry
   SessionChanged

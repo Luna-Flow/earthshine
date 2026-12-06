@@ -55,12 +55,12 @@ new subscription and resync. Paused subscriptions do not replay missed events.
 ## Transport
 
 All HTTP lives at the relay, which serves one current Browser bundle to every
-host. Public account, device, and share management APIs use `/v2`.
+host. Public account and device APIs use `/v2`.
 The host control tunnel and the private local Dev console retain `/v1`:
 
 | Route | What |
 |---|---|
-| `GET /device/<device>/…`, `GET /cloud…` | Client page routes; each serves the current Browser document without redirecting the requested location. Packaged Desktop links a device to `/device/<device>/chat` |
+| `GET /device/<device>/…` | Client page routes; each serves the current Browser document without redirecting the requested location. Packaged Desktop links a device to `/device/<device>/chat` |
 | `GET /assets/…` | The current Browser bundle's resources, at the same path as in the packaged Desktop host and local console |
 | `GET /console/` | Redirects to the current release's `/console/releases/v<version>/index.html`, preserving the query |
 | `GET /console/releases/v<version>/…` | One published release's own files, kept so links from older Desktop builds keep opening their release |
@@ -77,7 +77,7 @@ served from and spliced through to the host. A browser page takes its one
 first notification, `agent.connected`, carries its `protocol` revision. A page
 starts its automatic resync only once that revision matches its own; a host
 built for another revision (or one that predates the field) has its socket
-closed, and every page except Cloud shows it as unavailable. An explicit
+closed, and every page shows it as unavailable. An explicit
 device refresh retries the handshake for online hosts. A rejected handshake
 does not start an automatic retry loop.
 Requests are not gated at the transport, so a manual read made in the moment
@@ -157,8 +157,10 @@ Auth terminates **at the relay**; the JSON-RPC wire above carries no
 credentials and is unchanged by it. Device ids are stable database ids,
 not secrets — the barrier is ownership:
 
-- **Accounts** use one `ts_` session for Cloud, shares, and account-level
-  device operations, issued by `https://moonbit365.com`.
+- **Accounts** use one `ts_` session for account-level device operations,
+  issued by the Earthshine relay (`relay/`, at `@protocol.RelayOrigin`).
+  Sign-in is GitHub OAuth with the `read:user` scope. A sign-in saved
+  against an earlier upstream origin reads as signed out.
   `GET /v2/auth/me` and `POST /v2/auth/logout` select an explicit Bearer
   before cookies; an invalid Bearer never falls back to a cookie. Existing
   v1 endpoints retain their legacy contract for older clients. The configured
@@ -173,11 +175,11 @@ not secrets — the barrier is ownership:
   `{token,user:{user_id,login,avatar_url}}`. It does not register a device.
   The host saves version-2 `auth.json` atomically with mode 0600. A packaged
   Dev build deliberately does not persist auth because it shares the runtime
-  directory with the shipped app. Old device-only files and independent
-  Cloud credentials require explicit sign-in instead of being merged.
+  directory with the shipped app. Old device-only files require explicit
+  sign-in instead of being merged.
 - **Browsers** log in through `/v2/auth/login?prompt=select_account&return_to=…`.
   Same-origin `POST /v2/auth/session` obtains the existing browser account
-  credential for Bearer requests; it does not mint a separate Cloud token.
+  credential for Bearer requests.
   The frontend restores that credential from browser storage.
   Each connection or reconnection requests a fresh ticket with
   `POST /v2/devices/<device>/connect-ticket` and the current account Bearer.
@@ -194,7 +196,7 @@ not secrets — the barrier is ownership:
   browser logout never disables the computer it was viewing.
   `EARTHSHINE_DEVICE_TOKEN` plus `EARTHSHINE_RELAY_URL` retain their explicit
   debug override: this connection is environment-managed, has no ordinary
-  switch, and survives account logout. It never authenticates Cloud or shares.
+  switch, and survives account logout.
 - **Development console** (`.dev` builds only): the host also serves its
   own frontend bundle on `http://127.0.0.1:27183/` (an ephemeral port when
   that one is taken) and answers
@@ -216,10 +218,10 @@ not secrets — the barrier is ownership:
   and a release build never opens the port.
 
 The relay's server implementation and HTTP surface (OAuth routes, the devices
-API, and schema) live in the openseek-api repository, which also documents
-that account layer. This repository keeps
-only the desktop-side connection code in `desktop/backend/remote` and the four
-control-frame definitions in `desktop/backend/tunnel`.
+API, and schema) live in `relay/` (a Cloudflare Worker; see
+`relay/README.md`). The desktop-side connection code is in
+`desktop/backend/remote` and the control-frame definitions in
+`desktop/backend/tunnel`.
 
 ## Errors
 
@@ -515,7 +517,7 @@ chat-completions URL; key optional). Earthshine runs are
 bring-your-own-key only — the hosted proxy is retired, and the retired
 names `openseek` / `openseek-staging` are accepted aliases that resolve
 to `deepseek`. Updates always come from the `update-channel` GitHub
-release, and remote access always targets the Cloud relay origin, both
+release, and remote access always targets the Earthshine relay origin, both
 independently of the chat provider. A settings commit
 still signs out a session whose issuer no longer matches the origin.
 
@@ -808,17 +810,10 @@ Notification:
 
 ### auth.* — account and independent remote access
 
-Chat and Work keep their existing shared list, transcript, and composer.
-Cloud requests use the current client's account Bearer directly against
-`https://cloud.moonbit365.com`; there is no Cloud login, exchange, credential
-store, or `cloud.authorize` bridge command. Normal messages send only `content`,
-using the server's default model credential. Client reader disposal closes SSE
-without cancelling an already-running server task.
-
 The account and remote controls share one Settings panel. The desktop uses
 its local native account; a browser uses its own saved account, never a remote
-computer's credential. Account changes retire the previous account's requests,
-Cloud history, drafts, and browser host connections before loading replacements.
+computer's credential. Account changes retire the previous account's requests
+and browser host connections before loading replacements.
 
 | method | params | result |
 |---|---|---|
@@ -828,38 +823,17 @@ Cloud history, drafts, and browser host connections before loading replacements.
 | `auth.disconnect` | `{}` | retires this desktop client's account and ordinary remote registration; the environment-managed debug connector is unaffected |
 | `auth.cancel` | `{}` | aborts this window's pending account sign-in; no-op otherwise |
 | `remote.access_set` | `{enabled}` | enables or revokes this host's device permission while keeping its account; ordinary UI is desktop-only, environment override refuses this operation |
-| `session.share` | `{generation,source:{session,workspace,title,archived},idempotency_key,authorization}` | native publication of the owning host's capture; window-only `{kind:"local_account",user_id}` or remote `{kind:"upload_grant",upload_token}` authority, with progress returned only to this connection |
 | `session.snapshot` | `{session,workspace,title,archived}` | `{html,json}` captured together by the owning host, with the existing workspace validation and record lock; usable over a device channel |
 | `session.export` | same source fields | existing native-window save-dialog operation for local Work downloads |
-| `session.snapshot_save` | `{session,html}` | window-only save of a client-rendered Cloud snapshot, using the same native dialog and `{path?,opened}` result; unavailable over a device channel |
-
-Work sharing captures and uploads HTML+JSON in the owning host. The native
-window selects its own account; a remote client first requests
-`POST /v2/shares/upload-grants` with its own account Bearer and
-`{device_id,idempotency_key}`, then passes only the returned `sug_` token and
-key to that host. An invalid upload grant is a share failure, not an expired
-account. The local launch-token debug console is not a registered device and
-reports sharing as unsupported; connection, chat and downloads remain available.
-
-Cloud sharing calls `POST /v1/sessions/{id}/share` with the current account
-Bearer and `{idempotency_key}`. Cloud captures visible history and returns a
-link; the frontend does not fetch files to upload. Downloads retain the
-existing snapshot and native-save operations above.
-
-Publication retains public-content confirmation, seven-day expiry, the 20 MiB
-multipart limit, and immutable files/key for its internal HTTP retry. Public
-pages, previews and downloads keep `/v1/shares/<id>…` URLs. Signing in never
-automatically publishes. A disconnected outer operation is not resubmitted;
-an explicit new Share click captures anew with a new key. Channel/generation
-checks and captured credentials fence late results.
+| `session.snapshot_save` | `{session,html}` | window-only save of a client-rendered snapshot (a remote host's capture), using the same native dialog and `{path?,opened}` result; unavailable over a device channel |
 
 The status shape, also the params of every `auth.changed` notification:
 
 ```jsonc
 {
-  "server_url": "https://moonbit365.com",
+  "server_url": "https://earthshine.lunaflow.cn",
                                  // signed in: the token's issuer; signed out: the
-                                 // Cloud relay origin — always present now that
+                                 // Earthshine relay origin — always present now that
                                  // the relay no longer depends on the chat provider
                                  // (absent only in a supervisor push)
   "connected": false,            // control WS currently registered
@@ -934,7 +908,7 @@ Control-channel frames (JSON text over the `/v1/tunnel` WebSocket):
 
 | frame | direction | fields |
 |---|---|---|
-| `register` | host → relay | `{device_token, name}` — sent once after connecting |
+| `register` | host → relay | `{device_token, name}` — sent once after connecting. The upgrade request also carries `Authorization: Bearer <device_token>`, which the relay uses to route the socket to the device before this frame arrives; a missing or unknown token is answered with `fail` |
 | `registered` | relay → host | `{device}` — the stable public id; reconnects with the same token reuse it |
 | `fail` | relay → host | `{message}` — registration rejected. A bad or revoked device token is terminal for that remote registration: the host stops retrying and surfaces it (`auth.changed`), preserving the account |
 | `open` | relay → host | `{stream}` — a client connected to `/v2/devices/<device>/ws`; the host dials `GET /v1/tunnel/<stream>` (upgrade) back |

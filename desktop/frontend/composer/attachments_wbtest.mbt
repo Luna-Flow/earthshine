@@ -351,257 +351,17 @@ test "remote document selections retain bytes for confirmation instead of sendin
 }
 
 ///|
-test "blank Cloud confirms bytes locally and submits them without a workspace or file path" {
-  let input = {
-    ..Input::fixture(""),
-    identity: {
-      owner: @interop.Cloud(account="user", session="draft:1"),
-      archive_generation: 0,
-    },
-    root: None,
-    cloud_access: Some({ token: "fixture", epoch: 1, }),
-  }
-  let reading = attachment_step(
-    Model(input),
-    input,
-    ImageRead(input.identity, None, @image_input.Reading),
-  )
-  let chosen = attachment_step(
-    reading,
-    input,
-    ImageRead(
-      input.identity,
-      None,
-      @image_input.DocumentsReady(images=[], documents=[
-        {
-          name: "report.pdf",
-          data_base64: "JVBERg==",
-          native_path: Some("/private/browser/report.pdf"),
-        },
-      ]),
-    ),
-  )
-  let request = chosen.active(input).attachment_requests[0]
-  assert_true(
-    request.source is AttachmentBytes(name="report.pdf", data_base64="JVBERg=="),
-  )
-  assert_false(chosen.active(input).can_send(input))
-  let confirmed = attachment_step(
-    chosen,
-    input,
-    AttachmentConfirmed(input.identity, None, request.id),
-  )
-  assert_true(confirmed.active(input).can_send(input))
-  assert_true(
-    confirmed.active(input).attachment_requests[0].phase
-    is AttachmentStaged(name="report.pdf"),
-  )
-  let actions : Array[Action] = []
-  ignore(
-    confirmed.update(input, SubmitRequested, Msg::test_emit(), action => {
-      actions.push(action)
-      @cmd.none
-    }),
-  )
-  assert_true(
-    actions
-    is [
-      DraftAttachmentsSubmitted(
-        draft={ task: "", .. },
-        attachments=[AttachmentBytes(name="report.pdf", data_base64="JVBERg==")],
-        ..
-      ),
-    ],
-  )
-  let removed = attachment_step(
-    confirmed,
-    input,
-    AttachmentCancelled(input.identity, None, request.id),
-  )
-  assert_true(removed.active(input).attachment_requests.is_empty())
-}
-
-///|
-test "Cloud import failures keep the selected bytes for an explicit retry" {
-  let input = {
-    ..Input::fixture("inspect"),
-    identity: {
-      owner: @interop.Cloud(account="user", session="session"),
-      archive_generation: 0,
-    },
-    cloud_access: Some({ token: "fixture", epoch: 1, }),
-  }
-  let source = @protocol.AttachmentBytes(
-    name="report.pdf",
-    data_base64="JVBERg==",
-  )
-  let (entry, _) = Entry(input).prepare_attachments([source], Msg::test_emit())
-  let model = Model(input).with_entry(entry)
-  let confirmed = attachment_step(
-    model,
-    input,
-    AttachmentConfirmed(
-      input.identity,
-      input.root,
-      entry.attachment_requests[0].id,
-    ),
-  )
-  let failed = attachment_step(
-    confirmed,
-    input,
-    AttachmentImported(
-      input.identity,
-      input.root,
-      entry.attachment_requests[0].id,
-      Err(Cloud(@cloud_client.Unreachable)),
-    ),
-  )
-  assert_eq(failed.active(input).attachment_requests[0].source, source)
-  assert_true(
-    failed.active(input).attachment_requests[0].phase
-    is AttachmentConfirming(name="report.pdf"),
-  )
-  assert_true(
-    failed.active(input).image_error is Some(Cloud(@cloud_client.Unreachable)),
-  )
-  let refreshed = {
-    ..input,
-    cloud_access: Some({ token: "new-fixture", epoch: 2, }),
-  }
-  let stale = attachment_step(
-    confirmed,
-    refreshed,
-    AttachmentImported(
-      input.identity,
-      input.root,
-      entry.attachment_requests[0].id,
-      Ok("stale.pdf"),
-    ),
-  )
-  assert_true(stale.active(refreshed).draft.mentions.is_empty())
-  assert_eq(stale.active(refreshed).attachment_requests[0].source, source)
-  assert_true(
-    stale.active(refreshed).attachment_requests[0].phase
-    is AttachmentConfirming(_),
-  )
-}
-
-///|
-test "running follow-ups submit staged attachments with mixed or attachment-only drafts" {
-  let base = Input::fixture("")
-  let source = @protocol.AttachmentBytes(
-    name="report.pdf",
-    data_base64="JVBERg==",
-  )
-  let mixed : Draft = {
-    task: "inspect this report",
-    images: [{ name: "chart.png", url: "data:image/png;base64,YQ==", }],
-    mentions: [{ ref_: File(path="notes.txt"), range: None, }],
-  }
-  for submit in [Steer, Queue] {
-    for draft in [base.draft, mixed] {
-      let input = {
-        ..base,
-        identity: {
-          owner: @interop.Cloud(account="user", session="session"),
-          archive_generation: 0,
-        },
-        draft,
-        staged_attachments: [source],
-        presentation: {
-          ..base.presentation,
-          primary_action: Running(
-            send_now_available=false,
-            steer_available=true,
-            can_stop=true,
-            submit~,
-            queue_available=true,
-          ),
-        },
-      }
-      let model = Model(input)
-      let buttons = model
-        .active(input)
-        .action_buttons(Msg::test_emit(), Action::test_emit(), input)
-      assert_eq(buttons.length(), 2)
-      assert_false(buttons[1].disabled)
-      let entry = model.active(input)
-      for
-        blocked_entry in [
-          entry.with_attachment_phase(1, AttachmentPreparing),
-          entry.with_attachment_phase(
-            1,
-            AttachmentConfirming(name="report.pdf"),
-          ),
-          entry.with_attachment_phase(1, AttachmentImporting),
-          entry.attachment_failed(1, Cloud(Unreachable)),
-        ] {
-        let unready = model.with_entry(blocked_entry)
-        assert_true(
-          unready
-          .active(input)
-          .action_buttons(Msg::test_emit(), Action::test_emit(), input)[1].disabled,
-        )
-        let blocked : Array[Action] = []
-        ignore(
-          unready.update(input, SubmitRequested, Msg::test_emit(), action => {
-            blocked.push(action)
-            @cmd.none
-          }),
-        )
-        assert_true(blocked.is_empty())
-      }
-      let actions : Array[Action] = []
-      let (submitted, _) = model.update(
-        input,
-        SubmitRequested,
-        Msg::test_emit(),
-        action => {
-          actions.push(action)
-          @cmd.none
-        },
-      )
-      guard actions
-        is [FollowupSubmitted(identity~, draft=sent, choice~, attachments~)] else {
-        fail("expected the existing follow-up action with staged sources")
-      }
-      assert_eq(identity, input.identity)
-      assert_eq(sent, draft)
-      assert_eq(choice, if submit is Steer { SteerNow } else { QueueNext })
-      assert_eq(attachments, [source])
-      assert_eq(submitted.active(input).draft, draft)
-      assert_eq(submitted.active(input).attachment_requests.length(), 1)
-      let acknowledged = {
-        ..input,
-        draft: base.draft,
-        staged_attachments: [],
-        submission_sequence: 1,
-      }
-      assert_true(submitted.active(acknowledged).draft.is_blank())
-      assert_true(submitted.active(acknowledged).attachment_requests.is_empty())
-    }
-  }
-}
-
-///|
 test "running follow-up acknowledgement preserves newer draft text images and references" {
   for submit in [Steer, Queue] {
     let base = Input::fixture("submitted text")
     let image : Image = { name: "sent.png", url: "data:image/png;base64,YQ==", }
     let input = {
       ..base,
-      identity: {
-        owner: @interop.Cloud(account="user", session="session"),
-        archive_generation: 0,
-      },
       draft: {
         ..base.draft,
         images: [image],
         mentions: [{ ref_: File(path="sent.txt"), range: None, }],
       },
-      staged_attachments: [
-        @protocol.AttachmentBytes(name="report.pdf", data_base64="JVBERg=="),
-      ],
       presentation: {
         ..base.presentation,
         primary_action: Running(
@@ -637,7 +397,6 @@ test "running follow-up acknowledgement preserves newer draft text images and re
     let acknowledged = {
       ..input,
       draft: { task: "", images: [], mentions: [next_reference], },
-      staged_attachments: [],
       submission_sequence: 1,
     }
     let entry = edited.active(acknowledged)
@@ -650,7 +409,7 @@ test "running follow-up acknowledgement preserves newer draft text images and re
 }
 
 ///|
-test "running follow-ups without staged attachments retain their existing input" {
+test "running follow-ups submit their existing input" {
   let base = Input::fixture("follow-up")
   for submit in [Steer, Queue] {
     for
@@ -689,21 +448,17 @@ test "running follow-ups without staged attachments retain their existing input"
         }),
       )
       assert_true(
-        actions is [FollowupSubmitted(draft=sent, attachments=[], ..)] &&
-        sent == draft,
+        actions is [FollowupSubmitted(draft=sent, ..)] && sent == draft,
       )
     }
   }
 }
 
 ///|
-test "Local running attachment readiness remains unchanged" {
+test "running drafts wait for pending attachments" {
   let base = Input::fixture("keep this draft")
   let input = {
     ..base,
-    staged_attachments: [
-      @protocol.AttachmentBytes(name="report.pdf", data_base64="JVBERg=="),
-    ],
     presentation: {
       ..base.presentation,
       primary_action: Running(
@@ -715,7 +470,11 @@ test "Local running attachment readiness remains unchanged" {
       ),
     },
   }
-  let model = Model(input)
+  let (entry, _) = Entry(input).prepare_attachments(
+    [@protocol.AttachmentBytes(name="report.pdf", data_base64="JVBERg==")],
+    Msg::test_emit(),
+  )
+  let model = Model(input).with_entry(entry)
   assert_false(model.active(input).can_send(input))
   assert_true(
     model

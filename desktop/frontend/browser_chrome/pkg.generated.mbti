@@ -59,7 +59,6 @@ pub(all) struct Geometry {
 pub(all) enum HostEvent {
   Preview(@preview.Msg)
   OpenRequested(request~ : String, session~ : String, url~ : String)
-  CloudOpenRequested(account~ : String, request~ : String, session~ : String, url~ : String)
 }
 
 pub(all) enum Msg {

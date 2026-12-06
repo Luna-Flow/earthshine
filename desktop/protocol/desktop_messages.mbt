@@ -200,9 +200,8 @@ pub(all) struct LoadSessionPayload {
 }
 
 ///|
-/// Export one exact conversation from one registered workspace. Download and
-/// Share use the same identity; the native process chooses the save destination
-/// or the login's issuing server. Neither destination crosses this boundary.
+/// Export one exact conversation from one registered workspace. The native
+/// process chooses the save destination; it never crosses this boundary.
 #derive(Debug, Eq)
 pub(all) struct SessionExportPayload {
   session : String
@@ -1688,7 +1687,7 @@ pub impl ToJson for SettingsStatusPayload with fn to_json(self) {
 /// with no compatibility layer for older ones: increment this whenever a host
 /// command, reply or event changes incompatibly, and a browser shows a
 /// mismatched host as unavailable before sending it any request.
-pub const HostProtocolRevision : Int32 = 26
+pub const HostProtocolRevision : Int32 = 27
 
 ///|
 /// Immutable identity of the installed desktop package. The native host reads

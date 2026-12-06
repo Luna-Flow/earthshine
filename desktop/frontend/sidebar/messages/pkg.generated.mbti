@@ -14,13 +14,11 @@ pub fn text(@i18n.Locale, Message) -> String
 pub(all) enum Message {
   SearchConversations
   NoMatchingConversations
-  Chats
-  CloudSignInHint
+  SignInHint
   Projects
   CurrentWorkspace
   NewConversation
   New
-  Import
   ShowMore
   ShowMoreChats
   MoreActions
@@ -32,9 +30,6 @@ pub(all) enum Message {
   DetachDescription
   HideSidebar
   ShowSidebar
-  ModeGroup
-  ModeChat
-  ModeWork
   WorkspaceActions
   ConversationActions
   Skills
@@ -42,7 +37,6 @@ pub(all) enum Message {
   Settings
   RefreshDevices
   ChooseDevice
-  Cloud
   NoDevicesOnline
   Refresh
   SignOut
@@ -50,7 +44,6 @@ pub(all) enum Message {
   AddDevice
   SearchingMessages
   BodySearchUnavailable
-  SearchTitlesOnlyCloud
   SearchCoverageCodexTitlesOnly
   SearchMoreMatches
 }
