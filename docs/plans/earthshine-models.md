@@ -49,7 +49,7 @@ it, as the layers do.
 | `luna/session` | S2 | Session record, statuses, events, authority, suspension log, resuming, model change, subagents, turn endings |
 | `luna/resource` | S3, S5 | Endpoint limiter, retries, admission, suspension under insufficient resources, resume order, machine jobs, run authorization, the ledger |
 | `luna/task` | S6 | Task contract, outcomes, reports, the task graph, leases, proposals and who decides, requests, accounting |
-| `luna/regolith` | S7, S9 | Memory entries and versions, sources, keywords, retrieval weight, reminders, automatic recall, presentation, the context index, consolidation |
+| `luna/regolith` | S7, S9 | Memory entries and versions, sources, keywords, retrieval weight, reminders, automatic recall, presentation, the context window and compact, consolidation |
 | `luna/lagrange` | S8 | Messages, message notifications, the format summary filter, muting, delivery timing |
 | `luna/toolspec` | all | The tool catalogue, guaranteed tools, the description rules |
 
@@ -671,9 +671,8 @@ Each implements `Explain`.
 enum RetrievalWeight { Normal; Elevated; High }
 enum Kind {
   AutomaticRecord
-  Note(pass_on~ : Bool)
+  Note(pass_on~ : Bool, turns~ : SeqRange?)   // turns: written at compact
   Reminder(when~ : Condition, shown~ : Bool)
-  IndexEntry(from_seq~ : Int, to_seq~ : Int)
 }
 enum Keyword { ErrorSig(String); Path(String); Tool(String); Endpoint(String); Counterpart(String); Word(String) }
 struct Memory {
@@ -792,22 +791,26 @@ fn datamark(text : String) -> String
 - `present` never produces an imperative: no line starts with "You must",
   "Do", "Never", "Always" or "Run". A test checks every constructor.
 
-### The context index
+### The context window
 
 ```moonbit
 struct SeqRange { from_seq : Int; to_seq : Int }
-struct Entry { words : String; range : SeqRange }
-fn compact(entries : Array[Entry], journal_len : Int, keep_from : Int) -> Array[Entry] raise MemoryError
-struct JournalEvent { seq : Int; at : Instant; tool : String?; files : Array[String] }
-fn mechanical_index(Array[JournalEvent], every : Int) -> Array[Entry]
+struct Turn { range : SeqRange; tokens : Int }
+struct Marks { high : Int; low : Int }        // tokens, per model; low < high
+fn leaving(turns : Array[Turn], current : Int, marks : Marks) -> SeqRange?
+fn kept_from(notes : Array[Entry], range : SeqRange) -> Array[Entry]
+fn search_journal(events : Array[JournalEvent], query : String) -> Array[Int]  // seqs, by time
 fn page(text : String, page : Int, size : Int) -> (String, Int)   // text and page count
 ```
 
-- `compact` refuses spans outside the journal, reversed spans, overlapping
-  spans and spans after `keep_from` (`BadSpan`), and an empty `words`
-  (`NoWords`). The session writes the words; nothing else does.
-- `mechanical_index` writes no summary: each entry's words are its range,
-  time, tools called and files touched.
+- `leaving` is `None` while the turns fit under `high`. Past it, it names the
+  oldest whole turns whose removal brings the total under `low`; it never
+  includes the turn at index `current`.
+- `kept_from` gives the entries already written from a range, shown at
+  compact as their cores.
+- A note written in reply to compact records the range it came from;
+  `read_memory` pages through that range's original text.
+- `search_journal` matches exact words only and skips retracted events.
 
 ### Consolidation
 

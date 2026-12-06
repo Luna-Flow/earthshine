@@ -561,34 +561,51 @@ Remembering is something that happens to the session; it does not run a query.
   them.
 - **Disabled and hidden entries** are recalled nowhere.
 
-### Context and its index
+### The context window
 
-A session's context is never summarised away. When it runs out of room, the
-session indexes it in its own words, and the full text stays.
+A session's context is a window onto its journal: the recent part of the
+conversation, whole, and nothing older. Older parts come back the way a
+person's past does, through memory. Nobody summarises them and nobody indexes
+them.
 
 - **Nothing is lost.** Every event of the conversation, its reasoning
-  included, stays in the journal. Compaction only changes what is in the
+  included, stays in the journal. The window only changes what is in the
   model's context.
-- **The session writes the index.** Each entry names a stretch of its own
-  context in its own words, in the first person ("where I found the proxy only
-  takes four"), and points to the events it covers. No other model writes it;
-  OpenSeek's separate summariser, which writes a handoff "for another model",
-  is not used.
-- **An event, then a tool.** When the context is filling, the session is told
-  at a step boundary, as an ordinary event: how much room is left, and that it
-  can index when it chooses. It indexes by calling `compact(index)`. After the
-  call its context holds the charter, its index, and the recent part of the
-  conversation it chose to keep.
-- **Getting it back is searching on purpose.** The index entries are notes
-  in its personal memory. `search_memory(query)` looks in the index first, and
-  `read_memory(entry)` brings the original text back into context, in pages if
-  it is long, with its own reasoning from that time if it asks for it. Index
-  entries can also be recalled automatically, like any memory entry.
-- **If the ceiling comes first.** A session that has not indexed when the
-  context is full is not cut off and nobody summarises for it. The harness
-  builds a plain index from the journal: ranges, times, tools called and files
-  touched, with no written summary. The session is told, and can rewrite the
-  entries in its own words later.
+- **What the context holds.** The charter; the present, which is not memory:
+  the session's goal and what is still open (a question it asked that has no
+  answer, a job that is running, a reminder that is due); recalled memories;
+  and the most recent turns as they happened. There is no summary of what
+  came before and no list of what left.
+- **Whole turns.** The window counts turns, from a message to the end of the
+  turn it started. It never splits a turn or separates a tool call from its
+  result, and the current turn is always in it. Its size is a number of tokens
+  set per model.
+- **It moves in blocks.** The window has a high mark and a low mark. When the
+  context passes the high mark, the oldest whole turns leave together until it
+  is under the low mark. Between moves the start of the context stays the
+  same, so the model's prompt cache keeps it; a window that moved one turn at
+  a time would be read again at full price every turn.
+- **Compact: the last look.** Before a block leaves, the session is told at a
+  step boundary, as an ordinary event: which turns are about to leave, and
+  the cores of the memory entries it already wrote from them. It may write
+  down what it finds worth keeping and has not kept yet, with
+  `write_memory`, in its own words and with how it felt if it wants. Each note
+  written then records the turns it came from, so `read_memory` can bring
+  their original text back. It may write nothing; then the block leaves as it
+  is. Nobody else writes for it.
+- **Harder to recall what mattered less.** What left comes back only through
+  memory: an automatic record or a note recalled when its keywords match,
+  with the retrieval weight deciding how readily ([Retrieval
+  weight](#retrieval-weight)), or a memory found with `search_memory`. A
+  stretch that left no note and no automatic record of weight is hard to get
+  back, as an unremarkable afternoon is for a person.
+- **Searching the journal is possible, and effortful.** `search_journal(query)`
+  finds the events whose text contains the exact words, lists them by time
+  with no ranking and no summary, and returns their text in pages. It is never
+  used for automatic recall. Retracted events are not found.
+- **If the ceiling comes first.** When one step alone would pass the ceiling,
+  the block leaves without the last look. The session is told afterwards which
+  turns left; the automatic records of them are still there.
 
 ### Presentation
 
@@ -675,9 +692,9 @@ tool message, as OpenSeek's `finish` does.
 | `list_muted()` | Lagrange | Gives notifications, when the session asks, for messages stored while it was muted; none is delivered for them otherwise. |
 | `ask(question, options)` | Lagrange | A decision request; a node in the task graph that the answer unblocks. |
 | `log(text)` | Lagrange | The work log, unscored: where it got stuck, what it is unsure of, how it went. |
-| `search_memory(query)` | Regolith | Searches its memory on purpose; searches the index of its own context first. |
-| `read_memory(memory)` | Regolith | The time and detail of a memory entry that was recalled as its core, or the original text behind an index entry, in pages. |
-| `compact(index)` | Regolith | Indexes its context in its own words; the full text stays in the journal. |
+| `search_memory(query)` | Regolith | Searches its memory on purpose. |
+| `read_memory(memory)` | Regolith | The time and detail of a memory entry that was recalled as its core, or the original text of the turns a note was written from, in pages. |
+| `search_journal(query)` | Regolith | Finds journal events containing the exact words, by time, without ranking; their text in pages. |
 | `write_memory(text, keywords, assessment, pass_on)` | Regolith | A note in its own memory; `pass_on` offers it to shared memory. |
 | `set_reminder(when, text)` | Regolith | A reminder; fires once. |
 | `confirm(memory)` | Regolith | Adopts a judgment formed from outside content as its own. |
@@ -1211,7 +1228,7 @@ what it makes.
 | S4 Seeing what it makes | Code the agent writes is run and rendered, it looks at the result and revises from what it saw; the interface in Luna-Flow's look | The agent renders a drawing and revises it from what it sees; "I cannot see this" is a possible answer; the interface takes every colour from the token files, with no hard-coded colour left |
 | S5 Machine resources | The three classes, process groups, callbacks on overrun, the person's reserve, pausing by priority | Each incident of floating's machine scheduler is a test: an orphaned process, a looping test, a wide build under a per-session cap, a timing run under outside load |
 | S6 Tasks | The task contract, stop rules, outcomes, `save_evidence`, `report`; `rille` as the first plugin | `rille` submits, claims and updates tasks continuously; nothing found is lost through suspension or a step limit |
-| S7 Personal memory | Automatic records, notes, reminders, automatic recall, first-person presentation, the context index | A 429 brings back the concurrency memory as its core; after compaction the full text is still there and comes back through the index |
+| S7 Personal memory | Automatic records, notes, reminders, automatic recall, first-person presentation, the context window and compact, `search_journal` | A 429 brings back the concurrency memory as its core; after a block leaves the window, a note written at compact brings its original text back, and nothing else of it is in the context |
 | S8 Lagrange | Message notifications, the filter, muting, `ask`, `decline`, `rescope`, leaving | Invariants 4 and 5 hold under a test that tries to deliver content without reading and to trigger `leave` from tool output; an infeasible goal comes back as `declined` with the constraint and alternatives |
 | S9 Shared memory | Consolidation, extinction, records of sessions | A newer success is recalled with the old warning; shared memory holds no identity |
 | S10 Delete | The delete flow, removal of the session file, the shared memory record | No view or query reaches a deleted session's memory; the told and untold paths both work |
@@ -1320,7 +1337,10 @@ domain plugins.
 - **Claude Code and Codex as hosts.** They own their loops, so message
   notifications, leaving and suspension could not be guaranteed there.
 - **A separate summariser for compaction.** It writes about the session for
-  "another model"; the session indexes its own context instead.
+  "another model"; the session keeps what it wants in its own memory instead.
+- **An index of what left the context.** A line for every stretch that left
+  would make every stretch equally easy to recall. What comes back is what the
+  session kept and what weighed on it, as with a person's memory.
 - **Weighted shares between sessions.** Fair queuing [R25] and dominant
   resource fairness divide resources by weights under contention.
   Insufficient resources are treated instead as the framework's failure,
