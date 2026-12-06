@@ -11,7 +11,11 @@
 import { argon2id } from "hash-wasm";
 import { Text } from "./strings";
 
-type Mode = "password" | "code" | "signup" | "reset" | "bind" | "expired";
+// The steps. Email first: `start` asks for the address, then `password`
+// offers the password with codes as the way out. `code`, `signup`, `reset`
+// and `bind` follow a mailed code. The relay answers a code request the same
+// whether or not the address has an account, so the page never branches on it.
+type Mode = "start" | "password" | "code" | "signup" | "reset" | "bind" | "expired";
 
 const params = new URLSearchParams(location.search);
 const fragment = new URLSearchParams(location.hash.slice(1));
@@ -22,11 +26,15 @@ const githubAvailable = document.body.dataset.github === "1";
 const emailAvailable = document.body.dataset.email === "1";
 
 const MinPasswordLength = 8;
+/** How long a mailed code works (the relay's CodeTtlMs). */
+const CodeTtlMs = 10 * 60 * 1000;
+/** How long the page waits before it offers to send another code. */
+const ResendAfterMs = 60 * 1000;
 
 const state = {
-  mode: (pending ? "bind" : flow ? "password" : "expired") as Mode,
-  /** Whether a code was requested in this mode; the form then asks for it. */
-  codeSent: false,
+  mode: (pending ? "bind" : flow ? "start" : "expired") as Mode,
+  /** When the code this step asks for was requested; null before one was. */
+  sentAt: null as number | null,
   email: "",
   busy: false,
 };
@@ -101,38 +109,38 @@ function input(name: string, type: string, autocomplete: string, value = ""): HT
   return node;
 }
 
-function linkButton(label: string, onClick: () => void): HTMLButtonElement {
-  const button = el("button", { type: "button", class: "link" }, label);
-  button.addEventListener("click", onClick);
-  return button;
-}
 
 // ---------------------------------------------------------------------------
 // Rendering
 
 const app = document.getElementById("app")!;
 
-function go(mode: Mode) {
+type Message = { text: string; kind: "error" | "info" };
+
+function go(mode: Mode, message?: Message) {
   state.mode = mode;
-  state.codeSent = false;
-  render();
+  state.sentAt = null;
+  render(message);
 }
 
-function render(message?: { text: string; kind: "error" | "info" }) {
+function render(message?: Message) {
   app.replaceChildren(...view(message));
   app.querySelector<HTMLInputElement>("input:not([type=hidden])")?.focus();
+  tick();
 }
 
-function view(message?: { text: string; kind: "error" | "info" }): Node[] {
+function view(message?: Message): Node[] {
   const status = el("p", { class: `status ${message?.kind ?? ""}`, role: message?.kind === "error" ? "alert" : "status" });
   if (message) status.textContent = message.text;
   if (state.mode === "expired") {
     return [el("h1", {}, Text.expiredHeading), el("p", {}, Text.expiredBody)];
   }
   if (!emailAvailable && state.mode !== "bind") {
-    return [el("h1", {}, Text.signInHeading), status, githubSection(false)].filter(Boolean) as Node[];
+    return [el("h1", {}, Text.startHeading), el("p", { class: "lead" }, Text.githubOnlyLead), status, githubButton()];
   }
   switch (state.mode) {
+    case "start":
+      return startView(status);
     case "password":
       return passwordView(status);
     case "code":
@@ -142,23 +150,18 @@ function view(message?: { text: string; kind: "error" | "info" }): Node[] {
     case "reset":
       return resetView(status);
     case "bind":
-      return bindView(status);
+      return state.sentAt === null ? bindStartView(status) : bindCodeView(status);
   }
 }
 
-function githubSection(divider: boolean): Node {
-  const wrap = el("div", { class: "github" });
-  if (!githubAvailable || !flow) return wrap;
-  if (divider) wrap.append(el("div", { class: "divider" }, el("span", {}, Text.or)));
-  wrap.append(
-    el(
-      "a",
-      { class: "button secondary", href: `/v2/auth/signin/github?flow=${encodeURIComponent(flow)}` },
-      el("span", { class: "github-mark", "aria-hidden": "true" }),
-      Text.continueWithGitHub,
-    ),
+function githubButton(): Node {
+  if (!githubAvailable || !flow) return el("div");
+  return el(
+    "a",
+    { class: "button secondary", href: `/v2/auth/signin/github?flow=${encodeURIComponent(flow)}` },
+    el("span", { class: "github-mark", "aria-hidden": "true" }),
+    Text.continueWithGitHub,
   );
-  return wrap;
 }
 
 function form(fields: Node[], submitLabel: string, onSubmit: (data: FormData) => Promise<void>): HTMLFormElement {
@@ -168,12 +171,12 @@ function form(fields: Node[], submitLabel: string, onSubmit: (data: FormData) =>
     event.preventDefault();
     if (state.busy) return;
     state.busy = true;
-    submit.disabled = true;
+    submit.setAttribute("aria-busy", "true");
     try {
       await onSubmit(new FormData(node));
     } finally {
       state.busy = false;
-      submit.disabled = false;
+      submit.removeAttribute("aria-busy");
     }
   });
   return node;
@@ -227,146 +230,226 @@ async function readNewPassword(status: HTMLElement, data: FormData, email: strin
   return passwordHash(email, password);
 }
 
-async function requestCode(status: HTMLElement, email: string, purpose: string): Promise<void> {
+function readCode(status: HTMLElement, data: FormData): string | null {
+  const code = String(data.get("code") ?? "");
+  if (!/^[0-9]{6}$/.test(code)) {
+    show(status, Text.enterCode, "error");
+    return null;
+  }
+  return code;
+}
+
+/**
+ * Mail a code for `purpose` and move to the step `mode` that asks for it;
+ * when already there (a resend), stay and say so.
+ */
+async function mailCode(status: HTMLElement, purpose: string, mode: Mode): Promise<void> {
   show(status, Text.working, "info");
-  const answer = await post("/v2/auth/email/code", { email, purpose });
+  const answer = await post("/v2/auth/email/code", { email: state.email, purpose });
   if (!answer.ok) return fail(status, answer.error);
-  state.codeSent = true;
-  render({ text: Text.codeSent(email), kind: "info" });
+  const resent = state.mode === mode && state.sentAt !== null;
+  state.mode = mode;
+  state.sentAt = Date.now();
+  render(resent ? { text: Text.codeResent, kind: "info" } : undefined);
 }
 
-function codeInput(): HTMLInputElement {
+/** `mailCode` from a button outside a form, one request at a time. */
+async function sendCode(status: HTMLElement, purpose: string, mode: Mode): Promise<void> {
+  if (state.busy) return;
+  state.busy = true;
+  try {
+    await mailCode(status, purpose, mode);
+  } finally {
+    state.busy = false;
+  }
+}
+
+/** The code field: digits only, and a code step with nothing else to fill sends itself once six are in. */
+function codeField(autoSubmit: boolean): HTMLLabelElement {
   const node = input("code", "text", "one-time-code");
+  node.className = "code";
   node.inputMode = "numeric";
-  node.pattern = "[0-9]{6}";
   node.maxLength = 6;
-  return node;
+  node.placeholder = "000000";
+  node.addEventListener("input", () => {
+    const digits = node.value.replace(/\D/g, "").slice(0, 6);
+    if (digits !== node.value) node.value = digits;
+    if (autoSubmit && digits.length === 6) node.form?.requestSubmit();
+  });
+  return field(Text.code, node);
 }
 
-function resend(status: HTMLElement, purpose: string): Node {
-  return linkButton(Text.resendCode, () => void requestCode(status, state.email, purpose));
+/** The line under the code: how long it still works, kept current by `tick`. */
+function timer(): HTMLParagraphElement {
+  return el("p", { class: "timer", "data-timer": "", "aria-live": "off" });
 }
+
+/** The way to another code: a button once the wait is over, kept current by `tick`. */
+function resendSlot(status: HTMLElement, purpose: string, mode: Mode): HTMLElement {
+  const slot = el("span", { "data-resend": "" });
+  const button = el("button", { type: "button", class: "link" }, Text.resend);
+  button.addEventListener("click", () => void sendCode(status, purpose, mode));
+  const wait = el("span", { class: "quiet" });
+  slot.append(button, wait);
+  return slot;
+}
+
+function clock(ms: number): string {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** Bring every timer and resend slot on the page up to date. */
+function tick() {
+  if (state.sentAt === null) return;
+  const elapsed = Date.now() - state.sentAt;
+  for (const node of app.querySelectorAll<HTMLElement>("[data-timer]")) {
+    const left = CodeTtlMs - elapsed;
+    node.classList.toggle("expired", left <= 0);
+    node.textContent = left > 0 ? Text.expiresIn(clock(left)) : Text.expired;
+  }
+  for (const slot of app.querySelectorAll<HTMLElement>("[data-resend]")) {
+    const wait = ResendAfterMs - elapsed;
+    const [button, note] = [slot.firstElementChild as HTMLElement, slot.lastElementChild as HTMLElement];
+    button.hidden = wait > 0;
+    note.hidden = wait <= 0;
+    note.textContent = wait > 0 ? Text.resendIn(clock(wait)) : "";
+  }
+}
+
+setInterval(tick, 1000);
+
+function lead(parts: readonly [string, string]): HTMLParagraphElement {
+  return el("p", { class: "lead" }, parts[0], el("strong", {}, state.email), parts[1]);
+}
+
+function links(...items: (Node | null)[]): HTMLElement {
+  return el("nav", { class: "links" }, ...items);
+}
+
+function linkButton(label: string, onClick: () => void): HTMLButtonElement {
+  const button = el("button", { type: "button", class: "link" }, label);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+const changeEmail = () => linkButton(Text.change, () => go("start"));
 
 // ---------------------------------------------------------------------------
 // Views
 
-function passwordView(status: HTMLElement): Node[] {
+function startView(status: HTMLElement): Node[] {
+  const github = githubButton();
   return [
-    el("h1", {}, Text.signInHeading),
+    el("h1", {}, Text.startHeading),
+    el("p", { class: "lead" }, Text.startLead),
+    form([field(Text.email, input("email", "email", "username", state.email)), status], Text.continue, async (data) => {
+      if (readEmail(status, data)) go("password");
+    }),
+    github.childNodes.length ? el("div", { class: "divider" }, el("span", {}, Text.or)) : null,
+    github,
+  ].filter(Boolean) as Node[];
+}
+
+function passwordView(status: HTMLElement): Node[] {
+  const codeButton = el("button", { type: "button", class: "button secondary" }, Text.emailCode);
+  codeButton.addEventListener("click", () => void sendCode(status, "signin", "code"));
+  return [
+    el("h1", {}, Text.passwordHeading),
+    lead(Text.signedInAs),
     form(
       [
-        field(Text.email, input("email", "email", "username", state.email)),
+        // The address rides along hidden so password managers pair it with the password.
+        el("input", { type: "email", name: "email", autocomplete: "username", value: state.email, hidden: "" }),
         field(Text.password, input("password", "password", "current-password")),
         status,
       ],
       Text.signIn,
       async (data) => {
-        const email = readEmail(status, data);
-        if (!email) return;
         const password = String(data.get("password") ?? "");
-        if (!password) return show(status, Text.errors.invalid_credentials!, "error");
+        if (!password) return show(status, Text.enterPassword, "error");
         show(status, Text.hashing, "info");
-        settle(status, await post("/v2/auth/email/password", { email, password: await passwordHash(email, password) }));
+        settle(status, await post("/v2/auth/email/password", { email: state.email, password: await passwordHash(state.email, password) }));
       },
     ),
-    el(
-      "nav",
-      {},
-      linkButton(Text.toReset, () => go("reset")),
-      linkButton(Text.toCode, () => go("code")),
-      linkButton(Text.toSignUp, () => go("signup")),
+    el("div", { class: "stack" }, codeButton),
+    links(
+      linkButton(Text.toReset, () => void sendCode(status, "reset", "reset")),
+      linkButton(Text.toSignUp, () => void sendCode(status, "signup", "signup")),
+      changeEmail(),
     ),
-    githubSection(true),
   ];
-}
-
-function emailStep(status: HTMLElement, purpose: string): HTMLFormElement {
-  return form([field(Text.email, input("email", "email", "email", state.email)), status], Text.sendCode, async (data) => {
-    const email = readEmail(status, data);
-    if (email) await requestCode(status, email, purpose);
-  });
 }
 
 function codeView(status: HTMLElement): Node[] {
-  const body = state.codeSent
-    ? form([field(Text.code, codeInput()), status], Text.signIn, async (data) => {
-        settle(status, await post("/v2/auth/email/signin", { email: state.email, code: String(data.get("code") ?? "") }));
-      })
-    : emailStep(status, "signin");
   return [
     el("h1", {}, Text.codeHeading),
-    body,
-    el("nav", {}, state.codeSent ? resend(status, "signin") : null, linkButton(Text.toPassword, () => go("password"))),
-    githubSection(true),
+    lead(Text.codeLead),
+    form([codeField(true), timer(), status], Text.signIn, async (data) => {
+      const code = readCode(status, data);
+      if (code) settle(status, await post("/v2/auth/email/signin", { email: state.email, code }));
+    }),
+    links(resendSlot(status, "signin", "code"), linkButton(Text.toPassword, () => go("password")), changeEmail()),
   ];
 }
 
+function newPasswordForm(status: HTMLElement, passwordLabel: string, submitLabel: string, path: string): HTMLFormElement {
+  return form(
+    [
+      codeField(false),
+      timer(),
+      el("input", { type: "email", name: "email", autocomplete: "username", value: state.email, hidden: "" }),
+      field(passwordLabel, input("password", "password", "new-password")),
+      field(Text.confirmPassword, input("confirm", "password", "new-password")),
+      status,
+    ],
+    submitLabel,
+    async (data) => {
+      const code = readCode(status, data);
+      if (!code) return;
+      const password = await readNewPassword(status, data, state.email);
+      if (password) settle(status, await post(path, { email: state.email, code, password }));
+    },
+  );
+}
+
 function signUpView(status: HTMLElement): Node[] {
-  const body = state.codeSent
-    ? form(
-        [
-          field(Text.code, codeInput()),
-          field(Text.password, input("password", "password", "new-password")),
-          field(Text.confirmPassword, input("confirm", "password", "new-password")),
-          status,
-        ],
-        Text.createAccount,
-        async (data) => {
-          const password = await readNewPassword(status, data, state.email);
-          if (!password) return;
-          settle(
-            status,
-            await post("/v2/auth/email/signup", { email: state.email, code: String(data.get("code") ?? ""), password }),
-          );
-        },
-      )
-    : emailStep(status, "signup");
   return [
     el("h1", {}, Text.signUpHeading),
-    body,
-    el("nav", {}, state.codeSent ? resend(status, "signup") : null, linkButton(Text.toSignIn, () => go("password"))),
-    githubSection(true),
+    lead(Text.codeLead),
+    newPasswordForm(status, Text.password, Text.createAccount, "/v2/auth/email/signup"),
+    links(resendSlot(status, "signup", "signup"), changeEmail()),
   ];
 }
 
 function resetView(status: HTMLElement): Node[] {
-  const body = state.codeSent
-    ? form(
-        [
-          field(Text.code, codeInput()),
-          field(Text.newPassword, input("password", "password", "new-password")),
-          field(Text.confirmPassword, input("confirm", "password", "new-password")),
-          status,
-        ],
-        Text.resetPassword,
-        async (data) => {
-          const password = await readNewPassword(status, data, state.email);
-          if (!password) return;
-          settle(
-            status,
-            await post("/v2/auth/email/reset", { email: state.email, code: String(data.get("code") ?? ""), password }),
-          );
-        },
-      )
-    : emailStep(status, "reset");
   return [
     el("h1", {}, Text.resetHeading),
-    body,
-    el("nav", {}, state.codeSent ? resend(status, "reset") : null, linkButton(Text.toSignIn, () => go("password"))),
+    lead(Text.codeLead),
+    newPasswordForm(status, Text.newPassword, Text.resetPassword, "/v2/auth/email/reset"),
+    links(resendSlot(status, "reset", "reset"), linkButton(Text.toPassword, () => go("password"))),
   ];
 }
 
-function bindView(status: HTMLElement): Node[] {
-  const body = state.codeSent
-    ? form([field(Text.code, codeInput()), status], Text.continue, async (data) => {
-        settle(status, await post("/v2/auth/github/bind", { email: state.email, code: String(data.get("code") ?? "") }));
-      })
-    : emailStep(status, "bind");
+function bindStartView(status: HTMLElement): Node[] {
   return [
     el("h1", {}, Text.bindHeading),
-    el("p", { class: "intro" }, Text.bindIntro(githubLogin)),
-    body,
-    el("nav", {}, state.codeSent ? resend(status, "bind") : null),
+    el("p", { class: "lead" }, Text.bindIntro(githubLogin)),
+    form([field(Text.email, input("email", "email", "email", state.email)), status], Text.continue, async (data) => {
+      if (readEmail(status, data)) await mailCode(status, "bind", "bind");
+    }),
+  ];
+}
+
+function bindCodeView(status: HTMLElement): Node[] {
+  return [
+    el("h1", {}, Text.codeHeading),
+    lead(Text.codeLead),
+    form([codeField(true), timer(), status], Text.continue, async (data) => {
+      const code = readCode(status, data);
+      if (code) settle(status, await post("/v2/auth/github/bind", { email: state.email, code }));
+    }),
+    links(resendSlot(status, "bind", "bind"), linkButton(Text.change, () => go("bind"))),
   ];
 }
 
