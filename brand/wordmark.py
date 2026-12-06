@@ -16,8 +16,11 @@ line y=0 to the baseline y=100, so the letters span -9..109):
 - A's legs rise from the box corners at 0.14 across per unit up; its top is
   the arc tangent to both legs that just reaches the cap line. Its bar
   grows from the left leg on the middle line and stops short of the right
-  one with a round end.
+  one, cut off by a slice parallel to it.
 - I carries bars on the cap line and the baseline to fill its box.
+- N's stems turn into its diagonal through arcs of radius 12 whose outer
+  edges touch the cap line and the baseline; the diagonal is their common
+  tangent through the letter's centre, so its slope follows from the radius.
 """
 
 import math
@@ -29,6 +32,7 @@ HALF = STROKE / 2
 BOX = 100
 GAP = 24
 CORNER = 25
+N_CORNER = 12  # N's turns; past about 20 it reads as a mirrored S
 A_SLOPE = 0.14
 OVER = 40  # how far strokes run past their box before the cut
 WORD = "EARTHSHINE"
@@ -41,6 +45,7 @@ def fmt(v):
 class Pen:
     def __init__(self):
         self.parts = []
+        self.cuts = []  # (clip polygon, path): a stroke cut by its own edge
 
     def line(self, *pts):
         """A polyline; a point (x, y, r) rounds that corner with radius r."""
@@ -84,7 +89,13 @@ def A(pen, l, r):
     apex = 109 - (mid - foot) / A_SLOPE
     radius = -apex / (1 / math.sin(tilt) - 1)
     pen.line(beyond((mid, apex), (foot, 109)), (mid, apex, radius), beyond((mid, apex), (2 * mid - foot, 109)))
-    pen.parts.append(f"M{fmt(foot + A_SLOPE * 59)} 50H{fmt(mid + 7)}")
+    # The bar is cut square to nothing: its right end is a slice parallel to
+    # the right leg, where the old round end reached.
+    end = mid + 16
+    cut = lambda y: end + A_SLOPE * (y - 50)
+    clip = [(l, 30), (cut(30), 30), (cut(70), 70), (l, 70)]
+    # It starts a little inside the leg, so its round start stays hidden.
+    pen.cuts.append((clip, f"M{fmt(foot + A_SLOPE * 59 + 4)} 50H{fmt(end + 20)}"))
 
 
 def R(pen, l, r):
@@ -127,7 +138,24 @@ def I(pen, l, r):
 
 
 def N(pen, l, r):
-    pen.line((l + HALF, 109 + OVER), (l + HALF, 0), (r - HALF, 100), (r - HALF, -OVER))
+    # Each stem turns into the diagonal through an arc of radius N_CORNER
+    # whose outer edge touches the cap line (or the baseline). The diagonal
+    # is the line tangent to both arcs: it runs through the letter's centre,
+    # so its slope follows from the radius.
+    a, b, rad = l + HALF, r - HALF, N_CORNER
+    centre, mid = (a + rad, rad), ((l + r) / 2, 50)
+    to_mid = math.atan2(mid[1] - centre[1], mid[0] - centre[0])
+    off = math.acos(rad / math.hypot(mid[0] - centre[0], mid[1] - centre[1]))
+    for angle in (to_mid + off, to_mid - off):
+        point = (centre[0] + rad * math.cos(angle), centre[1] + rad * math.sin(angle))
+        # Leaving clockwise, the arc must head for the centre.
+        if -math.sin(angle) * (mid[0] - point[0]) + math.cos(angle) * (mid[1] - point[1]) > 0:
+            top = point
+    bottom = (2 * mid[0] - top[0], 100 - top[1])
+    pen.parts.append(
+        f"M{fmt(a)} {fmt(109 + OVER)}L{fmt(a)} {fmt(rad)}A{rad} {rad} 0 0 1 {fmt(top[0])} {fmt(top[1])}"
+        f"L{fmt(bottom[0])} {fmt(bottom[1])}A{rad} {rad} 0 0 0 {fmt(b)} {fmt(100 - rad)}L{fmt(b)} {fmt(-OVER)}"
+    )
 
 
 GLYPHS = {"E": E, "A": A, "R": R, "T": T, "H": H, "S": S, "I": I, "N": N}
@@ -152,6 +180,10 @@ def wordmark(ink, prefix="es-wm"):
         GLYPHS[letter](pen, l, l + BOX)
         clips.append(f'<clipPath id="{prefix}{i}"><rect x="{l}" y="-9" width="{BOX}" height="118"/></clipPath>')
         paths.append(f'<path clip-path="url(#{prefix}{i})" d="{" ".join(pen.parts)}"/>')
+        for j, (polygon, d) in enumerate(pen.cuts):
+            points = " ".join(f"{fmt(x)},{fmt(y)}" for x, y in polygon)
+            clips.append(f'<clipPath id="{prefix}{i}c{j}"><polygon points="{points}"/></clipPath>')
+            paths.append(f'<path clip-path="url(#{prefix}{i}c{j})" d="{d}"/>')
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -9 {width} 118" role="img" aria-label="Earthshine">'
         f'<defs>{"".join(clips)}</defs>'
