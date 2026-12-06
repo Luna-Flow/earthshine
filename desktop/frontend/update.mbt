@@ -1733,9 +1733,10 @@ fn update_msg(
           request_sidebar_resize_mount(),
           measure_scrollbar_lane(),
           scheduled_status_tick(dispatch),
-          // The panel may open on the Overview tab, with no file to install
-          // its width drag.
-          @fileeditor.mount_width_resize(),
+          // The panel starts open, on the Overview tab: no panel toggle or
+          // opened file mounts its viewers and width drag, so mount them
+          // here. Without this, a diff opened from Review stays blank.
+          @fileeditor.mount_cmds(dispatch.map(msg => FileEditor(msg))),
         ]),
         { ..model, downloads, },
       )
