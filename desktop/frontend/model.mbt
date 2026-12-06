@@ -2964,9 +2964,10 @@ fn initial_model(
       WorkMode
     },
     sidebar_revealed: None,
-    // Open until the person closes it: each conversation's dock starts on
-    // its overview.
-    right_panel_open: true,
+    // Open until the person closes it, so each conversation's dock starts on
+    // its overview; on a phone it would cover the conversation, so it starts
+    // closed there.
+    right_panel_open: !narrow,
     docks_start_on_overview: true,
     right_panel_menu_open: false,
     dock_tab_menu_open: false,

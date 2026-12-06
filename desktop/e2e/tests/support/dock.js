@@ -12,9 +12,11 @@ export async function showPanel(page) {
 }
 
 // Hide the right panel, for a test that needs the conversation's full width.
+// A narrow (phone) layout starts with it closed, so there is nothing to do.
 // (A phone shell may hide the toggle once the panel is closed.)
 export async function hidePanel(page) {
   const hide = page.getByRole('button', { name: 'Hide panel', exact: true });
+  if (await hide.count() === 0) return;
   await hide.click();
   await expect(hide).toHaveCount(0);
 }
