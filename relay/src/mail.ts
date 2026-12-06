@@ -6,7 +6,10 @@ import type { Env } from "./env";
 export interface MailMessage {
   to: string;
   subject: string;
+  /** The plain-text body, for clients that show no HTML. */
   text: string;
+  /** The same message as an HTML page (see `layout`). */
+  html: string;
 }
 
 export interface MailSender {
@@ -24,7 +27,7 @@ export class ResendSender implements MailSender {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: this.from, to: [message.to], subject: message.subject, text: message.text }),
+      body: JSON.stringify({ from: this.from, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
     });
     if (!response.ok) {
       throw new Error(`Resend answered ${response.status}: ${(await response.text().catch(() => "")).slice(0, 200)}`);
@@ -58,23 +61,150 @@ const purposeLine: Record<CodePurpose, string> = {
   bind: "to link this address to your GitHub sign-in on Earthshine",
 };
 
-export function codeMail(to: string, purpose: CodePurpose, code: string): MailMessage {
+/**
+ * The sign-in code, as text and as HTML. `origin` is the relay's own origin,
+ * which serves the app icon the HTML shows.
+ */
+export function codeMail(to: string, purpose: CodePurpose, code: string, origin: string): MailMessage {
+  const intro = `Your code ${purposeLine[purpose]} is:`;
+  const outro = "It expires in 10 minutes and works once. If you did not ask for it, ignore this message.";
   return {
     to,
     subject: `${code} is your Earthshine code`,
-    text:
-      `Your code ${purposeLine[purpose]} is:\n\n    ${code}\n\n` +
-      "It expires in 10 minutes and works once. If you did not ask for it, ignore this message.\n",
+    text: `${intro}\n\n    ${code}\n\n${outro}\n`,
+    html: layout(origin, {
+      preheader: `${code} is your Earthshine code`,
+      heading: "Your code",
+      body:
+        paragraph(`Use this code ${purposeLine[purpose]}.`) +
+        codeBlock(code) +
+        `<p class="es-muted" style="margin:0 0 22px;font-size:13px;line-height:1.5;color:${Light.muted};text-align:center">` +
+        "Tap the code to select it, then copy.</p>" +
+        paragraph(outro, true),
+    }),
   };
 }
 
-export function alreadyRegisteredMail(to: string): MailMessage {
+export function alreadyRegisteredMail(to: string, origin: string): MailMessage {
+  const lines = [
+    "Someone asked to create an Earthshine account with this address, but it already has one.",
+    'Sign in instead. If you forgot your password, choose "Forgot password?" on the sign-in page.',
+    "If this was not you, ignore this message.",
+  ];
   return {
     to,
     subject: "You already have an Earthshine account",
-    text:
-      "Someone asked to create an Earthshine account with this address, but it already has one.\n\n" +
-      "Sign in instead. If you forgot your password, choose \"Forgot password?\" on the sign-in page.\n" +
-      "If this was not you, ignore this message.\n",
+    text: `${lines[0]}\n\n${lines[1]}\n${lines[2]}\n`,
+    html: layout(origin, {
+      preheader: "Sign in instead of creating a new account.",
+      heading: "You already have an account",
+      body: paragraph(lines[0]!) + paragraph(lines[1]!) + paragraph(lines[2]!, true),
+    }),
   };
+}
+
+// The HTML mail wears the Desktop app's paper and ink
+// (desktop/styles/palette-*.css): a paper card on a slightly darker page,
+// serif headings over a sans body, and the one magenta accent on the only
+// thing the reader acts on, the code. Mail clients run no scripts and drop
+// most CSS, so the layout is tables with inline styles in the light palette;
+// the <style> block switches to the night palette where a client reads it.
+
+const Light = {
+  page: "#f1eee8",
+  card: "#fbfaf7",
+  ink: "#1d1b18",
+  secondary: "#45413b",
+  muted: "#6b665e",
+  border: "#e4e0d8",
+  accent: "#9e1084",
+  accentSoft: "#f7eaf4",
+  accentBorder: "#ebc8e3",
+};
+
+const Dark = {
+  page: "#151418",
+  card: "#1a191e",
+  ink: "#ece9f0",
+  secondary: "#b4afba",
+  muted: "#9a95a1",
+  border: "#2d2a33",
+  accent: "#e98ad6",
+  accentSoft: "#2e1a2b",
+  accentBorder: "#4d2a47",
+};
+
+const Sans = `'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`;
+const Serif = `'Source Serif 4','Source Serif Pro','Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif`;
+const Mono = `ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace`;
+
+const DarkStyle =
+  `:root{color-scheme:light dark;supported-color-schemes:light dark}` +
+  `@media (prefers-color-scheme:dark){` +
+  `.es-page{background:${Dark.page}!important}` +
+  `.es-card{background:${Dark.card}!important;border-color:${Dark.border}!important}` +
+  `.es-rule{border-color:${Dark.border}!important}` +
+  `.es-ink{color:${Dark.ink}!important}` +
+  `.es-secondary{color:${Dark.secondary}!important}` +
+  `.es-muted{color:${Dark.muted}!important}` +
+  `.es-code{background:${Dark.accentSoft}!important;border-color:${Dark.accentBorder}!important;color:${Dark.accent}!important}}`;
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+function paragraph(text: string, muted = false): string {
+  const [cls, color, size] = muted ? ["es-muted", Light.muted, 13] : ["es-secondary", Light.secondary, 15];
+  return (
+    `<p class="${cls}" style="margin:0 0 16px;font-family:${Sans};font-size:${size}px;line-height:1.6;color:${color}">` +
+    `${escapeHtml(text)}</p>`
+  );
+}
+
+/**
+ * The code, large and spaced, in a box that one tap or click selects whole
+ * (`user-select: all`): mail clients run no script, so a copy button cannot
+ * work there.
+ */
+function codeBlock(code: string): string {
+  return (
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 10px">` +
+    `<tr><td align="center">` +
+    `<div class="es-code" style="display:inline-block;padding:16px 26px 16px 34px;border:1px solid ${Light.accentBorder};` +
+    `border-radius:14px;background:${Light.accentSoft};color:${Light.accent};font-family:${Mono};font-size:34px;` +
+    `font-weight:600;letter-spacing:10px;line-height:1;-webkit-user-select:all;user-select:all;cursor:text">` +
+    `${escapeHtml(code)}</div></td></tr></table>`
+  );
+}
+
+function layout(origin: string, parts: { preheader: string; heading: string; body: string }): string {
+  const icon = `${origin}/assets/icon-192.png`;
+  return (
+    `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">` +
+    `<title>${escapeHtml(parts.heading)}</title><style>${DarkStyle}</style></head>` +
+    `<body class="es-page" style="margin:0;padding:0;background:${Light.page}">` +
+    // The line inbox lists show after the subject; hidden in the message.
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(parts.preheader)}</div>` +
+    `<table role="presentation" class="es-page" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
+    `style="background:${Light.page}"><tr><td align="center" style="padding:40px 16px">` +
+    `<table role="presentation" class="es-card" width="100%" cellpadding="0" cellspacing="0" border="0" ` +
+    `style="max-width:460px;background:${Light.card};border:1px solid ${Light.border};border-radius:17px">` +
+    // The app icon and the name, as the app's own title bar shows them.
+    `<tr><td class="es-rule" style="padding:20px 28px;border-bottom:1px solid ${Light.border}">` +
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
+    `<td style="padding-right:10px;vertical-align:middle">` +
+    `<img src="${escapeHtml(icon)}" width="28" height="28" alt="" style="display:block;border:0;border-radius:7px"></td>` +
+    `<td class="es-ink" style="vertical-align:middle;font-family:${Serif};font-size:19px;font-weight:600;` +
+    `letter-spacing:-.01em;color:${Light.ink}">Earthshine</td></tr></table></td></tr>` +
+    `<tr><td style="padding:28px 28px 12px">` +
+    `<h1 class="es-ink" style="margin:0 0 14px;font-family:${Serif};font-size:26px;font-weight:600;line-height:1.25;` +
+    `letter-spacing:-.01em;color:${Light.ink}">${escapeHtml(parts.heading)}</h1>` +
+    parts.body +
+    `</td></tr></table>` +
+    `<p class="es-muted" style="margin:18px 0 0;font-family:${Sans};font-size:12px;line-height:1.5;color:${Light.muted}">` +
+    `Sent by Earthshine because this address was entered on its sign-in page.</p>` +
+    `</td></tr></table></body></html>`
+  );
 }
