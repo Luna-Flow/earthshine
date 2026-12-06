@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { openDockTab } from './support/dock.js';
 import { CloudHarness, sessionA, sessionB } from './support/cloud_harness.js';
 
 test('Desktop Cloud sends the picked browser element with its draft and discards a pick after switching chats', async ({ page }) => {
@@ -17,8 +18,7 @@ test('Desktop Cloud sends the picked browser element with its draft and discards
   await cloud.install();
   await cloud.goto();
   await cloud.open(sessionA);
-  await page.getByRole('button', { name: 'Show panel', exact: true }).click();
-  await page.locator('.dock-launcher').getByRole('button', { name: /^Browse / }).click();
+  await openDockTab(page, 'Browse');
   const address = page.locator('.browser-address');
   await address.fill(element.url);
   await address.press('Enter');

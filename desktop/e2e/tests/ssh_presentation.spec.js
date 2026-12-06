@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { showPanel } from './support/dock.js';
 import { SshBrowserHarness } from './support/ssh_browser_harness.js';
 
 const warning = [
@@ -106,8 +107,8 @@ test('SSH terminal stops claiming recovery after failure or cancellation in a na
   await expect(page.getByRole('status', { name: 'Connected', exact: true })).toBeVisible();
   await page.getByTitle('Show terminal (Ctrl+`)').click();
   await expect(page.locator('.terminal-panel')).toBeVisible();
-  // Open the editor to narrow main without crossing the mobile breakpoint.
-  await page.getByRole('button', { name: 'Show panel', exact: true }).click();
+  // The open editor panel narrows main without crossing the mobile breakpoint.
+  await showPanel(page);
   await expect.poll(async () => (await page.locator('main').boundingBox()).width).toBeLessThan(700);
   await app.sshEvent({ disconnected: 'Connection lost' });
   await expect.poll(() => app.attempt).toBe(2);

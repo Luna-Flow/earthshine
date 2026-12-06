@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 import { CloudHarness, authOrigin, sessionA, sessionB } from './support/cloud_harness.js';
 
@@ -118,7 +118,7 @@ test('Chat search includes Cloud live titles, leaves archived ones out, then rem
   await rows(page).filter({ hasText: 'Matching Cloud live' }).click();
   await expect(input).toHaveValue('matching');
   await expect(rows(page)).toHaveCount(1);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Account', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(app.row(sessionA)).toHaveCount(0);

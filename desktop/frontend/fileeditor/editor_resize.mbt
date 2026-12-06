@@ -78,13 +78,6 @@ fn request_resize_handle_mount() -> @cmd.Cmd {
 }
 
 ///|
-/// Install the panel's width drag on its own, for a panel that opens without
-/// a file: the Overview tab.
-pub fn mount_width_resize() -> @cmd.Cmd {
-  request_resize_handle_mount()
-}
-
-///|
 /// Begin a drag on a left-button press over the handle.
 fn start_resize(handle : @dom.Element, event : @dom.Event) -> Unit {
   guard event.to_mouse_event() is Some(mouse) && mouse.get_button() == 0 else {

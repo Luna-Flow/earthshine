@@ -4,7 +4,7 @@ The desktop uses the existing host-qualified channel and resource URI model:
 
 ```text
 renderer -> native client -> local loopback TCP/WebSocket
-         -> ssh -N -L -> remote loopback TCP/WebSocket -> openseek-app-server
+         -> ssh -N -L -> remote loopback TCP/WebSocket -> earthshine-app-server
 ```
 
 `ssh` uses the user's SSH configuration and agent, and requests interactive
@@ -23,10 +23,10 @@ rejects browser Origins and binds only `127.0.0.1`; forwarding also binds only
 Adding a host downloads the native CLI archive for the configured release
 version from the `cli-v<version>` GitHub release of Luna-Flow/earthshine
 (`https://github.com/Luna-Flow/earthshine/releases/download/cli-v<version>/`), verifies it against
-`SHA256SUMS`, and runs `openseek setup` on the remote host. The UI shows download,
+`SHA256SUMS`, and runs `earthshine setup` on the remote host. The UI shows download,
 setup and connection progress and supports cancellation. Automatic preparation
 supports Linux x64/arm64 and macOS arm64 with SSH, a POSIX shell, curl, tar, and
-sha256sum or shasum. The matching CLI release must include `openseek-app-server`.
+sha256sum or shasum. The matching CLI release must include `earthshine-app-server`.
 CLI 0.7.3 or later is required for the WebSocket lifetime handoff; older
 releases stop the server when the bootstrap SSH input closes.
 
@@ -129,7 +129,7 @@ connection is `Unsent`, an explicit RPC error is `Refused`, and a lost reply is
 
 `EARTHSHINE_SSH_PROFILES` isolates profile storage for QA.
 `EARTHSHINE_ENGINE` overrides the engine used by the server for source builds.
-By default the server uses the `openseek` executable beside it.
+By default the server uses the `earthshine` executable beside it.
 
 ## Interactive authentication
 

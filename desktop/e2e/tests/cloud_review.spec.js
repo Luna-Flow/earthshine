@@ -154,12 +154,14 @@ test('Cloud commit history opens an immutable diff, ignores a previous session b
   await expect.poll(() => cloud.reviewRequests.filter(r => r.operation === 'original-file' && [cloud.device.gitMerge, cloud.device.gitHead].includes(r.body.revision)).length).toBe(2);
   await page.screenshot({ path: testInfo.outputPath('cloud-review-history.png') });
 
-  // An overview refresh keeps the selected review commit open after an ordinary edit.
+  // An overview refresh keeps the selected review commit open after an
+  // ordinary edit. The overview is another tab of the same panel.
   await page.getByRole('button', { name: 'Show overview', exact: true }).click();
-  await expect(commitFile).toBeVisible();
+  await expect(commitFile).toBeHidden();
   cloud.device.gitChanges = [];
   await page.evaluate(session => window.cloudInvalidateFiles(session), sessionA);
   await expect(page.locator('.conv-overview')).toContainText('No changed files.');
+  await page.locator('.editor-tab', { hasText: /^Review/ }).click();
   await expect(commitFile).toBeVisible();
 });
 
@@ -201,8 +203,8 @@ test('Cloud review preserves Git rejection reasons, handles unavailable/non-Git 
 test('Cloud overview shows current checkout, changed files, unborn branch, non-repository, and failed read', async ({ page }) => {
   const cloud = new CloudReviewHarness(page);
   await cloud.install(); await cloud.goto(); await cloud.open();
-  expect(cloud.reviewRequests).toEqual([]);
-  await page.getByRole('button', { name: 'Show overview', exact: true }).click();
+  // The conversation opens on its overview, which reads the checkout.
+  await expect(page.getByRole('button', { name: 'Hide overview', exact: true })).toBeVisible();
   const overview = page.locator('.conv-overview');
   await expect(overview).toContainText(cloud.branch);
   await expect(overview.getByTitle(cloud.device.gitHead)).toHaveText('HEADcccccccc');
@@ -224,7 +226,8 @@ test('Cloud overview shows current checkout, changed files, unborn branch, non-r
   await expect(overview.getByTitle(cloud.device.gitHead)).toHaveText('HEADbbbbbbbb');
   await expect(overview).not.toContainText('feature/another-branch');
   expect(cloud.reviewRequests.some(r => r.session === sessionB && r.operation === 'history')).toBe(true);
-  await expect(page.getByRole('button', { name: 'Show panel', exact: true })).toBeVisible();
+  // Another conversation opens on its own overview too.
+  await expect(page.getByRole('button', { name: 'Hide overview', exact: true })).toBeVisible();
 
   // Distinguish unborn branch, non-repository, and failed read.
   cloud.branch = 'main';

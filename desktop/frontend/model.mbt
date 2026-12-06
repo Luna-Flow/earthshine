@@ -2964,9 +2964,10 @@ fn initial_model(
       WorkMode
     },
     sidebar_revealed: None,
-    // Open until the person closes it: each conversation's dock starts on
-    // its overview.
-    right_panel_open: true,
+    // Open until the person closes it, so each conversation's dock starts on
+    // its overview; on a phone it would cover the conversation, so it starts
+    // closed there.
+    right_panel_open: !narrow,
     docks_start_on_overview: true,
     right_panel_menu_open: false,
     dock_tab_menu_open: false,
@@ -4273,6 +4274,9 @@ fn Model::conversation_by_pending_steer(
 /// Rendering and read acknowledgment must agree on whether it covers a chat.
 fn Model::file_panel_visible(self : Model) -> Bool {
   (!self.cloud_selected() || file_ctx(self).cloud_files is Some(_)) &&
+  // The console gate (sign-in, no device, another host protocol) replaces a
+  // host page's frame; the panel, open by default, must not cover it.
+  (self.cloud_selected() || !self.is_console_gated()) &&
   self.right_panel_open &&
   (
     self.screen is Chat ||

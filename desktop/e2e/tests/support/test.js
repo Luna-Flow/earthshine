@@ -32,3 +32,8 @@ export { expect };
 
 // The Chat/Work switch in the sidebar header.
 export const sidebarMode = (page, name) => page.getByRole('group', { name: 'Sidebar list' }).getByRole('button', { name, exact: true });
+
+// The sidebar's Settings button. A host conversation's overview has a
+// Settings link of its own (where scheduled turns are allowed), later in the
+// page than the sidebar.
+export const settingsButton = page => page.getByRole('button', { name: 'Settings', exact: true }).first();

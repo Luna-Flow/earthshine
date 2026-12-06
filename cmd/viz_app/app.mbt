@@ -174,6 +174,7 @@ fn restored_view_mode(hash_view : String?, standalone : Bool) -> @viz.ViewMode {
   match hash_view {
     Some("raw") => RawLog
     Some("model") => ModelView
+    Some("usage") => UsageStats
     _ => initial_view_mode(standalone)
   }
 }
@@ -184,6 +185,7 @@ fn view_mode_value(mode : @viz.ViewMode) -> String {
   match mode {
     RawLog => "raw"
     ModelView => "model"
+    UsageStats => "usage"
   }
 }
 
@@ -1336,21 +1338,38 @@ fn session_pane(
     model.view_mode,
   )
   let mbtx_present = @viz.session_has_mbtx_activity(session)
+  // The statistics view has no cards to scrub, filter or unfold, so it keeps
+  // only the view switch and the session facts.
+  let log_view = model.view_mode != UsageStats
   @html.div(class=session_view_class(model)) <| [
     header_strip(model, id, root_label),
     // Pin the view/args toggles and the error bar to the top of the
     // scroll area so they stay reachable while reading a long log.
     @html.div(class="sticky-toolbar") <| [
-      mode_row(emit, model, parsed, @viz.step_scrubber(session)),
+      mode_row(
+        emit,
+        model,
+        parsed,
+        session,
+        if log_view {
+          @viz.step_scrubber(session)
+        } else {
+          @html.nothing
+        },
+      ),
       // One shared row for every filter bar: stacking them as separate rows
       // grew the sticky toolbar past the fixed scroll offsets the anchor
       // navigation accounts for, which parked jump targets beneath it. Side
       // by side, the common one-or-two-bar case keeps today's height.
-      @html.div(class="filter-bars") <| [
-        error_bar(emit, model, error_count),
-        escalated_bar(emit, model, escalated_count),
-        build_error_bar(emit, model, build_error_count, present=mbtx_present),
-      ],
+      if log_view {
+        @html.div(class="filter-bars") <| [
+          error_bar(emit, model, error_count),
+          escalated_bar(emit, model, escalated_count),
+          build_error_bar(emit, model, build_error_count, present=mbtx_present),
+        ]
+      } else {
+        @html.nothing
+      },
     ],
     @viz.render_notices(parsed),
     session_log_view(
@@ -1387,6 +1406,7 @@ fn mode_toggle(emit : @cmd.Emit[Msg], model : Model) -> @html.Html {
   @html.div(class="mode-toggle") <| [
     mode_button(emit, model, RawLog, "Raw log"),
     mode_button(emit, model, ModelView, "Model view"),
+    mode_button(emit, model, UsageStats, "Token usage"),
   ]
 }
 
@@ -1395,15 +1415,20 @@ fn mode_row(
   emit : @cmd.Emit[Msg],
   model : Model,
   parsed : @session_log.ParsedLog,
+  session : @agent_session.Session,
   scrubber : @html.Html,
 ) -> @html.Html {
   @html.div(class="mode-row") <| [
     @html.div(class="mode-cluster") <| [
       mode_toggle(emit, model),
-      args_toggle(emit, model),
+      if model.view_mode == UsageStats {
+        @html.nothing
+      } else {
+        args_toggle(emit, model)
+      },
     ],
     scrubber,
-    session_metadata(model, parsed),
+    session_metadata(model, parsed, session),
   ]
 }
 
@@ -1449,11 +1474,15 @@ fn mode_button(
 fn session_metadata(
   model : Model,
   parsed : @session_log.ParsedLog,
+  session : @agent_session.Session,
 ) -> @html.Html {
   let steps = agent_step_count(parsed)
   @html.div(class="session-metadata") <| [
     @html.span("log \{format_log_size(model.log_bytes)}"),
     @html.span("\{steps} step\{plural_s(steps)}"),
+    ..if @viz.session_total_tokens(session) is Some(tokens) {
+      [@html.span("tokens \{@viz.compact_token_count(tokens)}")]
+    },
     @html.span("runtime \{runtime_label(parsed)}"),
     @html.span("ended \{end_time_label(parsed)}"),
   ]
@@ -1719,7 +1748,9 @@ fn session_log_view(
   escalated_count : Int32,
   build_error_count : Int32,
 ) -> @html.Html {
-  if model.errors_only && error_count == 0 {
+  if model.view_mode == UsageStats {
+    @viz.render_session(session, UsageStats)
+  } else if model.errors_only && error_count == 0 {
     @html.div(class="errors-only-empty") <| "No failed tool results in this view."
   } else if model.escalated_only && escalated_count == 0 {
     @html.div(class="escalated-only-empty") <| "No escalated tool calls in this view."
@@ -2093,6 +2124,8 @@ test "the hash view mode wins over the defaults" {
   assert_true(restored_view_mode(Some("nonsense"), false) == ModelView)
   inspect(view_mode_value(RawLog), content="raw")
   inspect(view_mode_value(ModelView), content="model")
+  assert_true(restored_view_mode(Some("usage"), true) == UsageStats)
+  inspect(view_mode_value(UsageStats), content="usage")
 }
 
 ///|

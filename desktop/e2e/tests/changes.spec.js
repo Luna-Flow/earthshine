@@ -17,11 +17,16 @@ function requests(app, method) {
   return app.requests.filter(request => request.method === method);
 }
 
+// The conversation's own reads of its attachments. The new-conversation
+// page the app starts on has an overview of its own.
+function artifactLists(app) {
+  return requests(app, 'session.artifacts_list').filter(request => request.params.session === 'session-1');
+}
+
+// A conversation opens on its overview, the right panel's first tab.
 async function showOverview(page) {
-  await page.getByRole('button', { name: 'Show overview', exact: true }).click();
-  const panel = overview(page);
   await expect(page.getByRole('button', { name: 'Hide overview', exact: true })).toBeVisible();
-  return panel;
+  return overview(page);
 }
 
 test('the changes card lists the checkout and what the agent attached, and removes an attachment', async ({ page }) => {
@@ -87,7 +92,7 @@ test('the changes card lists the checkout and what the agent attached, and remov
   await expect(current.locator('.conv-changes-icon')).toHaveClass(/\bopen\b/);
   await expect(rows.nth(2).getByText('codex/session-artifacts-ui', { exact: true })).toBeVisible();
   await expect(rows.nth(2).getByRole('link')).toHaveAttribute('href', `${repo}/tree/codex/session-artifacts-ui`);
-  expect(requests(app, 'session.artifacts_list').map(request => request.params)).toEqual([{ session: 'session-1' }]);
+  expect(artifactLists(app)).toHaveLength(1);
   // Every attached pull request is looked up, the checkout's own included;
   // branches are not.
   expect(requests(app, 'github.pull_request_summary').map(request => request.params.url).sort()).toEqual([
@@ -115,27 +120,19 @@ test('the changes card appears when the agent attaches something to a conversati
   await app.install();
   await app.goto();
   await app.openSession();
-  const composer = page.locator('.composer').first();
-  const before = await composer.boundingBox();
   const panel = await showOverview(page);
-  // An empty overview keeps the conversation's full width.
-  await expect.poll(() => requests(app, 'session.artifacts_list').length).toBe(1);
-  await expect(panel).toHaveCount(0);
-  await expect.poll(async () => (await composer.boundingBox()).width).toBeCloseTo(before.width);
-
-  await page.setViewportSize({ width: 390, height: 800 });
-  await expect(panel).toHaveCount(0);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  const card = changesCard(panel);
+  // Outside a repository, with nothing attached, there is no changes card.
+  await expect.poll(() => artifactLists(app).length).toBe(1);
+  await expect(card).toHaveCount(0);
 
   // The host announces a saved change; the page reads the list again.
   app.sessionArtifacts['session-1'] = [{ type: 'pull_request', url: `${repo}/pull/2030` }];
   app.notify('session.artifacts_changed', { session: 'session-1' });
-  const card = changesCard(panel);
   // GitHub has nothing to say about it, so it reads as its address.
   await expect(card.getByText('#2030', { exact: true })).toBeVisible();
   await expect(card.getByText('moonbitlang/openseek', { exact: true })).toBeVisible();
-  await expect.poll(async () => (await composer.boundingBox()).width).toBeLessThan(before.width);
-  expect(requests(app, 'session.artifacts_list')).toHaveLength(2);
+  expect(artifactLists(app)).toHaveLength(2);
 
   await page.setViewportSize({ width: 390, height: 800 });
   await expect(card).toBeVisible();
@@ -144,7 +141,7 @@ test('the changes card appears when the agent attaches something to a conversati
   // Another session's change is not this card's business.
   app.notify('session.artifacts_changed', { session: 'another-session' });
   await page.waitForTimeout(200);
-  expect(requests(app, 'session.artifacts_list')).toHaveLength(2);
+  expect(artifactLists(app)).toHaveLength(2);
 });
 
 test('merged attached pull requests fold into one row that unfolds them', async ({ page }) => {
