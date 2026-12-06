@@ -37,6 +37,7 @@ pub(all) struct Actions {
   open_session : @cmd.Emit[String]
   fork : @cmd.Emit[Int32]
   edit_user : @cmd.Emit[(Int32, @composer.Draft)]
+  retract_user : @cmd.Emit[Int32]
   choose_project : @cmd.Emit[@common.Uri]
   new_project : @cmd.Cmd
   toggle_project_menu : @cmd.Cmd

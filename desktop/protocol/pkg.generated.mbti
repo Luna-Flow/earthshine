@@ -14,7 +14,7 @@ pub const DefaultCustomModelContextWindow : Int32 = 1_000_000
 
 pub const DefaultScheduledTurnDailyTotal : Int32 = 12
 
-pub const HostProtocolRevision : Int32 = 25
+pub const HostProtocolRevision : Int32 = 26
 
 pub const MaxCustomModelContextWindow : Int32 = 10_000_000
 
