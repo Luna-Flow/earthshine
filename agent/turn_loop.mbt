@@ -505,7 +505,7 @@ async fn AgentLoop::apply_steer_inputs(
     // The model sees the item as stored: the append may have delivered a
     // prompt as a message notification, which projects without its text.
     let parts = match next.last_item() {
-      Some(User(message)) => @agent_session.user_model_parts(message)
+      Some(User(_)) => next.last_user_model_parts()
       _ => Some(@agent_session.to_deepseek_parts(steer.content))
     }
     if parts is Some(parts) {

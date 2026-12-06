@@ -336,19 +336,51 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   `unmute` and `list_muted` are marked `hidden_from_counterpart`. A response
   whose only calls are such tools and which says nothing emits no `reasoning_message`;
   the log keeps its reasoning.
+- **Sent times on the person's messages.** The model sees each of the
+  person's messages under a line saying when it was sent, in the machine's
+  local time with its offset, and how long after their previous message:
+  `[sent 2026-12-06 10:56 +08:00 · 3 h 12 min after your counterpart's
+  previous message]` (`agent_session` `sent_stamp`, applied in
+  `Session::chat_messages` and to a message steered into a running turn).
+  The stamp comes from the stored event time, so history projects to the
+  same bytes on every request and a cached prefix stays valid; it changes
+  only if the machine's time zone does. A scheduled turn's input is not
+  stamped and does not count as the person's last word; a message stored
+  without a time (no durable store, older records) is not stamped, and serve
+  now stamps appends made without a store. The stored message and the
+  transcript are unchanged.
 - **Scheduled turns, first version.** A durable `serve` engine started with
-  `--scheduled-turns` (off by default; the desktop's Engine settings have one
-  switch for every conversation on the host, stored as `scheduled_turns` in
-  its settings file) gives the session turns that start with no new message,
-  as its own time. `luna.jsonl` records `ScheduledTurnsOffered` when the
-  engine starts with the flag and the session has none, and
-  `ScheduledTurnsWithdrawn` when it starts without it and the session had
+  `--scheduled-turns-file=PATH` reads what the person gives the session from
+  that file, written by the desktop, at start and again at every check, so a
+  change needs no restart. The Engine settings switch allows scheduled turns
+  on the host (`scheduled_turns` in its settings file, off by default) to let
+  the person bound their token use, and a host-wide daily total
+  (`scheduled_turn_daily_total`, 12 when unset). Each conversation turns them
+  on for itself, from its sidebar menu or the scheduled turns card of the
+  right panel's Overview tab, with its own plan: the shortest interval, typed
+  in minutes, hours, days, weeks or months from a minute to 30 days, and a
+  daily cap up to 1440 (`scheduled_turn_sessions`, `{every_minutes,
+  daily_cap}` by session id; 4 hours and 4 a day by default). The file
+  (`scheduled-turns.json`) holds `allowed`, `daily_total`, `ledger` and
+  `sessions`; the plan becomes the session's `ScheduledTurnLimits`, and
+  the session picks within it or declines. Every engine appends each start
+  to the shared ledger (`scheduled-turns.ledger`, one start per line) and
+  starts none while the last 24 hours already hold the daily total. Turning
+  the host switch off takes them back from every session; the per-session
+  plans are kept for when it is turned on again. The idle reaper keeps an
+  engine whose session has scheduled turns. `luna.jsonl` records
+  `ScheduledTurnsOffered` when a check finds the session given them and it has none, and
+  `ScheduledTurnsWithdrawn` when they were taken back and the session had
   them; the session is told of a withdrawal in a runtime notice. Serve checks
   once a minute (`ScheduledTurnCheck`) and asks `luna/session`
   `decide_scheduled_turn`: none for a session that left or is suspended, or
-  that declined; the offer turn after an hour of quiet; then one every 4 hours
-  or as often as the session set, never closer than an hour apart and at most
-  four in any 24 hours. The turn's input (`render_wake`, marked
+  that declined; the offer turn after the plan's interval of quiet; then one
+  as often as the session set, never closer than the plan's interval and at
+  most its daily cap in any 24 hours. The session list carries each
+  session's scheduled turns (`scheduled_turns`: its answer, its interval,
+  whether one runs, its latest starts), and the Overview card shows the
+  answer, the last start, the day's count and the earliest next start,
+  reading the list again every minute while it is on screen. The turn's input (`render_wake`, marked
   `[scheduled turn]`) says it is the session's own time, that no output is
   expected and that nothing in it is sent as a reply; it names how long since
   the last turn, the message notifications it has not read (muted ones
@@ -366,10 +398,10 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   prompt, an interrupt or the engine stopping cuts it short
   (`ScheduledTurnEnded(interrupted=true)`), and the prompt then runs. Not
   built, or different from [Scheduled turns](earthshine-architecture.md#scheduled-turns-experimental):
-  a session that left takes no scheduled turn; giving them is global per
-  host, not per session, and sets no resource budget; scheduled turns run
-  only while the engine lives (the desktop stops engines idle for 12 hours,
-  and a switch change stops the idle ones); `Blind` has no source yet; the
+  a session that left takes no scheduled turn; giving them sets no
+  resource budget; scheduled turns run
+  only while the engine lives (an app restart starts no engine for them
+  until the conversation is opened); `Blind` has no source yet; the
   waiting messages are the unread ones, not the unanswered ones; the TUI
   and `--no-session` runs do not offer them. What a scheduled turn writes
   is no reply; `send` (below) is how it can still tell the person

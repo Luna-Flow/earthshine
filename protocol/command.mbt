@@ -30,6 +30,11 @@ pub(all) enum Command {
   /// and applied/dropped receipt. Untagged controllers send none.
   Steer(content~ : Content, submission_id~ : String?)
   Compact
+  /// Take back the person's message at durable event `from_sequence` and
+  /// everything after it. The engine records a retraction and changes
+  /// nothing else; the edited message, if any, follows as its own `Prompt`.
+  /// Refused while a turn runs.
+  Retract(from_sequence~ : Int32)
   Cancel
   JobsSnapshot(request_id~ : String)
   JobStop(request_id~ : String, generation~ : String, job_id~ : String)
@@ -89,6 +94,8 @@ pub fn Command::to_json(self : Command) -> Json {
         "job_id": job_id,
       }
     Compact => { "command": "compact" }
+    Retract(from_sequence~) =>
+      { "command": "retract", "from_sequence": from_sequence }
     Cancel => { "command": "cancel" }
     // `auto` is written only when set: an engine older than the flag ignores an
     // unknown key, but the field's absence is also what `false` has always
@@ -201,6 +208,12 @@ pub fn Command::parse(line : Json) -> Result[Command, String] {
     { "command": "jobs_snapshot" | "job_stop", .. } =>
       Err("invalid background job command")
     { "command": "compact", .. } => Ok(Compact)
+    { "command": "retract", "from_sequence": Number(sequence, ..), .. } if sequence >=
+      1.0 &&
+      sequence == sequence.floor() =>
+      Ok(Retract(from_sequence=sequence.to_int()))
+    { "command": "retract", .. } =>
+      Err("expected a positive whole \"from_sequence\" field")
     { "command": "cancel", .. } => Ok(Cancel)
     // A blank goal decodes: `{"action":"set","text":"  "}` is a well-formed
     // command, and refusing it is the engine's policy, not the wire's shape.

@@ -1,8 +1,17 @@
-// The host-owned engine endpoint settings: which provider runs use and its
-// credentials. They live in the host's runtime dir
-// (`engine-settings.json`) — never in a client — so a browser page cannot
-// leak one host's key to another, and the desktop window and every remote
-// page see the same configuration. Clients edit them through the
+// The host-owned user settings: which provider runs use and its
+// credentials, saved models, follow-up behavior, and whether scheduled turns
+// are allowed. They live in the per-user directory beside `workspaces.json`
+// (`~/.earthshine/user-settings.json`), where the person can read and edit
+// them — never in a client — so a browser page cannot leak one host's key to
+// another, and the desktop window and every remote page see the same
+// configuration. A development build keeps its own file there
+// (`user-settings-dev.json`, see `user_settings_path`), so a newer schema
+// written by one never makes the other refuse to save. Builds before this
+// one kept them in the host's runtime dir as `engine-settings.json`; the
+// first read without the new file migrates that one (see
+// `migrate_legacy_settings`). A conversation's own settings,
+// such as its scheduled turns plan, live with the conversation instead (see
+// session_settings.mbt). Clients edit them through the
 // `settings.get`/`settings.set` methods and learn about others' edits from
 // the `settings.changed` broadcast; runs read them at config time, so a
 // change respawns the conversation's engine on its next start (the
@@ -22,7 +31,35 @@
 const EngineSettingsVersion = 3
 
 ///|
-const EngineSettingsFileName = "engine-settings.json"
+const UserSettingsFileName = "user-settings.json"
+
+///|
+/// The file a development build keeps its settings in instead.
+const DevUserSettingsFileName = "user-settings-dev.json"
+
+///|
+/// The runtime directory name of a release build; any other is a
+/// development build's (see `app_runtime_dir` in the host).
+const ReleaseRuntimeDirName = "Earthshine"
+
+///|
+/// The person's settings file in the per-user directory `user_dir`, for the
+/// host whose runtime directory is `runtime_dir`. Release and development
+/// builds each keep their own, like their runtime directories.
+pub fn user_settings_path(
+  user_dir : @pathx.Path,
+  runtime_dir : @pathx.Path,
+) -> @pathx.Path {
+  if runtime_dir.basename() == ReleaseRuntimeDirName {
+    user_dir.join(UserSettingsFileName)
+  } else {
+    user_dir.join(DevUserSettingsFileName)
+  }
+}
+
+///|
+/// The runtime-dir file earlier builds kept the settings in.
+const LegacyEngineSettingsFileName = "engine-settings.json"
 
 ///|
 /// The relay origin: account sign-in and remote access live here
@@ -83,30 +120,195 @@ priv struct EngineSettings {
   // The user's own model entries; this build's built-in catalog is not stored.
   models : Array[@protocol.CustomModel]
   followup_behavior : String
-  // Whether durable sessions are given scheduled turns; off unless the
+  // Whether scheduled turns are allowed on this host; off unless the
   // person turned them on.
   scheduled_turns : Bool
+  // The sessions the person gave scheduled turns, each turned on by itself
+  // under its own plan. A session has them only while they are also allowed.
+  // Not part of the file: each plan lives in its conversation's own
+  // settings, gathered by `with_scheduled_turn_plans`; empty until then.
+  scheduled_turn_sessions : Map[String, @protocol.ScheduledTurnPlan]
+  // How many scheduled turns may start on this host in any 24 hours.
+  scheduled_turn_daily_total : Int32
 }
 
 ///|
-fn settings_file(runtime_dir : @pathx.Path) -> @pathx.Path {
-  runtime_dir.join(EngineSettingsFileName)
+/// `self` with every live conversation's scheduled turns plan gathered from
+/// the conversations' own settings.
+async fn EngineSettings::with_scheduled_turn_plans(
+  self : EngineSettings,
+) -> EngineSettings {
+  { ..self, scheduled_turn_sessions: collect_scheduled_turn_plans(), }
+}
+
+///|
+/// A plan as the settings file holds it; `None` for one out of range or
+/// malformed, which then counts as not given.
+fn decode_scheduled_turn_plan(json : Json) -> @protocol.ScheduledTurnPlan? {
+  guard json is Object(fields) &&
+    fields.get("every_minutes") is Some(Number(every, ..)) &&
+    fields.get("daily_cap") is Some(Number(cap, ..)) else {
+    return None
+  }
+  let plan : @protocol.ScheduledTurnPlan = {
+    every_minutes: every.to_int(),
+    daily_cap: cap.to_int(),
+  }
+  guard scheduled_turn_plan_valid(plan) else { return None }
+  Some(plan)
+}
+
+///|
+fn scheduled_turn_plan_valid(plan : @protocol.ScheduledTurnPlan) -> Bool {
+  plan.every_minutes >= @protocol.MinScheduledTurnEveryMinutes &&
+  plan.every_minutes <= @protocol.MaxScheduledTurnEveryMinutes &&
+  plan.daily_cap >= 1 &&
+  plan.daily_cap <= @protocol.MaxScheduledTurnDailyCap
+}
+
+///|
+const ScheduledTurnsFileName = "scheduled-turns.json"
+
+///|
+const ScheduledTurnsLedgerName = "scheduled-turns.ledger"
+
+///|
+/// The file engines read their scheduled turns from: whether the host allows
+/// them, its daily total, the ledger every engine records its starts in, and
+/// each given session's plan. Engines read it again before every check, so a
+/// change holds without a restart.
+fn scheduled_turns_file(runtime_dir : @pathx.Path) -> @pathx.Path {
+  runtime_dir.join(ScheduledTurnsFileName)
+}
+
+///|
+fn scheduled_turns_file_json(
+  settings : EngineSettings,
+  runtime_dir : @pathx.Path,
+) -> Json {
+  {
+    "allowed": Json(settings.scheduled_turns),
+    "daily_total": Json(settings.scheduled_turn_daily_total),
+    "ledger": Json(runtime_dir.join(ScheduledTurnsLedgerName).to_string()),
+    "sessions": Json(settings.scheduled_turn_sessions),
+  }
+}
+
+///|
+/// Write the engines' scheduled turns file from `settings`.
+async fn write_scheduled_turns_file(
+  runtime_dir : @pathx.Path,
+  settings : EngineSettings,
+) -> Unit {
+  @openseek/atomic_file.write_text_atomic(
+    scheduled_turns_file(runtime_dir).to_string(),
+    scheduled_turns_file_json(settings, runtime_dir).stringify(indent=2),
+  ) catch {
+    error => raise EngineError("could not save scheduled turns: \{error}")
+  }
+}
+
+///|
+/// Write the engines' scheduled turns file again from the settings and the
+/// live conversations' plans, under the settings lock so it cannot pass a
+/// concurrent save. Nothing to do on a host without a runtime directory.
+async fn EngineManager::refresh_scheduled_turns_file(
+  self : EngineManager,
+) -> Unit {
+  guard self.runtime_dir is Some(dir) else { return }
+  self.settings_lock.acquire()
+  defer self.settings_lock.release()
+  write_scheduled_turns_file(
+    dir,
+    self.load_settings_unlocked().with_scheduled_turn_plans(),
+  )
+}
+
+///|
+/// The settings file in `dir` under the release name: where a manager
+/// without a named settings file keeps its settings, in its runtime dir.
+fn settings_file(dir : @pathx.Path) -> @pathx.Path {
+  dir.join(UserSettingsFileName)
+}
+
+///|
+fn legacy_settings_file(runtime_dir : @pathx.Path) -> @pathx.Path {
+  runtime_dir.join(LegacyEngineSettingsFileName)
+}
+
+///|
+/// Read the settings file's object; `None` when it is missing, unreadable or
+/// not a JSON object.
+async fn read_settings_object(file : @pathx.Path) -> Map[String, Json]? {
+  guard (@fsx.try_read_text(file) catch { _ => None }) is Some(text) &&
+    (@json.parse(text) catch { _ => null }) is Object(parsed) else {
+    return None
+  }
+  Some(parsed)
 }
 
 ///|
 /// Read the settings, tolerating absence and corruption as defaults — a
 /// broken file only costs the stored values, never the app; it is not
 /// overwritten until the next explicit save.
-async fn load_engine_settings(runtime_dir : @pathx.Path?) -> EngineSettings {
+async fn load_engine_settings(settings_path : @pathx.Path?) -> EngineSettings {
   let fields : Map[String, Json] = Map([])
-  if runtime_dir is Some(dir) &&
-    (@fsx.try_read_text(settings_file(dir)) catch { _ => None }) is Some(text) &&
-    (@json.parse(text) catch { _ => null }) is Object(parsed) {
+  if settings_path is Some(path) && read_settings_object(path) is Some(parsed) {
     for key, value in parsed {
       fields[key] = value
     }
   }
   decode_settings(fields)
+}
+
+///|
+/// Move an earlier build's `engine-settings.json` into the user settings
+/// file, once, when there is no user settings file yet. Every value is kept
+/// except the scheduled turns table: each plan moves into its
+/// conversation's own settings, and a plan whose conversation no store
+/// holds any more — a deleted one — is dropped. The legacy file is left as
+/// it was, so a downgrade still finds its settings.
+async fn migrate_legacy_settings(
+  settings_path : @pathx.Path,
+  runtime_dir : @pathx.Path,
+) -> Unit {
+  guard !@fsx.exists(settings_path) &&
+    read_settings_object(legacy_settings_file(runtime_dir)) is Some(raw) else {
+    return
+  }
+  if raw.get("scheduled_turn_sessions") is Some(Object(sessions)) {
+    for session, value in sessions {
+      guard decode_scheduled_turn_plan(value) is Some(plan) &&
+        (@session_store.root_of(session) catch { _ => None }) is Some(root) &&
+        session_scheduled_turn_plan(root, session) is None else {
+        continue
+      }
+      save_session_scheduled_turn_plan(root, session, Some(plan))
+    }
+  }
+  raw.remove("scheduled_turn_sessions")
+  write_settings_file(settings_path, Json(raw).stringify(indent=2))
+}
+
+///|
+/// Read the settings, migrating an earlier build's file first. Callers that
+/// need a coherent snapshot hold `settings_lock`.
+async fn EngineManager::load_settings_unlocked(
+  self : EngineManager,
+) -> EngineSettings {
+  if self.settings_path is Some(path) && self.runtime_dir is Some(legacy) {
+    migrate_legacy_settings(path, legacy) catch {
+      error =>
+        if @xlog.warn() is Some(event) {
+          event
+          ..write_object_begin()
+          ..write_object_field("event", "desktop_settings_migration_failed")
+          ..write_object_field("error", "\{error}")
+          .write_object_end()
+        }
+    }
+  }
+  load_engine_settings(self.settings_path)
 }
 
 ///|
@@ -152,6 +354,13 @@ fn decode_settings(raw : Map[String, Json]) -> EngineSettings {
       _ => "steer"
     },
     scheduled_turns: raw.get("scheduled_turns") is Some(True),
+    scheduled_turn_sessions: Map([]),
+    scheduled_turn_daily_total: match raw.get("scheduled_turn_daily_total") {
+      Some(Number(total, ..)) if total >= 1.0 &&
+        total <= @protocol.MaxScheduledTurnDailyTotal.to_double() =>
+        total.to_int()
+      _ => @protocol.DefaultScheduledTurnDailyTotal
+    },
   }
 }
 
@@ -195,6 +404,8 @@ fn settings_status_payload(
     },
     custom_prompt,
     scheduled_turns: settings.scheduled_turns,
+    scheduled_turn_sessions: settings.scheduled_turn_sessions,
+    scheduled_turn_daily_total: settings.scheduled_turn_daily_total,
   }
 }
 
@@ -207,7 +418,7 @@ async fn EngineManager::settings_snapshot(
 ) -> EngineSettings {
   self.settings_lock.acquire()
   defer self.settings_lock.release()
-  load_engine_settings(self.runtime_dir)
+  self.load_settings_unlocked()
 }
 
 ///|
@@ -233,7 +444,7 @@ pub async fn settings_status(
   manager.settings_lock.acquire()
   defer manager.settings_lock.release()
   settings_status_payload(
-    load_engine_settings(manager.runtime_dir),
+    manager.load_settings_unlocked().with_scheduled_turn_plans(),
     manager.settings_revision,
     custom_prompt=load_custom_prompt(),
   )
@@ -248,6 +459,8 @@ pub async fn update_settings(
   patch : SettingsPatch,
   followup_behavior? : String,
   scheduled_turns? : Bool,
+  scheduled_turn_session? : @protocol.ScheduledTurnSession,
+  scheduled_turn_daily_total? : Int32,
   prompt_source? : String,
   custom_prompt? : String,
   // Complete replacement list of saved custom models, in display order.
@@ -256,10 +469,10 @@ pub async fn update_settings(
 ) -> @protocol.SettingsStatusPayload {
   manager.settings_lock.acquire()
   defer manager.settings_lock.release()
-  guard manager.runtime_dir is Some(dir) else {
-    raise EngineError("engine settings cannot persist: no runtime directory")
+  guard manager.settings_path is Some(settings_path) else {
+    raise EngineError("engine settings cannot persist: no settings file")
   }
-  let current = load_engine_settings(manager.runtime_dir)
+  let current = manager.load_settings_unlocked()
   guard current.version <= EngineSettingsVersion else {
     raise EngineError(
       "engine settings were written by a newer Earthshine; update the app to change them",
@@ -270,6 +483,16 @@ pub async fn update_settings(
     models is Some(_) ||
     followup_behavior is Some(_) ||
     scheduled_turns is Some(_) ||
+    scheduled_turn_session is Some(_) ||
+    scheduled_turn_daily_total is Some(_) ||
+    prompt_source is Some(_)
+  // Everything but a conversation's own plan is in the user settings file.
+  let edits_host_settings = patch.provider is Some(_) ||
+    patch.providers is Some(_) ||
+    models is Some(_) ||
+    followup_behavior is Some(_) ||
+    scheduled_turns is Some(_) ||
+    scheduled_turn_daily_total is Some(_) ||
     prompt_source is Some(_)
   guard !(custom_prompt is Some(_) && edits_json) else {
     raise EngineError("save custom prompt text separately from other settings")
@@ -345,6 +568,48 @@ pub async fn update_settings(
       raw.remove("scheduled_turns")
     }
   }
+  // A conversation's plan is stored with the conversation, not here.
+  let session_plan = match scheduled_turn_session {
+    Some({ session, plan, }) => {
+      guard @session_store.safe_session_id(session) else {
+        raise EngineError("a scheduled turns switch needs a session")
+      }
+      if plan is Some(plan) {
+        guard scheduled_turn_plan_valid(plan) else {
+          raise EngineError(
+            "scheduled turns need at least \{@protocol.MinScheduledTurnEveryMinutes} minutes apart and 1 to \{@protocol.MaxScheduledTurnDailyCap} a day",
+          )
+        }
+      }
+      let root = @session_store.root_of(session)
+      guard root is Some(root) else {
+        // Turning them off for a conversation no store holds leaves
+        // nothing to remove.
+        guard plan is None else {
+          raise EngineError(
+            "scheduled turns need a saved conversation; send it a message first",
+          )
+        }
+        None
+      }
+      Some((root, session, plan))
+    }
+    None => None
+  }
+  // Retired: the table moved into each conversation's settings.
+  raw.remove("scheduled_turn_sessions")
+  if scheduled_turn_daily_total is Some(total) {
+    guard total >= 1 && total <= @protocol.MaxScheduledTurnDailyTotal else {
+      raise EngineError(
+        "the daily total of scheduled turns must be 1 to \{@protocol.MaxScheduledTurnDailyTotal}",
+      )
+    }
+    if total == @protocol.DefaultScheduledTurnDailyTotal {
+      raw.remove("scheduled_turn_daily_total")
+    } else {
+      raw["scheduled_turn_daily_total"] = Json(total)
+    }
+  }
   // Version 2 retired the WSL engine mode. A settings write also removes the
   // old group so the durable file no longer advertises an ignored capability.
   raw.remove("wsl")
@@ -354,7 +619,16 @@ pub async fn update_settings(
     @fsx.ensure_dir(path.dirname())
     @openseek/atomic_file.write_text_atomic(path.to_string(), text)
   } else {
-    write_settings_file(dir, Json(raw).stringify(indent=2))
+    if session_plan is Some((root, session, plan)) {
+      save_session_scheduled_turn_plan(root, session, plan)
+    }
+    if edits_host_settings {
+      write_settings_file(settings_path, Json(raw).stringify(indent=2))
+    }
+  }
+  let updated = decode_settings(raw).with_scheduled_turn_plans()
+  if custom_prompt is None && manager.runtime_dir is Some(runtime_dir) {
+    write_scheduled_turns_file(runtime_dir, updated)
   }
   // Disk is now committed. Advance the process-local order and publish while
   // still holding the same lock, so two clients can never observe revision 2
@@ -362,7 +636,7 @@ pub async fn update_settings(
   // from requester cancellation.
   manager.settings_revision += 1
   let status = settings_status_payload(
-    decode_settings(raw),
+    updated,
     manager.settings_revision,
     custom_prompt=text,
   )
@@ -393,9 +667,10 @@ fn apply_text_patch(
 /// Atomic 0600 save. The file holds a credential, so a crash mid-write must
 /// never leave a truncated store, and the contents must never be readable by
 /// other users.
-async fn write_settings_file(runtime_dir : @pathx.Path, text : String) -> Unit {
+async fn write_settings_file(path : @pathx.Path, text : String) -> Unit {
+  @fsx.ensure_dir(path.dirname())
   @openseek/atomic_file.write_text_atomic(
-    settings_file(runtime_dir).to_string(),
+    path.to_string(),
     text,
     permission=0o600,
   ) catch {
@@ -616,7 +891,7 @@ async test "host prompt settings preserve literal text and publish only committe
 ///|
 async test "missing settings read as the BYOK defaults" {
   with_settings_dir((_dir, manager) => {
-    let settings = load_engine_settings(manager.runtime_dir)
+    let settings = manager.load_settings_unlocked()
     assert_true(settings.provider is Deepseek)
     assert_true(settings.provider_config(Deepseek).api_key is None)
     json_inspect(settings_status(manager), content={
@@ -684,7 +959,7 @@ async test "a saved key round-trips as presence, never as text" {
     assert_false(status.to_json().stringify().contains("sk-secret"))
     let text = @fsx.read_text(settings_file(dir))
     assert_true(text.contains("\"sk-secret\""))
-    let reloaded = load_engine_settings(manager.runtime_dir)
+    let reloaded = manager.load_settings_unlocked()
     assert_true(reloaded.provider_config(Deepseek).api_key is Some("sk-secret"))
     assert_true(reloaded.provider is Deepseek)
   })
@@ -697,7 +972,7 @@ async test "retired hosted providers converge on the DeepSeek default" {
     // as the BYOK default, which needs a key and therefore routes to
     // Settings.
     @fsx.write_text(settings_file(dir), "{\"provider\": \"openseek\"}")
-    assert_true(load_engine_settings(manager.runtime_dir).provider is Deepseek)
+    assert_true(manager.load_settings_unlocked().provider is Deepseek)
     // A write carrying a retired name (e.g. from an older client) is
     // accepted and persisted as the default it means now.
     let status = update_settings(manager, {
@@ -742,7 +1017,7 @@ async test "a stored MoonBit365 selection loads as DeepSeek with its own key" {
           },
         } : Json).stringify(),
     )
-    let settings = load_engine_settings(manager.runtime_dir)
+    let settings = manager.load_settings_unlocked()
     assert_true(settings.provider is Deepseek)
     let endpoint = resolved_endpoint(settings)
     assert_eq(endpoint.api_key, "sk-stored")
@@ -822,6 +1097,7 @@ async test "a save removes the retired WSL settings group" {
 ///|
 async test "scheduled turns are off by default and stored only while on" {
   with_settings_dir((dir, manager) => {
+    let root = saved_test_session(dir, "s1")
     let empty : SettingsPatch = { provider: None, providers: None, }
     assert_false(settings_status(manager).scheduled_turns)
     let on = update_settings(manager, empty, scheduled_turns=true)
@@ -834,12 +1110,184 @@ async test "scheduled turns are off by default and stored only while on" {
     // Another setting's save keeps it.
     let kept = update_settings(manager, empty, followup_behavior="queue")
     assert_true(kept.scheduled_turns)
+    // A session's plan is stored with the conversation, never in the user
+    // settings file.
+    let one = update_settings(manager, empty, scheduled_turn_session={
+      session: "s1",
+      plan: Some(@protocol.default_scheduled_turn_plan),
+    })
+    assert_eq(one.scheduled_turn_sessions.keys().collect(), ["s1"])
+    assert_true(@fsx.exists(session_settings_file(root, "s1")))
+    guard @json.parse(@fsx.read_text(settings_file(dir))) is Object(fields) else {
+      fail("settings file is not valid JSON")
+    }
+    assert_true(fields.get("scheduled_turn_sessions") is None)
+    let changed = update_settings(manager, empty, scheduled_turn_session={
+      session: "s1",
+      plan: Some({ every_minutes: 60, daily_cap: 8, }),
+    })
+    assert_true(
+      changed.scheduled_turn_sessions.get("s1")
+      is Some({ every_minutes: 60, daily_cap: 8, }),
+    )
+    // A plan out of range is refused.
+    let refused = try {
+      ignore(
+        update_settings(manager, empty, scheduled_turn_session={
+          session: "s1",
+          plan: Some({ every_minutes: 0, daily_cap: 8, }),
+        }),
+      )
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(refused)
+    let none = update_settings(manager, empty, scheduled_turn_session={
+      session: "s1",
+      plan: None,
+    })
+    assert_true(none.scheduled_turn_sessions.is_empty())
+    // Off is the default, so the conversation keeps no settings file.
+    assert_false(@fsx.exists(session_settings_file(root, "s1")))
+    // A conversation no store holds cannot be given a plan.
+    let unsaved = try {
+      ignore(
+        update_settings(manager, empty, scheduled_turn_session={
+          session: "s-unsaved",
+          plan: Some(@protocol.default_scheduled_turn_plan),
+        }),
+      )
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(unsaved)
+    // The host's daily total is stored only while it differs from the
+    // default.
+    assert_eq(none.scheduled_turn_daily_total, 12)
+    let total = update_settings(manager, empty, scheduled_turn_daily_total=30)
+    assert_eq(total.scheduled_turn_daily_total, 30)
+    let refused_total = try {
+      ignore(update_settings(manager, empty, scheduled_turn_daily_total=0))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(refused_total)
     let off = update_settings(manager, empty, scheduled_turns=false)
     assert_false(off.scheduled_turns)
     guard @json.parse(@fsx.read_text(settings_file(dir))) is Object(fields) else {
       fail("settings file is not valid JSON")
     }
     assert_true(fields.get("scheduled_turns") is None)
+  })
+}
+
+///|
+/// Attach the test workspace (under `dir`) and save an empty record for
+/// `session` in its store; the store's root.
+async fn saved_test_session(
+  dir : @pathx.Path,
+  session : String,
+) -> @pathx.Absolute {
+  ignore(attach_run_workspace(dir))
+  guard @session_store.known_roots() is [root, ..] else {
+    fail("expected the test workspace's store")
+  }
+  @fsx.ensure_dir(root.join("sessions").join(session).to_path())
+  root
+}
+
+///|
+async test "a conversation's plan goes with it when it leaves the live store" {
+  with_settings_dir((dir, manager) => {
+    let root = saved_test_session(dir, "s-kept")
+    ignore(saved_test_session(dir, "s-gone"))
+    let empty : SettingsPatch = { provider: None, providers: None, }
+    let _ = update_settings(manager, empty, scheduled_turns=true)
+    for session in ["s-kept", "s-gone"] {
+      let _ = update_settings(manager, empty, scheduled_turn_session={
+        session,
+        plan: Some(@protocol.default_scheduled_turn_plan),
+      })
+    }
+    assert_eq(settings_status(manager).scheduled_turn_sessions.length(), 2)
+    // Deleting the conversation's directory is all it takes: no table
+    // elsewhere keeps its entry.
+    @fs.remove(root.join("sessions").join("s-gone").to_string(), recursive=true)
+    assert_eq(
+      settings_status(manager).scheduled_turn_sessions.keys().collect(),
+      ["s-kept"],
+    )
+    manager.refresh_scheduled_turns_file()
+    guard @json.parse(@fsx.read_text(scheduled_turns_file(dir)))
+      is Object({ "sessions": Object(sessions), .. }) else {
+      fail("the scheduled turns file has no sessions")
+    }
+    assert_eq(sessions.keys().collect(), ["s-kept"])
+  })
+}
+
+///|
+async test "an earlier build's settings move to the user settings file" {
+  with_settings_dir((dir, _) => {
+    let runtime = dir.join("runtime")
+    @fsx.ensure_dir(runtime)
+    let user = user_settings_path(dir.join("user"), runtime)
+    assert_eq(user.basename(), "user-settings-dev.json")
+    let manager = new_engine_manager(
+      "openseek",
+      runtime_dir=runtime,
+      settings_path=user,
+    )
+    let root = saved_test_session(dir, "s-live")
+    @fsx.write_text(
+      legacy_settings_file(runtime),
+      (
+        {
+          "version": 3,
+          "provider": "glm",
+          "providers": { "glm": { "api_key": "glm-kept" } },
+          "followup_behavior": "queue",
+          "scheduled_turns": true,
+          "scheduled_turn_daily_total": 30,
+          "scheduled_turn_sessions": {
+            "s-live": { "every_minutes": 60, "daily_cap": 8 },
+            "s-deleted": { "every_minutes": 1, "daily_cap": 400 },
+          },
+          "from_newer_build": "kept",
+        } : Json).stringify(),
+    )
+    let status = settings_status(manager)
+    assert_eq(status.provider, "glm")
+    assert_eq(status.followup_behavior, "queue")
+    assert_true(status.scheduled_turns)
+    assert_eq(status.scheduled_turn_daily_total, 30)
+    assert_true(status.providers.get("glm") is Some({ has_api_key: true, .. }))
+    // The live conversation's plan moved into its own settings; the deleted
+    // one's was dropped.
+    assert_eq(status.scheduled_turn_sessions.keys().collect(), ["s-live"])
+    assert_true(
+      session_scheduled_turn_plan(root, "s-live")
+      is Some({ every_minutes: 60, daily_cap: 8, }),
+    )
+    guard @json.parse(@fsx.read_text(user)) is Object(fields) else {
+      fail("the user settings file is not valid JSON")
+    }
+    assert_true(fields.get("scheduled_turn_sessions") is None)
+    assert_true(fields.get("from_newer_build") is Some(String("kept")))
+    // The earlier file stays for a downgrade, and is read no more: a save
+    // goes to the user settings file only.
+    let _ = update_settings(
+      manager,
+      { provider: None, providers: None, },
+      followup_behavior="steer",
+    )
+    assert_true(
+      @fsx.read_text(legacy_settings_file(runtime)).contains("\"queue\""),
+    )
+    assert_eq(settings_status(manager).followup_behavior, "steer")
   })
 }
 
@@ -929,7 +1377,7 @@ async test "saves preserve fields a newer build added" {
     assert_true(text.contains("\"future_field\""))
     assert_true(text.contains("\"kept\""))
     // The untouched provider survives the patch too.
-    let reloaded = load_engine_settings(manager.runtime_dir)
+    let reloaded = manager.load_settings_unlocked()
     assert_true(reloaded.provider is Deepseek)
     assert_true(reloaded.provider_config(Deepseek).api_key is Some("sk-new"))
   })
@@ -943,7 +1391,7 @@ async test "a newer-version file is read best-effort but never rewritten" {
       "{\"version\": 99, \"provider\": \"deepseek\", \"providers\": {\"deepseek\": {\"api_key\": \"sk-kept\"}}}",
     )
     // Reads still surface what this build understands.
-    let settings = load_engine_settings(manager.runtime_dir)
+    let settings = manager.load_settings_unlocked()
     assert_true(settings.provider is Deepseek)
     assert_true(settings.provider_config(Deepseek).api_key is Some("sk-kept"))
     // Writes are refused so a downgrade cannot eat the newer schema.
@@ -975,7 +1423,7 @@ async test "an unknown provider is refused on write, defaulted on read" {
     assert_true(refused.contains("unknown API provider"))
     // A corrupted store degrades to the BYOK default.
     @fsx.write_text(settings_file(dir), "{\"provider\": \"acme\"}")
-    assert_true(load_engine_settings(manager.runtime_dir).provider is Deepseek)
+    assert_true(manager.load_settings_unlocked().provider is Deepseek)
   })
 }
 
@@ -983,7 +1431,7 @@ async test "an unknown provider is refused on write, defaulted on read" {
 async test "a corrupt file reads as defaults and survives until a save" {
   with_settings_dir((dir, manager) => {
     @fsx.write_text(settings_file(dir), "{ not json")
-    let settings = load_engine_settings(manager.runtime_dir)
+    let settings = manager.load_settings_unlocked()
     assert_true(settings.provider is Deepseek)
     // Nothing rewrote the broken file behind the user's back.
     assert_eq(@fsx.read_text(settings_file(dir)), "{ not json")
@@ -1002,6 +1450,7 @@ async test "run config resolves the endpoint from the stored provider" {
     defer restore_home_env(previous_home)
     set_test_home(dir.join("global").to_string())
     let workspace = attach_run_workspace(dir)
+    ignore(saved_test_session(dir, "s-settings-default"))
     let _ = update_settings(manager, {
       provider: Some("deepseek"),
       providers: Some({
@@ -1024,27 +1473,31 @@ async test "run config resolves the endpoint from the stored provider" {
     assert_true(config.api_url is None)
     assert_eq(config.api_key, "sk-stored")
     assert_eq(config.key_env, "DEEPSEEK")
-    // Scheduled turns are off until the person turns them on; the run then
-    // carries them to the engine.
-    assert_false(config.scheduled_turns)
-    let _ = update_settings(
-      manager,
-      { provider: None, providers: None, },
-      scheduled_turns=true,
-    )
-    let given = run_config(manager, {
-      system_prompt: None,
-      images: [],
-      task: "hello",
-      submission_id: None,
-      model: None,
-      thinking: None,
-      approval: None,
-      max_steps: None,
+    // Every run names the host's scheduled turns file; what it says is the
+    // engine's to read, again before every check.
+    let file = scheduled_turns_file(dir)
+    assert_eq(config.scheduled_turns_file, Some(file.to_string()))
+    let read_file = () => {
+      guard @json.parse(@fsx.read_text(file)) is Object(fields) else {
+        fail("the scheduled turns file is not a JSON object")
+      }
+      fields
+    }
+    let empty : SettingsPatch = { provider: None, providers: None, }
+    assert_true(read_file().get("allowed") is Some(False))
+    let _ = update_settings(manager, empty, scheduled_turns=true)
+    let _ = update_settings(manager, empty, scheduled_turn_session={
       session: "s-settings-default",
-      workspace: Some(workspace),
+      plan: Some({ every_minutes: 90, daily_cap: 2, }),
     })
-    assert_true(given.scheduled_turns)
+    let fields = read_file()
+    assert_true(fields.get("allowed") is Some(True))
+    json_inspect(fields.get("sessions").unwrap(), content={
+      "s-settings-default": { "every_minutes": 90, "daily_cap": 2 },
+    })
+    // Taking the host's permission back takes them from every session.
+    let _ = update_settings(manager, empty, scheduled_turns=false)
+    assert_true(read_file().get("allowed") is Some(False))
     // The GLM provider resolves its own stored key into the GLM variable and
     // defaults the run to a GLM model, still on the engine's built-in
     // endpoint for it.
@@ -1129,7 +1582,7 @@ async test "the GLM provider stores its own key and reports presence" {
     // The status never carries the key; the store carries it trimmed, in its
     // own slot rather than DeepSeek's.
     assert_false(status.to_json().stringify().contains("glm-secret"))
-    let reloaded = load_engine_settings(manager.runtime_dir)
+    let reloaded = manager.load_settings_unlocked()
     assert_true(reloaded.provider is Glm)
     assert_true(reloaded.provider_config(Glm).api_key is Some("glm-secret"))
     assert_true(reloaded.provider_config(Deepseek).api_key is None)

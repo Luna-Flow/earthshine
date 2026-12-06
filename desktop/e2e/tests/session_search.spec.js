@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 async function openSearch(page, app) {

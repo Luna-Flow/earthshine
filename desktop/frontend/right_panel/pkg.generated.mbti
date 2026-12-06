@@ -15,7 +15,7 @@ import {
 }
 
 // Values
-pub fn component(@rabbita.Val[@i18n.Locale], @rabbita.Val[Input], Actions) -> @rabbita.Val[@html.Html]
+pub fn component(@rabbita.Val[@i18n.Locale], @rabbita.Val[Input], Actions, overview~ : @rabbita.Val[@html.Html]) -> @rabbita.Val[@html.Html]
 
 // Errors
 
@@ -33,6 +33,7 @@ pub(all) struct Actions {
   jobs : @cmd.Cmd
   job_events : @cmd.Emit[@jobs.Msg]
   workflows : @cmd.Cmd
+  overview : @cmd.Cmd
   open_child : (String) -> @cmd.Cmd
   browser_annotation : @cmd.Emit[@preview.AnnotationMsg]
   browser_input : @cmd.Emit[String]

@@ -186,8 +186,6 @@ const ShowRunDetailsStorageKey : String = "openseek.show_run_details"
 const MinimalTranscriptStorageKey : String = "openseek.minimal_transcript"
 
 ///|
-/// Whether the conversation overview is on screen, kept across launches.
-const OverviewStorageKey : String = "openseek.overview_open"
 
 ///|
 /// The page-local type scale shared by the app chrome, editor, and terminal.
@@ -1192,6 +1190,8 @@ priv enum SelectMenu {
   NotificationCornerMenu
   TreeLayoutMenu
   WorkSidebarLayoutMenu
+  // The unit of the Overview tab's scheduled turns interval.
+  ScheduledTurnUnitMenu
   ProjectMenu(query~ : String)
 }
 
@@ -1446,6 +1446,9 @@ priv struct Model {
   // and native Browser geometry, so the application root is its single owner.
   // The right-panel component receives these values as read-only input.
   right_panel_open : Bool
+  // Whether a conversation's dock starts on its Overview tab, before the
+  // person changes it.
+  docks_start_on_overview : Bool
   right_panel_menu_open : Bool
   // Reported by the tab-menu component so native views yield to its surface.
   dock_tab_menu_open : Bool
@@ -1457,10 +1460,6 @@ priv struct Model {
   // The overview's changes card data: the pull requests and branches the
   // agent attached to a conversation.
   changes : @session_changes.State
-  // Whether the conversation overview is on screen. A window preference, like
-  // the detailed transcript: it stays across conversation switches and
-  // launches. The stylesheet decides whether it is a rail or a panel.
-  overview_open : Bool
   // Which overview cards are folded.
   overview : @conversation_overview.State
   github : @github.State
@@ -1709,8 +1708,37 @@ priv struct HostSettings {
   // with the host's saved custom text either way.
   prompt_source : String
   custom_prompt : String
-  // Whether the host gives durable sessions scheduled turns.
+  // Whether the host allows scheduled turns at all.
   scheduled_turns : Bool
+  // The sessions turned on for scheduled turns, each by its own switch and
+  // under its own plan.
+  scheduled_turn_sessions : Map[String, @protocol.ScheduledTurnPlan]
+  // How many scheduled turns may start on the host in any 24 hours.
+  scheduled_turn_daily_total : Int32
+}
+
+///|
+/// Whether `session` on this host has its scheduled turns switch: `None`
+/// while the host does not allow them, else whether they are on for it.
+fn HostSettings::scheduled_turns_for(
+  self : HostSettings,
+  session : String,
+) -> Bool? {
+  if self.scheduled_turns {
+    Some(self.scheduled_turn_sessions.contains(session))
+  } else {
+    None
+  }
+}
+
+///|
+/// The plan `session` has scheduled turns under, whether or not the host
+/// allows them now; `None` while they are off for it.
+fn HostSettings::scheduled_turn_plan(
+  self : HostSettings,
+  session : String,
+) -> @protocol.ScheduledTurnPlan? {
+  self.scheduled_turn_sessions.get(session)
 }
 
 ///|
@@ -1817,8 +1845,17 @@ priv enum Msg {
   SetupApiKeyChanged(String)
   ProviderChanged(String)
   FollowupBehaviorChanged(String)
-  // The Settings switch giving the host's sessions scheduled turns.
+  // The Settings switch allowing scheduled turns on the host.
   ScheduledTurnsChanged(Bool)
+  // The Settings limit on scheduled turns over the whole host, as typed.
+  ScheduledTurnDailyTotalChanged(String)
+  // One session's own scheduled turns, from its row menu or the overview:
+  // given under `plan`, or taken back.
+  SessionScheduledTurnsChanged(
+    channel~ : @interop.ChannelId,
+    session~ : String,
+    plan~ : @protocol.ScheduledTurnPlan?,
+  )
   CustomApiUrlChanged(String)
   // The Settings choice of which window corner error toasts pop up in.
   NotificationCornerChanged(String)
@@ -1957,6 +1994,8 @@ priv enum Msg {
     sequence~ : Int32,
     draft~ : @composer.Draft,
   )
+  // The person took back their message at `sequence` from its row.
+  UserMessageRetractRequested(slot~ : String, sequence~ : Int32)
   ForkRequested(slot~ : String, through~ : Int32)
   // The person answered one of the session's requests from its card.
   RequestAnswerChosen(
@@ -1964,11 +2003,7 @@ priv enum Msg {
     id~ : String,
     answer~ : @wire.RequestAnswer,
   )
-  ForkCompleted(
-    ConversationFork,
-    Result[@protocol.SessionForkReply, String],
-    fresh_session~ : String,
-  )
+  ForkCompleted(ConversationFork, Result[@protocol.SessionForkReply, String])
   // Open a row from the archived index. Its workspace is part of the row's
   // durable placement and selects the archived twin without restoring it.
   OpenArchivedSession(
@@ -2084,17 +2119,20 @@ priv enum Msg {
   RevealFile(String)
   // The host chooses the viewer; the frontend retains the navigation context.
   OpenPathResolved(FileOpenContext, @protocol.OpenPathReply)
-  // Show or hide the conversation overview, and the stored choice read back
-  // at startup.
+  // Show or hide the conversation overview: the right panel's Overview tab.
   ToggleOverview
-  OverviewLoaded(Bool)
+  // Open the Overview tab, from the panel's launcher.
+  OverviewRequested
+  // A minute passed: read the session list again while the Overview tab
+  // shows a conversation's scheduled turns. A scheduled turn's run stays off
+  // the wire, so nothing else tells the page that one started or ended.
+  ScheduledStatusTick
   Overview(@conversation_overview.Msg)
   // Clicks away from a transient menu, one per menu, and Back on a narrow
   // layout's overlays. Each is separate from its toggle on purpose: a
   // dismissal must never reopen what it closed.
   CloseGitDetails
   CloseSidebar
-  CloseOverview
   CloseRightPanel
   // The transcript component reports where its reader was as it leaves the
   // screen; the root remembers it for the conversation's next visit.
@@ -2803,13 +2841,16 @@ fn initial_model(
     narrow,
     // An iPhone keeps its native drawer when rotation exposes a wide viewport.
     sidebar: { desktop_open: !native_sidebar, drawer_open: false, },
-    right_panel_open: false,
+    // Open until the person closes it, so each conversation's dock starts on
+    // its overview; on a phone it would cover the conversation, so it starts
+    // closed there.
+    right_panel_open: !narrow,
+    docks_start_on_overview: true,
     right_panel_menu_open: false,
     dock_tab_menu_open: false,
     right_panel_expanded: false,
     jobs: @jobs.State::empty(),
     changes: @session_changes.State::initial(),
-    overview_open: false,
     overview: @conversation_overview.State::initial(),
     github: @github.State::empty(),
     terminal: @terminal.State::empty(),
@@ -3868,7 +3909,7 @@ fn Model::active_conversation(self : Model) -> Conversation? {
 /// The conversation the overview describes: the Earthshine conversation on
 /// screen, while the overview is shown.
 fn Model::overview_conversation(self : Model) -> @interop.ConversationIdentity? {
-  guard self.overview_open &&
+  guard self.overview_tab_shown() &&
     self.screen is Chat &&
     self.chat_column() is Transcript(conversation~, ..) else {
     return None
@@ -4066,6 +4107,9 @@ fn Model::conversation_by_pending_steer(
 /// the current task supplies the identity and checkout needed by the host.
 /// Rendering and read acknowledgment must agree on whether it covers a chat.
 fn Model::file_panel_visible(self : Model) -> Bool {
+  // The console gate (sign-in, no device, another host protocol) replaces a
+  // host page's frame; the panel, open by default, must not cover it.
+  !self.is_console_gated() &&
   self.right_panel_open &&
   (
     self.screen is Chat ||
@@ -5032,4 +5076,11 @@ fn Status::kind(self : Status) -> StatusKind {
     Failed | Errored | Unavailable(_) => Danger
     Finished(outcome) => if outcome is Completed { Ok } else { Warn }
   }
+}
+
+///|
+/// Whether the overview is on screen: the right panel shows, on its
+/// Overview tab.
+fn Model::overview_tab_shown(self : Model) -> Bool {
+  self.file_panel_visible() && self.dock_state().active is Some(Overview)
 }

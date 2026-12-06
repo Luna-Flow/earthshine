@@ -98,7 +98,8 @@ fn main {
             let all = Json::array(messages).stringify()
             let delta : Json = match step {
               1 => {
-                assert_true(last.has_prefix("[message m1: "))
+                assert_true(last.has_prefix("[sent "))
+                assert_true(last.contains("]\n[message m1: "))
                 { "content": "Hello." }
               }
               2 => {
@@ -132,7 +133,7 @@ fn main {
                 })
               }
               6 => {
-                assert_true(last.has_prefix("[message m"))
+                assert_true(last.contains("]\n[message m"))
                 { "content": "Yes." }
               }
               _ => fail("Unexpected model request \{step}: \{all}")

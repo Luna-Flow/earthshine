@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 function fixture(page) {
@@ -25,7 +25,7 @@ test('archived chats live in Settings with filter, read-only open, restore and d
   await app.install();
   await app.goto();
   const workUrl = page.url();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Archive', exact: true }).click();
   await expect(page).toHaveURL(workUrl);
   const main = page.locator('#management-dialog');
@@ -45,7 +45,7 @@ test('archived chats live in Settings with filter, read-only open, restore and d
   await expect(page.locator('#task')).toHaveCount(0);
   await expect.poll(() => app.requests.some(r => r.method === 'session.load_archived' && r.params.session === 'work-archive')).toBe(true);
   await expect(main).not.toBeVisible();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Archive', exact: true }).click();
   await expect(archived).toBeVisible();
   // Each visit starts unfiltered.

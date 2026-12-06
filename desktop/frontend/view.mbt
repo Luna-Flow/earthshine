@@ -165,6 +165,11 @@ fn session_component_input(
     load_failed: false,
     running,
     openable: true,
+    // Only a host that allows scheduled turns offers each session its switch.
+    scheduled_turns: model
+    .device_state(channel)
+    .bind(dev => dev.host_settings.current)
+    .bind(settings => settings.scheduled_turns_for(session_id)),
     rename: None,
     // Keep the capability in the row input while a run is active: Proton
     // presents Archive disabled, while the browser fallback hides it.
@@ -252,6 +257,7 @@ fn Model::push_group_component_inputs(
       model_settings: None,
       pull_requests: [],
       status: None,
+      scheduled_turns: None,
     })
   }
   // Sub-run transcripts are omitted from the left sidebar; they remain
@@ -1385,6 +1391,32 @@ fn engine_preferences_section(
         desc=@settings.text(locale, ScheduledTurnsDescription),
       )
     },
+    // The host's own limit, over every conversation; shown while they are
+    // allowed.
+    if settings
+      is Some({ scheduled_turns: true, scheduled_turn_daily_total, .. }) {
+      @ui.form_row(
+        @settings.text(locale, ScheduledTurnDailyTotal),
+        [
+          @html.input(
+            class="setting-input field-surface",
+            input_type=@html.InputType::Number,
+            min=1,
+            max=@protocol.MaxScheduledTurnDailyTotal,
+            value=scheduled_turn_daily_total.to_string(),
+            on_change=dispatch.map(value => {
+              ScheduledTurnDailyTotalChanged(value)
+            }),
+            attrs=@html.Attrs::build()
+              .aria_label(@settings.text(locale, ScheduledTurnDailyTotal))
+              .disabled(host is Some(h) && h.saves > 0),
+          ),
+        ],
+        desc=@settings.text(locale, ScheduledTurnDailyTotalDescription),
+      )
+    } else {
+      @html.nothing
+    },
   ]
   @ui.form_section(
     icon=@icons.icon_chip,
@@ -1815,8 +1847,67 @@ fn overview_view(
       },
     }),
     background?=model.overview_background(dispatch, conv),
+    scheduled?=model.overview_scheduled_turns(dispatch, conv),
     dispatch.map(msg => Overview(msg)),
   )
+}
+
+///|
+/// `conv`'s scheduled turns, for the overview's card: whether its host
+/// allows them, its own plan, and the commands that change them. `None`
+/// for a conversation that cannot have them (archived, a schedule's run) or
+/// before its host's settings load.
+fn Model::overview_scheduled_turns(
+  self : Model,
+  dispatch : @cmd.Emit[Msg],
+  conv : Conversation,
+) -> @conversation_overview.ScheduledTurns? {
+  guard !conv.is_archived_read_only() &&
+    !self.scheduled_session_read_only(conv) &&
+    self.device_state(conv.device) is Some(dev) &&
+    dev.host_settings.current is Some(settings) else {
+    return None
+  }
+  let session = conv.session_id.to_string()
+  Some({
+    allowed: settings.scheduled_turns,
+    plan: settings.scheduled_turn_plan(session),
+    daily_total: settings.scheduled_turn_daily_total,
+    ready: dev.host_settings.saves == 0,
+    set_plan: plan => {
+      dispatch(
+        SessionScheduledTurnsChanged(channel=conv.device, session~, plan~),
+      )
+    },
+    open_settings: dispatch(OpenSettingsAt(Engine)),
+    state: dev.sessions
+    .search_by(item => item.id == session)
+    .bind(index => dev.sessions[index].scheduled_turns),
+    now_ms: @interop.now_ms(),
+    unit_select: (unit, choose) => {
+      let label = @conversation_overview.unit_label(self.locale, unit)
+      ScheduledTurnUnitMenu.setting_control(
+        dispatch,
+        self.select_menu,
+        id="scheduled-turn-unit-select",
+        options=@conversation_overview.every_units.map(unit => {
+          @select_control.ViewOption(
+            value=unit.value(),
+            label=@conversation_overview.unit_label(self.locale, unit),
+          )
+        }),
+        selected=unit.value(),
+        aria_label=label,
+        change=@cmd.Emit(value => {
+          match @conversation_overview.EveryUnit::parse(value) {
+            Some(unit) => @cmd.batch([dispatch(CloseSelectMenu), choose(unit)])
+            None => dispatch(CloseSelectMenu)
+          }
+        }),
+        disabled=dev.host_settings.saves > 0,
+      )
+    },
+  })
 }
 
 ///|
@@ -1902,7 +1993,7 @@ fn conversation_header(
   items.push(
     @conversation_overview.toggle(
       locale=model.locale,
-      model.overview_open,
+      model.overview_tab_shown(),
       dispatch(ToggleOverview),
     ),
   )
@@ -2339,11 +2430,6 @@ fn view(
               } else {
                 composer_html
               },
-              if model.overview_open {
-                overview_view(dispatch, model, conv)
-              } else {
-                @html.nothing
-              },
             ]
         }
       }
@@ -2703,6 +2789,7 @@ test "project component receives the complete conversation list" {
       model_settings: None,
       pull_requests: [],
       status: None,
+      scheduled_turns: None,
     })
   }
   let model = test_model().with_dev(dev => {
@@ -2798,6 +2885,7 @@ test "same-id records in two project stores keep distinct row keys" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
       {
         id: "desktop-shared",
@@ -2808,6 +2896,7 @@ test "same-id records in two project stores keep distinct row keys" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   })
@@ -3001,4 +3090,20 @@ fn Model::sidebar_account(self : Model) -> @sidebar.Account? {
     }
   }
   account_identity.map(identity => { login: identity.0, avatar: identity.1, })
+}
+
+///|
+/// The right panel's Overview tab: the overview of the conversation on
+/// screen. Nothing off the conversation page.
+fn Model::overview_dock_view(
+  self : Model,
+  dispatch : @cmd.Emit[Msg],
+) -> @html.Html {
+  let model = self
+  guard model.screen is Chat else { return @html.nothing }
+  if model.chat_column() is Transcript(conversation=conv, ..) {
+    overview_view(dispatch, model, conv)
+  } else {
+    @html.nothing
+  }
 }

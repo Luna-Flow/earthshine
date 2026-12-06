@@ -33,6 +33,7 @@
 ///     ├─ Wire(Steer)           ── turn running │ prompt queued? queue steer : reject
 ///     ├─ Wire(Cancel)          ── cancel active work; disarm auto-continue
 ///     ├─ Wire(Compact)         ── idle? start compact : queue
+///     ├─ Wire(Retract)         ── idle? append retraction : queue
 ///     ├─ Wire(Goal)            ── durable marker; auto=true arms auto-continue
 ///     ├─ Wire(Approval)        ── release a tool blocked INSIDE the active turn
 ///     ├─ BackgroundNotice      ── idle? drain queued context to the log
@@ -208,6 +209,29 @@ async fn run_serve(
         )
       None => None
     }
+    // Reading a part the person retracted is theirs to allow whatever the
+    // approval policy says, so it always goes to the person; in a scheduled
+    // turn nobody is there to ask.
+    if luna is Some(luna) {
+      let person = @execution.person_channel(approval_desk)
+      luna.set_consent(
+        Consent((detail, body) => {
+          if scheduled_running.val {
+            return None
+          }
+          match
+            person.ask({
+              tool_name: "read_retracted",
+              detail,
+              body: Some(body),
+            }) {
+            AllowedOnce => Some(true)
+            Rejected => Some(false)
+            _ => None
+          }
+        }),
+      )
+    }
     // The session's status as clients show it (`session_status`): sent now
     // and whenever it changes. Checked after every append, so leaving and
     // rejoining are reported with the tool result that recorded them.
@@ -230,12 +254,29 @@ async fn run_serve(
     // Scheduled turns (see `luna_tool/scheduled_turn.mbt`): the person gives
     // them with `--scheduled-turns`; without it they are taken back, and the
     // session is told. A durable session only, like the event log.
-    let scheduled_turns_given = luna is Some(_) &&
-      @options.scheduled_turns_enabled(matches)
+    // A host passes `--scheduled-turns-file` instead: its file says whether
+    // they are given and under which plan, and is read again before every
+    // check (see `scheduled_turns_file.mbt`).
     let scheduled_clock = @options.scheduled_turn_test_clock_ms()
-    let scheduled_limits = match scheduled_clock {
-      Some(ms) => @session.ScheduledTurnLimits::on_clock(ms.to_int64())
-      None => @session.ScheduledTurnLimits::default()
+    let scheduled_file = @options.scheduled_turns_file(matches)
+    let scheduled_session = initial_session.id().value()
+    let read_grant = async fn() -> ScheduledTurnsGrant? {
+      guard scheduled_file is Some(path) else { return None }
+      read_scheduled_turns_grant(
+        path,
+        scheduled_session,
+        clock_ms=scheduled_clock,
+      )
+    }
+    let initial_grant = read_grant()
+    let scheduled_checks = luna is Some(_) &&
+      (scheduled_file is Some(_) || @options.scheduled_turns_enabled(matches))
+    let scheduled_turns_given = luna is Some(_) &&
+      (initial_grant is Some(_) || @options.scheduled_turns_enabled(matches))
+    let scheduled_limits = match (initial_grant, scheduled_clock) {
+      (Some(grant), _) => grant.limits
+      (None, Some(ms)) => @session.ScheduledTurnLimits::on_clock(ms.to_int64())
+      (None, None) => @session.ScheduledTurnLimits::default()
     }
     let scheduled_turns_notice = match luna {
       Some(luna) =>
@@ -284,7 +325,9 @@ async fn run_serve(
     ) -> @agent_session.Session {
       session = match writer {
         Some(writer) => writer.append(session, item)
-        None => session.append(item)
+        // Without a store, still stamp the time: the model reads it on
+        // the person's messages.
+        None => session.append(item, unix_ms=@env.now().reinterpret_as_int64())
       }
       session
     }
@@ -453,7 +496,7 @@ async fn run_serve(
       }
       steps.try_put(Shutdown) |> ignore
     }
-    if scheduled_turns_given {
+    if scheduled_checks {
       group.spawn_bg(no_wait=true) <| () => {
         for ;; {
           @async.sleep(scheduled_clock.unwrap_or(ScheduledTurnCheckMs))
@@ -550,6 +593,20 @@ async fn run_serve(
         }
       }
       true
+    }
+
+    // Record that the person took back their message at `from` and
+    // everything after it. A retraction the session refuses (not a message
+    // the person sent, already retracted, under a summary) is reported to
+    // the controller and changes nothing.
+    async fn retract(from : Int32) -> Unit {
+      let item = session.retraction_item(from_sequence=from) catch {
+        error => {
+          @emit.emit(CommandError(error="cannot retract: \{error}"))
+          return
+        }
+      }
+      ignore(append_idle_item(item, "retraction"))
     }
 
     // Report a durably appended goal marker to the controller. Called only
@@ -890,6 +947,8 @@ async fn run_serve(
             )
           PendingCompact =>
             active_work = Some(ActiveCompact(start_compaction()))
+          // Instant work, in arrival order like a goal marker.
+          PendingRetract(from) => retract(from)
           // Instant work: append the goal at its ordered position and keep
           // draining the queue. A notice queued BEFORE the goal lands first:
           // durable order must match arrival order.
@@ -930,6 +989,7 @@ async fn run_serve(
           | Interrupt(_, ..)
           | Steer(_)
           | Compact
+          | Retract(_)
           | Cancel
           | Goal(_),
         )
@@ -1142,6 +1202,12 @@ async fn run_serve(
           } else {
             active_work = Some(ActiveCompact(start_compaction()))
           }
+        Wire(Retract(from)) =>
+          if active_work is Some(_) {
+            pending.push(PendingRetract(from))
+          } else {
+            retract(from)
+          }
         Wire(Goal(action)) => {
           // Any new goal command supersedes the previous auto state; a set
           // with auto only records a PENDING intent against the current
@@ -1226,10 +1292,58 @@ async fn run_serve(
           if luna is Some(luna) &&
             active_work is None &&
             pending.is_empty() &&
-            !shutting_down &&
-            luna.scheduled_turn_decision() is Start(offer~) {
-            cancel_prediction()
-            start_scheduled_turn(luna, offer)
+            !shutting_down {
+            // The host's file is read again: the person may have given,
+            // changed or taken back this session's scheduled turns.
+            let grant = if scheduled_file is Some(_) {
+              let grant = read_grant()
+              let notice = luna.regrant_scheduled_turns(
+                grant is Some(_),
+                limits=match grant {
+                  Some(grant) => grant.limits
+                  None => scheduled_limits
+                },
+              ) catch {
+                error => {
+                  @emit.emit(SessionError(error="session event log: \{error}"))
+                  None
+                }
+              }
+              if notice is Some(text) {
+                ignore(
+                  append_idle_item(
+                    Runtime(RuntimeNotice(text)),
+                    "scheduled turns",
+                  ),
+                )
+              }
+              grant
+            } else {
+              None
+            }
+            if luna.scheduled_turn_decision() is Start(offer~) {
+              // The host's daily total holds over all its sessions: the
+              // ledger every engine of the host records its starts in.
+              let now = @env.now().reinterpret_as_int64()
+              let allowed = match grant {
+                Some({ ledger: Some(path), daily_total, .. }) => {
+                  let starts = ledger_starts(path)
+                  if ledger_allows(starts, daily_total, now) {
+                    ledger_record(path, starts, now) catch {
+                      _ => ()
+                    }
+                    true
+                  } else {
+                    false
+                  }
+                }
+                _ => true
+              }
+              if allowed {
+                cancel_prediction()
+                start_scheduled_turn(luna, offer)
+              }
+            }
           }
         TurnDone(finished~) => {
           finish_scheduled_turn()

@@ -42,9 +42,8 @@ pub async fn fork_session(
 
 ///|
 /// Where a fork of a worktree conversation works. A fork the user asked for
-/// is a second line of work and gets its own checkout; a message edit
-/// replaces its source, which is deleted once the edit is saved, and takes
-/// over the source's checkout by sharing it first.
+/// is a second line of work and gets its own checkout; a side chat is an
+/// aside about the source's work and shares its checkout.
 priv enum ForkPlacement {
   OwnWorktree
   SharedWorktree

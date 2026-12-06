@@ -11,6 +11,22 @@ pub struct Luna {
   /// What the person's resources allow for scheduled turns; set by
   /// `sync_scheduled_turns`.
   mut scheduled_limits : @session.ScheduledTurnLimits
+  /// Asks the person whether the session may read a part they retracted;
+  /// set by `set_consent`. `None` while nobody can be asked.
+  mut consent : Consent?
+}
+
+///|
+/// Ask the person a question only they may answer, with a line saying what
+/// is asked (`detail`) and what would be shown (`body`). `Some(true)` when
+/// they agreed, `Some(false)` when they refused, `None` when nobody answered:
+/// the ask was withdrawn, or nobody is there to ask.
+pub(all) struct Consent(async (String, String) -> Bool?)
+
+///|
+/// Give the session a way to ask the person for consent (see `Consent`).
+pub fn Luna::set_consent(self : Luna, consent : Consent) -> Unit {
+  self.consent = Some(consent)
 }
 
 ///|
@@ -37,6 +53,7 @@ pub async fn Luna::load(
     clock,
     memory,
     scheduled_limits: @session.ScheduledTurnLimits::default(),
+    consent: None,
   }
 }
 
@@ -137,14 +154,18 @@ pub fn format_summary(content : @agent_session.Content) -> String {
 }
 
 ///|
-/// The stored message a notification stands for, and whether it arrived
-/// while muted.
-fn Luna::find(self : Luna, id : String) -> (@agent_session.UserMessage, Bool)? {
-  for event in (self.session)().events() {
+/// The stored message a notification stands for, whether it arrived while
+/// muted, and whether the counterpart has since retracted it.
+fn Luna::find(
+  self : Luna,
+  id : String,
+) -> (@agent_session.UserMessage, Bool, Bool)? {
+  let session = (self.session)()
+  for event in session.events() {
     if event.item() is User(message) &&
       message.delivery() is Some(Notification(id=found, muted~, ..)) &&
       found == id {
-      return Some((message, muted))
+      return Some((message, muted, session.is_retracted(event.sequence())))
     }
   }
   None
@@ -155,8 +176,10 @@ fn Luna::find(self : Luna, id : String) -> (@agent_session.UserMessage, Bool)? {
 /// yet, as `(id, format summary)`.
 fn Luna::unlisted_muted(self : Luna) -> Array[(String, String)] {
   let muted = []
-  for event in (self.session)().events() {
-    if event.item() is User(message) &&
+  let session = (self.session)()
+  for event in session.events() {
+    if !session.is_retracted(event.sequence()) &&
+      event.item() is User(message) &&
       message.delivery() is Some(Notification(id~, summary~, muted=true)) &&
       !self.view.listed(id) {
       muted.push((id, summary))

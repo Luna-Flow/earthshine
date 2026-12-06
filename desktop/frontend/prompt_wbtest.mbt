@@ -19,6 +19,8 @@ test "host prompt snapshots resolve pending drafts once and leave captured draft
     prompt_source: "custom",
     custom_prompt: "  Host instructions\n中文\n",
     scheduled_turns: false,
+    scheduled_turn_sessions: {},
+    scheduled_turn_daily_total: 12,
   }
   let (_, loaded) = update_dev(
     test_dispatch(),
@@ -35,6 +37,8 @@ test "host prompt snapshots resolve pending drafts once and leave captured draft
     revision: 1,
     custom_prompt: "Changed by another client",
     scheduled_turns: false,
+    scheduled_turn_sessions: {},
+    scheduled_turn_daily_total: 12,
   })
   assert_eq(changed.active().system_prompt, captured)
   // A draft on a host whose settings have not arrived waits for that host's
@@ -51,6 +55,8 @@ test "host prompt snapshots resolve pending drafts once and leave captured draft
     ..settings,
     custom_prompt: "Other host",
     scheduled_turns: false,
+    scheduled_turn_sessions: {},
+    scheduled_turn_daily_total: 12,
   })
   assert_true(
     ready.active().system_prompt is Some(text) && text.has_suffix("Other host"),

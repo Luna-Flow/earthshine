@@ -27,6 +27,7 @@ pub(all) struct Actions {
   delete : (Id) -> @cmd.Cmd
   rename : (Id, String, String?) -> @cmd.Cmd
   rename_edit : (Id, RenameEdit) -> @cmd.Cmd
+  scheduled_turns : (Id, Bool) -> @cmd.Cmd
 }
 
 #derive(Eq, Hash, @debug.Debug)
@@ -73,6 +74,7 @@ pub(all) struct Input {
   run_mark : RunMark
   pull_request : PullRequestBadge?
   trailing : Array[TrailingAction]
+  scheduled_turns : Bool?
 }
 pub fn Input::id(Self) -> Id
 pub fn Input::menu_entries(locale? : @i18n.Locale, Self, Actions, scope? : String) -> Array[@action_menu.Entry]?

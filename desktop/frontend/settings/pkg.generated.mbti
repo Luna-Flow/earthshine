@@ -145,6 +145,8 @@ pub(all) enum Message {
   FollowupDescription
   ScheduledTurns
   ScheduledTurnsDescription
+  ScheduledTurnDailyTotal
+  ScheduledTurnDailyTotalDescription
   Theme
   Light
   Dark

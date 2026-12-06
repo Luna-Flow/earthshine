@@ -35,6 +35,7 @@ priv enum UiMessage {
   CopyAssistantMarkdown
   CompletedPrefix
   ContextCompacted
+  RetractedLabel
   SaveRun
   SourceLabel
   FilenameLabel
@@ -235,6 +236,11 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, CompletedPrefix) => "完成于 "
     (TraditionalChinese, CompletedPrefix) => "完成於 "
     (Japanese, CompletedPrefix) => "完了日時："
+    (English, RetractedLabel) => "Retracted"
+    (Spanish, RetractedLabel) => "Retirado"
+    (SimplifiedChinese, RetractedLabel) => "已撤回"
+    (TraditionalChinese, RetractedLabel) => "已撤回"
+    (Japanese, RetractedLabel) => "取り消し済み"
     (English, ContextCompacted) => "Context compacted"
     (Spanish, ContextCompacted) => "Contexto compactado"
     (SimplifiedChinese, ContextCompacted) => "上下文已压缩"

@@ -12,6 +12,7 @@ fn listed_status_item(
     model_settings: None,
     pull_requests: [],
     status,
+    scheduled_turns: None,
   }
 }
 

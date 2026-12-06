@@ -136,6 +136,8 @@ pub(all) enum Message {
   FollowupDescription
   ScheduledTurns
   ScheduledTurnsDescription
+  ScheduledTurnDailyTotal
+  ScheduledTurnDailyTotalDescription
   Theme
   Light
   Dark
@@ -1037,15 +1039,30 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, ScheduledTurns) => "定時回合"
     (Japanese, ScheduledTurns) => "定期ターン"
     (English, ScheduledTurnsDescription) =>
-      "Give every conversation on this computer turns of its own time, started with no new message. Nothing is expected of them, and what is written in them is not sent to you as a reply; a conversation reaches you only if it chooses to send you a message (at most 3 per turn). Each conversation can decline. Off by default."
+      "Allow conversations on this computer to have turns of their own time, started with no new message. Turn them on for each conversation from its sidebar menu or the overview beside it, where you also set how often and how many a day. Each one uses tokens. Nothing is expected of them, and what is written in them is not sent to you as a reply; a conversation reaches you only if it chooses to send you a message (at most 3 per turn). Each conversation can decline. Off by default."
     (Spanish, ScheduledTurnsDescription) =>
-      "Da a cada conversación de este equipo turnos de tiempo propio, iniciados sin un mensaje nuevo. No se espera nada de ellos y lo que se escribe en ellos no se te envía como respuesta; una conversación solo te escribe si decide enviarte un mensaje (como máximo 3 por turno). Cada conversación puede rechazarlos. Desactivado de forma predeterminada."
+      "Permite que las conversaciones de este equipo tengan turnos de tiempo propio, iniciados sin un mensaje nuevo. Actívalos para cada conversación desde su menú en la barra lateral o el resumen a su lado, donde también eliges con qué frecuencia y cuántos al día. Cada uno consume tokens. No se espera nada de ellos y lo que se escribe en ellos no se te envía como respuesta; una conversación solo te escribe si decide enviarte un mensaje (como máximo 3 por turno). Cada conversación puede rechazarlos. Desactivado de forma predeterminada."
     (SimplifiedChinese, ScheduledTurnsDescription) =>
-      "让这台电脑上的每个对话拥有自己的时间：在没有新消息时开始的回合。不要求任何产出，其中写的内容也不会作为回复发给你；只有对话自己选择给你发消息时才会联系你（每个回合最多 3 条）。每个对话都可以拒绝。默认关闭。"
+      "允许这台电脑上的对话拥有自己的时间：在没有新消息时开始的回合。开启后，在侧栏对话菜单或对话右侧的概览里为每个对话单独开启，并在概览里设置频率和每天的次数上限。每次定时回合都会消耗 Token。不要求任何产出，其中写的内容也不会作为回复发给你；只有对话自己选择给你发消息时才会联系你（每个回合最多 3 条）。每个对话都可以拒绝。默认关闭。"
     (TraditionalChinese, ScheduledTurnsDescription) =>
-      "讓這台電腦上的每個對話擁有自己的時間：在沒有新訊息時開始的回合。不要求任何產出，其中寫的內容也不會作為回覆傳給你；只有對話自己選擇給你傳訊息時才會聯絡你（每個回合最多 3 則）。每個對話都可以拒絕。預設關閉。"
+      "允許這台電腦上的對話擁有自己的時間：在沒有新訊息時開始的回合。開啟後，在側欄對話選單或對話右側的概覽裡為每個對話單獨開啟，並在概覽裡設定頻率和每天的次數上限。每次定時回合都會消耗 Token。不要求任何產出，其中寫的內容也不會作為回覆傳給你；只有對話自己選擇給你傳訊息時才會聯絡你（每個回合最多 3 則）。每個對話都可以拒絕。預設關閉。"
     (Japanese, ScheduledTurnsDescription) =>
-      "このコンピューター上のすべての会話に、新しいメッセージなしで始まる自分の時間のターンを与えます。何も求められず、そこで書かれた内容が返信として送られることもありません。会話が自分からメッセージを送ると決めたときだけ届きます（1 ターンに最大 3 件）。各会話は断ることができます。既定ではオフです。"
+      "このコンピューター上の会話が、新しいメッセージなしで始まる自分の時間のターンを持てるようにします。各会話のサイドバーのメニューか横の概要から会話ごとにオンにし、概要で頻度と 1 日の上限を設定します。1 回ごとにトークンを消費します。何も求められず、そこで書かれた内容が返信として送られることもありません。会話が自分からメッセージを送ると決めたときだけ届きます（1 ターンに最大 3 件）。各会話は断ることができます。既定ではオフです。"
+    (English, ScheduledTurnDailyTotal) => "Scheduled turns per day"
+    (Spanish, ScheduledTurnDailyTotal) => "Turnos programados al día"
+    (SimplifiedChinese, ScheduledTurnDailyTotal) => "每天定时回合总数"
+    (TraditionalChinese, ScheduledTurnDailyTotal) => "每天定時回合總數"
+    (Japanese, ScheduledTurnDailyTotal) => "1 日の定期ターン数"
+    (English, ScheduledTurnDailyTotalDescription) =>
+      "At most this many scheduled turns start on this computer in any 24 hours, over every conversation together, to bound the tokens they use. Each conversation's own limits are set in its overview."
+    (Spanish, ScheduledTurnDailyTotalDescription) =>
+      "Como máximo se inician estos turnos programados en este equipo en 24 horas, sumando todas las conversaciones, para limitar los tokens que usan. Los límites de cada conversación se ajustan en su resumen."
+    (SimplifiedChinese, ScheduledTurnDailyTotalDescription) =>
+      "这台电脑上所有对话合计，任意 24 小时内最多开始这么多次定时回合，用来控制 Token 消耗速率。每个对话自己的上限在它的概览里设置。"
+    (TraditionalChinese, ScheduledTurnDailyTotalDescription) =>
+      "這台電腦上所有對話合計，任意 24 小時內最多開始這麼多次定時回合，用來控制 Token 消耗速率。每個對話自己的上限在它的概覽裡設定。"
+    (Japanese, ScheduledTurnDailyTotalDescription) =>
+      "このコンピューターの全会話で、24 時間あたりに開始する定期ターンの上限です。トークンの消費ペースを抑えます。会話ごとの上限は各会話の概要で設定します。"
     (English, Theme) => "Theme"
     (Spanish, Theme) => "Tema"
     (SimplifiedChinese, Theme) => "主题"

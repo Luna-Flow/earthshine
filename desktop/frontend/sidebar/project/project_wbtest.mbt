@@ -20,6 +20,7 @@ fn test_conversations(
       load_failed: false,
       running: false,
       openable: true,
+      scheduled_turns: None,
       rename: None,
       run_mark: @conversation.NoRunMark,
       pull_request: None,

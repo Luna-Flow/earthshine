@@ -385,6 +385,7 @@ fn Model::unlisted_search_hit_items(
       model_settings: None,
       pull_requests: [],
       status: None,
+      scheduled_turns: None,
     })
   }
   added

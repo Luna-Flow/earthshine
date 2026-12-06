@@ -1,5 +1,6 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
+import { closeOverviewTab, showPanel } from './support/dock.js';
 
 // Replace only Proton's transport. The real shell, DOM focus, and xterm run
 // in Chromium; macOS menu key-equivalent handling still needs a native test.
@@ -70,7 +71,7 @@ test('native browser notifications cross the local bridge with navigation and fa
   await reload.click();
   await expect.poll(() => app.requests.filter(request => request.method === 'browser.reload').length).toBe(1);
   await page.locator('.editor-tab.active .tab-close').click();
-  await expect(page.locator('.editor-tab')).toHaveCount(0);
+  await expect(page.locator('.editor-tab')).toHaveText(['Overview']);
   await expect.poll(() => app.requests.filter(request => request.method === 'browser.close').map(request => request.params.id)).toEqual([id]);
 });
 
@@ -101,7 +102,7 @@ test('fixed sidebar toggle respects native geometry across pages and fullscreen'
     }));
     expect(frames.every(x => x === 88)).toBe(true);
   }
-  await page.getByRole('button', { name: 'Show panel', exact: true }).click();
+  await showPanel(page);
   await page.getByRole('button', { name: 'Expand panel', exact: true }).click();
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAccessibleName('Show sidebar');
@@ -109,7 +110,7 @@ test('fixed sidebar toggle respects native geometry across pages and fullscreen'
   await expect.poll(async () => (await toggle.boundingBox()).x).toBe(88);
   await page.getByRole('button', { name: 'Hide panel', exact: true }).click();
   await toggle.click();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   await expect(toggle).toHaveCount(1);
   expect(await original.evaluate(button => button.isConnected)).toBe(true);
@@ -140,6 +141,8 @@ test('fixed sidebar toggle respects native geometry across pages and fullscreen'
 test('Launcher and dock tabs receive focus out of the composer and Close never closes the window', async ({ page }) => {
   const app = await installDesktop(page);
   app.gitChanges = [];
+  // Start from an empty dock, its launcher one click away.
+  await closeOverviewTab(page);
   const tabs = page.locator('.editor-tab');
   for (const name of ['Review', 'Files', 'Search']) {
     await page.getByRole('button', { name: 'Show panel', exact: true }).click();
@@ -247,7 +250,7 @@ test('Windows caption row follows the app font and theme and clears in fullscree
     .map(hex => Math.round(parseInt(hex, 16) * 127 / 255).toString(16).padStart(2, '0')).join('');
   const undimmed = lastStyle();
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await expect.poll(lastStyle).toMatchObject({
     background_color: underBackdrop(undimmed.background_color),
     symbol_color: underBackdrop(undimmed.symbol_color),
@@ -289,8 +292,7 @@ test('Windows caption row follows the app font and theme and clears in fullscree
 
   await page.getByRole('dialog', { name: 'Settings', exact: true })
     .getByRole('button', { name: 'Dismiss', exact: true }).click();
-  const toggle = page.getByRole('button', { name: 'Show panel', exact: true });
-  await toggle.click();
+  await showPanel(page);
   await expect.poll(() => underBackdrop(lastStyle().background_color)).toBe(darkBackdrop);
   const rows = await page.evaluate(() => {
     const rows = ['.sidebar-header', '.topbar', '.editor-tabsbar'].map(selector => document.querySelector(selector));
@@ -345,7 +347,7 @@ test('desktop theme follows Proton and ignores browser color-scheme changes', as
   app.systemDark = false;
   await page.evaluate(() => window.desktopEvent('openseek.app.system_appearance_changed', {}));
   await expect(root).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await page.getByRole('option', { name: 'Dark', exact: true }).click();
   await expect(root).toHaveAttribute('data-theme', 'dark');

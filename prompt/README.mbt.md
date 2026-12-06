@@ -75,7 +75,7 @@ or process dependencies and supports native, wasm, and JS callers.
 The Desktop editor lives in `desktop/frontend/prompt`. Desktop and browser
 clients load the committed defaults from the connected host through
 `settings.get`, save through `settings.set`, and receive `settings.changed`.
-The source selection lives in the host's runtime `engine-settings.json`;
+The source selection lives in the host user's `~/.earthshine/user-settings.json`;
 literal custom additional text lives in that host user's
 `~/.earthshine/system-prompt.md`. Text is saved explicitly, independently from
 source selection. Switching to the built-in guide does not delete the text.

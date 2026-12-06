@@ -26,39 +26,54 @@ fn Input::user_edit_action(
 }
 
 ///|
+/// The two ways to change a sent message: edit it, which takes it back and
+/// sends the new text in its place, and take it back alone. Either way the
+/// message and everything after it fold into one retracted card.
 fn UserEditAction::render(
   self : UserEditAction,
   locale~ : @i18n.Locale,
   edit : @cmd.Cmd,
+  retract : @cmd.Cmd,
 ) -> @html.Html {
-  let label = match locale {
-    SimplifiedChinese => "编辑消息"
-    TraditionalChinese => "編輯訊息"
-    English => "Edit message"
-    Japanese => "メッセージを編集"
-    Spanish => "Editar mensaje"
+  let (edit_label, retract_label, busy_label) = match locale {
+    SimplifiedChinese =>
+      ("编辑消息", "撤回消息", "任务运行中无法修改")
+    TraditionalChinese =>
+      ("編輯訊息", "撤回訊息", "任務執行中無法修改")
+    English =>
+      ("Edit message", "Retract message", "Cannot change while running")
+    Japanese =>
+      (
+        "メッセージを編集", "メッセージを取り消す", "実行中は変更できません",
+      )
+    Spanish =>
+      ("Editar mensaje", "Retirar mensaje", "No se puede cambiar en ejecución")
   }
-  @html.button(
-    class="message-copy message-edit",
-    type_="button",
-    title=if self.disabled && !self.sending {
-      match locale {
-        SimplifiedChinese => "任务运行中无法编辑"
-        TraditionalChinese => "任務執行中無法編輯"
-        English => "Cannot edit while running"
-        Japanese => "実行中は編集できません"
-        Spanish => "No se puede editar en ejecución"
-      }
-    } else {
-      label
-    },
-    disabled=self.disabled,
-    attrs=@html.Attrs::build()
-      .id("user-message-edit-trigger-\{self.sequence}")
-      .aria_label(label),
-    on_click=edit,
-    @icons.icon(@icons.icon_edit),
-  )
+  let button = (label, id, on_click, icon) => {
+    @html.button(
+      class="message-copy message-edit",
+      type_="button",
+      title=if self.disabled && !self.sending { busy_label } else { label },
+      disabled=self.disabled,
+      attrs=@html.Attrs::build().id(id).aria_label(label),
+      on_click~,
+      @icons.icon(icon),
+    )
+  }
+  @html.fragment([
+    button(
+      edit_label,
+      "user-message-edit-trigger-\{self.sequence}",
+      edit,
+      @icons.icon_edit,
+    ),
+    button(
+      retract_label,
+      "user-message-retract-\{self.sequence}",
+      retract,
+      @icons.icon_discard,
+    ),
+  ])
 }
 
 ///|

@@ -15,7 +15,15 @@ fn Model::dock_state_for(
   self : Model,
   owner : @interop.ConversationIdentity,
 ) -> @dock.DockState {
-  self.docks.get(owner).unwrap_or_else(@dock.DockState::empty)
+  self.docks
+  .get(owner)
+  .unwrap_or_else(() => {
+    if self.docks_start_on_overview {
+      @dock.DockState::initial()
+    } else {
+      @dock.DockState::empty()
+    }
+  })
 }
 
 ///|

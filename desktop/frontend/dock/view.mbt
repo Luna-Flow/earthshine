@@ -61,6 +61,7 @@ pub(all) struct LauncherActions {
   github : @cmd.Cmd?
   workflows : @cmd.Cmd
   jobs : @cmd.Cmd?
+  overview : @cmd.Cmd?
 }
 
 ///|
@@ -72,6 +73,16 @@ fn LauncherActions::rows(
   popup~ : Bool = false,
 ) -> Array[@html.Html] {
   let entries : Array[(String, String, () -> @html.Html, @cmd.Cmd)] = []
+  if self.overview is Some(open_overview) {
+    entries.push(
+      (
+        ui(locale, OverviewLabel),
+        ui(locale, OverviewHint),
+        @icons.icon_preview,
+        open_overview,
+      ),
+    )
+  }
   if self.browser is Some(open_browser) {
     entries.push(
       (

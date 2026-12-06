@@ -30,6 +30,7 @@ pub fn sessions_from_reply(
         model_settings: entry.model_settings,
         pull_requests: entry.pull_requests,
         status: entry.status,
+        scheduled_turns: entry.scheduled_turns,
       })
     }
   }
@@ -573,6 +574,29 @@ pub fn apply_session_item(
         items.push({ kind: Summary(content), ts, sequence, })
       }
     }
+    @desktop_protocol.Retraction(payload) => {
+      let from = payload.from_sequence
+      let to = payload.to_sequence
+      let folded = []
+      let kept = []
+      let mut at = None
+      for entry in items {
+        if entry.sequence is Some(seq) && seq >= from && seq <= to {
+          if at is None {
+            at = Some(kept.length())
+          }
+          folded.push(entry)
+        } else {
+          kept.push(entry)
+        }
+      }
+      if at is Some(index) {
+        kept.insert(index, { kind: Retracted(folded), ts, sequence, })
+        items.clear()
+        items.append(kept)
+        updated_existing = true
+      }
+    }
     @desktop_protocol.Terminal(terminal) =>
       updated_existing = SessionTerminalProjection(terminal).append_to(
         items,
@@ -719,7 +743,7 @@ fn interrupt_pending_calls(
           ),
         }
       }
-      User(..) | Notice(..) | Summary(_) => ()
+      User(..) | Notice(..) | Summary(_) | Retracted(_) => ()
     }
   }
 }

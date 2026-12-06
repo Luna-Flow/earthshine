@@ -8,6 +8,9 @@ priv enum ServeCommand {
   Interrupt(@agent_session.Content, submission_id~ : String?)
   Steer(@agent_session.Content, submission_id~ : String?)
   Compact
+  /// Take back the person's message at this durable sequence and everything
+  /// after it.
+  Retract(Int32)
   Cancel
   JobsSnapshot(request_id~ : String)
   JobStop(request_id~ : String, generation~ : String, job_id~ : String)
@@ -124,6 +127,9 @@ fn should_auto_continue(
 priv enum PendingWork {
   PendingPrompt(@agent_session.Content, submission_id~ : String?)
   PendingCompact
+  /// A retraction holding its wire-order position behind active work, so the
+  /// edited message sent after it is not recorded before it.
+  PendingRetract(Int32)
   // A goal marker holding its wire-order position behind a compaction: a
   // pending compaction must not cover a goal that arrived after the compact
   // command.
@@ -244,6 +250,7 @@ fn decode_serve_command(json : Json) -> Result[ServeCommand, String] {
     JobStop(request_id~, generation~, job_id~) =>
       Ok(JobStop(request_id~, generation~, job_id~))
     Compact => Ok(Compact)
+    Retract(from_sequence~) => Ok(Retract(from_sequence))
     Cancel => Ok(Cancel)
     GoalSet(text~, auto~) =>
       if text.is_blank() {

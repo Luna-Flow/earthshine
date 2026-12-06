@@ -67,6 +67,7 @@ pub(all) struct Actions {
   jobs : @cmd.Cmd
   job_events : @cmd.Emit[@jobs.Msg]
   workflows : @cmd.Cmd
+  overview : @cmd.Cmd
   // Open one subagent's transcript: the child's session id, as its row
   // carries it.
   open_child : (String) -> @cmd.Cmd
@@ -93,6 +94,7 @@ pub fn component(
   locale : @rabbita.Val[@i18n.Locale],
   input : @rabbita.Val[Input],
   actions : Actions,
+  overview~ : @rabbita.Val[@html.Html],
 ) -> @rabbita.Val[@html.Html] {
   let semantic_review = input.map2(locale, (input, locale) => {
     @fileeditor.semantic_review_view(
@@ -117,12 +119,10 @@ pub fn component(
     },
     on_open_change=actions.tab_menu_changed,
   )
-  localized_input.view3(semantic_review, tab_menu, (
-    localized,
-    semantic_review,
-    tab_menu,
-  ) => {
+  let extras = semantic_review.map2(tab_menu, (review, menu) => (review, menu))
+  localized_input.view3(extras, overview, (localized, extras, overview) => {
     let (input, locale) = localized
-    panel_view(locale~, input, actions, semantic_review~, tab_menu~)
+    let (semantic_review, tab_menu) = extras
+    panel_view(locale~, input, actions, semantic_review~, tab_menu~, overview~)
   })
 }

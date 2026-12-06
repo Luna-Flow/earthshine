@@ -70,7 +70,7 @@ The same `Model` is fed from three places:
   a `hashchange` listener turns them into selections. App-initiated hash
   writes use `replaceState`, which never fires `hashchange`, so navigation
   cannot loop.
-- `v=` — the view mode (`raw` | `model`). An explicit value wins over the
+- `v=` — the view mode (`raw` | `model` | `usage`). An explicit value wins over the
   defaults: a standalone export opens on the raw log, the live viewer on the
   model view.
 - `seq=` — the scroll position, maintained by a rAF-throttled scrollspy and

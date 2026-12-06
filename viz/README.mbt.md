@@ -1,7 +1,7 @@
 # Earthshine session visualizer
 
 A browser viewer for Earthshine's durable session logs. It renders the
-`openseek_session-<id>.jsonl` file of a session (a header line plus append-only event lines) two ways, side by side behind a
+`openseek_session-<id>.jsonl` file of a session (a header line plus append-only event lines) in three views behind a
 toggle:
 
 - **Raw log** — every event in file order, grouped into turns (user prompt →
@@ -9,18 +9,33 @@ toggle:
 - **Model view** — exactly what `Session::chat_messages` feeds the model:
   summaries replace the events they cover, and tool calls left dangling by a
   crashed process show the synthesized "previous agent process exited…" marker.
+- **Token usage** — the token counts the session's provider responses
+  recorded: totals and cache hit rate, a stacked column per step (cached
+  input, uncached input, output), a per-turn table and, folded, every step.
 
 A standalone export opens on **Raw log** so loading an archived trace never
 appears to discard history. The live viewer retains its **Model view** default;
-either view remains available from the toggle.
+every view remains available from the toggle.
 
-A Light / Dark / System theme toggle sits in the sidebar (default Light;
-System follows the OS via `prefers-color-scheme`).
+The page follows the Earthshine desktop design language: its palette, type
+scale and radii mirror `desktop/styles/palette-*.css` and `tokens.css`. A
+Light / Dark / System theme toggle sits in the sidebar (default System, which
+follows the OS via `prefers-color-scheme`).
+
+## Token usage
+
+Each provider response records its usage on the first durable `Assistant`
+event it produced: prompt, completion and total tokens, and the prompt's cache
+hit and miss counts. Both log views show those counts under each assistant
+card, and a turn header adds the turn's total. The log does not record
+reasoning tokens apart from the completion, nor which model served a step;
+steps written before usage was stored, and checkpoint replays, carry none,
+and the statistics view says how many steps it had to leave out.
 
 ## Who said it
 
-Both views give a prompt a person actually typed a Codex-style treatment — a
-raised card with a shadow, the prompt in bold headline type, captioned **You**
+Both views give a prompt a person actually typed the desktop's user-bubble
+treatment — a filled card set in the reading serif, captioned **You**
 beneath it — so the human side of a long conversation is findable at a glance.
 A turn header also counts the mid-turn steers it hides while collapsed
 (`✋ 2 steers`).

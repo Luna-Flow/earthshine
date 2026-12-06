@@ -319,8 +319,102 @@ pub(all) struct SettingsSetPayload {
   custom_prompt : String?
   // Complete replacement list of saved custom models, in display order.
   models : Array[CustomModel]?
-  // Whether durable sessions are given scheduled turns.
+  // Whether scheduled turns are allowed on this host at all.
   scheduled_turns : Bool?
+  // Give one session scheduled turns under a plan, or take them back.
+  scheduled_turn_session : ScheduledTurnSession?
+  // How many scheduled turns may start on this host in any 24 hours, over
+  // every session together.
+  scheduled_turn_daily_total : Int32?
+}
+
+///|
+/// The limits a person sets for one session's scheduled turns. The session
+/// chooses how often it wants them within these, and may decline them.
+#derive(Debug, Eq)
+pub(all) struct ScheduledTurnPlan {
+  /// The shortest time between two of its scheduled turns, in minutes; also
+  /// how often they come when the session names no span.
+  every_minutes : Int32
+  /// How many of its scheduled turns may start in any 24 hours.
+  daily_cap : Int32
+}
+
+///|
+pub impl FromJson for ScheduledTurnPlan with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "scheduled turn plan")
+  {
+    every_minutes: object.required_int("every_minutes"),
+    daily_cap: object.required_int("daily_cap"),
+  }
+}
+
+///|
+pub impl ToJson for ScheduledTurnPlan with fn to_json(self) {
+  {
+    "every_minutes": Json(self.every_minutes),
+    "daily_cap": Json(self.daily_cap),
+  }
+}
+
+///|
+/// A session's plan until the person changes it: at most one scheduled turn
+/// every four hours, four a day.
+pub let default_scheduled_turn_plan : ScheduledTurnPlan = {
+  every_minutes: 240,
+  daily_cap: 4,
+}
+
+///|
+/// The shortest spacing a plan may set, in minutes: an engine checks for a
+/// due turn once a minute.
+pub const MinScheduledTurnEveryMinutes : Int32 = 1
+
+///|
+/// The longest spacing a plan may set, in minutes: a month of 30 days.
+pub const MaxScheduledTurnEveryMinutes : Int32 = 43200
+
+///|
+/// The most scheduled turns a plan may allow one session in a day: one a
+/// minute.
+pub const MaxScheduledTurnDailyCap : Int32 = 1440
+
+///|
+/// The host's daily total until the person changes it.
+pub const DefaultScheduledTurnDailyTotal : Int32 = 12
+
+///|
+/// The most scheduled turns the host's daily total may allow.
+pub const MaxScheduledTurnDailyTotal : Int32 = 10000
+
+///|
+/// `settings.set`'s per-session scheduled turns: `plan` gives `session`
+/// scheduled turns under it while the host allows them; `None` takes them
+/// back.
+#derive(Debug, Eq)
+pub(all) struct ScheduledTurnSession {
+  session : String
+  plan : ScheduledTurnPlan?
+}
+
+///|
+pub impl FromJson for ScheduledTurnSession with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "scheduled turn session")
+  {
+    session: object.required_string("session"),
+    plan: object
+    .optional_json("plan")
+    .map(value => @json.from_json(value, path=path.add_key("plan"))),
+  }
+}
+
+///|
+pub impl ToJson for ScheduledTurnSession with fn to_json(self) {
+  let fields : Map[String, Json] = { "session": Json(self.session) }
+  if self.plan is Some(plan) {
+    fields["plan"] = Json(plan)
+  }
+  Json(fields)
 }
 
 ///|
@@ -338,6 +432,14 @@ pub impl FromJson for SettingsSetPayload with fn from_json(json, path) {
     .optional_json("models")
     .map(value => @json.from_json(value, path=path.add_key("models"))),
     scheduled_turns: object.optional_bool("scheduled_turns"),
+    scheduled_turn_session: object
+    .optional_json("scheduled_turn_session")
+    .map(value => {
+      @json.from_json(value, path=path.add_key("scheduled_turn_session"))
+    }),
+    scheduled_turn_daily_total: object.optional_int(
+      "scheduled_turn_daily_total",
+    ),
   }
 }
 
@@ -364,6 +466,12 @@ pub impl ToJson for SettingsSetPayload with fn to_json(self) {
   }
   if self.scheduled_turns is Some(value) {
     fields["scheduled_turns"] = Json(value)
+  }
+  if self.scheduled_turn_session is Some(value) {
+    fields["scheduled_turn_session"] = Json(value)
+  }
+  if self.scheduled_turn_daily_total is Some(value) {
+    fields["scheduled_turn_daily_total"] = Json(value)
   }
   Json(fields)
 }
@@ -1506,8 +1614,15 @@ pub(all) struct SettingsStatusPayload {
   models : Array[CustomModel]
   // Whether durable sessions are given scheduled turns: turns the engine
   // starts with no new message, as the session's own time. Off by default,
-  // and omitted while off, like `models`.
+  // and omitted while off, like `models`. It only allows them: a session is
+  // given them once it is also in `scheduled_turn_sessions`.
   scheduled_turns : Bool
+  // The sessions given scheduled turns while they are allowed, each with its
+  // plan. Omitted while empty.
+  scheduled_turn_sessions : Map[String, ScheduledTurnPlan]
+  // How many scheduled turns may start on this host in any 24 hours, over
+  // every session together.
+  scheduled_turn_daily_total : Int32
 }
 
 ///|
@@ -1528,6 +1643,15 @@ pub impl FromJson for SettingsStatusPayload with fn from_json(json, path) {
       None => []
     },
     scheduled_turns: object.optional_bool("scheduled_turns").unwrap_or(false),
+    scheduled_turn_sessions: match
+      object.optional_json("scheduled_turn_sessions") {
+      Some(value) =>
+        @json.from_json(value, path=path.add_key("scheduled_turn_sessions"))
+      None => Map([])
+    },
+    scheduled_turn_daily_total: object
+    .optional_int("scheduled_turn_daily_total")
+    .unwrap_or(DefaultScheduledTurnDailyTotal),
   }
 }
 
@@ -1547,6 +1671,13 @@ pub impl ToJson for SettingsStatusPayload with fn to_json(self) {
   if self.scheduled_turns {
     fields["scheduled_turns"] = Json(true)
   }
+  if !self.scheduled_turn_sessions.is_empty() {
+    fields["scheduled_turn_sessions"] = Json(self.scheduled_turn_sessions)
+  }
+  // Omitted while it is the default, like the fields above.
+  if self.scheduled_turn_daily_total != DefaultScheduledTurnDailyTotal {
+    fields["scheduled_turn_daily_total"] = Json(self.scheduled_turn_daily_total)
+  }
   Json(fields)
 }
 
@@ -1556,7 +1687,7 @@ pub impl ToJson for SettingsStatusPayload with fn to_json(self) {
 /// with no compatibility layer for older ones: increment this whenever a host
 /// command, reply or event changes incompatibly, and a browser shows a
 /// mismatched host as unavailable before sending it any request.
-pub const HostProtocolRevision : Int32 = 25
+pub const HostProtocolRevision : Int32 = 27
 
 ///|
 /// Immutable identity of the installed desktop package. The native host reads

@@ -196,6 +196,10 @@ pub(all) struct Input {
   run_mark : RunMark
   pull_request : PullRequestBadge?
   trailing : Array[TrailingAction]
+  /// The session's own scheduled turns switch: `None` where it has none
+  /// (the host does not allow scheduled turns, or the source has none),
+  /// else whether they are on.
+  scheduled_turns : Bool?
 }
 
 ///|
@@ -214,6 +218,8 @@ pub(all) struct Actions {
   delete : (Id) -> @cmd.Cmd
   rename : (Id, String, String?) -> @cmd.Cmd
   rename_edit : (Id, RenameEdit) -> @cmd.Cmd
+  /// Turn the session's scheduled turns on (`true`) or off.
+  scheduled_turns : (Id, Bool) -> @cmd.Cmd
 }
 
 ///|
@@ -341,6 +347,27 @@ fn Input::menu_entries_for_kind(
           destructive: false,
           command: (actions.rename)(self.id, self.label, scope),
         }),
+      ]
+      if self.scheduled_turns is Some(on) {
+        entries.push(
+          Action({
+            label: ui(
+              locale,
+              if on {
+                ScheduledTurnsOffLabel
+              } else {
+                ScheduledTurnsOnLabel
+              },
+            ),
+            title: ui(locale, ScheduledTurnsHint),
+            icon: None,
+            enabled: true,
+            destructive: false,
+            command: (actions.scheduled_turns)(self.id, !on),
+          }),
+        )
+      }
+      entries.append([
         Separator,
         Action({
           label: ui(locale, ArchiveLabel),
@@ -356,7 +383,7 @@ fn Input::menu_entries_for_kind(
           destructive: false,
           command: (actions.archive)(self.id),
         }),
-      ]
+      ])
       // Only a source with a permanent delete lists it, under its own hint.
       if self.trailing.iter().find_first(action => action is Delete(..))
         is Some(Delete(title~)) {
@@ -638,7 +665,15 @@ pub fn component(
         )
       },
       by=pair => {
-        Repr::Repr((pair.0.id, pair.0.label, pair.0.trailing, pair.1)).to_string()
+        Repr::Repr(
+          (
+            pair.0.id,
+            pair.0.label,
+            pair.0.trailing,
+            pair.0.scheduled_turns,
+            pair.1,
+          ),
+        ).to_string()
       },
     )
   let input = input.map2(menu, (input, menu) => (input, menu))
@@ -807,6 +842,7 @@ pub fn component(
           input.openable,
           input.active,
           input.trailing,
+          input.scheduled_turns,
           locale,
           search.query,
         ),

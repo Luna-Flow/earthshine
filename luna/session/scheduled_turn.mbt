@@ -127,6 +127,22 @@ pub fn ScheduledTurnLimits::on_clock(ms : Int64) -> ScheduledTurnLimits {
 }
 
 ///|
+/// The default limits under a person's plan for one session: scheduled turns
+/// at least `every` apart, which is also how often they come when the session
+/// names no span, and at most `daily_cap` a day.
+pub fn ScheduledTurnLimits::for_plan(
+  every~ : @vocab.Span,
+  daily_cap~ : Int32,
+) -> ScheduledTurnLimits {
+  {
+    ..ScheduledTurnLimits::default(),
+    default_every: every,
+    min_every: every,
+    daily_cap,
+  }
+}
+
+///|
 /// How often scheduled turns come for a session that asked for `asked`
 /// (`None`: no span named): its own span, never closer than `min_every`.
 pub fn ScheduledTurnLimits::every(

@@ -152,7 +152,12 @@ pub fn root_command() -> @argparse.Command {
       Command(
         "serve",
         about="Session server: read JSONL commands (prompt/steer/cancel/compact/goal) from stdin.",
-        options=[..agent_options(), review_deadline_option(), approval_option()],
+        options=[
+          ..agent_options(),
+          review_deadline_option(),
+          approval_option(),
+          scheduled_turns_file_option(),
+        ],
         flags=[
           FlagArg(
             "no-session",

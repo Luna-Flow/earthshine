@@ -77,6 +77,13 @@ fn session_items(
     Runtime(notice) if is_memory_notice(notice.content()) => ()
     Runtime(notice) => items.push(runtime_notice_item(notice.content()))
     Summary(summary) => items.push(summary_item(summary))
+    // The retracted events themselves are left out of the transcript.
+    Retraction(retraction) =>
+      items.push(
+        runtime_notice_item(
+          "retracted events \{retraction.from_sequence()}..\{retraction.to_sequence()}",
+        ),
+      )
     Terminal(terminal) =>
       if terminal_item(terminal) is Some(item) {
         items.push(item)
@@ -92,6 +99,9 @@ fn session_transcript_items(
   let items : Array[@ui.TranscriptItem] = []
   let mut previous_assistant_answer : String? = None
   for event in session.events() {
+    if session.is_retracted(event.sequence()) {
+      continue
+    }
     let item = event.item()
     let repeated_terminal = item is Terminal(Finished(answer)) &&
       previous_assistant_answer is Some(previous) &&

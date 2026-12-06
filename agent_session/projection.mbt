@@ -8,6 +8,12 @@ fn summary_model_content(summary : SessionSummary) -> String {
 }
 
 ///|
+/// The line a model sees in place of a retracted part of the conversation.
+pub fn retraction_model_content(retraction : SessionRetraction) -> String {
+  "[retracted events \{retraction.from_sequence()}..\{retraction.to_sequence()}: your counterpart took back their message and everything after it. Its content is not in your context. What you did in that part still happened: files you changed and memories you wrote are as they were. read_retracted shows it, if your counterpart agrees.]"
+}
+
+///|
 /// A status line for a non-finished turn: the bare `label` when `reason` is
 /// blank, otherwise the label followed by the reason on its own line.
 fn agent_status_message(label : String, reason : String) -> String? {
@@ -54,6 +60,10 @@ fn append_item_message(
     Summary(summary) =>
       messages.push(
         ChatMessage(User, content=[Text(summary_model_content(summary))]),
+      )
+    Retraction(retraction) =>
+      messages.push(
+        ChatMessage(User, content=[Text(retraction_model_content(retraction))]),
       )
     Assistant(message) =>
       messages.push(
@@ -122,6 +132,15 @@ fn is_covered_by_later_summary(
 }
 
 ///|
+/// Whether a retraction in `events` took back the event `sequence`.
+fn is_retracted_in(
+  events : @vector.Vector[SessionEvent],
+  sequence : Int32,
+) -> Bool {
+  events.iter().any(candidate => retraction_covers(candidate, sequence))
+}
+
+///|
 /// Project the durable session log into DeepSeek messages with inline image data URLs.
 ///
 /// The first returned message is always the session's system prompt. Remaining
@@ -129,6 +148,8 @@ fn is_covered_by_later_summary(
 /// compaction rules:
 ///
 /// - events covered by a later `Summary` are skipped;
+/// - events a later `Retraction` took back are skipped, and the retraction's
+///   line is emitted where its range starts;
 /// - `User`, `Runtime`, and `Summary` become user-role messages; a summary is
 ///   emitted where its covered range starts, not where it was appended;
 /// - `Assistant` preserves visible content, tool calls, and reasoning content;
@@ -164,12 +185,25 @@ pub fn Session::chat_messages(self : Session) -> Array[@deepseek.ChatMessage] {
         append_item_message(candidate.item(), messages)
       }
     }
-    if is_covered_by_later_summary(event, events) {
+    // A retraction that is not itself retracted stands in for its range at
+    // the range's start, as a summary does.
+    for candidate in events {
+      if candidate.item() is Retraction(retraction) &&
+        retraction.from_sequence() == event.sequence() &&
+        !is_retracted_in(events, candidate.sequence()) &&
+        !is_covered_by_later_summary(candidate, events) {
+        flush_pending_tool_calls(pending_tool_calls, messages)
+        append_item_message(candidate.item(), messages)
+      }
+    }
+    if is_covered_by_later_summary(event, events) ||
+      is_retracted_in(events, event.sequence()) {
       continue
     }
     match event.item() {
       // Already emitted at the start of its covered range.
-      Summary(_) | QuestionRequested(_) | QuestionResolved(_) => ()
+      Summary(_) | Retraction(_) | QuestionRequested(_) | QuestionResolved(_) =>
+        ()
       Assistant(message) => {
         flush_pending_tool_calls(pending_tool_calls, messages)
         append_item_message(Assistant(message), messages)
@@ -181,6 +215,14 @@ pub fn Session::chat_messages(self : Session) -> Array[@deepseek.ChatMessage] {
           ignore(pending_tool_calls.remove(index))
           append_item_message(Tool(result), messages)
         }
+      User(message) => {
+        flush_pending_tool_calls(pending_tool_calls, messages)
+        let previous = previous_person_message_ms(events, event.sequence())
+        if user_model_parts_at(message, event.unix_ms(), previous~)
+          is Some(parts) {
+          messages.push(ChatMessage(User, content=parts))
+        }
+      }
       item => {
         flush_pending_tool_calls(pending_tool_calls, messages)
         append_item_message(item, messages)
@@ -189,6 +231,128 @@ pub fn Session::chat_messages(self : Session) -> Array[@deepseek.ChatMessage] {
   }
   flush_pending_tool_calls(pending_tool_calls, messages)
   messages
+}
+
+///|
+/// The model-facing parts of the session's last item when it is a user
+/// message, stamped as `chat_messages` stamps it, so a message added during
+/// a turn reads the same as when the whole log is projected again.
+pub fn Session::last_user_model_parts(
+  self : Session,
+) -> Array[@deepseek.ContentPart]? {
+  let events = self.events()
+  guard events.length() > 0 else { return None }
+  let event = events[events.length() - 1]
+  guard event.item() is User(message) else { return None }
+  user_model_parts_at(
+    message,
+    event.unix_ms(),
+    previous=previous_person_message_ms(events, event.sequence()),
+  )
+}
+
+///|
+/// Whether a user item is something the person said, rather than the input
+/// a scheduled turn starts with, which is the session's own time.
+fn is_person_message(message : UserMessage) -> Bool {
+  !(message.content().0 is [Text(text), ..] &&
+  text.has_prefix(@protocol.ScheduledTurnMarker))
+}
+
+///|
+/// When the person last spoke before the event `sequence`, in unix
+/// milliseconds; `None` when they had not, or no earlier message has a time.
+fn previous_person_message_ms(
+  events : @vector.Vector[SessionEvent],
+  sequence : Int32,
+) -> Int64? {
+  let mut previous : Int64? = None
+  for event in events {
+    if event.sequence() >= sequence {
+      break
+    }
+    if event.item() is User(message) &&
+      is_person_message(message) &&
+      event.unix_ms() > 0L {
+      previous = Some(event.unix_ms())
+    }
+  }
+  previous
+}
+
+///|
+/// A span of milliseconds in words: minutes under two hours, then hours and
+/// minutes, then days and hours.
+fn elapsed_words(ms : Int64) -> String {
+  let minutes = ms / 60000L
+  if minutes < 1L {
+    "under a minute"
+  } else if minutes < 120L {
+    "\{minutes} min"
+  } else if minutes < 48L * 60L {
+    let rest = minutes % 60L
+    if rest == 0L {
+      "\{minutes / 60L} h"
+    } else {
+      "\{minutes / 60L} h \{rest} min"
+    }
+  } else {
+    let hours = minutes / 60L % 24L
+    if hours == 0L {
+      "\{minutes / 1440L} d"
+    } else {
+      "\{minutes / 1440L} d \{hours} h"
+    }
+  }
+}
+
+///|
+/// The line above a person's message saying when they sent it, in the
+/// machine's local time with its offset (UTC when the zone is unknown), and
+/// how long after their previous message: `[sent 2026-12-06 10:56 +08:00 ·
+/// 3 h 12 min after your counterpart's previous message]`. `None` for a
+/// message stored without a time.
+pub fn sent_stamp(sent_ms : Int64, previous~ : Int64?) -> String? {
+  guard sent_ms > 0L else { return None }
+  let seconds = sent_ms / 1000L
+  let time = @time.unix(seconds, zone=@time.local_zone()) catch {
+    _ => @time.unix(seconds) catch { _ => return None }
+  }
+  fn pad2(value : Int32) -> String {
+    value.to_string().pad_start(2, '0')
+  }
+
+  let offset = time.offset().to_string()
+  let offset = if offset == "Z" { "UTC" } else { offset }
+  let at = "\{time.year()}-\{pad2(time.month())}-\{pad2(time.day())} \{pad2(time.hour())}:\{pad2(time.minute())} \{offset}"
+  match previous {
+    Some(previous) if previous <= sent_ms =>
+      Some(
+        "[sent \{at} · \{elapsed_words(sent_ms - previous)} after your counterpart's previous message]",
+      )
+    _ => Some("[sent \{at}]")
+  }
+}
+
+///|
+/// `user_model_parts` with the person's message stamped by `sent_stamp`. A
+/// scheduled turn's input is the session's own time and carries no stamp.
+pub fn user_model_parts_at(
+  message : UserMessage,
+  sent_ms : Int64,
+  previous~ : Int64?,
+) -> Array[@deepseek.ContentPart]? {
+  guard user_model_parts(message) is Some(parts) else { return None }
+  guard is_person_message(message) &&
+    sent_stamp(sent_ms, previous~) is Some(stamp) else {
+    return Some(parts)
+  }
+  Some(
+    match parts {
+      [Text(text)] => [Text("\{stamp}\n\{text}")]
+      parts => [Text("\{stamp}\n"), ..parts]
+    },
+  )
 }
 
 ///|

@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 // The `auth.status` shape (docs/remote-protocol.md): absent fields, never
@@ -47,7 +47,7 @@ async function installDesktop(page, { managed = false } = {}) {
 
 test('account sign-in remains independent of remote access', async ({ page }) => {
   const auth = await installDesktop(page);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Connections', exact: true }).click();
   const remoteAccess = page.getByRole('region', { name: 'Remote access', exact: true });
   await remoteAccess.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -86,7 +86,7 @@ test('account sign-in remains independent of remote access', async ({ page }) =>
 
 test('environment-managed remote access keeps its connection while the account logs out', async ({ page }) => {
   const auth = await installDesktop(page, { managed: true });
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Account', exact: true }).click();
   const section = page.getByRole('region', { name: 'Account', exact: true });
   await section.getByRole('button', { name: 'Sign in', exact: true }).click();

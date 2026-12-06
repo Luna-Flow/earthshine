@@ -2137,3 +2137,47 @@ test "update restart outcomes, interruption and large byte counts round-trip" {
     progress,
   )
 }
+
+///|
+test "a session list entry carries its scheduled turns both ways" {
+  let entry : @protocol.SessionListEntry = @json.from_json({
+    "id": "s1",
+    "scheduled_turns": {
+      "answer": "every",
+      "every_ms": 3600000,
+      "running": true,
+      "starts": [1, 2],
+    },
+  })
+  assert_eq(
+    entry.scheduled_turns,
+    Some({
+      answer: "every",
+      every_ms: Some(3600000.0),
+      running: true,
+      starts: [1.0, 2.0],
+    }),
+  )
+  assert_eq(
+    (@json.from_json(entry.to_json()) : @protocol.SessionListEntry),
+    entry,
+  )
+  // An entry this build cannot read keeps its row, without scheduled turns.
+  let odd : @protocol.SessionListEntry = @json.from_json({
+    "id": "s2",
+    "scheduled_turns": { "every_ms": 1 },
+  })
+  assert_eq(odd.scheduled_turns, None)
+  @debug.assert_eq(
+    {
+      ..odd,
+      scheduled_turns: Some({
+        answer: "offered",
+        every_ms: None,
+        running: false,
+        starts: [],
+      }),
+    }.to_json(),
+    { "id": "s2", "scheduled_turns": { "answer": "offered" } },
+  )
+}

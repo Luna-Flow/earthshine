@@ -40,6 +40,7 @@ fn tab_menu_target(
     Workflows => "workflows"
     Github => "github"
     Jobs => "jobs"
+    Overview => "overview"
   }
   "dock:\{owner}:\{identity}"
 }

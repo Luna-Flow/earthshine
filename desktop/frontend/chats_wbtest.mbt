@@ -52,6 +52,7 @@ test "Chats exclude retired local history and user named workspaces remain proje
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   })
@@ -241,6 +242,7 @@ test "Host catalogs retain project history and exclude retired standalone histor
     model_settings: None,
     pull_requests: [],
     status: None,
+    scheduled_turns: None,
   }
   let old = { ..ordinary, id: "retired-live", workspace: retired, }
   let (_, model) = update_dev(

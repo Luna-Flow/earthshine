@@ -285,6 +285,14 @@ pub fn ApiState::ApiState(
   let engine_actor = @engine.new_engine_actor(
     engine,
     runtime_dir?,
+    // The person's settings live in the per-user directory beside
+    // `workspaces.json`, where they can read and edit them. A host without
+    // a runtime directory persists no settings at all.
+    settings_path?=runtime_dir.bind(runtime_dir => {
+      @workspaces.global_store_root().map(root => {
+        @engine.user_settings_path(root.to_path(), runtime_dir)
+      })
+    }),
     host_mcp?,
     moonbit=resources.moonbit,
     skills_dir?=resources.skills,
@@ -548,34 +556,6 @@ pub fn endpoints(
         },
       )
     }),
-    Endpoint(@commands.session_edit, payload => {
-      @engine.edit_session(
-        state.manager,
-        payload,
-        start=start => {
-          if !payload.attachment_paths.is_empty() {
-            ignore(
-              @files.stage_attachments({
-                session: start.session,
-                workspace: payload.workspace,
-                source_root: payload.workspace,
-                paths: payload.attachment_paths,
-              }),
-            )
-          }
-          ignore(@engine.start_run(state.sink(), state.manager, start))
-        },
-        on_created=created => {
-          publish_session_changed(state, "created", created, payload.workspace)
-        },
-        on_deleted=(deleted, workspace) => {
-          publish_session_changed(state, "deleted", deleted, workspace)
-        },
-        on_worktree_changed=(workspace, worktrees) => {
-          publish_worktree_changed(state, workspace, worktrees)
-        },
-      )
-    }),
     Endpoint(@commands.session_fork, payload => {
       @engine.fork_session(
         state.manager,
@@ -673,6 +653,8 @@ pub fn endpoints(
           payload.to_patch(),
           followup_behavior?=payload.followup_behavior,
           scheduled_turns?=payload.scheduled_turns,
+          scheduled_turn_session?=payload.scheduled_turn_session,
+          scheduled_turn_daily_total?=payload.scheduled_turn_daily_total,
           prompt_source?=payload.prompt_source,
           custom_prompt?=payload.custom_prompt,
           models?=payload.models,
@@ -682,11 +664,6 @@ pub fn endpoints(
         )
         status
       })
-      // Engines read `--scheduled-turns` once, at start: stop the idle ones
-      // so the change holds now, and taken-back turns start no more.
-      if payload.scheduled_turns is Some(_) {
-        ignore(@engine.stop_idle_engines(state.manager))
-      }
       status
     }),
     Endpoint(@commands.workspace_list, _ => {

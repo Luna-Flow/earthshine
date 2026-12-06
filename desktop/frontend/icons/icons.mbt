@@ -166,6 +166,14 @@ pub fn icon_edit() -> @html.Html {
 }
 
 ///|
+/// Codicon `discard`: an arrow turning back, for taking a message back.
+pub fn icon_discard() -> @html.Html {
+  codicon(
+    "M3.5 2V5.5L4 6H7.5V5H4.979L5.92 4.059A3.552 3.552 0 1 1 10.943 9.082L5.746 14.28L6.466 15L11.664 9.802A4.57 4.57 0 0 0 5.2 3.339L4.5 4.039V2H3.5Z",
+  )
+}
+
+///|
 /// A compose glyph for starting a conversation: the page outline separates
 /// this action from every add-project control, which intentionally keeps the
 /// plain plus. Stroke geometry matches the quiet outline style of the project

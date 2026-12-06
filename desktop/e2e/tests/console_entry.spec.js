@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { selectAccountMenuItem } from './support/account_menu.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
@@ -80,7 +80,7 @@ test('device management lists connection states, refreshes the roster, and expla
   });
   async function openDevices() {
     await page.locator('.sidebar-toggle').click();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await settingsButton(page).click();
     await page.getByRole('tab', { name: 'Device', exact: true }).click();
   }
   const panel = page.getByRole('tabpanel', { name: 'Device', exact: true });

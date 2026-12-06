@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 test('workspace search supports toggles and keyboard navigation', async ({ page }) => {
@@ -722,7 +722,7 @@ test('settings persist host API changes through settings.set', async ({ page }) 
   await app.install();
   await app.goto();
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   await page.getByRole('tab', { name: 'Engine', exact: true }).click();
   await page.getByRole('button', { name: 'API endpoint' }).click();
@@ -789,7 +789,7 @@ test('Codex account login can be started and cancelled from Settings', async ({ 
   await app.install();
   await app.goto();
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Engine', exact: true }).click();
   await page.getByRole('button', { name: 'Sign in with ChatGPT' }).click();
   await expect.poll(() => app.requests.some(request =>

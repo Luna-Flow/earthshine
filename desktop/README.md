@@ -368,9 +368,15 @@ translates the reasoning fields; Desktop keeps the same model preference for
 both endpoints. **Custom URL**
 accepts an OpenAI-compatible base URL or full chat-completions endpoint, with the key
 optional — whether one is needed is the endpoint's business. The provider
-choice, the custom URL, and the keys live in the host's settings store
-(`engine-settings.json` in the runtime dir), shared by the desktop window
-and every remote page; a key is never echoed back to a client, only its
+choice, the custom URL, and the keys live in the host user's settings file
+(`~/.earthshine/user-settings.json`; a development build uses
+`user-settings-dev.json` beside it), shared by the desktop window and every
+remote page. A conversation's own settings, such as its scheduled turns
+plan, are stored in that conversation's directory
+(`.earthshine/sessions/<id>/settings.json`), and only while they differ from
+the defaults. Earlier builds kept the host settings in the runtime dir as
+`engine-settings.json`; the first start without the new file migrates it and
+leaves the old file in place; a key is never echoed back to a client, only its
 presence. The current selection remains in `provider`; each provider's
 configuration is stored independently under `providers[name]`. Switching
 providers preserves every other provider's URL and key. Version 3 migrates

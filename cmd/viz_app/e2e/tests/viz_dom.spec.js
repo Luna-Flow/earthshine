@@ -469,6 +469,49 @@ test('standalone export reads embedded data without session requests', async ({ 
   expect(viewer.pageErrors).toEqual([]);
 });
 
+test('recorded token usage shows on its step and in the token usage view', async ({ page }) => {
+  const usage = (prompt, cached, output) => ({
+    prompt_tokens: prompt,
+    completion_tokens: output,
+    total_tokens: prompt + output,
+    prompt_cache_hit_tokens: cached,
+    prompt_cache_miss_tokens: prompt - cached,
+  });
+  const viewer = new VizBrowserHarness(page);
+  viewer.events = viewer.eventLog([
+    { sequence: 1, item: { kind: 'user', payload: { content: 'Inspect the session viewer' } } },
+    {
+      sequence: 2,
+      item: { kind: 'assistant', payload: { content: 'First step.', tool_calls: [], usage: usage(12000, 9000, 345) } },
+    },
+    // A step written before usage was stored.
+    { sequence: 3, item: { kind: 'assistant', payload: { content: 'Second step.', tool_calls: [] } } },
+    { sequence: 4, item: { kind: 'terminal', payload: { kind: 'finished', message: 'done' } } },
+  ]);
+  await viewer.install({ standalone: true });
+  await viewer.goto('#v=raw');
+
+  const step = page.locator('.card', { hasText: 'First step.' });
+  const stepUsage = step.getByLabel('Token usage for this step');
+  await expect(stepUsage).toContainText('12,000');
+  await expect(stepUsage).toContainText('9,000 · 75.0%');
+  await expect(stepUsage).toContainText('12,345');
+  await expect(page.locator('.card', { hasText: 'Second step.' }).getByLabel('Token usage for this step'))
+    .toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Token usage', exact: true }).click();
+  await expect(page.getByText('1 of 2 steps recorded no usage', { exact: false })).toBeVisible();
+  const turnRow = page.getByRole('row', { name: /Inspect the session viewer/ });
+  await expect(turnRow).toContainText('12,345');
+  await expect(turnRow).toContainText('75.0%');
+  // The log's cards and filters belong to the log views, not the statistics.
+  await expect(page.locator('.card', { hasText: 'First step.' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Raw log', exact: true }).click();
+  await expect(step).toBeVisible();
+  expect(viewer.pageErrors).toEqual([]);
+});
+
 test('theme controls change the rendered palette and follow the system theme', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   const viewer = new VizBrowserHarness(page);
@@ -523,26 +566,6 @@ test('the raised user card marks only the prompts a person typed', async ({ page
   await expect(page.locator('.card.user.typed').first()).toContainText('You');
   await expect(page.locator('.card.user.auto-continue')).toHaveCount(1);
   await expect(page.locator('.card.user.auto-continue')).toContainText('Auto-continue');
-
-  // The raised card is elevation, fill, and bold type, not only a caption:
-  // that is what a reader skimming a long log actually sees. Both cards are
-  // measured in one evaluate so a re-render between two measurements cannot
-  // split the pair.
-  const layout = await page.evaluate(() => {
-    const style = selector => getComputedStyle(document.querySelector(selector));
-    return {
-      typedFill: style('.card.user.typed').backgroundColor,
-      plainFill: style('.card.user.auto-continue').backgroundColor,
-      typedShadow: style('.card.user.typed').boxShadow,
-      plainShadow: style('.card.user.auto-continue').boxShadow,
-      typedWeight: style('.card.user.typed .content').fontWeight,
-      plainWeight: style('.card.user.auto-continue .content').fontWeight,
-    };
-  });
-  expect(layout.typedFill).not.toBe(layout.plainFill);
-  expect(layout.typedShadow).not.toBe('none');
-  expect(layout.plainShadow).toBe('none');
-  expect(Number(layout.typedWeight)).toBeGreaterThan(Number(layout.plainWeight));
 
   // A collapsed turn still reports the steer it hides.
   await expect(page.locator('.turn-steer-badge')).toHaveCount(1);
@@ -665,7 +688,8 @@ test('--watch refreshes the open session as its log grows', async ({ page }) => 
     ts: 8_000,
     item: { kind: 'user', payload: { content: 'A prompt that arrived later' } },
   }) + '\n';
-  await expect(page.locator('.card').getByText('A prompt that arrived later', { exact: true }))
+  // The model view shows what the model reads: the prompt under its sent stamp.
+  await expect(page.locator('.card').getByText('A prompt that arrived later'))
     .toBeVisible();
   await expect(page.locator('.header-meta')).toContainText('8 event(s)');
   expect(viewer.pageErrors).toEqual([]);

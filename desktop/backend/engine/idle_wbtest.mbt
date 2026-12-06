@@ -462,3 +462,38 @@ async test "a conversation resumes on a fresh engine after an idle stop" {
     group.return_immediately()
   })
 }
+
+///|
+/// A session given scheduled turns keeps its engine: only a running engine
+/// starts them.
+#cfg(not(platform="windows"))
+async test "an idle engine whose session has scheduled turns is kept" {
+  let manager = new_engine_manager("/bin/sh")
+  let sink = EventSink(_ => ())
+  @async.with_task_group(group => {
+    let sessions : Map[String, SessionSlot] = Map([])
+    manager.pump = Serving(sessions~)
+    let kept = start_fake_idle_engine(
+      group,
+      manager,
+      sessions,
+      "s-scheduled",
+      sink~,
+      last_activity_ms=0,
+    )
+    let _ = start_fake_idle_engine(
+      group,
+      manager,
+      sessions,
+      "s-plain",
+      sink~,
+      last_activity_ms=0,
+    )
+    let reaped = manager.reap_idle_engines(now=TestIdleMs, idle_ms=TestIdleMs, keep=session => {
+      session == "s-scheduled"
+    })
+    assert_eq(reaped, ["s-plain"])
+    assert_false(kept.condemned)
+    kept.close_and_wait()
+  })
+}

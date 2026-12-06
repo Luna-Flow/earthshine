@@ -29,3 +29,8 @@ export const test = base.extend({
 });
 
 export { expect };
+
+// The sidebar's Settings button. A host conversation's overview has a
+// Settings link of its own (where scheduled turns are allowed), later in the
+// page than the sidebar.
+export const settingsButton = page => page.getByRole('button', { name: 'Settings', exact: true }).first();

@@ -99,6 +99,7 @@ test "import waits for the normal catalog without patching inventory and ignores
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
       ],
       request_generation=waiting.dev().sessions_request_generation,

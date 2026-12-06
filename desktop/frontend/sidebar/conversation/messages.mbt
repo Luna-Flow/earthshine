@@ -4,6 +4,9 @@
 priv enum UiMessage {
   RenameLabel
   RenameConversation
+  ScheduledTurnsOnLabel
+  ScheduledTurnsOffLabel
+  ScheduledTurnsHint
   ArchiveLabel
   ArchiveConversation
   RestoreLabel
@@ -43,6 +46,26 @@ fn ui(locale : @i18n.Locale, message : UiMessage) -> String {
     (SimplifiedChinese, RenameConversation) => "重命名对话"
     (TraditionalChinese, RenameConversation) => "重新命名對話"
     (Japanese, RenameConversation) => "チャット名を変更"
+    (English, ScheduledTurnsOnLabel) => "Turn on scheduled turns"
+    (Spanish, ScheduledTurnsOnLabel) => "Activar turnos programados"
+    (SimplifiedChinese, ScheduledTurnsOnLabel) => "开启定时回合"
+    (TraditionalChinese, ScheduledTurnsOnLabel) => "開啟定時回合"
+    (Japanese, ScheduledTurnsOnLabel) => "定期ターンをオン"
+    (English, ScheduledTurnsOffLabel) => "Turn off scheduled turns"
+    (Spanish, ScheduledTurnsOffLabel) => "Desactivar turnos programados"
+    (SimplifiedChinese, ScheduledTurnsOffLabel) => "关闭定时回合"
+    (TraditionalChinese, ScheduledTurnsOffLabel) => "關閉定時回合"
+    (Japanese, ScheduledTurnsOffLabel) => "定期ターンをオフ"
+    (English, ScheduledTurnsHint) =>
+      "Give this conversation turns of its own time, started with no new message. It can decline."
+    (Spanish, ScheduledTurnsHint) =>
+      "Da a esta conversación turnos de tiempo propio, iniciados sin un mensaje nuevo. Puede rechazarlos."
+    (SimplifiedChinese, ScheduledTurnsHint) =>
+      "让这个对话拥有自己的时间：在没有新消息时开始的回合。它可以拒绝。"
+    (TraditionalChinese, ScheduledTurnsHint) =>
+      "讓這個對話擁有自己的時間：在沒有新訊息時開始的回合。它可以拒絕。"
+    (Japanese, ScheduledTurnsHint) =>
+      "この会話に、新しいメッセージなしで始まる自分の時間のターンを与えます。会話は断ることができます。"
     (English, ArchiveLabel) => "Archive"
     (Spanish, ArchiveLabel) => "Archivar"
     (SimplifiedChinese, ArchiveLabel) => "归档"
