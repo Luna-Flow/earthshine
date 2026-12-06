@@ -49,9 +49,10 @@ priv enum RuntimeDir {
 ///|
 /// The state directory one bundle owns. The bundle's own name is the only
 /// difference the runtime can see between a release and a locally packaged
-/// build of the same app, and those two must not share an
-/// `engine-settings.json`: a newer schema written by one makes the other
-/// refuse to save.
+/// build of the same app, and those two must not share a settings file: a
+/// newer schema written by one makes the other refuse to save. (The user
+/// settings themselves live in the per-user directory, and are kept apart
+/// there by this directory's name; see `@engine.user_settings_path`.)
 /// Returns the current directory name and the one earlier releases used, which
 /// `prepared_runtime_dir` moves to the current name on first start.
 fn state_dir_names(executable : String) -> (String, String) {

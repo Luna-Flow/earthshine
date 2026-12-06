@@ -194,7 +194,11 @@ async fn commit_session_edit(
   }
   let lease = manager.begin_record_read(payload.replacement)
   defer manager.end_record_read(payload.replacement, lease)
-  delete_session(
+  // The replacement takes the original's place, so it takes the original's
+  // own settings too; read them before the original's directory goes.
+  let root = @session_store.ArchivedStore::for_workspace(payload.workspace).root
+  let settings = read_session_settings(root, payload.session)
+  let reply = delete_session(
     manager,
     payload.session,
     payload.workspace,
@@ -202,6 +206,22 @@ async fn commit_session_edit(
     edit_replacement=payload,
     on_worktree_changed~,
   )
+  if reply is Deleted && !settings.is_empty() {
+    // The edit is committed; settings that could not follow are logged,
+    // not a failed edit.
+    write_session_settings(root, payload.replacement, settings) catch {
+      error =>
+        if @xlog.warn() is Some(event) {
+          event
+          ..write_object_begin()
+          ..write_object_field("event", "desktop_edit_settings_carry_failed")
+          ..write_object_field("session", payload.replacement)
+          ..write_object_field("error", "\{error}")
+          .write_object_end()
+        }
+    }
+  }
+  reply
 }
 
 ///|

@@ -11,7 +11,7 @@ async fn resolve_api_connection_probe(
   guard payload.revision == manager.settings_revision else {
     raise EngineError("Settings changed. Try the connection test again.")
   }
-  let settings = load_engine_settings(manager.runtime_dir)
+  let settings = manager.load_settings_unlocked()
   let endpoint = resolved_endpoint(
     settings,
     account_session=manager.account_session,
