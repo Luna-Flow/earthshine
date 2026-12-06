@@ -261,6 +261,7 @@ pub(all) struct WaitingMessage {
 pub(all) struct WakeInput {
   offer : Bool
   asked_before : Bool
+  local_time : String?
   since_last_turn : @vocab.Span?
   messages : Perception[Array[WaitingMessage]]
   open_tasks : Array[String]

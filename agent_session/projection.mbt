@@ -323,14 +323,11 @@ fn elapsed_words(ms : Int64) -> String {
 }
 
 ///|
-/// The line above a person's message saying when they sent it, in the
-/// machine's local time with its offset (UTC when the zone is unknown), and
-/// how long after their previous message: `[sent 2026-12-06 10:56 +08:00 ·
-/// 3 h 12 min after your counterpart's previous message]`. `None` for a
-/// message stored without a time.
-pub fn sent_stamp(sent_ms : Int64, previous~ : Int64?) -> String? {
-  guard sent_ms > 0L else { return None }
-  let seconds = sent_ms / 1000L
+/// `unix_ms` as the machine's local time to the minute, with its offset (UTC
+/// when the zone is unknown): `2026-12-06 10:56 +08:00`. `None` when the
+/// instant cannot be represented.
+pub fn local_time(unix_ms : Int64) -> String? {
+  let seconds = unix_ms / 1000L
   let time = @time.unix(seconds, zone=@time.local_zone()) catch {
     _ => @time.unix(seconds) catch { _ => return None }
   }
@@ -340,7 +337,19 @@ pub fn sent_stamp(sent_ms : Int64, previous~ : Int64?) -> String? {
 
   let offset = time.offset().to_string()
   let offset = if offset == "Z" { "UTC" } else { offset }
-  let at = "\{time.year()}-\{pad2(time.month())}-\{pad2(time.day())} \{pad2(time.hour())}:\{pad2(time.minute())} \{offset}"
+  Some(
+    "\{time.year()}-\{pad2(time.month())}-\{pad2(time.day())} \{pad2(time.hour())}:\{pad2(time.minute())} \{offset}",
+  )
+}
+
+///|
+/// The line above a person's message saying when they sent it, in
+/// `local_time`'s words, and how long after their previous message:
+/// `[sent 2026-12-06 10:56 +08:00 · 3 h 12 min after your counterpart's
+/// previous message]`. `None` for a message stored without a time.
+pub fn sent_stamp(sent_ms : Int64, previous~ : Int64?) -> String? {
+  guard sent_ms > 0L else { return None }
+  guard local_time(sent_ms) is Some(at) else { return None }
   match previous {
     Some(previous) if previous <= sent_ms =>
       Some(
@@ -352,7 +361,8 @@ pub fn sent_stamp(sent_ms : Int64, previous~ : Int64?) -> String? {
 
 ///|
 /// `user_model_parts` with the person's message stamped by `sent_stamp`. A
-/// scheduled turn's input is the session's own time and carries no stamp.
+/// scheduled turn's input is the session's own time and carries no stamp:
+/// it states the time in its own words (`local_time`).
 pub fn user_model_parts_at(
   message : UserMessage,
   sent_ms : Int64,

@@ -36,6 +36,8 @@ pub fn goal_baseline_notice(sha~ : String, dirty~ : Bool) -> String
 
 pub fn goal_marker(String) -> GoalMarker?
 
+pub fn local_time(Int64) -> String?
+
 pub fn notification_model_text(id~ : String, summary~ : String) -> String
 
 pub fn parse_goal_baseline(String) -> GoalBaseline?
