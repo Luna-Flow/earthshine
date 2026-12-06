@@ -145,6 +145,7 @@ const DarkStyle =
   `.es-secondary{color:${Dark.secondary}!important}` +
   `.es-muted{color:${Dark.muted}!important}` +
   `.es-mark-ring{stroke:#f4f1ec!important}` +
+  `.es-mark-moon{fill:#e98ad6!important}` +
   `.es-code{background:${Dark.accentSoft}!important;border-color:${Dark.accentBorder}!important;color:${Dark.accent}!important}}`;
 
 function escapeHtml(text: string): string {
@@ -178,12 +179,13 @@ function codeBlock(code: string): string {
 /**
  * The app icon's mark without its tile (desktop/pwa/icon-full-bleed.svg,
  * cropped to the ring): the ring in the tile's ink on paper, in the icon's
- * own light colour at night, and the magenta moon in both.
+ * own light colour at night. The moon is a deeper magenta on paper, where
+ * the icon's pink would read faint.
  */
 const Mark =
   `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="189 189 646 646" role="img" aria-label="">` +
   `<path class="es-mark-ring" d="M765.22 424.81 A267.82 267.82 0 1 1 599.19 258.78" fill="none" stroke="#121114" ` +
-  `stroke-width="110.28"/><circle cx="701.05" cy="322.95" r="70.89" fill="#e98ad6"/></svg>`;
+  `stroke-width="110.28"/><circle class="es-mark-moon" cx="701.05" cy="322.95" r="70.89" fill="#b5179e"/></svg>`;
 
 function layout(parts: { preheader: string; heading: string; body: string }): string {
   return (
