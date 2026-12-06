@@ -43,6 +43,10 @@ fn present_one(m : Memory) -> Array[String] {
   lines.push("What I remember: \{quoted_text(m, m.core)}")
   match m.kind {
     Reminder(..) => lines.push("This is a reminder I set for myself.")
+    Note(turns=Some(r), ..) =>
+      lines.push(
+        "I wrote this from events \{r.from_seq} to \{r.to_seq} of my conversation, and read_memory gives me their original text.",
+      )
     IndexEntry(from_seq~, to_seq~) =>
       lines.push(
         "I wrote this entry to index events \{from_seq} to \{to_seq} of my journal.",

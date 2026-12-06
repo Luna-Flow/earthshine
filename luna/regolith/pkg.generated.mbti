@@ -20,6 +20,8 @@ pub fn error_sig(String) -> Keyword
 
 pub fn format_instant(@vocab.Instant) -> String
 
+pub fn kept_from(Array[Memory], SeqRange) -> Array[Memory]
+
 pub fn kind_of(Array[Signal]) -> Array[(Need, Valence)]
 
 pub fn mechanical_index(Array[JournalEvent], Int32) -> Array[Entry]
@@ -93,7 +95,7 @@ pub(all) enum Keyword {
 #derive(Eq, @debug.Debug)
 pub(all) enum Kind {
   AutomaticRecord
-  Note(pass_on~ : Bool)
+  Note(pass_on~ : Bool, turns~ : SeqRange?)
   Reminder(when~ : Condition, shown~ : Bool)
   IndexEntry(from_seq~ : Int32, to_seq~ : Int32)
 }
@@ -171,6 +173,7 @@ pub(all) struct SeqRange {
   from_seq : Int32
   to_seq : Int32
 }
+pub fn SeqRange::overlaps(Self, Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Signal {
