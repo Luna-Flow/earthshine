@@ -31,6 +31,11 @@ priv struct AgentLoop {
   mut unrecorded_usage : @deepseek.Usage?
   /// What the model is told of its step limit, and how its runner lowers it.
   step_budget : StepBudget?
+  /// The session's context window, when its context is one: compact and
+  /// window moves replace checkpoint summaries.
+  context_window : ContextWindow?
+  /// The latest provider response's usage, for the window's high mark.
+  mut last_usage : @deepseek.Usage?
 }
 
 ///|
@@ -43,9 +48,12 @@ fn AgentLoop::AgentLoop(
   session~ : @agent_session.Session,
   on_goal_met? : async (String, @agent_session.GoalBaseline?) -> String?,
   step_budget? : StepBudget,
+  context_window? : ContextWindow,
 ) -> AgentLoop {
   {
     step_budget,
+    context_window,
+    last_usage: None,
     runtime,
     client,
     summary_client,
@@ -569,6 +577,7 @@ async fn AgentLoop::prepare_step(
     @emit.emit(PlanReminder(content=reminder))
     self.plan_cadence.record_reminder()
   }
+  let session = self.step_window(session)
   self.plan_cadence.record_model_request()
   session
 }
@@ -611,6 +620,7 @@ async fn AgentLoop::chat(self : Self, step : Int32) -> @deepseek.ChatResponse {
     ),
   )
   self.unrecorded_usage = Some(response.usage)
+  self.last_usage = Some(response.usage)
   let hidden_only = response.content.is_blank() &&
     !response.tool_calls.is_empty() &&
     response.tool_calls

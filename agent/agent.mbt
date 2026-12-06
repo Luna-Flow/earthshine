@@ -272,6 +272,7 @@ pub async fn run_turn_in_scope(
   on_goal_met? : async (String, @agent_session.GoalBaseline?) -> String?,
   step_budget? : StepBudget,
   rate_limit_wait_ms? : Int32,
+  context_window? : ContextWindow,
 ) -> @agent_session.Session {
   let session = session
     |> append_item(User(UserMessage(content, submission_id?)))
@@ -328,6 +329,7 @@ pub async fn run_turn_in_scope(
     session~,
     on_goal_met?,
     step_budget?,
+    context_window?,
   ).run(session, max_steps, question_inputs?)
 }
 

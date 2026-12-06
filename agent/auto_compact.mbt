@@ -122,6 +122,11 @@ async fn AgentLoop::checkpoint_at_ceiling(
   let to_sequence = session.last_sequence()
   let covered = session
   let session = self.apply_steer_inputs(session, steers)
+  // A session whose context is a window is never summarised: its older turns
+  // leave through compact and window moves instead.
+  if self.context_window is Some(_) {
+    return (session, false)
+  }
   @emit.emit(AutoCompactionStarted(from_sequence=1, to_sequence~))
   let summary = @compact.generate_compaction_summary(
     client=self.summary_client,
@@ -192,7 +197,12 @@ async fn AgentLoop::finish_context_yield(
   // Starts with the shared prefix, as every yield notice does — and honest
   // about whether a checkpoint actually exists (fail-open must not promise a
   // summary that was never appended).
-  let answer = if compacted {
+  let answer = if self.context_window is Some(_) {
+    @agent_session.ContextYieldAnswerPrefix +
+    " This turn reached the model's context window. The work is not " +
+    "necessarily complete — continue it in a new turn; the oldest turns " +
+    "leave the context as it goes on."
+  } else if compacted {
     @agent_session.ContextYieldAnswerPrefix +
     " This turn reached the model's context window and was checkpointed. " +
     "The work is not necessarily complete — continue it in a new turn, " +
