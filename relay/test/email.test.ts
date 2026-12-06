@@ -467,7 +467,7 @@ describe("an unconfigured relay", () => {
 
   it("mails the code as text and as HTML", () => {
     const expiresAt = Date.UTC(2026, 11, 6, 8, 42);
-    const message = codeMail("a@b.test", "signin", "042917", { host: "earthshine.lunaflow.cn", expiresAt, timeZone: "Asia/Shanghai" });
+    const message = codeMail("a@b.test", "signin", "042917", { origin: "https://earthshine.lunaflow.cn", expiresAt, timeZone: "Asia/Shanghai" });
     expect(message.subject).toBe("042917 is your Earthshine code");
     expect(message.text).toContain("Your code: 042917");
     expect(message.text).toContain("Valid until 16:42");
@@ -475,9 +475,23 @@ describe("an unconfigured relay", () => {
     expect(message.html).toContain("user-select:all");
     expect(message.html).toContain("Sign in to Earthshine");
     expect(message.html).toContain("on earthshine.lunaflow.cn.");
-    expect(message.html).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
-    expect(message.html).not.toContain("<img");
+    // Gmail, Outlook and 163 drop inline SVG: the header is an image from the relay.
+    expect(message.html).toContain('src="https://earthshine.lunaflow.cn/v2/mail/brand-light.png"');
+    expect(message.html).toContain('alt="Earthshine"');
+    expect(message.html).not.toContain("<svg");
+    expect(message.html).toContain("url(https://earthshine.lunaflow.cn/v2/mail/fonts/sans.woff2)");
     expect(message.html).not.toContain("<script");
+  });
+
+  it("serves the mail's header image to any origin", async () => {
+    for (const scheme of ["light", "dark"]) {
+      const response = await route(new Request(`${Origin}/v2/mail/brand-${scheme}.png`), env);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toBe("image/png");
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect([...bytes.slice(1, 4)]).toEqual([0x50, 0x4e, 0x47]);
+    }
   });
 
   it("shows the expiry in the asker's zone, or in UTC", () => {

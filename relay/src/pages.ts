@@ -68,30 +68,46 @@ text-decoration-color:var(--border-strong);text-underline-offset:3px}
 /** The mark and the wordmark, as every page starts. */
 export const BrandHeader = `<header class="brand">${mark(30)}${wordmark(15)}</header>`;
 
-let fontFaces: Promise<string> | null = null;
+/** The console's font files under /assets/, as their content-hashed names. */
+export interface FontFiles {
+  sans?: string;
+  serif?: string;
+}
+
+let fontFiles: Promise<FontFiles> | null = null;
 
 /**
- * @font-face rules for the app's sans and serif, pointing at the font files
- * the staged browser console ships (their names carry a content hash, so
- * they are read from its app.css once per isolate). Empty when no console is
- * staged: the pages then fall back to system fonts.
+ * Where the staged browser console keeps the app's sans and serif (their
+ * names carry a content hash, so they are read from its app.css once per
+ * isolate). Empty when no console is staged.
  */
-export function pageFonts(env: Env): Promise<string> {
-  fontFaces ??= (async () => {
+export function consoleFonts(env: Env): Promise<FontFiles> {
+  fontFiles ??= (async () => {
     try {
       const response = await env.ASSETS.fetch(new Request("https://assets.local/assets/app.css"));
-      if (!response.ok) return "";
+      if (!response.ok) return {};
       const css = await response.text();
       const file = (pattern: RegExp) => pattern.exec(css)?.[1];
-      const sans = file(/url\("?\.\/(fonts\/ui\/ibm-plex-sans-latin-wght-normal-[A-Za-z0-9]+\.woff2)"?\)/);
-      const serif = file(/url\("?\.\/(fonts\/ui\/source-serif-4-latin-opsz-normal-[A-Za-z0-9]+\.woff2)"?\)/);
-      let out = "";
-      if (sans) out += `@font-face{font-family:"IBM Plex Sans";font-weight:100 700;font-display:swap;src:url(/assets/${sans}) format("woff2")}`;
-      if (serif) out += `@font-face{font-family:"Source Serif 4";font-weight:200 900;font-display:swap;src:url(/assets/${serif}) format("woff2")}`;
-      return out;
+      return {
+        sans: file(/url\("?\.\/(fonts\/ui\/ibm-plex-sans-latin-wght-normal-[A-Za-z0-9]+\.woff2)"?\)/),
+        serif: file(/url\("?\.\/(fonts\/ui\/source-serif-4-latin-opsz-normal-[A-Za-z0-9]+\.woff2)"?\)/),
+      };
     } catch {
-      return "";
+      return {};
     }
   })();
-  return fontFaces;
+  return fontFiles;
+}
+
+/**
+ * @font-face rules for the app's sans and serif, pointing at the console's
+ * font files. Empty when no console is staged: the pages then fall back to
+ * system fonts.
+ */
+export async function pageFonts(env: Env): Promise<string> {
+  const { sans, serif } = await consoleFonts(env);
+  let out = "";
+  if (sans) out += `@font-face{font-family:"IBM Plex Sans";font-weight:100 700;font-display:swap;src:url(/assets/${sans}) format("woff2")}`;
+  if (serif) out += `@font-face{font-family:"Source Serif 4";font-weight:200 900;font-display:swap;src:url(/assets/${serif}) format("woff2")}`;
+  return out;
 }
