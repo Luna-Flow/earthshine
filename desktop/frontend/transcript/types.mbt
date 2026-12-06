@@ -57,6 +57,11 @@ pub(all) enum ItemKind {
   // text and dropped from the context. Its own kind so the view renders it
   // as a standalone card between turns.
   Summary(String)
+  // The person took back a message and everything after it. The items that
+  // projected from the retracted events are kept here, in their order, so
+  // the folded card can show them when opened; they no longer stand in the
+  // transcript themselves.
+  Retracted(Array[TranscriptItem])
 }
 
 ///|
@@ -112,8 +117,34 @@ pub fn TranscriptItem::text(self : TranscriptItem) -> String? {
     Answer(text) | Failure(text) | Stopped(text) | Summary(text) => Some(text)
     Assistant(prose~, ..) => prose
     Notice(body~, ..) => body
-    TurnEnd => None
+    TurnEnd | Retracted(_) => None
   }
+}
+
+///|
+/// What a folded retraction shows when opened: each retracted message the
+/// person sent (`true`) and each piece of prose the assistant wrote
+/// (`false`), in order. Tool calls, thinking and notices are left out; a
+/// retraction folded inside a later one adds its own messages in place.
+pub fn retracted_digest(items : Array[TranscriptItem]) -> Array[(Bool, String)] {
+  let digest = []
+  for item in items {
+    match item.kind {
+      User(content~) => {
+        let text = content.text().trim().to_owned()
+        if !text.is_empty() {
+          digest.push((true, text))
+        }
+      }
+      Assistant(prose=Some(text), replay=false, ..) | Answer(text) =>
+        if !text.is_blank() {
+          digest.push((false, text.trim().to_owned()))
+        }
+      Retracted(inner) => digest.append(retracted_digest(inner))
+      _ => ()
+    }
+  }
+  digest
 }
 
 ///|

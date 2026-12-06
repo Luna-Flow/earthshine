@@ -1379,6 +1379,8 @@ fn transcript_item_view(
         sequence?=item.sequence,
       )
     Summary(text) => summary_card_view(locale~, text, on_open)
+    Retracted(folded) =>
+      retracted_card_view(locale~, folded, assistant_name, on_open)
     TurnEnd => @html.nothing
   }
 }
@@ -1492,6 +1494,52 @@ fn summary_card_view(
       @html.div(
         class="msg-content markdown moonbit-viewer-markdown-content summary-card-body",
         @markdown.markdown_nodes(locale~, content, open_file=on_open),
+      ),
+    ]),
+  ])
+}
+
+///|
+/// The caption and opened text of a folded retraction, shared by the
+/// detailed card and the minimal checkpoint.
+fn retracted_parts(
+  locale~ : @i18n.Locale,
+  folded : Array[@transcript.TranscriptItem],
+  assistant_name : String,
+) -> (String, String) {
+  let digest = @transcript.retracted_digest(folded)
+  let caption = "\{ui(locale, RetractedLabel)} · \{digest.length()}"
+  let you = ui(locale, YouLabel)
+  let body = digest
+    .map(entry => {
+      let (person, text) = entry
+      let who = if person { you } else { assistant_name }
+      "**\{who}:** \{text}"
+    })
+    .join("\n\n")
+  (caption, body)
+}
+
+///|
+/// A retraction as one closed card: the messages it took back stay out of the
+/// transcript until the person opens it.
+fn retracted_card_view(
+  locale~ : @i18n.Locale = English,
+  folded : Array[@transcript.TranscriptItem],
+  assistant_name : String,
+  on_open : (String) -> @cmd.Cmd,
+) -> @html.Html {
+  let (caption, body) = retracted_parts(locale~, folded, assistant_name)
+  @html.div(class="activity-row", [
+    @html.details(class="summary-card retracted-card", [
+      @html.summary(class="summary-card-label", [
+        @html.span(class="summary-card-icon", @icons.icon(@icons.icon_fold)),
+        @html.span(class="summary-card-text", caption),
+        disclosure_icon(),
+      ]),
+      @html.div(
+        class="msg-content markdown moonbit-viewer-markdown-content summary-card-body",
+        @markdown.markdown_nodes(locale~, body, open_file=on_open),
       ),
     ]),
   ])

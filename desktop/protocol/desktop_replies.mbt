@@ -892,6 +892,38 @@ pub struct SessionSummary {
 }
 
 ///|
+/// The person took back their message at `from_sequence` and everything
+/// after it, through `to_sequence`. Mirrors the engine's retraction record.
+#derive(Debug, Eq)
+pub(all) struct SessionRetraction {
+  from_sequence : Int32
+  to_sequence : Int32
+}
+
+///|
+pub impl FromJson for SessionRetraction with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "SessionRetraction")
+  {
+    from_sequence: @json.from_json(
+      object.required_json("from_sequence"),
+      path=path.add_key("from_sequence"),
+    ),
+    to_sequence: @json.from_json(
+      object.required_json("to_sequence"),
+      path=path.add_key("to_sequence"),
+    ),
+  }
+}
+
+///|
+pub impl ToJson for SessionRetraction with fn to_json(self) {
+  {
+    "from_sequence": Json(self.from_sequence),
+    "to_sequence": Json(self.to_sequence),
+  }
+}
+
+///|
 /// Mirrors the engine's `TurnTerminal` storage kinds. Logs written before
 /// `context_yield` and `max_steps_exhausted` existed saved those endings as
 /// `finished` and `failed`; they decode as such here and render the same.
@@ -953,6 +985,7 @@ pub(all) enum SessionItem {
   ToolResult(SessionToolResult)
   RuntimeNotice(SessionRuntimeNotice)
   Summary(SessionSummary)
+  Retraction(SessionRetraction)
   Terminal(SessionTerminal)
   UnknownTerminal(Json)
   Unknown(Json)
@@ -966,6 +999,7 @@ pub impl ToJson for SessionItem with fn to_json(self) {
     ToolResult(payload) => { "kind": "tool_result", "payload": payload }
     RuntimeNotice(payload) => { "kind": "runtime_notice", "payload": payload }
     Summary(payload) => { "kind": "summary", "payload": payload }
+    Retraction(payload) => { "kind": "retraction", "payload": payload }
     Terminal(payload) => { "kind": "terminal", "payload": payload }
     UnknownTerminal(raw) => raw
     Unknown(raw) => raw
@@ -1003,6 +1037,10 @@ pub impl FromJson for SessionItem with fn from_json(json, path) {
       }
     "summary" =>
       Summary(@json.from_json(payload, path=path.add_key("payload"))) catch {
+        _ => Unknown(json)
+      }
+    "retraction" =>
+      Retraction(@json.from_json(payload, path=path.add_key("payload"))) catch {
         _ => Unknown(json)
       }
     "terminal" =>

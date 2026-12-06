@@ -262,6 +262,9 @@ fn ends_with_turn(command : @wire.Command) -> Bool {
     | AnswerRequest(..)
     | GoalSet(..)
     | GoalClear
+    // Taking back a message edits the log between turns; the engine queues
+    // it behind a running turn.
+    | Retract(..)
     | JobsSnapshot(..)
     | JobStop(..) => false
   }

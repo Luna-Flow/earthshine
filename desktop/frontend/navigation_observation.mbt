@@ -114,7 +114,7 @@ fn observe_navigation(
   }
   // A successful RPC may settle in the background or be rejected as stale.
   // Only the accepted foreground transition owns a new history entry.
-  let fork_opened = message is ForkCompleted(pending, Ok(reply), ..) &&
+  let fork_opened = message is ForkCompleted(pending, Ok(reply)) &&
     previous.conversation_fork == Some(pending) &&
     previous.screen is Chat &&
     previous.navigation.phase is Active &&

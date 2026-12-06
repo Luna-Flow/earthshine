@@ -2381,25 +2381,6 @@ pub impl @json.FromJson for SessionDocument
 pub impl @json.ToJson for SessionDocument
 
 #derive(Eq, @debug.Debug)
-pub(all) struct SessionEditPayload {
-  session : String
-  workspace : String
-  through : Int32?
-  model : String
-  source_title : String
-  source_sequence : Int32
-  task : String
-  images : Array[String]
-  attachment_paths : Array[String]
-  thinking : Thinking?
-  approval : OpenSeekApproval?
-  max_steps : Int32?
-}
-pub fn SessionEditPayload::to_json(Self) -> @json.Json
-pub impl @json.FromJson for SessionEditPayload
-pub impl @json.ToJson for SessionEditPayload
-
-#derive(Eq, @debug.Debug)
 pub(all) struct SessionEvent {
   sequence : Int32
   ts : Double?
@@ -2515,6 +2496,7 @@ pub(all) enum SessionItem {
   ToolResult(SessionToolResult)
   RuntimeNotice(SessionRuntimeNotice)
   Summary(SessionSummary)
+  Retraction(SessionRetraction)
   Terminal(SessionTerminal)
   UnknownTerminal(@json.Json)
   Unknown(@json.Json)
@@ -2564,6 +2546,14 @@ pub(all) struct SessionRenamePayload {
 pub fn SessionRenamePayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionRenamePayload
 pub impl @json.ToJson for SessionRenamePayload
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionRetraction {
+  from_sequence : Int32
+  to_sequence : Int32
+}
+pub impl @json.FromJson for SessionRetraction
+pub impl @json.ToJson for SessionRetraction
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SessionRuntimeNotice {

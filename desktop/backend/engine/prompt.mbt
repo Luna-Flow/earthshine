@@ -1,5 +1,5 @@
 ///|
-/// Creation input, not scratch data: edits and forks need the original base
+/// Creation input, not scratch data: forks need the original base
 /// without the source session's runtime environment. Directory moves carry it
 /// with the transcript, and a resume never replaces it with a page preference.
 fn session_prompt_path(
@@ -7,14 +7,6 @@ fn session_prompt_path(
   id : @agent_session.SessionId,
 ) -> @pathx.Path raise {
   Path(store.base_prompt_file(id))
-}
-
-///|
-async fn saved_session_prompt(
-  store : @store.SessionStore,
-  id : @agent_session.SessionId,
-) -> String? {
-  store.read_base_prompt(id)
 }
 
 ///|
