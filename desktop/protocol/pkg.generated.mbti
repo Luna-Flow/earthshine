@@ -12,7 +12,7 @@ pub const CloudOrigin : String = "https://cloud.moonbit365.com"
 
 pub const DefaultCustomModelContextWindow : Int32 = 1_000_000
 
-pub const HostProtocolRevision : Int32 = 24
+pub const HostProtocolRevision : Int32 = 25
 
 pub const MaxCustomModelContextWindow : Int32 = 10_000_000
 
@@ -2028,6 +2028,14 @@ pub impl @json.FromJson for ScheduleTiming
 pub impl @json.ToJson for ScheduleTiming
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ScheduledTurnSession {
+  session : String
+  enabled : Bool
+}
+pub impl @json.FromJson for ScheduledTurnSession
+pub impl @json.ToJson for ScheduledTurnSession
+
+#derive(Eq, @debug.Debug)
 pub(all) struct SchedulesReply {
   entries : Array[ScheduleEntry]
   runs : Array[ScheduleRun]
@@ -2738,6 +2746,7 @@ pub(all) struct SettingsSetPayload {
   custom_prompt : String?
   models : Array[CustomModel]?
   scheduled_turns : Bool?
+  scheduled_turn_session : ScheduledTurnSession?
 }
 pub fn SettingsSetPayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SettingsSetPayload
@@ -2753,6 +2762,7 @@ pub(all) struct SettingsStatusPayload {
   custom_prompt : String
   models : Array[CustomModel]
   scheduled_turns : Bool
+  scheduled_turn_sessions : Array[String]
 }
 pub fn SettingsStatusPayload::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SettingsStatusPayload

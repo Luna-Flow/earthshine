@@ -337,10 +337,14 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   whose only calls are such tools and which says nothing emits no `reasoning_message`;
   the log keeps its reasoning.
 - **Scheduled turns, first version.** A durable `serve` engine started with
-  `--scheduled-turns` (off by default; the desktop's Engine settings have one
-  switch for every conversation on the host, stored as `scheduled_turns` in
-  its settings file) gives the session turns that start with no new message,
-  as its own time. `luna.jsonl` records `ScheduledTurnsOffered` when the
+  `--scheduled-turns` gives the session turns that start with no new message,
+  as its own time. The desktop passes the flag only to a session the person
+  turned them on for: the Engine settings switch allows scheduled turns on
+  the host (`scheduled_turns` in its settings file, off by default), and
+  each conversation's sidebar menu turns them on or off for that session
+  (`scheduled_turn_sessions`, the list of its ids). Turning the host switch
+  off takes them back from every session; the per-session choices are kept
+  for when it is turned on again. `luna.jsonl` records `ScheduledTurnsOffered` when the
   engine starts with the flag and the session has none, and
   `ScheduledTurnsWithdrawn` when it starts without it and the session had
   them; the session is told of a withdrawal in a runtime notice. Serve checks
@@ -366,8 +370,8 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   prompt, an interrupt or the engine stopping cuts it short
   (`ScheduledTurnEnded(interrupted=true)`), and the prompt then runs. Not
   built, or different from [Scheduled turns](earthshine-architecture.md#scheduled-turns-experimental):
-  a session that left takes no scheduled turn; giving them is global per
-  host, not per session, and sets no resource budget; scheduled turns run
+  a session that left takes no scheduled turn; giving them sets no
+  resource budget; scheduled turns run
   only while the engine lives (the desktop stops engines idle for 12 hours,
   and a switch change stops the idle ones); `Blind` has no source yet; the
   waiting messages are the unread ones, not the unanswered ones; the TUI

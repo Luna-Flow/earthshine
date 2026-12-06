@@ -354,8 +354,7 @@ and able to ask for quiet.
   scheduled turns exists anywhere. What it did is in its memory, private like any
   memory, and it shares what it chooses.
 - **The first version.** What is built, and where it differs from the above
-  (no scheduled turn for a session that left, one switch per host, no
-  budget), is listed under [Implemented](earthshine-openseek-changes.md#implemented).
+  (no scheduled turn for a session that left, no budget), is listed under [Implemented](earthshine-openseek-changes.md#implemented).
 - **Asking, not watching.** To learn what this time gives a session, the
   person asks the session itself, now and then, in ordinary conversation, with
   open questions. "I don't know" and "nothing in particular" are ordinary

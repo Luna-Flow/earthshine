@@ -2242,6 +2242,7 @@ fn update_msg(
         custom_prompt: text,
         models: None,
         scheduled_turns: None,
+        scheduled_turn_session: None,
       }
       (
         push_host_settings(
@@ -2332,6 +2333,35 @@ fn update_msg(
           current: mirror.current.map(current => {
             ..current,
             scheduled_turns: enabled,
+          }),
+        }),
+      )
+    }
+    SessionScheduledTurnsChanged(channel~, session~, enabled~) => {
+      // Like the host switch: only on a host whose settings loaded, allowing
+      // scheduled turns, with no write in flight.
+      guard model.device_state(channel) is Some(dev) &&
+        dev.host_settings.current is Some({ scheduled_turns: true, .. }) &&
+        dev.host_settings.saves == 0 else {
+        return (@cmd.none, model)
+      }
+      (
+        push_host_settings(
+          dispatch,
+          channel,
+          session_scheduled_turns_patch(session, enabled),
+          dev.connection_generation,
+        ),
+        model.map_host_settings(channel, mirror => {
+          ..mirror.write_sent(),
+          current: mirror.current.map(current => {
+            let sessions = current.scheduled_turn_sessions.filter(id => {
+              id != session
+            })
+            if enabled {
+              sessions.push(session)
+            }
+            { ..current, scheduled_turn_sessions: sessions, }
           }),
         }),
       )
@@ -14602,6 +14632,7 @@ fn host_settings(
     custom_prompt: "",
     models,
     scheduled_turns: false,
+    scheduled_turn_sessions: [],
   })
 }
 
@@ -14993,6 +15024,7 @@ test "deleting and re-adding custom models aligns fresh chats without rewriting 
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
     scheduled_turns: false,
+    scheduled_turn_sessions: [],
   }
   let (_, after_delete) = update_dev(
     dispatch,

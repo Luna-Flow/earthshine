@@ -320,8 +320,33 @@ pub(all) struct SettingsSetPayload {
   custom_prompt : String?
   // Complete replacement list of saved custom models, in display order.
   models : Array[CustomModel]?
-  // Whether durable sessions are given scheduled turns.
+  // Whether scheduled turns are allowed on this host at all.
   scheduled_turns : Bool?
+  // Turn scheduled turns on or off for one session.
+  scheduled_turn_session : ScheduledTurnSession?
+}
+
+///|
+/// `settings.set`'s per-session scheduled turns switch: whether `session`
+/// is given scheduled turns while the host allows them.
+#derive(Debug, Eq)
+pub(all) struct ScheduledTurnSession {
+  session : String
+  enabled : Bool
+}
+
+///|
+pub impl FromJson for ScheduledTurnSession with fn from_json(json, path) {
+  let object = JsonObject::decode(json, path, "scheduled turn session")
+  {
+    session: object.required_string("session"),
+    enabled: object.optional_bool("enabled").unwrap_or(false),
+  }
+}
+
+///|
+pub impl ToJson for ScheduledTurnSession with fn to_json(self) {
+  { "session": Json(self.session), "enabled": Json(self.enabled) }
 }
 
 ///|
@@ -339,6 +364,11 @@ pub impl FromJson for SettingsSetPayload with fn from_json(json, path) {
     .optional_json("models")
     .map(value => @json.from_json(value, path=path.add_key("models"))),
     scheduled_turns: object.optional_bool("scheduled_turns"),
+    scheduled_turn_session: object
+    .optional_json("scheduled_turn_session")
+    .map(value => {
+      @json.from_json(value, path=path.add_key("scheduled_turn_session"))
+    }),
   }
 }
 
@@ -365,6 +395,9 @@ pub impl ToJson for SettingsSetPayload with fn to_json(self) {
   }
   if self.scheduled_turns is Some(value) {
     fields["scheduled_turns"] = Json(value)
+  }
+  if self.scheduled_turn_session is Some(value) {
+    fields["scheduled_turn_session"] = Json(value)
   }
   Json(fields)
 }
@@ -1507,8 +1540,12 @@ pub(all) struct SettingsStatusPayload {
   models : Array[CustomModel]
   // Whether durable sessions are given scheduled turns: turns the engine
   // starts with no new message, as the session's own time. Off by default,
-  // and omitted while off, like `models`.
+  // and omitted while off, like `models`. It only allows them: a session is
+  // given them once it is also in `scheduled_turn_sessions`.
   scheduled_turns : Bool
+  // The sessions given scheduled turns while they are allowed. Omitted while
+  // empty.
+  scheduled_turn_sessions : Array[String]
 }
 
 ///|
@@ -1529,6 +1566,12 @@ pub impl FromJson for SettingsStatusPayload with fn from_json(json, path) {
       None => []
     },
     scheduled_turns: object.optional_bool("scheduled_turns").unwrap_or(false),
+    scheduled_turn_sessions: match
+      object.optional_json("scheduled_turn_sessions") {
+      Some(value) =>
+        @json.from_json(value, path=path.add_key("scheduled_turn_sessions"))
+      None => []
+    },
   }
 }
 
@@ -1548,6 +1591,9 @@ pub impl ToJson for SettingsStatusPayload with fn to_json(self) {
   if self.scheduled_turns {
     fields["scheduled_turns"] = Json(true)
   }
+  if !self.scheduled_turn_sessions.is_empty() {
+    fields["scheduled_turn_sessions"] = Json(self.scheduled_turn_sessions)
+  }
   Json(fields)
 }
 
@@ -1557,7 +1603,7 @@ pub impl ToJson for SettingsStatusPayload with fn to_json(self) {
 /// with no compatibility layer for older ones: increment this whenever a host
 /// command, reply or event changes incompatibly, and a browser shows a
 /// mismatched host as unavailable before sending it any request.
-pub const HostProtocolRevision : Int32 = 24
+pub const HostProtocolRevision : Int32 = 25
 
 ///|
 /// Immutable identity of the installed desktop package. The native host reads

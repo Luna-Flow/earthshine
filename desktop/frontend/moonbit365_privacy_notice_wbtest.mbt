@@ -24,6 +24,7 @@ fn moonbit365_host_settings(signed_in~ : Bool) -> HostSettings {
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
     scheduled_turns: false,
+    scheduled_turn_sessions: [],
   })
 }
 

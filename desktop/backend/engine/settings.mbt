@@ -119,9 +119,22 @@ priv struct EngineSettings {
   // The user's own model entries; this build's built-in catalog is not stored.
   models : Array[@protocol.CustomModel]
   followup_behavior : String
-  // Whether durable sessions are given scheduled turns; off unless the
+  // Whether scheduled turns are allowed on this host; off unless the
   // person turned them on.
   scheduled_turns : Bool
+  // The sessions the person gave scheduled turns, each turned on by itself.
+  // A session has them only while they are also allowed.
+  scheduled_turn_sessions : Array[String]
+}
+
+///|
+/// Whether `session` is given scheduled turns: allowed on this host and
+/// turned on for the session.
+fn EngineSettings::gives_scheduled_turns(
+  self : EngineSettings,
+  session : String,
+) -> Bool {
+  self.scheduled_turns && self.scheduled_turn_sessions.contains(session)
 }
 
 ///|
@@ -188,6 +201,16 @@ fn decode_settings(raw : Map[String, Json]) -> EngineSettings {
       _ => "steer"
     },
     scheduled_turns: raw.get("scheduled_turns") is Some(True),
+    scheduled_turn_sessions: match raw.get("scheduled_turn_sessions") {
+      Some(Array(items)) =>
+        items.filter_map(item => {
+          match item {
+            String(session) if !session.is_empty() => Some(session)
+            _ => None
+          }
+        })
+      _ => []
+    },
   }
 }
 
@@ -240,6 +263,7 @@ fn settings_status_payload(
     },
     custom_prompt,
     scheduled_turns: settings.scheduled_turns,
+    scheduled_turn_sessions: settings.scheduled_turn_sessions,
   }
 }
 
@@ -311,6 +335,7 @@ pub async fn update_settings(
   patch : SettingsPatch,
   followup_behavior? : String,
   scheduled_turns? : Bool,
+  scheduled_turn_session? : @protocol.ScheduledTurnSession,
   prompt_source? : String,
   custom_prompt? : String,
   // Complete replacement list of saved custom models, in display order.
@@ -333,6 +358,7 @@ pub async fn update_settings(
     models is Some(_) ||
     followup_behavior is Some(_) ||
     scheduled_turns is Some(_) ||
+    scheduled_turn_session is Some(_) ||
     prompt_source is Some(_)
   guard !(custom_prompt is Some(_) && edits_json) else {
     raise EngineError("save custom prompt text separately from other settings")
@@ -411,6 +437,21 @@ pub async fn update_settings(
       raw["scheduled_turns"] = Json(true)
     } else {
       raw.remove("scheduled_turns")
+    }
+  }
+  if scheduled_turn_session is Some({ session, enabled, }) {
+    guard !session.is_empty() else {
+      raise EngineError("a scheduled turns switch needs a session")
+    }
+    let sessions = current.scheduled_turn_sessions.filter(id => id != session)
+    if enabled {
+      sessions.push(session)
+    }
+    // Empty is the default, so it is stored as absence.
+    if sessions.is_empty() {
+      raw.remove("scheduled_turn_sessions")
+    } else {
+      raw["scheduled_turn_sessions"] = Json(sessions)
     }
   }
   // Version 2 retired the WSL engine mode. A settings write also removes the
@@ -895,6 +936,22 @@ async test "scheduled turns are off by default and stored only while on" {
     // Another setting's save keeps it.
     let kept = update_settings(manager, empty, followup_behavior="queue")
     assert_true(kept.scheduled_turns)
+    // A session's own switch is stored as a list, and only while non-empty.
+    let one = update_settings(manager, empty, scheduled_turn_session={
+      session: "s1",
+      enabled: true,
+    })
+    assert_eq(one.scheduled_turn_sessions, ["s1"])
+    let again = update_settings(manager, empty, scheduled_turn_session={
+      session: "s1",
+      enabled: true,
+    })
+    assert_eq(again.scheduled_turn_sessions, ["s1"])
+    let none = update_settings(manager, empty, scheduled_turn_session={
+      session: "s1",
+      enabled: false,
+    })
+    assert_eq(none.scheduled_turn_sessions, [])
     let off = update_settings(manager, empty, scheduled_turns=false)
     assert_false(off.scheduled_turns)
     guard @json.parse(@fsx.read_text(settings_file(dir))) is Object(fields) else {
@@ -1085,14 +1142,32 @@ async test "run config resolves the endpoint from the stored provider" {
     assert_true(config.api_url is None)
     assert_eq(config.api_key, "sk-stored")
     assert_eq(config.key_env, "DEEPSEEK")
-    // Scheduled turns are off until the person turns them on; the run then
-    // carries them to the engine.
+    // Scheduled turns are off until the person allows them on the host and
+    // turns them on for the session; only then does the run carry them to
+    // the engine.
     assert_false(config.scheduled_turns)
     let _ = update_settings(
       manager,
       { provider: None, providers: None, },
       scheduled_turns=true,
     )
+    let allowed_only = run_config(manager, {
+      system_prompt: None,
+      images: [],
+      task: "hello",
+      submission_id: None,
+      model: None,
+      thinking: None,
+      approval: None,
+      max_steps: None,
+      session: "s-settings-default",
+      workspace: Some(workspace),
+    })
+    assert_false(allowed_only.scheduled_turns)
+    let _ = update_settings(manager, { provider: None, providers: None, }, scheduled_turn_session={
+      session: "s-settings-default",
+      enabled: true,
+    })
     let given = run_config(manager, {
       system_prompt: None,
       images: [],
@@ -1106,6 +1181,25 @@ async test "run config resolves the endpoint from the stored provider" {
       workspace: Some(workspace),
     })
     assert_true(given.scheduled_turns)
+    // Taking the host's permission back takes them from every session.
+    let _ = update_settings(
+      manager,
+      { provider: None, providers: None, },
+      scheduled_turns=false,
+    )
+    let withdrawn = run_config(manager, {
+      system_prompt: None,
+      images: [],
+      task: "hello",
+      submission_id: None,
+      model: None,
+      thinking: None,
+      approval: None,
+      max_steps: None,
+      session: "s-settings-default",
+      workspace: Some(workspace),
+    })
+    assert_false(withdrawn.scheduled_turns)
     // The GLM provider resolves its own stored key into the GLM variable and
     // defaults the run to a GLM model, still on the engine's built-in
     // endpoint for it.

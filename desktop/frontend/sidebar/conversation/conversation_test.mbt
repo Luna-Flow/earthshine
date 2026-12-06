@@ -40,6 +40,7 @@ fn live_row(
     load_failed: false,
     running,
     openable: true,
+    scheduled_turns: None,
     rename: None,
     run_mark: NoRunMark,
     pull_request: None,
@@ -57,6 +58,7 @@ fn menu_actions(input : @conversation.Input) -> Array[(String, Bool, Bool)] {
     delete: _ => @cmd.none,
     rename: (_, _, _) => @cmd.none,
     rename_edit: (_, _) => @cmd.none,
+    scheduled_turns: (_, _) => @cmd.none,
   }
   let items : Array[(String, Bool, Bool)] = []
   for entry in input.menu_entries(actions).unwrap_or([]) {

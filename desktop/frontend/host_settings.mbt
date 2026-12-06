@@ -31,6 +31,7 @@ fn HostSettings::from_status(
     prompt_source: payload.prompt_source,
     custom_prompt: payload.custom_prompt,
     scheduled_turns: payload.scheduled_turns,
+    scheduled_turn_sessions: payload.scheduled_turn_sessions,
   }
 }
 
@@ -223,6 +224,7 @@ fn provider_settings_patch(
     custom_prompt: None,
     models: None,
     scheduled_turns: None,
+    scheduled_turn_session: None,
   }
 }
 
@@ -238,6 +240,7 @@ fn custom_url_settings_patch(url : String) -> @protocol.SettingsSetPayload {
     custom_prompt: None,
     models: None,
     scheduled_turns: None,
+    scheduled_turn_session: None,
   }
 }
 
@@ -256,6 +259,7 @@ fn api_key_settings_patch(
     custom_prompt: None,
     models: None,
     scheduled_turns: None,
+    scheduled_turn_session: None,
   }
 }
 
@@ -277,6 +281,7 @@ test "Cloud proxy provider parses and projects account readiness" {
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
     scheduled_turns: false,
+    scheduled_turn_sessions: [],
   })
   assert_true(status.endpoint.provider is MoonBit365)
   assert_true(status.endpoint.key_saved())
@@ -311,6 +316,7 @@ fn followup_behavior_patch(
     custom_prompt: None,
     models: None,
     scheduled_turns: None,
+    scheduled_turn_session: None,
   }
 }
 
@@ -325,6 +331,25 @@ fn scheduled_turns_patch(enabled : Bool) -> @protocol.SettingsSetPayload {
     custom_prompt: None,
     models: None,
     scheduled_turns: Some(enabled),
+    scheduled_turn_session: None,
+  }
+}
+
+///|
+/// Turn scheduled turns on or off for one session.
+fn session_scheduled_turns_patch(
+  session : String,
+  enabled : Bool,
+) -> @protocol.SettingsSetPayload {
+  {
+    provider: None,
+    providers: None,
+    followup_behavior: None,
+    prompt_source: None,
+    custom_prompt: None,
+    models: None,
+    scheduled_turns: None,
+    scheduled_turn_session: Some({ session, enabled, }),
   }
 }
 
@@ -335,6 +360,9 @@ test "the scheduled turns switch sends only its own field" {
   })
   json_inspect(scheduled_turns_patch(false).to_json(), content={
     "scheduled_turns": false,
+  })
+  json_inspect(session_scheduled_turns_patch("s1", true).to_json(), content={
+    "scheduled_turn_session": { "session": "s1", "enabled": true },
   })
 }
 

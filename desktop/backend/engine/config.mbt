@@ -341,7 +341,7 @@ async fn serve_config(
     session,
     session_root: Some(@workspaces.store_root(dir)),
     mcp_config,
-    scheduled_turns: settings.scheduled_turns,
+    scheduled_turns: settings.gives_scheduled_turns(session),
   }
 }
 

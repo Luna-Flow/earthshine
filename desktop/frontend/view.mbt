@@ -165,6 +165,11 @@ fn session_component_input(
     load_failed: false,
     running,
     openable: true,
+    // Only a host that allows scheduled turns offers each session its switch.
+    scheduled_turns: model
+    .device_state(channel)
+    .bind(dev => dev.host_settings.current)
+    .bind(settings => settings.scheduled_turns_for(session_id)),
     rename: None,
     // Keep the capability in the row input while a run is active: Proton
     // presents Archive disabled, while the browser fallback hides it.

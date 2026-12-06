@@ -1773,8 +1773,24 @@ priv struct HostSettings {
   // with the host's saved custom text either way.
   prompt_source : String
   custom_prompt : String
-  // Whether the host gives durable sessions scheduled turns.
+  // Whether the host allows scheduled turns at all.
   scheduled_turns : Bool
+  // The sessions turned on for scheduled turns, each by its own switch.
+  scheduled_turn_sessions : Array[String]
+}
+
+///|
+/// Whether `session` on this host has its scheduled turns switch: `None`
+/// while the host does not allow them, else whether they are on for it.
+fn HostSettings::scheduled_turns_for(
+  self : HostSettings,
+  session : String,
+) -> Bool? {
+  if self.scheduled_turns {
+    Some(self.scheduled_turn_sessions.contains(session))
+  } else {
+    None
+  }
 }
 
 ///|
@@ -1885,8 +1901,14 @@ priv enum Msg {
   SetupApiKeyChanged(String)
   ProviderChanged(String)
   FollowupBehaviorChanged(String)
-  // The Settings switch giving the host's sessions scheduled turns.
+  // The Settings switch allowing scheduled turns on the host.
   ScheduledTurnsChanged(Bool)
+  // One session's own scheduled turns switch, from its row menu.
+  SessionScheduledTurnsChanged(
+    channel~ : @interop.ChannelId,
+    session~ : String,
+    enabled~ : Bool,
+  )
   CustomApiUrlChanged(String)
   // The Settings choice of which window corner error toasts pop up in.
   NotificationCornerChanged(String)

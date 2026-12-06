@@ -501,6 +501,19 @@ fn SidebarDispatcher::actions(self : SidebarDispatcher) -> @sidebar.Actions {
       self.emit(ConversationRenameRequested(id~, label~, scope~))
     },
     rename_edit: (id, edit) => self.emit(ConversationRenameEdited(id~, edit~)),
+    scheduled_turns: (id, enabled) => {
+      guard id.source() is @conversation.OpenSeekLive &&
+        @interop.ChannelId::from_uri_authority(id.channel()) is Some(channel) else {
+        return self.unroutable("scheduled turns", "channel \{id.channel()}")
+      }
+      self.emit(
+        SessionScheduledTurnsChanged(
+          channel~,
+          session=id.conversation(),
+          enabled~,
+        ),
+      )
+    },
   }
   let project : @project.Actions = {
     new_conversation: id => self.project_new(id),

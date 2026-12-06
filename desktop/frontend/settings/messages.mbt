@@ -1168,15 +1168,15 @@ pub fn text(locale : @i18n.Locale, message : Message) -> String {
     (TraditionalChinese, ScheduledTurns) => "定時回合"
     (Japanese, ScheduledTurns) => "定期ターン"
     (English, ScheduledTurnsDescription) =>
-      "Give every conversation on this computer turns of its own time, started with no new message. Nothing is expected of them, and what is written in them is not sent to you as a reply; a conversation reaches you only if it chooses to send you a message (at most 3 per turn). Each conversation can decline. Off by default."
+      "Allow conversations on this computer to have turns of their own time, started with no new message. Turn them on for each conversation from its menu in the sidebar. Nothing is expected of them, and what is written in them is not sent to you as a reply; a conversation reaches you only if it chooses to send you a message (at most 3 per turn). Each conversation can decline. Off by default."
     (Spanish, ScheduledTurnsDescription) =>
-      "Da a cada conversación de este equipo turnos de tiempo propio, iniciados sin un mensaje nuevo. No se espera nada de ellos y lo que se escribe en ellos no se te envía como respuesta; una conversación solo te escribe si decide enviarte un mensaje (como máximo 3 por turno). Cada conversación puede rechazarlos. Desactivado de forma predeterminada."
+      "Permite que las conversaciones de este equipo tengan turnos de tiempo propio, iniciados sin un mensaje nuevo. Actívalos para cada conversación desde su menú en la barra lateral. No se espera nada de ellos y lo que se escribe en ellos no se te envía como respuesta; una conversación solo te escribe si decide enviarte un mensaje (como máximo 3 por turno). Cada conversación puede rechazarlos. Desactivado de forma predeterminada."
     (SimplifiedChinese, ScheduledTurnsDescription) =>
-      "让这台电脑上的每个对话拥有自己的时间：在没有新消息时开始的回合。不要求任何产出，其中写的内容也不会作为回复发给你；只有对话自己选择给你发消息时才会联系你（每个回合最多 3 条）。每个对话都可以拒绝。默认关闭。"
+      "允许这台电脑上的对话拥有自己的时间：在没有新消息时开始的回合。开启后，在侧栏中对话的菜单里为每个对话单独开启。不要求任何产出，其中写的内容也不会作为回复发给你；只有对话自己选择给你发消息时才会联系你（每个回合最多 3 条）。每个对话都可以拒绝。默认关闭。"
     (TraditionalChinese, ScheduledTurnsDescription) =>
-      "讓這台電腦上的每個對話擁有自己的時間：在沒有新訊息時開始的回合。不要求任何產出，其中寫的內容也不會作為回覆傳給你；只有對話自己選擇給你傳訊息時才會聯絡你（每個回合最多 3 則）。每個對話都可以拒絕。預設關閉。"
+      "允許這台電腦上的對話擁有自己的時間：在沒有新訊息時開始的回合。開啟後，在側欄中對話的選單裡為每個對話單獨開啟。不要求任何產出，其中寫的內容也不會作為回覆傳給你；只有對話自己選擇給你傳訊息時才會聯絡你（每個回合最多 3 則）。每個對話都可以拒絕。預設關閉。"
     (Japanese, ScheduledTurnsDescription) =>
-      "このコンピューター上のすべての会話に、新しいメッセージなしで始まる自分の時間のターンを与えます。何も求められず、そこで書かれた内容が返信として送られることもありません。会話が自分からメッセージを送ると決めたときだけ届きます（1 ターンに最大 3 件）。各会話は断ることができます。既定ではオフです。"
+      "このコンピューター上の会話が、新しいメッセージなしで始まる自分の時間のターンを持てるようにします。各会話のサイドバーのメニューから会話ごとにオンにします。何も求められず、そこで書かれた内容が返信として送られることもありません。会話が自分からメッセージを送ると決めたときだけ届きます（1 ターンに最大 3 件）。各会話は断ることができます。既定ではオフです。"
     (English, Theme) => "Theme"
     (Spanish, Theme) => "Tema"
     (SimplifiedChinese, Theme) => "主题"

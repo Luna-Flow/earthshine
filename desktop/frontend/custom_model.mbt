@@ -204,6 +204,7 @@ fn save_custom_models(
       custom_prompt: None,
       models: Some(models),
       scheduled_turns: None,
+      scheduled_turn_session: None,
     },
     connection_generation,
   )
