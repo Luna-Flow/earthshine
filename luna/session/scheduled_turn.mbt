@@ -301,6 +301,9 @@ pub(all) struct WakeInput {
   offer : Bool
   /// For an offer turn: an earlier offer reached the session.
   asked_before : Bool
+  /// When the turn starts, as the person's machine tells the time (the same
+  /// words as the stamp on their messages); `None` when it cannot be told.
+  local_time : String?
   /// Since the session's last turn; `None` when it never took one.
   since_last_turn : @vocab.Span?
   messages : Perception[Array[WaitingMessage]]
@@ -338,7 +341,7 @@ fn send_line(limit : Int32) -> String {
 ///|
 /// The words a scheduled turn starts with. It says that the turn is the
 /// session's own time, that no output is expected and that nothing in it is
-/// sent as a reply; then how long it has been, which messages are waiting
+/// sent as a reply; then the time, how long it has been, which messages are waiting
 /// (never presented as none when some are, and never as none when it cannot
 /// be seen), its open tasks and whether memory was recalled. It asks for
 /// nothing and grades nothing.
@@ -363,6 +366,9 @@ pub fn render_wake(input : WakeInput) -> String {
       "This is a scheduled turn: time of your own. No message started it and no output is expected; you may think, use your tools, or end the turn now. Nothing you write in it is sent to the person you work with as a reply; it stays in the session's history, where they can look at it.",
     )
     lines.push(send_line(input.send_limit))
+  }
+  if input.local_time is Some(at) {
+    lines.push("It is now \{at}.")
   }
   match input.since_last_turn {
     Some(span) =>

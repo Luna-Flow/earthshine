@@ -252,6 +252,7 @@ async test "the wake names unread messages, muted ones marked, and how long it h
   let start = luna.begin_scheduled_turn(offer=true, open_tasks=[
     "t1 task [ready] read the paper",
   ])
+  assert_true(start.input.contains("It is now "))
   assert_true(start.input.contains("It has been 3 h since your last turn."))
   assert_true(
     start.input.contains(

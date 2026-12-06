@@ -148,7 +148,7 @@ pub(all) struct ScheduledTurnStart {
 ///|
 /// Begin a scheduled turn (`offer`: the one offer turn) under the limits,
 /// with the open tasks `open_tasks` at hand. Records `ScheduledTurnStarted` and
-/// returns what the turn starts with: how long it has been since the last
+/// returns what the turn starts with: the local time, how long it has been since the last
 /// turn, which messages are waiting (or how long none has arrived), the open
 /// tasks, and whether memory was recalled, in `render_wake`'s words.
 pub async fn Luna::begin_scheduled_turn(
@@ -190,6 +190,7 @@ pub async fn Luna::begin_scheduled_turn(
   let body = @session.render_wake({
     offer,
     asked_before,
+    local_time: @agent_session.local_time(now),
     since_last_turn: self.last_turn_end().map(ms => { ms: elapsed(ms, now), }),
     messages,
     open_tasks,

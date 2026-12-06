@@ -149,6 +149,7 @@ fn wake(
   {
     offer,
     asked_before: false,
+    local_time: Some("2026-12-06 22:44 +09:00"),
     since_last_turn: Some({ ms: 5L * 3_600_000L + 120_000L, }),
     messages,
     open_tasks,
@@ -170,7 +171,12 @@ test "wake: says it is the session's own time, expects nothing and is no reply" 
       "Nothing you write in it is sent to the person you work with as a reply",
     ),
   )
-  assert_true(text.contains("It has been 5 h 2 min since your last turn."))
+  // The clock comes before the spans, so the turn can place them in a day.
+  assert_true(
+    text.contains(
+      "It is now 2026-12-06 22:44 +09:00.\nIt has been 5 h 2 min since your last turn.",
+    ),
+  )
   assert_true(text.contains("none has arrived for 3 h"))
   assert_true(text.contains("at most 12 steps"))
   // It can still tell the person something, within its limit, unasked.
@@ -267,4 +273,11 @@ test "wake: the offer turn says what was given and that ending it is a no" {
     asked_before: true,
   })
   assert_true(again.contains("asked once before"))
+}
+
+///|
+test "wake: says nothing of the time when it cannot be told" {
+  let text = render_wake({ ..wake(Silent(span=hours(1L))), local_time: None, })
+  assert_true(!text.contains("It is now"))
+  assert_true(text.contains("It has been 5 h 2 min since your last turn."))
 }
