@@ -2815,7 +2815,7 @@ test "the live stream drops results of the hidden message tools" {
   for
     name in [
       "read_message", "mute", "unmute", "list_muted", "end_turn", "search_memory",
-      "open", "block",
+      "search_journal", "open", "block",
     ] {
     append_items(
       state,
