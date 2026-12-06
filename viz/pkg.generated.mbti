@@ -9,21 +9,27 @@ import {
 }
 
 // Values
+pub fn compact_token_count(Int64) -> String
+
 pub fn parse_events(String) -> @log.ParsedLog
 
 pub fn render_notices(@log.ParsedLog) -> @html.Html
 
 pub fn render_session(@agent_session.Session, ViewMode, subrun_children? : Map[String, @agent_session.Session]) -> @html.Html
 
-pub fn rendered_build_error_count(@agent_session.Session, ViewMode) -> Int
+pub fn render_usage(@agent_session.Session) -> @html.Html
 
-pub fn rendered_error_count(@agent_session.Session, ViewMode) -> Int
+pub fn rendered_build_error_count(@agent_session.Session, ViewMode) -> Int32
 
-pub fn rendered_escalated_count(@agent_session.Session, ViewMode) -> Int
+pub fn rendered_error_count(@agent_session.Session, ViewMode) -> Int32
+
+pub fn rendered_escalated_count(@agent_session.Session, ViewMode) -> Int32
 
 pub fn session_from_parse(@log.ParsedLog, id~ : String, system_prompt~ : String) -> @agent_session.Session
 
 pub fn session_has_mbtx_activity(@agent_session.Session) -> Bool
+
+pub fn session_total_tokens(@agent_session.Session) -> Int64?
 
 pub fn step_scrubber(@agent_session.Session) -> @html.Html
 
@@ -38,10 +44,12 @@ pub struct SubrunView {
   delegated : Bool
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ViewMode {
   RawLog
   ModelView
-} derive(Eq, @debug.Debug)
+  UsageStats
+}
 
 // Type aliases
 
