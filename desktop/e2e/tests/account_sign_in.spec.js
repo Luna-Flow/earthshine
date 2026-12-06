@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { accountMenuTrigger, openAccountMenu } from './support/account_menu.js';
 import { CloudHarness } from './support/cloud_harness.js';
 
@@ -36,7 +36,7 @@ test('desktop sign-in from sidebar and Settings handles cancel, timeout, and ret
   await page.keyboard.press('Escape');
 
   // Settings timeout -> retryable.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Account', exact: true }).click();
   const signIn = account.getByRole('button', { name: 'Sign in', exact: true });
   const cancel = account.getByRole('button', { name: 'Cancel', exact: true });

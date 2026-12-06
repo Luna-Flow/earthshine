@@ -1,4 +1,5 @@
 import { DesktopBrowserHarness } from './desktop_browser_harness.js';
+import { openDockTab } from './dock.js';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, writeFileSync, appendFileSync, readFileSync, rmSync } from 'node:fs';
@@ -92,9 +93,7 @@ export class BackgroundJobsHarness extends DesktopBrowserHarness {
     return super.replyFor(request);
   }
   async openJobs() {
-    const show = this.page.getByRole('button', { name: 'Show panel', exact: true });
-    if (await show.isVisible()) await show.click();
-    await this.page.getByRole('button', { name: /Jobs Follow background/ }).click();
+    await openDockTab(this.page, 'Jobs');
     await this.page.locator('.jobs-panel').waitFor();
   }
   async cleanup() {

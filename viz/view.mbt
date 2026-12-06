@@ -1,12 +1,14 @@
 ///|
-/// Which projection of a session to render: the full append-only `RawLog` (every
-/// event in file order, grouped into turns) or `ModelView` — exactly the
+/// Which view of a session to render: the full append-only `RawLog` (every
+/// event in file order, grouped into turns), `ModelView` — exactly the
 /// messages `Session::chat_messages` feeds the model, with summaries substituted
-/// for the events they cover and dangling tool calls healed.
+/// for the events they cover and dangling tool calls healed — or `UsageStats`,
+/// the token usage the session's provider responses recorded.
 #derive(Eq, Debug)
 pub(all) enum ViewMode {
   RawLog
   ModelView
+  UsageStats
 }
 
 ///|
@@ -26,6 +28,7 @@ pub fn render_session(
   match mode {
     RawLog => render_raw(session, subrun)
     ModelView => render_model(session, subrun)
+    UsageStats => render_usage(session)
   }
 }
 
@@ -214,6 +217,7 @@ fn turn_block(
     Some(duration) => "Turn \{number} · \{turn_preview(turn)} · \{duration}"
     None => "Turn \{number} · \{turn_preview(turn)}"
   }
+  let label = label + turn_usage_label(turn)
   // Surface failed tools in the turn header so a turn carrying errors is
   // scannable even while its cards are folded or the turn itself is collapsed.
   // Same reason for steering: a mid-turn interjection can redirect the whole
@@ -1032,6 +1036,7 @@ fn assistant_card(
         ],
       ]
     },
+    step_usage_view(message.usage()),
   ]
   card("assistant", "Assistant", seq, time~, body, step_label~)
 }
@@ -1811,6 +1816,7 @@ fn render_model(
   // The projection replays runtime notices and summaries as user-role
   // messages, so a card's caption comes from the durable item behind it.
   let origins = model_message_origins(session)
+  let usages = model_message_usages(session)
   let cards : Array[@html.Html] = [
     for index, message in messages => {
       let time = time_labels.get(index).unwrap_or("")
@@ -1832,6 +1838,7 @@ fn render_model(
         step_label~,
         anchor~,
         origin=origins.get(index).unwrap_or(Other),
+        usage=usages.get(index).unwrap_or(None),
       )
     }
   ]
@@ -2031,6 +2038,27 @@ fn model_message_origins(
     label_of=origin_of,
     tool_label_of=origin_of,
     unbacked=Other,
+  )
+}
+
+///|
+/// Recorded token usage parallel to `Session::chat_messages()`: a projected
+/// assistant message carries the usage of the agent step behind it, and every
+/// other message `None`.
+fn model_message_usages(
+  session : @agent_session.Session,
+) -> Array[@agent_session.TokenUsage?] {
+  let usage_of = (event : @agent_session.SessionEvent) => {
+    match event.item() {
+      Assistant(message) if !message.is_replay() => message.usage()
+      _ => None
+    }
+  }
+  model_message_labels(
+    session,
+    label_of=usage_of,
+    tool_label_of=_ => None,
+    unbacked=None,
   )
 }
 
@@ -2788,6 +2816,7 @@ fn message_card(
   anchor~ : String?,
   origin~ : MessageOrigin,
   subrun~ : SubrunView,
+  usage~ : @agent_session.TokenUsage?,
 ) -> @html.Html {
   match message.role {
     System =>
@@ -2848,6 +2877,7 @@ fn message_card(
         step_label~,
         anchor~,
         session_id=subrun.parent,
+        usage~,
       )
     Tool(_) =>
       model_tool_card(
@@ -2920,6 +2950,8 @@ fn rendered_result_count(
         counts(result)
       })
     }
+    // The statistics view draws no tool results.
+    UsageStats => 0
   }
 }
 
@@ -2944,6 +2976,7 @@ pub fn rendered_escalated_count(
       for message in session.chat_messages() {
         count += message.tool_calls.count_if(tool_call_is_escalated)
       }
+    UsageStats => ()
   }
   count
 }
@@ -3073,6 +3106,7 @@ fn model_card(
   step_label~ : String,
   anchor~ : String?,
   session_id~ : String,
+  usage~ : @agent_session.TokenUsage? = None,
 ) -> @html.Html {
   let body : Array[@html.Html] = [
     ..if message.reasoning_content is Some(reasoning) && !reasoning.is_blank() {
@@ -3097,6 +3131,7 @@ fn model_card(
         ],
       ]
     },
+    step_usage_view(usage),
   ]
   @html.section(id?=anchor, class="card \{kind}") <| [
     @html.div(class="card-label") <| model_card_head(label, time~, step_label~),

@@ -328,9 +328,8 @@ test('Back keeps a dialog above a panel that only covers the page after a resize
   const app = new ExportHarness(page);
   app.gitBranch = { branch: 'feature/export-dialog' };
   await app.openDesktop();
-  // A wide window shows the overview as a rail beside the conversation; a
-  // phone-narrow one turns it into a panel over the transcript.
-  await page.getByRole('button', { name: 'Show overview', exact: true }).click();
+  // A wide window shows the right panel, open on the overview, beside the
+  // conversation; a phone-narrow one lays it over the transcript.
   const overview = page.locator('.conv-overview');
   await expect(overview).toBeVisible();
   const dialog = await app.openExport();
@@ -341,5 +340,5 @@ test('Back keeps a dialog above a panel that only covers the page after a resize
   await expect(dialog).toBeHidden();
   await expect(overview).toBeVisible();
   expect(await back()).toBe(true);
-  await expect(overview).toHaveCount(0);
+  await expect(overview).toBeHidden();
 });

@@ -693,6 +693,10 @@ test "the roster connects every online device and the page works only on its own
   let offline = roster_test_model(Some("d_off"), metas)
   assert_true(offline.focused == @interop.ChannelId::Local)
   assert_true(offline.is_console_gated())
+  // The right panel starts open, but never over the gate.
+  assert_true(offline.screen is Chat && offline.right_panel_open)
+  assert_false(offline.file_panel_visible())
+  assert_true(!page.is_console_gated() && page.file_panel_visible())
 }
 
 ///|

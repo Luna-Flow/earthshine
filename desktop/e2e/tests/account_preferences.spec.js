@@ -1,11 +1,11 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { CloudHarness, cloudOrigin } from './support/cloud_harness.js';
 
 const label = 'Help improve Cloud';
 const endpoint = `${cloudOrigin}/v1/me/preferences`;
 const toggle = page => page.getByRole('switch', { name: label, exact: true });
 async function openSettings(page) {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Account', exact: true }).click();
 }
 

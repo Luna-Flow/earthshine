@@ -277,8 +277,16 @@ export class CloudHarness {
     const path = new URL(request.url()).pathname;
     const headers = { 'Access-Control-Allow-Origin': authOrigin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match', 'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS', 'Access-Control-Expose-Headers': 'ETag, x-fixture-event-boundaries' };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    this.requests.push({ side: 'cloud', path, method: request.method(), body: request.postData(), headers: await request.allHeaders() });
     const json = (data, status = 200) => route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(data) });
+    // The conversation's overview polls its session's jobs while it is on
+    // screen. Keep those background reads out of `requests`, which tests
+    // search for the commands they send; the fixture session has no running
+    // instance to list jobs from.
+    if (request.method() === 'POST' && /^\/v1\/sessions\/[^/]+\/commands$/.test(path)
+        && request.postDataJSON()?.command?.command === 'jobs_snapshot') {
+      return json({ accepted: false, error: 'instance_not_running' }, 409);
+    }
+    this.requests.push({ side: 'cloud', path, method: request.method(), body: request.postData(), headers: await request.allHeaders() });
     if (path.endsWith('/questions/answer') && request.method() === 'POST') {
       const {session, id} = request.postDataJSON();
       const previous = this.controlState(session).data.questions;
@@ -456,6 +464,18 @@ export class CloudHarness {
       const body = request.postDataJSON();
       if (Object.keys(body).join(',') !== 'idempotency_key') throw new Error('Share accepts only the operation key');
       return json({ url: `${authOrigin}/v1/shares/sh_fixture` }, this.shareStatus);
+    }
+    // A Cloud conversation's dock starts on its overview, which reads the
+    // session's checkout. The fixture workspace is not a Git repository;
+    // CloudReviewHarness serves one.
+    const review = path.match(/^\/v1\/sessions\/([^/]+)\/review\/(changes|history)$/);
+    if (review) {
+      const method = { changes: 'git.changes', history: 'git.history' }[review[2]];
+      const reply = this.device.replyFor({ method, params: { ...request.postDataJSON(), session: decodeURIComponent(review[1]), workspace: '/workspace' } });
+      reply.repository = false;
+      if (review[2] === 'changes') reply.changes = [];
+      else Object.assign(reply, { commits: [], has_more: false, snapshot: { refs: [], tips: [], branch: null } });
+      return json(reply);
     }
     const match = path.match(/^\/v1\/sessions\/([^/]+)\/messages$/);
     if (!match) throw new Error(`Unexpected Cloud request: ${path}`);

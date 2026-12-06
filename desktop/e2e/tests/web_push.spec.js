@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 // The page registers the real /sw.js and drives the real Push API calls.
@@ -78,7 +78,7 @@ async function relayPush(page, { key = 'BKEY' } = {}) {
 const toggle = page => page.getByRole('switch', { name: 'Notifications', exact: true });
 
 async function openAccountSettings(page) {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.getByRole('tab', { name: 'Account', exact: true }).click();
 }
 

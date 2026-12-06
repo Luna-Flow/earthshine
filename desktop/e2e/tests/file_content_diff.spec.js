@@ -1,6 +1,9 @@
 import { test, expect } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
+// The strip's tabs besides the conversation's Overview, which it starts with.
+const fileTabs = page => page.locator('.editor-tab').filter({ hasNotText: /^Overview$/ });
+
 test('one file tab retains its identity across File, diff modes, and repeated opens', async ({ page }) => {
   const app = new DesktopBrowserHarness(page);
   await app.install();
@@ -8,7 +11,7 @@ test('one file tab retains its identity across File, diff modes, and repeated op
   await app.openSession();
   await app.openQuickOpen();
   await page.getByRole('option', { name: /main\.mbt/ }).click();
-  const tabs = page.locator('.editor-tab');
+  const tabs = fileTabs(page);
   const main = tabs.filter({ hasText: 'main.mbt' });
   await expect(tabs).toHaveCount(1);
   const originalTab = await main.elementHandle();
@@ -70,7 +73,7 @@ test('Search read failures retain the same file comparison and can retry', async
   await result.click();
   await expect(page.getByText('Working unavailable · baseline', { exact: true })).toBeVisible();
   await expect(page.locator('#viewer-host')).not.toContainText('working tree');
-  await expect(page.locator('.editor-tab')).toHaveCount(1);
+  await expect(fileTabs(page)).toHaveCount(1);
 
   app.rpcErrors.delete('fs.read_file');
   await result.click();
@@ -79,5 +82,5 @@ test('Search read failures retain the same file comparison and can retry', async
   await expect(page.getByRole('button', { name: 'File view' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Line diff', exact: true }).click();
   await expect(page.locator('#diff-editor-host')).toBeVisible();
-  await expect(page.locator('.editor-tab')).toHaveCount(1);
+  await expect(fileTabs(page)).toHaveCount(1);
 });
