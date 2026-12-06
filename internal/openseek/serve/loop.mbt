@@ -301,7 +301,9 @@ async fn run_serve(
     ) -> @agent_session.Session {
       session = match writer {
         Some(writer) => writer.append(session, item)
-        None => session.append(item)
+        // Without a store, still stamp the time: the model reads it on
+        // the person's messages.
+        None => session.append(item, unix_ms=@env.now().reinterpret_as_int64())
       }
       session
     }

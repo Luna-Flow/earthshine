@@ -40,9 +40,13 @@ pub fn notification_model_text(id~ : String, summary~ : String) -> String
 
 pub fn parse_goal_baseline(String) -> GoalBaseline?
 
+pub fn sent_stamp(Int64, previous~ : Int64?) -> String?
+
 pub fn to_deepseek_parts(@openseek_protocol.Content) -> Array[@deepseek.ContentPart]
 
 pub fn user_model_parts(UserMessage) -> Array[@deepseek.ContentPart]?
+
+pub fn user_model_parts_at(UserMessage, Int64, previous~ : Int64?) -> Array[@deepseek.ContentPart]?
 
 // Errors
 
@@ -98,6 +102,7 @@ pub fn Session::id(Self) -> SessionId
 pub fn Session::last_item(Self) -> SessionItem?
 pub fn Session::last_sequence(Self) -> Int32
 pub fn Session::last_terminal(Self) -> TurnTerminal?
+pub fn Session::last_user_model_parts(Self) -> Array[@deepseek.ContentPart]?
 pub fn Session::questions(Self, Int32?) -> SessionQuestions
 pub fn Session::summary_item(Self, content~ : String, from_sequence~ : Int32, to_sequence~ : Int32) -> SessionItem raise
 pub fn Session::system_prompt(Self) -> String

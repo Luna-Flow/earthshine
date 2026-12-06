@@ -169,31 +169,14 @@ async test "append saves progress and load resumes it" {
     ignore(store.append(session, Terminal(Finished("done"))))
 
     let loaded = store.load(SessionId("demo"))
-    debug_inspect(
-      loaded.chat_messages(),
-      content=(
-        #|[
-        #|  {
-        #|    role: System,
-        #|    content: Content([Text("system")]),
-        #|    tool_calls: [],
-        #|    reasoning_content: None,
-        #|  },
-        #|  {
-        #|    role: User,
-        #|    content: Content([Text("inspect README")]),
-        #|    tool_calls: [],
-        #|    reasoning_content: None,
-        #|  },
-        #|  {
-        #|    role: Assistant,
-        #|    content: Content([Text("done")]),
-        #|    tool_calls: [],
-        #|    reasoning_content: None,
-        #|  },
-        #|]
-      ),
-    )
+    let texts = loaded.chat_messages().map(message => message.content.text())
+    assert_eq(texts.length(), 3)
+    assert_eq(texts[0], "system")
+    // The person's message reads under the time the store recorded for it:
+    // `[sent 2026-12-06 10:56 +08:00]`, then the text.
+    assert_true(texts[1].has_prefix("[sent "))
+    assert_true(texts[1].has_suffix("]\ninspect README"))
+    assert_eq(texts[2], "done")
   })
 }
 ```

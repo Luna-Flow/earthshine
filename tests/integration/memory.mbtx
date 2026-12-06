@@ -38,6 +38,11 @@ async fn send(writer : @process.WriteToProcess, value : Json) -> Unit {
 /// The id of the message a notification `text` stands for:
 /// `[message <id>: <format summary>]`.
 fn message_id(text : String) -> String raise {
+  // A person's message reads under the line saying when it was sent.
+  let text = match text.find("]\n[message ") {
+    Some(at) if text.has_prefix("[sent ") => text[at + 2:].to_owned()
+    _ => text
+  }
   guard text.has_prefix("[message ") else {
     fail("not a message notification: \{text}")
   }
@@ -125,7 +130,7 @@ fn main {
                 // reminder is recalled; the entry is not, since the
                 // message's text is not in context yet.
                 let n = users.length()
-                assert_true(users[n - 2].has_prefix("[message "))
+                assert_true(users[n - 2].contains("]\n[message "))
                 let last = users[n - 1]
                 assert_true(
                   last.has_prefix("[recalled memory]\nRecalled automatically:"),

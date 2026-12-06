@@ -336,6 +336,19 @@ serve --session`). Subagents, the TUI and `--no-session` runs are unchanged.
   `unmute` and `list_muted` are marked `hidden_from_counterpart`. A response
   whose only calls are such tools and which says nothing emits no `reasoning_message`;
   the log keeps its reasoning.
+- **Sent times on the person's messages.** The model sees each of the
+  person's messages under a line saying when it was sent, in the machine's
+  local time with its offset, and how long after their previous message:
+  `[sent 2026-12-06 10:56 +08:00 · 3 h 12 min after your counterpart's
+  previous message]` (`agent_session` `sent_stamp`, applied in
+  `Session::chat_messages` and to a message steered into a running turn).
+  The stamp comes from the stored event time, so history projects to the
+  same bytes on every request and a cached prefix stays valid; it changes
+  only if the machine's time zone does. A scheduled turn's input is not
+  stamped and does not count as the person's last word; a message stored
+  without a time (no durable store, older records) is not stamped, and serve
+  now stamps appends made without a store. The stored message and the
+  transcript are unchanged.
 - **Scheduled turns, first version.** A durable `serve` engine started with
   `--scheduled-turns-file=PATH` reads what the person gives the session from
   that file, written by the desktop, at start and again at every check, so a
