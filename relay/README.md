@@ -2,12 +2,21 @@
 
 The public service behind Earthshine's account sign-in, remote access and Web
 Push, on Cloudflare's Workers Free plan. It replaces the upstream
-`openseek-api` service at `moonbit365.com` for these three features only:
-Cloud chat and history, session sharing and the MoonBit365 model provider are
-not provided here.
+`openseek-api` service at `moonbit365.com` for these three features.
 
 The contract is `docs/remote-protocol.md` ("Authentication", "auth.*", "Relay
 tunnel") and `desktop/pwa/README.md` (the push payload).
+
+## Not provided
+
+- Cloud (Cloud chat and history, the Cloud skill library, account
+  preferences, Cloud MCP connectors, Cloud terminal and files, Cloud import),
+  the MoonBit365 model provider and share links (conversation and file Share,
+  and `/feedback`, which published through shares) were removed from
+  Earthshine together with MoonBit365. Share links would need to be rebuilt on
+  this relay if they are wanted again.
+- Deferred account features: editing the username or avatar, deleting an
+  account, and unlinking GitHub.
 
 ## Architecture
 

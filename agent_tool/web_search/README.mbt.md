@@ -13,8 +13,7 @@ at the end, reusing the number for repeated references to the same source.
 
 The backend is **DeepSeek's standalone Search API**
 (`POST https://api.deepseek.com/v1/tools/search`, or a compatible proxy
-configured via `EARTHSHINE_WEB_SEARCH_URL`, such as the
-Cloud proxy `/v1/deepseek/tools/search`). Each call hits the search
+configured via `EARTHSHINE_WEB_SEARCH_URL`). Each call hits the search
 endpoint directly without running an auxiliary model turn, returning structured
 `results[]` items with `title`, `url`, `date`, LLM-oriented `summary`, and
 short `snippet`.
@@ -34,8 +33,7 @@ failed search never breaks the turn.
 The tool is registered through the `extra_tools` seam in `internal/openseek`
 rather than the standard registry:
 
-- When an explicit `EARTHSHINE_WEB_SEARCH_URL` is configured
-  (e.g. by the Cloud provider), DeepSeek runs reuse the turn's own
+- When an explicit `EARTHSHINE_WEB_SEARCH_URL` is configured, DeepSeek runs reuse the turn's own
   credential against that endpoint.
 - Without an explicit search URL, a custom `--api-url` disables `web_search` so
   a third-party gateway credential is never sent to `api.deepseek.com`.

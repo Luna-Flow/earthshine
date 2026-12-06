@@ -21,7 +21,7 @@ Inside them:
 - `backend/internal/home/` — the user's home directory and `~` expansion.
 - `backend/internal/userdirs/` — platform-specific Documents directory lookup.
 - `backend/broadcast/` — native event fan-out to connected windows.
-- `frontend/` — the standalone JS (Rabbita) UI module: the Elm-style model/update/view. It is itself the executable, shipped as `frontend.js` both inside the app and as the console bundle openseek-api serves.
+- `frontend/` — the standalone JS (Rabbita) UI module: the Elm-style model/update/view. It is itself the executable, shipped as `frontend.js` both inside the app and as the console bundle the relay serves.
 - `protocol/`, `commands/`, `uri/`, and `file_search_*` — target-neutral
   packages owned directly by the root `desktop` module.
 - `frontend/transcript/` — pure decoders from the engine's wire data to display items: engine events, session-list and session-replay replies, runtime updates.
@@ -45,8 +45,8 @@ the frontend workspace member separately and consumes its generated bundle.
 ## Importing conversations
 
 The **⋯** button at the left of the top-right controls opens an **Export and import** menu. **Export** opens
-the existing sharing/download dialog; **Import** accepts an Earthshine conversation
-export `.json` file or an Earthshine share URL. The imported conversation opens in
+the download dialog; **Import** accepts an Earthshine conversation
+export `.json` file. The imported conversation opens in
 the normal chat view and appears in the sidebar under the current project or
 worktree. From an unplaced chat, Desktop creates a chat workspace. Imports persist
 across restarts, including exported subruns, and repeated imports get new ids.
@@ -57,9 +57,7 @@ existing session APIs. The imported system prompt and historical messages are
 preserved; original workspace files, processes and filesystem attachments are not
 restored. Continuing uses the target checkout's files.
 
-Files and downloaded JSON are limited to 16 MiB. Share imports fetch the public
-JSON resource without account credentials or redirects; expired/revoked shares
-report an error and retain the link for retry.
+Files are limited to 16 MiB.
 
 ## Sessions and streaming
 
@@ -193,14 +191,6 @@ targets. Closing the tab stops its process. The app stops all preview processes
 on normal exit. Preview documents have no native bridge or command access.
 Pages requiring a backend service are outside this static preview feature.
 Chat's embedded artifact previews keep their existing behavior.
-
-## Cloud HTML previews
-
-Cloud Chat exposes the same **Preview** action for HTML/HTM files in the file
-tree and editor toolbar. It creates a preview using the signed-in account and
-opens the returned URL in the Desktop Browser tab or a new web browser tab.
-Relative resources load from that URL. Click **Preview** again to create a
-fresh URL when a preview expires.
 
 ## Skills
 
