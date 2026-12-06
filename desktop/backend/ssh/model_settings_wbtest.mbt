@@ -10,11 +10,11 @@ async test "SSH bootstrap preserves its startup pipe and passes provider credent
   @fs.mkdir(prepared + "/bin", recursive=true)
   @fs.write_text(prepared + "/.prepared", "")
   @fs.write_text(
-    prepared + "/bin/openseek",
+    prepared + "/bin/earthshine",
     "#!/bin/sh\nexit 0\n",
     permission=0o755,
   )
-  let server = prepared + "/bin/openseek-app-server"
+  let server = prepared + "/bin/earthshine-app-server"
   @fs.write_text(
     server,
     "#!/bin/sh\n[ \"$#\" -eq 0 ] || exit 23\n[ -p /dev/fd/0 ] || exit 24\nprintf '%s\\n' \"$DEEPSEEK\" \"$KIMI\" \"$GLM\" > \"$HOME/captured\"\nprintf '%s\\n' '{\"port\":1234}'\ncat >/dev/null\ntouch \"$HOME/closed\"\n",
