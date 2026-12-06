@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { selectAccountMenuItem } from './support/account_menu.js';
 import { CloudHarness, authOrigin } from './support/cloud_harness.js';
 
@@ -13,7 +13,7 @@ const alpha = {
 };
 
 async function showSidebar(page) {
-  if (!await page.getByRole('button', { name: 'Settings', exact: true }).isVisible()) {
+  if (!await settingsButton(page).isVisible()) {
     await page.locator('.sidebar-toggle').click();
   }
 }

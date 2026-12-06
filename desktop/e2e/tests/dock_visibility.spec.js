@@ -65,6 +65,7 @@ test('active dock tab stays visible when opening, switching, closing and resizin
   await openFile(7);
   await expectActiveVisible(page);
   await page.locator('.editor-tab.active .tab-close').click();
-  await expect(page.locator('.editor-tab')).toHaveCount(7);
+  // Seven files remain beside the conversation's Overview tab.
+  await expect(page.locator('.editor-tab')).toHaveCount(8);
   await expectActiveVisible(page);
 });

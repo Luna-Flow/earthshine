@@ -1,4 +1,5 @@
 import { test, expect } from './support/test.js';
+import { openDockTab } from './support/dock.js';
 import { authOrigin, cloudOrigin, CloudHarness, sessionA } from './support/cloud_harness.js';
 
 test('Cloud Jobs lists the current instance and stops only the selected job', async ({ page }) => {
@@ -31,8 +32,7 @@ test('Cloud Jobs lists the current instance and stops only the selected job', as
   });
   await app.goto();
   await app.open();
-  await page.getByRole('button', { name: 'Show panel', exact: true }).click();
-  await page.locator('.dock-launcher').getByRole('button', { name: /^Jobs / }).click();
+  await openDockTab(page, 'Jobs');
   const panel = page.locator('.jobs-panel');
   await expect.poll(() => snapshots).toBeGreaterThan(0);
   await expect(panel.locator('.jobs-empty h3')).toHaveText('No background jobs yet');

@@ -22,6 +22,7 @@ fn inventory(count : Int32) -> @protocol.SessionsReply {
               model_settings: None,
               pull_requests: [],
               status: None,
+              scheduled_turns: None,
             }
           }
         ],
@@ -133,6 +134,7 @@ test "escaped long titles stop a page before the bridge truncation limit" {
               model_settings: None,
               pull_requests: [],
               status: None,
+              scheduled_turns: None,
             }
           }
         ],

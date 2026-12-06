@@ -501,6 +501,25 @@ fn SidebarDispatcher::actions(self : SidebarDispatcher) -> @sidebar.Actions {
       self.emit(ConversationRenameRequested(id~, label~, scope~))
     },
     rename_edit: (id, edit) => self.emit(ConversationRenameEdited(id~, edit~)),
+    scheduled_turns: (id, enabled) => {
+      guard id.source() is @conversation.OpenSeekLive &&
+        @interop.ChannelId::from_uri_authority(id.channel()) is Some(channel) else {
+        return self.unroutable("scheduled turns", "channel \{id.channel()}")
+      }
+      self.emit(
+        SessionScheduledTurnsChanged(
+          channel~,
+          session=id.conversation(),
+          // The menu turns them on under the default plan; the overview
+          // changes it.
+          plan=if enabled {
+            Some(@protocol.default_scheduled_turn_plan)
+          } else {
+            None
+          },
+        ),
+      )
+    },
   }
   let project : @project.Actions = {
     new_conversation: id => self.project_new(id),
@@ -856,7 +875,9 @@ fn main {
         close_tabs: emit.map(selection => CloseDockTabs(selection)),
         tab_menu_changed: emit.map(open => DockTabMenuChanged(open)),
         close_menu: emit(CloseRightPanelMenu),
+        overview: emit(OverviewRequested),
       },
+      overview=state.map(model => model.overview_dock_view(emit)),
     )
     let terminal_input = state.map(model => model.terminal_input())
     let terminal_state = state.map(model => model.terminal)

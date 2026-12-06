@@ -11,11 +11,6 @@ test "Back's overlay dismissals close and never reopen" {
       model.with_sidebar_open(open),
     )
     assert_false(sidebar.sidebar_open())
-    let (_, overview) = update(dispatch, CloseOverview, {
-      ..model,
-      overview_open: open,
-    })
-    assert_false(overview.overview_open)
     let (_, panel) = update(dispatch, CloseRightPanel, {
       ..model,
       right_panel_open: open,
@@ -36,8 +31,16 @@ test "Back's overlay dismissals close and never reopen" {
 }
 
 ///|
-test "the overview is a layer only where a conversation page shows it" {
-  let model = { ..test_model(), overview_open: true, }
-  assert_false({ ..model, screen: Codex, }.overview_shown())
-  assert_false({ ..model, overview_open: false, }.overview_shown())
+test "the overview is the right panel's Overview tab, and its toggle closes the panel" {
+  let dispatch = test_dispatch()
+  let model = test_model()
+  assert_false(model.overview_tab_shown())
+  let (_, shown) = update(dispatch, ToggleOverview, model)
+  assert_true(shown.right_panel_open)
+  assert_true(shown.dock_state().active is Some(Overview))
+  assert_true(shown.overview_tab_shown())
+  assert_false({ ..shown, screen: Codex, }.overview_conversation() is Some(_))
+  let (_, hidden) = update(dispatch, ToggleOverview, shown)
+  assert_false(hidden.overview_tab_shown())
+  assert_false(hidden.right_panel_open)
 }

@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { selectAccountMenuItem } from './support/account_menu.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
@@ -29,7 +29,7 @@ test('management dialogs preserve the empty project header', async ({ page }) =>
     await page.getByRole('dialog').getByRole('button', { name: 'Dismiss', exact: true }).click();
     await expectHeader(page, 'Earthshine');
   }
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Dismiss', exact: true })).toBeInViewport();

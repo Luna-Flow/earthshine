@@ -43,6 +43,10 @@ pub(all) enum DockTab {
   Workflows
   Github
   Jobs
+  // The conversation's overview: what it works on, what runs in the
+  // background, and its scheduled turns. At most one lives in the strip;
+  // a conversation's dock starts with it.
+  Overview
 }
 
 ///|
@@ -60,6 +64,13 @@ pub(all) struct DockState {
 ///|
 pub fn DockState::empty() -> DockState {
   { tabs: [], active: None, }
+}
+
+///|
+/// A conversation's dock before the person changes it: the overview, on
+/// screen.
+pub fn DockState::initial() -> DockState {
+  { tabs: [Overview], active: Some(Overview), }
 }
 
 ///|

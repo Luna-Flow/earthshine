@@ -110,6 +110,7 @@ fn Model::finish_fork(
         }),
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       })
       let mut model = model
         .replace_device({ ..dev, sessions, })

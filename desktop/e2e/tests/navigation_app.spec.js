@@ -1,10 +1,10 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 test('dialogs remain reachable in narrow and native titlebars', async ({ page }) => {
   const app = new DesktopBrowserHarness(page);
   await app.install(); await app.goto();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
   await expect(dialog).toBeVisible();
   const general = dialog.getByRole('tab', { name: 'General', exact: true });
@@ -52,6 +52,6 @@ test('dialogs remain reachable in narrow and native titlebars', async ({ page })
   const mode = await page.locator('.sidebar-mode').boundingBox();
   expect(toggle.x).toBeGreaterThanOrEqual(84);
   expect(mode.x).toBeGreaterThanOrEqual(toggle.x + toggle.width);
-  const sidebar = await page.locator('aside').boundingBox();
+  const sidebar = await page.locator('.app > aside').boundingBox();
   expect(mode.x + mode.width).toBeLessThanOrEqual(sidebar.x + sidebar.width);
 });

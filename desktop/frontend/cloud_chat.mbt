@@ -741,6 +741,7 @@ fn cloud_chat_row(
       item.generating ||
       pending,
       openable: true,
+      scheduled_turns: None,
       rename: if confirmed {
         rename.bind(r => r.row_input(id))
       } else {

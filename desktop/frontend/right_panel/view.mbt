@@ -8,6 +8,7 @@ fn panel_view(
   actions : Actions,
   semantic_review~ : @html.Html = @html.nothing,
   tab_menu~ : @html.Html = @html.nothing,
+  overview~ : @html.Html = @html.nothing,
 ) -> @html.Html {
   let chips : Array[@dock.TabChip] = input.dock.tabs.map(tab => {
     match tab {
@@ -44,6 +45,13 @@ fn panel_view(
           tab,
           label: ui(locale, JobsLabel),
           title: ui(locale, JobsHint),
+          missing: false,
+        }
+      Overview =>
+        {
+          tab,
+          label: ui(locale, OverviewLabel),
+          title: ui(locale, OverviewHint),
           missing: false,
         }
       Workflows =>
@@ -86,6 +94,11 @@ fn panel_view(
       None
     },
     workflows: @cmd.batch([actions.workflows, actions.close_menu]),
+    overview: if input.dock.tabs.contains(Overview) {
+      None
+    } else {
+      Some(@cmd.batch([actions.overview, actions.close_menu]))
+    },
   }
   // Every body remains mounted and CSS selects the active kind. This preserves
   // the imperative Viewer and native browser attachment points.
@@ -102,6 +115,7 @@ fn panel_view(
     Some(Jobs) => "mode-jobs"
     Some(Github) => "mode-github"
     Some(Workflows) => "mode-workflows"
+    Some(Overview) => "mode-overview"
   }
   let active_page : @preview.PageState = match
     @dock.active_browser(input.dock) {
@@ -205,6 +219,7 @@ fn panel_view(
         open_child: actions.open_child,
       }),
       @dock.launcher_pane(locale~, launcher),
+      @html.div(class="dock-overview", [overview]),
       @github.panel(
         locale~,
         input.github,

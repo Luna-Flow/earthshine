@@ -1544,8 +1544,8 @@ async fn engine_process_args(
     }
   }
   args.append(["--dir", ".", "--approval", config.approval.wire()])
-  if config.scheduled_turns {
-    args.push("--scheduled-turns")
+  if config.scheduled_turns_file is Some(path) {
+    args.push("--scheduled-turns-file=\{path}")
   }
   args
 }
@@ -3097,7 +3097,7 @@ async test "native engine env has one authoritative bundled moon path" {
     session: "s-env",
     session_root: None,
     mcp_config: None,
-    scheduled_turns: false,
+    scheduled_turns_file: None,
   }
   let env = engine_process_env(config, Some(runtime), source~)
   assert_eq(env["EARTHSHINE_THINKING"], "high")
@@ -3176,10 +3176,13 @@ async test "native engine env has one authoritative bundled moon path" {
     engine_process_args({ ..config, approval: ApprovalReview, }),
     ["serve", "--session=s-env", "--dir", ".", "--approval", "review"],
   )
-  // Scheduled turns are given only by the flag, never by the environment.
-  @debug.assert_eq(engine_process_args({ ..config, scheduled_turns: true, }), [
-    "serve", "--session=s-env", "--dir", ".", "--approval", "ask", "--scheduled-turns",
-  ])
+  // Scheduled turns come only from the host's file, never the environment.
+  @debug.assert_eq(
+    engine_process_args({ ..config, scheduled_turns_file: Some("/rt/st.json"), }),
+    [
+      "serve", "--session=s-env", "--dir", ".", "--approval", "ask", "--scheduled-turns-file=/rt/st.json",
+    ],
+  )
   let explicit_root = root.join("sessions").resolve()
   @debug.assert_eq(
     engine_process_args({ ..config, session_root: Some(explicit_root), }),
@@ -3335,7 +3338,7 @@ async test "engine startup rolls back follower on pre-spawn failure" {
     session: "s-startup-failure",
     session_root: Some(@pathx.Path(dir + "/root").resolve()),
     mcp_config: None,
-    scheduled_turns: false,
+    scheduled_turns_file: None,
   }
   @async.with_task_group(group => {
     let failed = try {
@@ -3457,7 +3460,7 @@ fn pump_test_config(session : String) -> RunConfig {
     session,
     session_root: Some(@pathx.Path("/tmp/earthshine-pump-test").resolve()),
     mcp_config: None,
-    scheduled_turns: false,
+    scheduled_turns_file: None,
   }
 }
 

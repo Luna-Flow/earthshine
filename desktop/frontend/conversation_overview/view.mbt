@@ -64,9 +64,10 @@ pub fn view(
   state : State,
   changes~ : Changes?,
   background? : Background,
+  scheduled? : ScheduledTurns,
   emit : @cmd.Emit[Msg],
 ) -> @html.Html {
-  guard changes is Some(_) || background is Some(_) else {
+  guard changes is Some(_) || background is Some(_) || scheduled is Some(_) else {
     return @html.nothing
   }
   @html.aside(
@@ -83,6 +84,11 @@ pub fn view(
           summary=changes.summary,
           changes.rows,
         )
+      } else {
+        @html.nothing
+      },
+      if scheduled is Some(scheduled) {
+        scheduled_section(locale, state, scheduled, emit)
       } else {
         @html.nothing
       },
@@ -187,6 +193,7 @@ fn card(
   let title = match section {
     Changes => text(locale, ChangesTitle)
     BackgroundTasks => text(locale, BackgroundTasksTitle)
+    ScheduledTurns => text(locale, ScheduledTitle)
   }
   @html.div(class="conv-overview-card", [
     @html.div(class="conv-overview-card-head", [

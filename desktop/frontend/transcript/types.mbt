@@ -142,6 +142,9 @@ pub(all) struct SessionListItem {
   // Where the session stood when the list was read, from its event log;
   // `None` when the host could not read it.
   status : @desktop_protocol.SessionStatus?
+  // Where its scheduled turns stood when the list was read; `None` when they
+  // were never given or the host could not read its event log.
+  scheduled_turns : @desktop_protocol.ScheduledTurnState?
 }
 
 ///|

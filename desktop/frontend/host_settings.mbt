@@ -31,6 +31,8 @@ fn HostSettings::from_status(
     prompt_source: payload.prompt_source,
     custom_prompt: payload.custom_prompt,
     scheduled_turns: payload.scheduled_turns,
+    scheduled_turn_sessions: payload.scheduled_turn_sessions,
+    scheduled_turn_daily_total: payload.scheduled_turn_daily_total,
   }
 }
 
@@ -223,6 +225,8 @@ fn provider_settings_patch(
     custom_prompt: None,
     models: None,
     scheduled_turns: None,
+    scheduled_turn_session: None,
+    scheduled_turn_daily_total: None,
   }
 }
 
@@ -238,6 +242,8 @@ fn custom_url_settings_patch(url : String) -> @protocol.SettingsSetPayload {
     custom_prompt: None,
     models: None,
     scheduled_turns: None,
+    scheduled_turn_session: None,
+    scheduled_turn_daily_total: None,
   }
 }
 
@@ -256,6 +262,8 @@ fn api_key_settings_patch(
     custom_prompt: None,
     models: None,
     scheduled_turns: None,
+    scheduled_turn_session: None,
+    scheduled_turn_daily_total: None,
   }
 }
 
@@ -277,6 +285,8 @@ test "Cloud proxy provider parses and projects account readiness" {
     prompt_source: "builtin_moonbit_guide",
     custom_prompt: "",
     scheduled_turns: false,
+    scheduled_turn_sessions: {},
+    scheduled_turn_daily_total: 12,
   })
   assert_true(status.endpoint.provider is MoonBit365)
   assert_true(status.endpoint.key_saved())
@@ -311,6 +321,8 @@ fn followup_behavior_patch(
     custom_prompt: None,
     models: None,
     scheduled_turns: None,
+    scheduled_turn_session: None,
+    scheduled_turn_daily_total: None,
   }
 }
 
@@ -325,6 +337,33 @@ fn scheduled_turns_patch(enabled : Bool) -> @protocol.SettingsSetPayload {
     custom_prompt: None,
     models: None,
     scheduled_turns: Some(enabled),
+    scheduled_turn_session: None,
+    scheduled_turn_daily_total: None,
+  }
+}
+
+///|
+/// Give one session scheduled turns under `plan`, or take them back.
+fn session_scheduled_turns_patch(
+  session : String,
+  plan : @protocol.ScheduledTurnPlan?,
+) -> @protocol.SettingsSetPayload {
+  {
+    ..scheduled_turns_patch(false),
+    scheduled_turns: None,
+    scheduled_turn_session: Some({ session, plan, }),
+  }
+}
+
+///|
+/// Limit scheduled turns over the whole host.
+fn scheduled_turn_daily_total_patch(
+  total : Int32,
+) -> @protocol.SettingsSetPayload {
+  {
+    ..scheduled_turns_patch(false),
+    scheduled_turns: None,
+    scheduled_turn_daily_total: Some(total),
   }
 }
 
@@ -335,6 +374,24 @@ test "the scheduled turns switch sends only its own field" {
   })
   json_inspect(scheduled_turns_patch(false).to_json(), content={
     "scheduled_turns": false,
+  })
+  json_inspect(
+    session_scheduled_turns_patch(
+      "s1",
+      Some({ every_minutes: 90, daily_cap: 2, }),
+    ).to_json(),
+    content={
+      "scheduled_turn_session": {
+        "session": "s1",
+        "plan": { "every_minutes": 90, "daily_cap": 2 },
+      },
+    },
+  )
+  json_inspect(session_scheduled_turns_patch("s1", None).to_json(), content={
+    "scheduled_turn_session": { "session": "s1" },
+  })
+  json_inspect(scheduled_turn_daily_total_patch(30).to_json(), content={
+    "scheduled_turn_daily_total": 30,
   })
 }
 

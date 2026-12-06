@@ -592,6 +592,12 @@ html.native-titlebar-overlay .app
   --editor-restored-width: clamp(360px, var(--editor-width, 64%), calc(100% - 240px));
 }
 
+/* The Overview tab is a column of short rows: it opens narrow and may be
+   dragged narrower than a file pane, on a width of its own. */
+.content:has(> .editor.mode-overview) {
+  --editor-restored-width: clamp(240px, var(--overview-width, 320px), calc(100% - 240px));
+}
+
 .content.terminal-open {
   --terminal-open-progress: 1;
 }

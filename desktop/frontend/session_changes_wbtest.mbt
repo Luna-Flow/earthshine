@@ -98,7 +98,10 @@ test "a reconnected device has the overview read its attached changes again" {
 ///|
 test "the overview stays shown across conversations and while settings is open" {
   let dispatch = test_dispatch()
-  let (_, shown) = update(dispatch, ToggleOverview, test_model())
+  let (_, shown) = update(dispatch, ToggleOverview, {
+    ..test_model(),
+    docks_start_on_overview: true,
+  })
   let second = empty_conversation(
     @interop.ChannelId::Local,
     "second-session",
@@ -109,19 +112,11 @@ test "the overview stays shown across conversations and while settings is open" 
     conversations: [..shown.conversations, second],
   })
   assert_eq(switched.active_session, "second-session")
-  assert_true(switched.overview_open)
+  assert_true(switched.overview_tab_shown())
   // The dialog preserves the underlying overview and its conversation.
   let (_, settings) = update(dispatch, OpenSetup, switched)
-  assert_true(settings.overview_open)
+  assert_true(settings.overview_tab_shown())
   assert_true(
     settings.overview_conversation() == switched.overview_conversation(),
   )
-}
-
-///|
-test "the stored overview choice is read back" {
-  let (_, shown) = update(test_dispatch(), OverviewLoaded(true), test_model())
-  assert_true(shown.overview_open)
-  let (_, hidden) = update(test_dispatch(), OverviewLoaded(false), shown)
-  assert_false(hidden.overview_open)
 }

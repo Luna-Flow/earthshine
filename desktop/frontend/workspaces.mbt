@@ -303,6 +303,7 @@ test "detaching the active workspace opens the newest remaining conversation" {
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
         {
           id: "desktop-test",
@@ -313,6 +314,7 @@ test "detaching the active workspace opens the newest remaining conversation" {
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
       ],
     })
@@ -403,6 +405,7 @@ test "detaching the active workspace preserves a fallback worktree" {
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
         {
           id: "desktop-test",
@@ -413,6 +416,7 @@ test "detaching the active workspace preserves a fallback worktree" {
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
       ],
     })
@@ -449,6 +453,7 @@ test "detaching the last workspace leaves the app on onboarding" {
           model_settings: None,
           pull_requests: [],
           status: None,
+          scheduled_turns: None,
         },
       ],
     })
@@ -473,6 +478,7 @@ test "detaching the last workspace leaves the app on onboarding" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ]),
     detached,
@@ -609,6 +615,7 @@ test "opening a stored session joins its project and loaded worktree" {
         model_settings: None,
         pull_requests: [],
         status: None,
+        scheduled_turns: None,
       },
     ],
   })

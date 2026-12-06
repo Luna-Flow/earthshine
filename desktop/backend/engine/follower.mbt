@@ -665,7 +665,7 @@ fn follower_test_config(
     session,
     session_root: Some(root),
     mcp_config: None,
-    scheduled_turns: false,
+    scheduled_turns_file: None,
   }
 }
 

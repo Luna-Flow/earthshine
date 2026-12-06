@@ -164,6 +164,7 @@ pub(all) struct SessionListItem {
   model_settings : @protocol.SessionModelSettings?
   pull_requests : Array[String]
   status : @protocol.SessionStatus?
+  scheduled_turns : @protocol.ScheduledTurnState?
 }
 
 pub struct SessionLoadView {

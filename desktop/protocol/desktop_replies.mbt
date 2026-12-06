@@ -249,6 +249,78 @@ pub(all) struct SessionListEntry {
   /// `sessions list --format json`; `None` when the event log cannot be
   /// read. Sent as `status`, in the shape of the `session_status` event.
   status : SessionStatus?
+  /// Where the session's scheduled turns stand, folded from the same event
+  /// log; `None` when they were never given or the log cannot be read. Sent
+  /// as `scheduled_turns`.
+  scheduled_turns : ScheduledTurnState?
+}
+
+///|
+/// A listed session's scheduled turns as its event log records them.
+/// `answer` is `offered` (given, the offer turn not yet run),
+/// `offer_running`, `every` (the session asked for a turn every `every_ms`),
+/// `declined`, or `off` (taken back). `running` is set while a scheduled turn
+/// runs. `starts` holds the unix milliseconds of the latest scheduled turn
+/// starts, oldest first, at most `MaxScheduledTurnStarts` of them: enough to
+/// count any daily cap. `answer` stays a string: a client treats a value it
+/// does not know as `off`.
+#derive(Debug, Eq)
+pub(all) struct ScheduledTurnState {
+  answer : String
+  every_ms : Double?
+  running : Bool
+  starts : Array[Double]
+}
+
+///|
+/// The most scheduled turn starts a listed session carries: the largest
+/// daily cap, so a client can count any session's last day.
+pub let max_scheduled_turn_starts : Int32 = MaxScheduledTurnDailyCap
+
+///|
+pub impl ToJson for ScheduledTurnState with fn to_json(self) {
+  let fields : Map[String, Json] = Map([])
+  fields["answer"] = Json(self.answer)
+  if self.every_ms is Some(ms) {
+    fields["every_ms"] = Json(ms)
+  }
+  if self.running {
+    fields["running"] = Json(true)
+  }
+  if !self.starts.is_empty() {
+    fields["starts"] = Json(self.starts)
+  }
+  Json(fields)
+}
+
+///|
+/// Lenient like `SessionStatus::decode`: a value without a string `answer`
+/// decodes as `None` rather than dropping the row.
+fn ScheduledTurnState::decode(json : Json?) -> ScheduledTurnState? {
+  guard json is Some(Object(fields)) &&
+    fields.get("answer") is Some(String(answer)) else {
+    return None
+  }
+  Some({
+    answer,
+    every_ms: match fields.get("every_ms") {
+      Some(Number(ms, ..)) => Some(ms)
+      _ => None
+    },
+    running: fields.get("running") is Some(True),
+    starts: match fields.get("starts") {
+      Some(Array(values)) => {
+        let starts : Array[Double] = []
+        for value in values {
+          if value is Number(ms, ..) {
+            starts.push(ms)
+          }
+        }
+        starts
+      }
+      _ => []
+    },
+  })
 }
 
 ///|
@@ -371,10 +443,21 @@ pub impl FromJson for SessionListEntry with fn from_json(json, path) {
     _ => []
   }
   let status = SessionStatus::decode(fields.get("status"))
+  let scheduled_turns = ScheduledTurnState::decode(
+    fields.get("scheduled_turns"),
+  )
   guard fields.get("id") is Some(String(id)) else {
     raise JsonDecodeError((path, "session list entry needs a string id"))
   }
-  { id, title, updated_at_ms, model_settings, pull_requests, status, }
+  {
+    id,
+    title,
+    updated_at_ms,
+    model_settings,
+    pull_requests,
+    status,
+    scheduled_turns,
+  }
 }
 
 ///|
@@ -2396,6 +2479,9 @@ pub impl ToJson for SessionListEntry with fn to_json(self) {
   }
   if self.status is Some(status) {
     fields["status"] = ToJson::to_json(status)
+  }
+  if self.scheduled_turns is Some(scheduled) {
+    fields["scheduled_turns"] = ToJson::to_json(scheduled)
   }
   Json(fields)
 }

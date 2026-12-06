@@ -1,4 +1,4 @@
-import { test, expect } from './support/test.js';
+import { test, expect, settingsButton } from './support/test.js';
 import { DesktopBrowserHarness } from './support/desktop_browser_harness.js';
 
 class PromptHarness extends DesktopBrowserHarness {
@@ -11,7 +11,7 @@ class PromptHarness extends DesktopBrowserHarness {
 }
 
 async function settings(page) {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await settingsButton(page).click();
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Engine', exact: true }).click();
   return page.getByRole('button', { name: 'Additional prompt', exact: true });

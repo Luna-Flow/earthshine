@@ -67,6 +67,7 @@ pub async fn Luna::end_scheduled_turn(Self, interrupted~ : Bool) -> Unit
 pub async fn Luna::load(String, session~ : () -> @agent_session.Session, clock~ : () -> Int64) -> Self
 pub fn Luna::message_tools(Self) -> Array[@agent_tool.AgentToolDefinition]
 pub async fn Luna::recall_automatically(Self, @agent_session.SessionItem, opening~ : Bool) -> String?
+pub async fn Luna::regrant_scheduled_turns(Self, Bool, limits~ : @session.ScheduledTurnLimits) -> String?
 pub fn Luna::scheduled_turn_decision(Self) -> @session.ScheduledTurnDecision
 pub async fn Luna::sync_scheduled_turns(Self, Bool, limits? : @session.ScheduledTurnLimits) -> String?
 pub fn Luna::tools(Self) -> Array[@agent_tool.AgentToolDefinition]

@@ -688,7 +688,8 @@ test('--watch refreshes the open session as its log grows', async ({ page }) => 
     ts: 8_000,
     item: { kind: 'user', payload: { content: 'A prompt that arrived later' } },
   }) + '\n';
-  await expect(page.locator('.card').getByText('A prompt that arrived later', { exact: true }))
+  // The model view shows what the model reads: the prompt under its sent stamp.
+  await expect(page.locator('.card').getByText('A prompt that arrived later'))
     .toBeVisible();
   await expect(page.locator('.header-meta')).toContainText('8 event(s)');
   expect(viewer.pageErrors).toEqual([]);
