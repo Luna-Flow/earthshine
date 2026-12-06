@@ -10,7 +10,6 @@ import {
   "openseek_desktop/backend/host",
   "openseek_desktop/backend/mcp",
   "openseek_desktop/backend/internal/actions_monitor",
-  "openseek_desktop/backend/internal/files",
   "openseek_desktop/backend/internal/session_messages",
   "openseek_desktop/backend/internal/session_store",
   "openseek_desktop/backend/user_questions",
