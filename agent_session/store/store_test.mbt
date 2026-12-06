@@ -1157,7 +1157,7 @@ async test "legacy JSONL can append and replay embedded images and text" {
   let parts = messages[messages.length() - 3].content.0
   assert_true(parts[0] is Text(stamp) && stamp.has_prefix("[sent "))
   assert_eq(
-    parts[1:].to_array(),
+    parts[1:].to_owned(),
     @agent_session.to_deepseek_parts(user.content()),
   )
   assert_eq(
