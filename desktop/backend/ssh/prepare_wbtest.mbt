@@ -15,18 +15,18 @@ async fn preparation_fixture(
   fail_setup~ : Bool = false,
 ) -> String {
   let release = home + "/release"
-  let distribution = release + "/openseek-macos-arm64"
+  let distribution = release + "/earthshine-macos-arm64"
   @fs.mkdir(distribution + "/bin", recursive=true)
   @fs.write_text(
-    distribution + "/bin/openseek",
+    distribution + "/bin/earthshine",
     "#!/bin/sh\nset -eu\ncase \"$1\" in\nsetup) printf 'setup\\n' >> \"$HOME/actions\"; " +
     (if fail_setup { "exit 19" } else { "true" }) +
     ";;\n*) exit 1;;\nesac\n",
     permission=0o755,
   )
   @fs.write_text(
-    distribution + "/bin/openseek-app-server",
-    "#!/bin/sh\nset -eu\n[ \"$#\" -eq 0 ]\nprintf 'server\\n' >> \"$HOME/actions\"\nprintf '{\"port\":1234}\\n'\n",
+    distribution + "/bin/earthshine-app-server",
+    "#!/bin/sh\nset -eu\n[ \"$#\" -eq 0 ]\n[ \"$EARTHSHINE_ENGINE\" = \"$(dirname \"$0\")/earthshine\" ] || exit 25\nprintf 'server\\n' >> \"$HOME/actions\"\nprintf '{\"port\":1234}\\n'\n",
     permission=0o755,
   )
   // uname is the only platform shim; curl, tar and the generated bootstrap are real.
@@ -40,8 +40,8 @@ async fn preparation_fixture(
     "-c",
     "cd " +
     shell_quote(release) +
-    " && tar -czf openseek-macos-arm64.tar.gz openseek-macos-arm64 && " +
-    "if command -v sha256sum >/dev/null 2>&1; then sha256sum openseek-macos-arm64.tar.gz; else shasum -a 256 openseek-macos-arm64.tar.gz; fi > SHA256SUMS",
+    " && tar -czf earthshine-macos-arm64.tar.gz earthshine-macos-arm64 && " +
+    "if command -v sha256sum >/dev/null 2>&1; then sha256sum earthshine-macos-arm64.tar.gz; else shasum -a 256 earthshine-macos-arm64.tar.gz; fi > SHA256SUMS",
   ])
   let code = result.exit_code
   assert_eq(code, 0)
@@ -104,7 +104,7 @@ async test "archive checksum failure never executes setup and a fresh download c
   let sums = @fs.read_binary(release + "/SHA256SUMS")
   @fs.write_text(
     release + "/SHA256SUMS",
-    "invalid  openseek-macos-arm64.tar.gz\n",
+    "invalid  earthshine-macos-arm64.tar.gz\n",
   )
   let (code, _, err) = run_preparation(home, release)
   assert_true(code != 0 && err.contains("checksum mismatch"))

@@ -7,8 +7,9 @@ fn shell_quote(value : String) -> String {
 /// A bootstrap script, not an RPC transport. Only progress and the eventual
 /// endpoint use stdout; installer output belongs to stderr. The distribution
 /// it installs is the hosted CLI release (`CliRelease`), so the archive name,
-/// its `bin/openseek` binaries and the `OPENSEEK_ENGINE` variable its
-/// app-server reads keep that release's names.
+/// its `bin/earthshine` binaries (as `scripts/package-cli.mbtx` packages
+/// them) and the `EARTHSHINE_ENGINE` variable its app-server reads keep that
+/// release's names.
 fn prepare_command(release_url : String, protocols : String) -> String {
   let script =
     #|set -eu
@@ -25,10 +26,10 @@ fn prepare_command(release_url : String, protocols : String) -> String {
     #|endpoint=
     #|trap 'if [ -n "$stage" ]; then rm -rf "$stage"; fi; if [ -n "$endpoint" ]; then rm -f "$endpoint"; fi' EXIT
     #|trap 'exit 1' HUP INT TERM
-    #|if [ ! -f "$root/.prepared" ] || [ ! -x "$root/bin/openseek" ] || [ ! -x "$root/bin/openseek-app-server" ]; then
+    #|if [ ! -f "$root/.prepared" ] || [ ! -x "$root/bin/earthshine" ] || [ ! -x "$root/bin/earthshine-app-server" ]; then
     #|  printf '%s\n' '{"stage":"downloading"}'
     #|  stage=$(mktemp -d "$base/.prepare.XXXXXX")
-    #|  archive="openseek-$platform.tar.gz"
+    #|  archive="earthshine-$platform.tar.gz"
     #|  fetch() { curl --fail --location --silent --show-error --proto "$protocols" --proto-redir "$protocols" --connect-timeout 15 --max-time 600 --retry 2 "$url/$1" --output "$stage/$1"; }
     #|  fetch SHA256SUMS
     #|  fetch "$archive"
@@ -42,12 +43,12 @@ fn prepare_command(release_url : String, protocols : String) -> String {
     #|    echo 'CLI archive checksum mismatch.' >&2; exit 1
     #|  fi
     #|  tar -xzf "$stage/$archive" -C "$stage"
-    #|  distribution="$stage/openseek-$platform"
-    #|  if [ ! -x "$distribution/bin/openseek" ] || [ ! -x "$distribution/bin/openseek-app-server" ]; then
+    #|  distribution="$stage/earthshine-$platform"
+    #|  if [ ! -x "$distribution/bin/earthshine" ] || [ ! -x "$distribution/bin/earthshine-app-server" ]; then
     #|    echo 'This CLI release does not contain the matching app-server. Publish the matching native CLI release.' >&2; exit 1
     #|  fi
     #|  printf '%s\n' '{"stage":"installing"}'
-    #|  "$distribution/bin/openseek" setup >&2
+    #|  "$distribution/bin/earthshine" setup >&2
     #|  touch "$distribution/.prepared"
     #|  if [ -d "$root" ]; then
     #|    echo 'A prepared SSH distribution already exists; reconnect to use it.' >&2; exit 1
@@ -57,13 +58,13 @@ fn prepare_command(release_url : String, protocols : String) -> String {
     #|  stage=
     #|fi
     #|printf '%s\n' '{"stage":"connecting"}'
-    #|export OPENSEEK_ENGINE="$root/bin/openseek"
+    #|export EARTHSHINE_ENGINE="$root/bin/earthshine"
     #|umask 077
     #|endpoint=$(mktemp "$base/.endpoint.XXXXXX")
     #|# Non-interactive shells replace background stdin with /dev/null before
     #|# applying redirections. Preserve the startup pipe on a separate fd.
     #|exec 3<&0
-    #|nohup "$root/bin/openseek-app-server" <&3 3<&- >"$endpoint" 2>>"$base/app-server.log" &
+    #|nohup "$root/bin/earthshine-app-server" <&3 3<&- >"$endpoint" 2>>"$base/app-server.log" &
     #|server=$!
     #|exec 3<&-
     #|while ! IFS= read -r announcement <"$endpoint"; do
