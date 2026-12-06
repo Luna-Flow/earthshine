@@ -9,9 +9,9 @@ import {
 }
 
 // Values
-pub const ManifestPath : String = "/desktop/releases/latest.json"
+pub const ChannelReleaseUrl : String = "https://api.github.com/repos/Luna-Flow/earthshine/releases/tags/update-channel"
 
-pub const ReleasesUrl : String = "https://github.com/moonbitlang/openseek/releases/latest"
+pub const ReleasesUrl : String = "https://github.com/Luna-Flow/earthshine/releases"
 
 // Errors
 

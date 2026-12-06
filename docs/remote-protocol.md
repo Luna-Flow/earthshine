@@ -516,9 +516,9 @@ with its own key), or `custom` (any OpenAI-compatible
 chat-completions URL; key optional). Earthshine runs are
 bring-your-own-key only — the hosted proxy is retired, and the retired
 names `openseek` / `openseek-staging` are accepted aliases that resolve
-to `deepseek`. The update channel is always `production` and remote
-access always targets the Cloud relay origin: both live on the
-Cloud origin independently of the chat provider. A settings commit
+to `deepseek`. Updates always come from the `update-channel` GitHub
+release, and remote access always targets the Cloud relay origin, both
+independently of the chat provider. A settings commit
 still signs out a session whose issuer no longer matches the origin.
 
 | method | params | result |

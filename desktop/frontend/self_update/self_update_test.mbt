@@ -171,7 +171,7 @@ test "a broken package entry is loud even when the app asked" {
 
 ///|
 test "manual update stores the download link and surfaces migration notices" {
-  let dmg_url = "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365.dmg"
+  let dmg_url = "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine.dmg"
   let (with_notice, notice_effect) = step(
     @self_update.State(),
     CheckFinished(
@@ -190,7 +190,7 @@ test "manual update stores the download link and surfaces migration notices" {
   assert_eq(clicked, with_notice)
   assert_eq(click_effect, Some(OpenExternalLink(dmg_url)))
   // A plain manual download (for example Windows) stays quiet on startup.
-  let exe_url = "https://moonbit365.com/desktop/releases/v0.3.0/MoonBit365-windows-x64-setup.exe"
+  let exe_url = "https://github.com/Luna-Flow/earthshine/releases/download/v0.3.0/Earthshine-windows-x64-setup.exe"
   let (quiet, quiet_effect) = step(
     @self_update.State(),
     CheckFinished(

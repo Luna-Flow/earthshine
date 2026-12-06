@@ -78,7 +78,7 @@ internal class AppUpdater(private val activity: Activity) {
         lastCheck = now
         thread(name = "app-update", isDaemon = true) {
             val release = try {
-                AppUpdate.newerRelease(fetchManifest(), BuildConfig.VERSION_NAME)
+                fetchManifest()?.let { AppUpdate.newerRelease(it, BuildConfig.VERSION_NAME) }
             } catch (e: Exception) {
                 // A nudge, not a feature: offline and server failures stay quiet.
                 Log.w(TAG, "update check failed", e)
@@ -88,12 +88,18 @@ internal class AppUpdater(private val activity: Activity) {
         }
     }
 
-    private fun fetchManifest(): String {
+    /**
+     * The published manifest, or null while the channel has none: before the
+     * first release, and for the moment a publish takes to replace it. GitHub
+     * redirects to its asset host; the connection follows HTTPS redirects.
+     */
+    private fun fetchManifest(): String? {
         val connection = URL(AppUpdate.MANIFEST_URL).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
             val code = connection.responseCode
+            if (code == HttpURLConnection.HTTP_NOT_FOUND) return null
             if (code != HttpURLConnection.HTTP_OK) throw IOException("the manifest answered HTTP $code")
             return connection.inputStream.use { it.bufferedReader().readText() }
         } finally {

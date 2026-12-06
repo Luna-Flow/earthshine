@@ -627,7 +627,7 @@ class Build {
     await this.stage(profile, engine, vendors);
     if (this.command === "windows" && !devIdentity && process.env.EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY?.trim()) {
       const endpoint = process.env.EARTHSHINE_WINDOWS_UPDATE_ENDPOINT?.trim()
-        || "https://github.com/moonbitlang/openseek/releases/latest/download/windows-update.json";
+        || "https://github.com/Luna-Flow/earthshine/releases/download/update-channel/windows-update.json";
       await writeFile(join(this.desktop, "earthshine/windows-update-channel.json"), JSON.stringify({
         endpoint, public_key: process.env.EARTHSHINE_WINDOWS_UPDATE_PUBLIC_KEY,
       }));

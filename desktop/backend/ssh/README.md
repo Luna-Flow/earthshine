@@ -21,7 +21,8 @@ rejects browser Origins and binds only `127.0.0.1`; forwarding also binds only
 ## Usage
 
 Adding a host downloads the native CLI archive for the configured release
-version from `https://cli.moonbitlang.com/openseek/cli/releases/v<version>/`, verifies it against
+version from the `cli-v<version>` GitHub release of Luna-Flow/earthshine
+(`https://github.com/Luna-Flow/earthshine/releases/download/cli-v<version>/`), verifies it against
 `SHA256SUMS`, and runs `openseek setup` on the remote host. The UI shows download,
 setup and connection progress and supports cancellation. Automatic preparation
 supports Linux x64/arm64 and macOS arm64 with SSH, a POSIX shell, curl, tar, and

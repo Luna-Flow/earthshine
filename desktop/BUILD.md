@@ -86,16 +86,47 @@ while the browser parses the head. An error or a four-second delay starts the
 same release's module from the application origin. Older archives continue
 to use their packaged `index.html`.
 
-After a Browser or Desktop publish, the **Warm the published Cloud frontend**
-workflow reads the active browser version and submits its Brotli asset to ESA.
-Its run summary records the ESA task ID. To retry the current release, run
-that workflow manually on main. Configure these GitHub repository variables
-to enable it:
+## Releases and the update channel
 
-- `ESA_SITE_ID` for the ESA site containing `seekmoon-assets.moonbitlang.cn`
-- `ALIYUN_OIDC_PROVIDER_ARN` for the GitHub Actions OIDC provider
-- `ESA_PRELOAD_ROLE_ARN` for a role granting `esa:PreloadCaches` on that
-  site, with trust scoped to this repository's main branch
+Releases are GitHub Releases of
+[Luna-Flow/earthshine](https://github.com/Luna-Flow/earthshine/releases),
+written by `scripts/release.mjs` with the workflow's `GITHUB_TOKEN`
+(`contents: write`). No workflow publishes on a push or a schedule; each is
+dispatched by hand on `main`.
+
+- **Desktop release** (`.github/workflows/desktop-release.yml`, dispatched
+  with a version `X.Y.Z`) builds macOS, Windows, Android, and the Browser
+  bundle, attaches them to a draft `vX.Y.Z`, makes it public and the
+  repository's latest release, and then points the update channel at it.
+  The release keeps its own `latest.json` and `current.json`, so
+  `node desktop/scripts/release.mjs rollback vX.Y.Z` can point the channel at
+  it again.
+- **Browser release** (`.github/workflows/browser-release.yml`) publishes a
+  console-only bundle as the prerelease `vbrowser-<run>.<attempt>` and points
+  the channel's `current.json` at it. Only the Android app follows it.
+- **CLI release** (`.github/workflows/cli-release.yml`) publishes the native
+  CLI archives as `cli-v<version>`, never marked latest. SSH hosts download
+  the version stamped into `backend/ssh/version.mbt` from it.
+
+The `update-channel` release is a fixed prerelease whose assets every
+installed app polls: `latest.json` (the Desktop and Android manifest),
+`current.json` (the Browser bundle the Android app runs), and Proton's signed
+`windows-update.json` with its `.sig`. Each publish replaces them; the
+packages they name stay on their versioned releases. Its notes repeat
+`latest.json` in a `json` block, because the browser downloads page can read
+a release through the GitHub API but not a release asset, whose download
+redirect has no CORS header. Clients address the channel by its tag, not
+through GitHub's latest release: that moves to whichever non-prerelease is
+published last, so a CLI release or one made by hand would otherwise take
+over every app's updates. Replacing an asset leaves a moment without it,
+which clients read as "no update".
+
+The release jobs need signing material configured on the repository before
+the first release: `APPLE_TEAM_ID`, `MACOS_SIGNING_IDENTITY` and
+`OPENSEEK_WINDOWS_UPDATE_PUBLIC_KEY` as variables; `MACOS_CERTIFICATE_P12`,
+`MACOS_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`,
+`OPENSEEK_WINDOWS_UPDATE_PRIVATE_KEY` and the Android keystore secrets listed
+in [android/README.md](../android/README.md) as secrets.
 
 ## Execution order
 
